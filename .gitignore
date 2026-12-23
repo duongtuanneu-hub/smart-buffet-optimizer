@@ -1,0 +1,61 @@
+# --- Credential và dữ liệu nhạy cảm ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+client_secret*.json
+token*.json
+secrets/
+.netrc
+
+# --- Tài liệu khóa học gốc (chưa xác nhận quyền lưu trữ trên GitHub) ---
+de-bai-mini-project-python-co-ban.md
+course-materials/
+
+# --- Dữ liệu local, không phải dữ liệu mẫu của dự án ---
+*.db
+*.sqlite
+*.sqlite3
+data/private/
+data/raw/
+uploads/
+
+# --- Claude Code: chỉ giữ agent và skill của dự án ---
+.claude/*
+!.claude/agents/
+!.claude/skills/
+CLAUDE.local.md
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- AI model ---
+/ai-models/
+*.gguf
+*.safetensors
+
+# --- Log, file tạm, IDE, hệ điều hành ---
+*.log
+logs/
+tmp/
+.vscode/
+.idea/
+.DS_Store
+~$*.xlsx
