@@ -32,7 +32,7 @@ Ba chế độ tối ưu, mô tả ở mức ý tưởng (công thức chưa ch�
 - **Balanced**: cân đối giữa giá trị và sự đa dạng, cân bằng của bữa ăn.
 - **Personalized**: ưu tiên sở thích và các hạn chế của người dùng.
 
-Phạm vi này là tính năng do dự án đề xuất, chưa phải phạm vi MVP cuối cùng. Thứ tự ưu tiên sẽ được đề xuất ở Phase 1 và chốt khi giảng viên duyệt API Spec.
+Bảng trên là phạm vi ban đầu (D-02). **Phạm vi hiện hành** là Maximum WOW (D-21, D-22) ở [planning/11](planning/11_MAXIMUM_WOW_SCOPE.md): bỏ Excel, website giới hạn 1–2 trang được hỗ trợ, thêm hoà vốn và độ nhạy. AI không tạo giá. Phạm vi chính thức chốt khi giảng viên duyệt API Spec.
 
 ## Ngoài phạm vi
 
@@ -55,4 +55,4 @@ Phạm vi này là tính năng do dự án đề xuất, chưa phải phạm vi 
 
 ## Chưa chốt
 
-Công nghệ AI, thuật toán, database và kiến trúc chi tiết. Xem [DECISIONS.md](../DECISIONS.md).
+Công nghệ AI, tham số thuật toán, database và kiến trúc chi tiết. Xem [DECISIONS.md](../DECISIONS.md).

@@ -2,44 +2,47 @@
 
 Cập nhật: 2026-12-23
 
-**Phase hiện tại:** Phase 0 — Project Initialization
-**Trạng thái:** Đã xong các task, chờ chủ dự án merge PR của Issue #1 và phê duyệt Phase 0. Chưa bắt đầu Phase 1.
+**Phase hiện tại:** Phase 1 — tổng hợp và chuẩn bị đưa lên GitHub
+**Trạng thái:** Chủ dự án đã chọn phạm vi mục tiêu Maximum WOW (D-21). Tài liệu đã tổng hợp, đưa lên GitHub qua một PR do chủ dự án tạo và merge. Chưa có source code ứng dụng. Chưa bắt đầu Phase 2.
 
-## Phase 0
+## Tổng quan
 
-| Task | Trạng thái | Evidence |
+| Phase | Trạng thái | Evidence |
 | :--- | :--- | :--- |
-| 1. Environment Audit | Xong | [docs/02_ENVIRONMENT_AUDIT.md](docs/02_ENVIRONMENT_AUDIT.md) |
-| 2. Requirement Analysis | Xong | [docs/00_REQUIREMENT_CHECKLIST.md](docs/00_REQUIREMENT_CHECKLIST.md) |
-| 3. Project Governance | Xong | `CLAUDE.md`, `README.md`, `.gitignore`, `DECISIONS.md`, `docs/01_PROJECT_VISION.md` |
-| 4. GitHub Initialization | Xong | Chủ dự án khởi tạo Git, tạo repo và push trong terminal. Initial commit `77d0f86` trên `main`, 8 file |
-| 5. Independent Verification | Xong với `77d0f86` | Kiểm tra qua GitHub API ngày 2026-12-23: visibility `PRIVATE`; local, `origin/main` và remote cùng commit; file đề bài không có trên remote; quét secret không có kết quả. Subagent AI review hai lần, các sửa đổi nằm trong PR của Issue #1 |
+| 0. Project Initialization | **Đã nghiệm thu** 2026-12-23 | PR #2 đã merge (`ef42d03`); repo private |
+| 1A. Research & Feasibility | **Đã nghiệm thu về mặt nghiên cứu** 2026-12-23 | [docs/research/](docs/research/) |
+| 1B. Scope & MVP | **Phạm vi mục tiêu đã chọn** 2026-12-23 (D-21 đến D-25). Các quyết định khác còn chờ | [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md) |
+| Sprint 1B+ | Xong; các đề xuất chưa được duyệt | [docs/sprint/](docs/sprint/), bắt đầu từ [bản tóm tắt](docs/sprint/13_SPRINT_EXECUTIVE_SUMMARY.md) |
+| 2 trở đi | Chưa bắt đầu | – |
 
-## Các phase tiếp theo
+Tuần 1–4 chưa gắn ngày vì chưa có mốc chính thức (Q-05).
 
-Chưa bắt đầu. Kế hoạch chi tiết sẽ đề xuất ở Phase 1. Tuần 1–4 chưa gắn ngày vì chưa có mốc chính thức (Q-05).
+## Con số chính
+
+| | Giá trị |
+| :--- | :--- |
+| Giờ kỳ vọng tuần 1–3 | 159 trên 168 giờ, buffer khoảng 9 giờ |
+| Dư trước mốc đóng băng tính năng | Khoảng 0 giờ nếu không cắt gì |
+| Dữ liệu đã chuẩn bị | 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo |
+| Đã đo | Chưa đo model AI, chưa tải website bằng code, chưa có giờ làm thực tế |
 
 ## Blockers
 
 | ID | Nội dung | Người xử lý |
 | :--- | :--- | :--- |
-| B-01 | Sandbox không cho Claude ghi vào `.git`; mọi lệnh tạo nhánh, commit và push phải chạy trong terminal | Chủ dự án |
-| B-02 | Giảng viên chưa xác nhận hình thức làm cá nhân và đề tài | Chủ dự án hỏi giảng viên |
+| B-01 | Sandbox không cho Claude ghi vào `.git`; lệnh tạo nhánh, commit và push phải chạy trong terminal | Chủ dự án |
+| B-02 | Giảng viên chưa xác nhận đề tài, thư viện ngoài, mốc thời gian. Hình thức cá nhân và dùng AI hỗ trợ đã được phép | Chủ dự án hỏi giảng viên |
 | B-03 | Chưa có template API Spec, WBS và bảng phân chia công việc | Chủ dự án lấy từ Slack và Classroom |
 
-## Rủi ro chính
+## Rủi ro
 
-| Rủi ro | Mức độ | Hướng xử lý |
-| :--- | :--- | :--- |
-| Phạm vi 10 chức năng quá lớn cho một người trong 4 tuần | Cao | Chia MVP và phần mở rộng ở Phase 1 |
-| Không giải thích được code khi vấn đáp | Cao | Code đơn giản, ôn tập sau từng feature |
-| Claude không cài được dependency và không gọi được localhost | Cao | Thống nhất cách phối hợp (P-14) |
-| Giá trị món ăn do AI ước tính không chính xác | Trung bình | Kèm nguồn, giả định, độ tin cậy; cho phép nhập tay |
-| Gói GitHub hiện tại không hỗ trợ branch protection cho repo private, nên không chặn được push thẳng lên `main` | Thấp | Tuân thủ `CLAUDE.md`, mọi thay đổi đi qua PR |
-| Website nhà hàng khó trích xuất hoặc không cho phép | Trung bình | Dự phòng bằng nhập tay và import file |
+Lớn nhất: buffer mỏng, AI có thể không đạt, API Spec duyệt chậm. Phương án khi trễ: [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md), mục 6. Danh sách đầy đủ: [planning/07](docs/planning/07_RISK_AND_FALLBACK_PLAN.md).
 
 ## Việc tiếp theo
 
-1. Chủ dự án duyệt và merge PR của Issue #1; Claude kiểm tra lại đồng bộ.
-2. Chủ dự án hỏi giảng viên Q-01, Q-02, Q-03, Q-05, Q-06.
-3. Chủ dự án duyệt Phase 0 rồi mới bắt đầu Phase 1.
+1. Chủ dự án tạo Issue, nhánh, PR và merge cho tài liệu Phase 1A, 1B và Sprint 1B+.
+2. Chủ dự án trả lời các mục "Trước Phase 2" trong [DECISIONS.md](DECISIONS.md).
+3. Chủ dự án hỏi giảng viên các mục còn mở và lấy template.
+4. Sau khi được duyệt mới bắt đầu Phase 2.
+
+Technical debt: nhánh `docs/1-phase-0-acceptance` đã merge, có thể xóa ở local và remote.
