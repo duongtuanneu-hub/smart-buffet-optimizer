@@ -1,5 +1,7 @@
 # 10 — Teacher Review (AI đóng vai)
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 **Đây là AI đóng vai giảng viên Python cơ bản. Không phải ý kiến của giảng viên thật và không thay thế việc giảng viên duyệt.** Đề bài không công bố thang điểm (Q-04), nên tài liệu này chỉ ghi mức rủi ro, không cho điểm. Dự án chưa có code, vì vậy đây là nhận xét về **kế hoạch**.
 
 ## 1. Nhận xét chung

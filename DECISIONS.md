@@ -1,75 +1,108 @@
 # DECISIONS
 
-## Đã xác nhận bởi chủ dự án
+Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung gốc của các quyết định đã thay đổi nằm trong lịch sử Git, tại commit `40e6d08`.
 
-| ID | Ngày ghi nhận | Quyết định |
+## 1. Governance
+
+| ID | Ngày | Quyết định |
 | :--- | :--- | :--- |
-| D-01 | 2026-12-23 | Đề tài: AI-powered Smart Buffet Optimizer, áp dụng cho mọi nhà hàng. Cách dùng chữ "AI-powered" theo D-14 |
-| D-02 | 2026-12-23 | Danh sách chức năng như trong [Project Vision](docs/01_PROJECT_VISION.md). Đã đổi một phần bởi D-21, D-22 |
-| D-03 | 2026-12-23 | Optimization Engine có ba chế độ: Max Value, Balanced, Personalized |
-| D-04 | 2026-12-23 | Không phát sinh chi phí: không API, cloud hay subscription trả phí |
-| D-05 | 2026-12-23 | Dữ liệu ước tính phải có nguồn, giả định và mức độ tin cậy |
-| D-06 | 2026-12-23 | Repo private `duongtuanneu-hub/smart-buffet-optimizer` |
-| D-07 | 2026-12-23 | File đề bài gốc chỉ giữ ở local, đưa vào `.gitignore` |
-| D-08 | 2026-12-23 | Dùng Issues, feature branches và Pull Requests; mọi PR cần chủ dự án duyệt, Claude không tự merge |
-| D-09 | 2026-12-23 | Chủ dự án thực hiện một mình với hỗ trợ của Claude Code. Chủ dự án báo giảng viên đã cho phép cả hai |
-| D-10 | 2026-12-23 | Phase 0 được nghiệm thu; Phase 1A được nghiệm thu về mặt nghiên cứu, không phải duyệt mọi đề xuất |
-| D-11 | 2026-12-23 | Định vị: tư vấn **trước khi mua vé** (Decision 01 của Phase 1A) |
-| D-12 | 2026-12-23 | **Không** loại đồng thời Website Extraction và AI khỏi MVP mục tiêu (Decision 02) |
-| D-13 | 2026-12-23 | MVP chia thành các bậc demo độc lập được (Decision 03) |
-| D-14 | 2026-12-23 | Chỉ dùng chữ "AI-powered" nếu sản phẩm thật sự có AI lúc runtime (Decision 04) |
-| D-15 | 2026-12-23 | Thước đo là giá trị nguyên liệu tham chiếu, có nguồn và khoảng bất định (Decision 05) |
-| D-16 | 2026-12-23 | An toàn dị ứng: loại mặc định món chưa xác minh (Decision 07) |
-| D-17 | 2026-12-23 | Demo kết luận dùng nhà hàng mẫu; demo nhập liệu dùng dữ liệu nhà hàng thật (Decision 08) |
-| D-18 | 2026-12-23 | Sức ăn mặc định tùy chỉnh được và ghi rõ là giả định (Decision 09) |
-| D-19 | 2026-12-23 | Dùng các mức kết luận đã đề xuất; tiêu chí cụ thể còn chờ duyệt, xem P-17 (Decision 10) |
-| D-20 | 2026-12-23 | Nguồn lực dự kiến 56 giờ/tuần, 224 giờ trong 4 tuần. Được D-25 xác nhận |
-| D-21 | 2026-12-23 | Phạm vi mục tiêu: **Maximum WOW**. Gồm FastAPI Backend; quản lý nhà hàng và menu; nhập tay và CSV; quy hoạch động; Max Value, Balanced, Personalized; hoà vốn; độ nhạy giá; giải thích kết quả; AI local xử lý menu tiếng Việt; AI lấy menu từ văn bản dán vào; tự lấy menu từ URL của 1–2 website được hỗ trợ. Phân tích: [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md) |
-| D-22 | 2026-12-23 | Import Excel **ra khỏi MVP**; giữ CSV. Thay đổi D-02 |
-| D-23 | 2026-12-23 | AI phải được benchmark **trước khi** quyết định giữ lại |
-| D-24 | 2026-12-23 | Thanh trượt sở thích được phép cắt nếu cần |
-| D-25 | 2026-12-23 | Nhịp làm việc 56 giờ/tuần. Thay đề xuất 50 giờ của Phase 1B, đóng P-20 |
+| D-26 | 2026-12-23 | Smart Buffet Optimizer là **sản phẩm cá nhân độc lập**. Hiệu lực ngay, ưu tiên cao hơn mọi ràng buộc quản trị cũ có mâu thuẫn |
+| D-27 | 2026-12-23 | PO có toàn quyền về scope, architecture, technology stack, roadmap và release. Không cần phê duyệt bên ngoài. Claude Code là AI development assistant chính |
+| D-28 | 2026-12-23 | Backend tiếp tục theo hướng Python và FastAPI. Cho phép frontend hoàn chỉnh, framework chưa chốt. Cho phép thư viện open-source phù hợp. Ưu tiên local AI và free deployment khả thi |
+| D-29 | 2026-12-23 | PO quyết định deadline. Kế hoạch 4 tuần chỉ là baseline tham khảo cho tới khi PO xác nhận lại. Không tự động cắt tính năng vì deadline cũ |
 
-Quy hoạch động từng là **ứng viên chính** (Decision 06), nay đã được chọn trong D-21. Tham số và chi tiết còn chờ ở P-10.
+## 2. Scope MVP mới nhất
 
-## Ràng buộc từ đề bài (không phải lựa chọn)
+| ID | Ngày | Quyết định | Thay đổi so với trước |
+| :--- | :--- | :--- | :--- |
+| D-30 | 2026-12-23 | AI local **trích xuất tên món và phân loại món mới** chưa có trong database. Có cơ chế khi không đủ tin cậy. Không tự suy luận món an toàn cho người dị ứng | Mở rộng D-21, trả lời P-26 |
+| D-31 | 2026-12-23 | Import URL từ **đúng 1 website** trong MVP. Nhà hàng khác dùng các cách nhập còn lại | Thay "1–2 website" ở D-21 |
+| D-32 | 2026-12-23 | **Slider tương tác điều chỉnh sức ăn** và cập nhật kết quả phân tích | Khác thanh trượt sở thích ở D-24, xem P-31 |
+| D-33 | 2026-12-23 | **Sửa và xóa từng món**, gồm sửa phân loại của AI. Xử lý hiệu lực xác nhận thành phần sau khi sửa | Trả lời một phần P-24 |
+| D-34 | 2026-12-23 | **So sánh hai hạng vé** theo cùng một hồ sơ người dùng | Trả lời phần còn lại của P-24 |
+| D-35 | 2026-12-23 | **Gợi ý câu hỏi cần xác minh với nhà hàng**, ưu tiên theo mức ảnh hưởng tới quyết định mua vé | Trả lời P-25 |
 
-FastAPI, Pydantic, `typing.List`, cấu trúc `main.py` + `schema.py` + `service/`, chỉ làm Backend, thời gian 4 tuần. Chi tiết ở [Requirement Checklist](docs/00_REQUIREMENT_CHECKLIST.md).
+## 3. Quyết định trước đó
 
-## Đang chờ giảng viên
+| ID | Ngày | Quyết định | Hiệu lực |
+| :--- | :--- | :--- | :--- |
+| D-01 | 2026-12-23 | Sản phẩm Smart Buffet Optimizer, áp dụng cho mọi nhà hàng. Cách dùng chữ "AI-powered" theo D-14 | Còn |
+| D-02 | 2026-12-23 | Danh sách chức năng ban đầu | Đã thay bởi D-21, D-22, D-30 đến D-35 |
+| D-03 | 2026-12-23 | Optimization Engine có ba chế độ: Max Value, Balanced, Personalized | Còn |
+| D-04 | 2026-12-23 | Không phát sinh chi phí: không API, cloud hay subscription trả phí | Còn. PO làm rõ: ngoài các subscription hiện có |
+| D-05 | 2026-12-23 | Dữ liệu ước tính phải có nguồn, giả định và mức độ tin cậy | Còn |
+| D-06 | 2026-12-23 | Repo private `duongtuanneu-hub/smart-buffet-optimizer` | Còn |
+| D-07 | 2026-12-23 | Tài liệu gốc bên ngoài không có quyền phân phối chỉ giữ ở local, có trong `.gitignore` | Còn |
+| D-08 | 2026-12-23 | Dùng Issues, branches và Pull Requests; PO merge, Claude không tự merge | Còn |
+| D-09 | 2026-12-23 | PO thực hiện một mình với hỗ trợ của Claude Code | Phần điều kiện cũ hết hiệu lực, xem D-26, D-27 |
+| D-10 | 2026-12-23 | Nghiệm thu Phase 0, và Phase 1A về mặt nghiên cứu; không phải duyệt mọi đề xuất | Lịch sử |
+| D-11 | 2026-12-23 | Định vị: tư vấn **trước khi mua vé** | Còn |
+| D-12 | 2026-12-23 | **Không** loại đồng thời Website Extraction và AI khỏi MVP | Còn. D-30 và D-31 chốt giữ cả hai |
+| D-13 | 2026-12-23 | MVP chia thành các bậc demo độc lập được | Còn |
+| D-14 | 2026-12-23 | Chỉ dùng chữ "AI-powered" nếu sản phẩm thật sự có AI lúc runtime | Còn |
+| D-15 | 2026-12-23 | Thước đo là giá trị nguyên liệu tham chiếu, có nguồn và khoảng bất định | Còn |
+| D-16 | 2026-12-23 | An toàn dị ứng: loại mặc định món chưa xác minh | Còn |
+| D-17 | 2026-12-23 | Demo kết luận dùng nhà hàng mẫu; demo nhập liệu dùng dữ liệu nhà hàng thật | Còn |
+| D-18 | 2026-12-23 | Sức ăn mặc định tùy chỉnh được và ghi rõ là giả định | Còn, D-32 bổ sung slider |
+| D-19 | 2026-12-23 | Dùng các mức kết luận đã đề xuất; tiêu chí cụ thể ở P-17 | Còn |
+| D-20 | 2026-12-23 | Nguồn lực dự kiến 56 giờ/tuần, 224 giờ trong 4 tuần | Baseline tham khảo (D-29) |
+| D-21 | 2026-12-23 | Phạm vi **Maximum WOW**. Gồm FastAPI Backend; quản lý nhà hàng và menu; nhập tay và CSV; quy hoạch động; Max Value, Balanced, Personalized; hoà vốn; độ nhạy giá; giải thích kết quả; AI local xử lý menu tiếng Việt; AI lấy menu từ văn bản dán vào; tự lấy menu từ URL (gốc: 1–2 website, nay theo D-31) | Còn, cập nhật bởi D-28, D-30, D-31 |
+| D-22 | 2026-12-23 | Import Excel **ra khỏi MVP**; giữ CSV | Còn |
+| D-23 | 2026-12-23 | AI phải được benchmark **trước khi** quyết định giữ lại | Còn. D-30 là mục tiêu; nếu benchmark không đạt thì hỏi PO, không tự bỏ |
+| D-24 | 2026-12-23 | Thanh trượt **sở thích** được phép cắt nếu cần | Còn, chưa cắt. Không áp dụng cho slider sức ăn (D-32) |
+| D-25 | 2026-12-23 | Nhịp làm việc 56 giờ/tuần | Baseline tham khảo (D-29) |
 
-| ID | Nội dung | Tham chiếu |
+## 4. Đang chờ
+
+Chưa mục nào dưới đây được chốt.
+
+### Still pending — chờ PO quyết định
+
+| ID | Nội dung | Cần trước khi |
 | :--- | :--- | :--- |
-| P-01 | Cách chấm phần phối hợp nhóm khi làm cá nhân (việc làm cá nhân đã được phép) | Q-02 |
-| P-02 | Chấp nhận đề tài | Q-03 |
-| P-03 | Thang điểm và mốc thời gian | Q-04, Q-05 |
-| P-04 | Cách khai báo việc dùng AI (việc dùng AI đã được phép) | Q-06 |
-| P-05 | Dùng `APIRouter` và thư viện ngoài | Q-07, Q-08 |
-| P-06 | Quyền truy cập repo và lưu file đề bài | Q-09, Q-10 |
-| P-07 | Duyệt API Spec | G-1 |
-| P-16 | Mức độ bắt buộc của Response Schema | Q-11 |
+| P-08 | Chọn Plan A, B hay C và thứ tự ưu tiên khi thiếu nguồn lực. Tham khảo: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md), mục 5 | Lập roadmap |
+| P-09 | Kiến trúc chi tiết, database, tổ chức router | Viết code |
+| P-10 | Tham số thuật toán: trần nhóm, hệ số Balanced và Personalized, bước 5 g | Viết engine |
+| P-14 | Cách phối hợp khi Claude không cài được dependency, không gọi được localhost; có cho Claude chạy script Python tạm không | Viết code |
+| P-15 | Mọi endpoint bắt buộc có Response Schema | Chốt API Spec |
+| P-17 | Quy tắc "Chưa đủ dữ liệu", nhãn "sát ngưỡng", sửa đổi L1, L2 ở [sprint/05](docs/sprint/05_ALGORITHM_VALIDATION.md) | Viết engine |
+| P-19 | Hồ sơ người ăn, gồm dị ứng, có được lưu không. Đề xuất cũ: không lưu | Chốt API Spec |
+| P-21 | Các cổng kiểm soát chất lượng mới; bản cũ gắn với deadline cũ nên phải viết lại | Lập roadmap |
+| P-23 | Cảnh AI trong demo dùng đoạn copy từ trang thật (đúng D-17) hay đoạn tự tạo (phải sửa D-17) | Chuẩn bị demo |
+| P-27 | Bộ giá dùng cho sản phẩm và test: bộ case study cũ hay `food_reference.csv` | Viết engine |
+| P-30 | Deadline, nhịp làm việc và roadmap mới | Lập kế hoạch |
+| P-31 | Giữ thanh trượt sở thích bên cạnh slider sức ăn, hay cố định một mức | Thiết kế UX |
+| P-32 | Chi tiết của D-33: sửa trường nào thì mất xác nhận thành phần; nhập lại trùng món thì xử lý sao (GAP-09); xác nhận có thời hạn không | Chốt API Spec |
+| P-33 | Loại câu hỏi của D-35: chỉ dị ứng, hay cả loại hàng, khối lượng và số phần tối đa | Chốt API Spec |
+| P-34 | Món AI phân loại được nhưng chưa có giá: người dùng có được nhập giá không | Chốt API Spec |
+| P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 
-## Đang chờ chủ dự án
+### Requires technical validation
 
-**Chưa mục nào dưới đây được duyệt.** Đề xuất nằm ở [tóm tắt Phase 1B](docs/planning/10_PHASE_1B_EXECUTIVE_SUMMARY.md), [tóm tắt Sprint 1B+](docs/sprint/13_SPRINT_EXECUTIVE_SUMMARY.md) và [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md). Khi khác nhau thì lấy bản mới nhất: planning/11, rồi sprint, rồi planning còn lại.
-
-| ID | Nội dung | Dự kiến |
+| ID | Nội dung | Cần kiểm chứng |
 | :--- | :--- | :--- |
-| P-08 | Thứ tự cắt khi trễ (phạm vi mục tiêu đã chốt ở D-21) | Trước Phase 2, xem planning/11 mục 3 và 6 |
-| P-09 | Kiến trúc chi tiết và database | Phase 2 |
-| P-10 | Tham số của thuật toán: trần nhóm, hệ số Balanced và Personalized, bước 5 g | Phase 2 |
-| P-11 | Model AI và ngưỡng giữ hay bỏ. Phải chốt ngưỡng trước khi chạy benchmark (D-23) | Trước benchmark |
-| P-12 | Website nào được hỗ trợ, cách trích xuất, và có chấp nhận rủi ro khi website không ghi điều khoản không | Trước Phase 2 |
-| P-13 | WBS đặt trên Google Sheet hay GitHub | Khi có template |
-| P-14 | Cách phối hợp khi Claude không cài được dependency, không gọi được localhost; có cho Claude chạy script Python tạm không | Trước khi viết code |
-| P-15 | Mọi endpoint bắt buộc có Response Schema | Trước Phase 2 |
-| P-17 | Quy tắc "Chưa đủ dữ liệu", nhãn "sát ngưỡng", và hai sửa đổi L1, L2 ở [sprint/05](docs/sprint/05_ALGORITHM_VALIDATION.md) | Trước Phase 2 |
-| P-18 | Phần code chủ dự án tự viết: một endpoint, cái túi cơ bản, hàm kết luận | Trước Phase 2 |
-| P-19 | Hồ sơ người ăn không được lưu, chỉ gửi theo request | Trước Phase 2 |
-| P-21 | Các cổng kiểm soát G1, G2, G2b, G3 | Trước Phase 2 |
-| P-22 | Số endpoint gửi giảng viên: đề xuất 12 endpoint (11 tối thiểu ở sprint/06 và URL), đánh dấu 6 endpoint chính | Trước khi gửi API Spec |
-| P-23 | Cảnh AI trong demo dùng đoạn copy từ trang thật (đúng D-17) hay đoạn tự tạo (phải sửa D-17) | Trước tuần 4 |
-| P-24 | Cắt sửa và xóa món, so sánh hai hạng vé để giữ URL | Trước Phase 2 |
-| P-25 | "Nên hỏi nhà hàng món nào" (I5) không có tên trong D-21: giữ hay bỏ | Trước Phase 2 |
-| P-26 | "AI local xử lý menu tiếng Việt" trong D-21 có gồm AI phân loại món lạ (I1, thêm 5,3–8,7 giờ) không | Trước Phase 2 |
-| P-27 | Bộ giá dùng cho sản phẩm và test: bộ case study cũ hay `food_reference.csv` | Trước khi viết code |
+| P-11 | Model AI, cơ chế độ tin cậy, ngưỡng giữ hay bỏ cho **cả** trích xuất và phân loại; quy tắc "AI không tạo giá" (BR-08). PO chốt ngưỡng trước khi benchmark (D-23) | Chạy model trên máy thật, đo trên menu thật |
+| P-12 | Website được hỗ trợ (đề xuất Cửu Vân Long) và cách trích xuất | Tên món có trong HTML gốc; tải được bằng code. PO quyết định riêng về rủi ro khi website không ghi điều khoản |
+| P-28 | Frontend framework, mức độ giao diện trong MVP, và cách làm slider | Thử độ phản hồi, chi phí bảo trì, cách deploy |
+| P-29 | Deployment miễn phí: nơi chạy backend, frontend, database và AI; có cần tài khoản người dùng không | AI local có chạy được trên free hosting không; phương án khi không |
+
+### Resolved by Owner decision
+
+| ID | Nội dung | Giải quyết bởi |
+| :--- | :--- | :--- |
+| P-02 | Chấp nhận định hướng sản phẩm | D-26 |
+| P-05 | Dùng thư viện ngoài và cách tổ chức router | D-28; tổ chức router thuộc P-09 |
+| P-07 | Ai duyệt API Spec | D-27: PO. API Spec vẫn phải viết |
+| P-20 | Nhịp làm việc | D-25, nay là baseline (D-29); nhịp mới ở P-30 |
+| P-24 | Sửa, xóa món và so sánh hai hạng vé | D-33, D-34: giữ cả hai |
+| P-25 | Câu nên hỏi nhà hàng | D-35: giữ |
+| P-26 | AI phân loại món lạ | D-30: có |
+
+### Obsolete
+
+| ID | Nội dung | Vì sao |
+| :--- | :--- | :--- |
+| P-01, P-03, P-04, P-06, P-16 | Câu hỏi về điều kiện quản trị bên ngoài | Không còn áp dụng (D-26, D-27) |
+| P-13 | Nơi đặt bảng theo dõi công việc theo mẫu cũ | Theo dõi bằng GitHub Issues (D-08) |
+| P-18 | Phần code PO phải tự viết | Không còn là điều kiện |
+| P-22 | Số endpoint gửi đi duyệt | Không còn giới hạn bên ngoài; danh sách endpoint chốt trong API Spec |

@@ -16,7 +16,7 @@ id_ed25519*
 secrets/
 .netrc
 
-# --- Tài liệu khóa học gốc (chưa xác nhận quyền lưu trữ trên GitHub) ---
+# --- Tài liệu gốc bên ngoài, không có quyền phân phối ---
 de-bai-mini-project-python-co-ban.md
 course-materials/
 

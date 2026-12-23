@@ -1,5 +1,7 @@
 # SPRINT PROGRESS — Phase 1B+
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 - **Start:** 2026-12-23 20:10 (+07) · **Target end:** 21:10 · **Kết thúc thực tế:** 20:35
 - Git: `main` tại `ef42d03`. Sprint không commit; các thay đổi chưa commit của Phase 1A/1B vẫn giữ nguyên.
 

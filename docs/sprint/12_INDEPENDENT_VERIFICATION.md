@@ -1,5 +1,7 @@
 # 12 — Kiểm chứng độc lập
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Ngày 2026-12-23. **Mọi reviewer dưới đây đều là AI**, không thay việc duyệt của chủ dự án hay giảng viên. Mỗi reviewer nhận file và tiêu chí, không nhận kết luận của người viết. Chưa có người nào kiểm bằng mắt.
 
 ## 1. Kết quả theo tiêu chí

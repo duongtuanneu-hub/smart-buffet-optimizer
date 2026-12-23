@@ -1,5 +1,7 @@
 # PLANNING_PROGRESS — Checkpoint Phase 1B
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt Nam (UTC+7).
 
 **Ràng buộc:** không commit, không cài đặt, không viết code ứng dụng, không chốt API Spec, kiến trúc hay WBS, không sang Phase 2, không tự duyệt quyết định.
