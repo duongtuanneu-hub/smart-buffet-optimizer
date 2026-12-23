@@ -8,7 +8,7 @@ Nguồn: `de-bai-mini-project-python-co-ban.md` (đề bài chính thức, chỉ
 - **Khuyến khích**: đề bài dùng từ "khuyến khích" hoặc "nên".
 - **Diễn giải**: suy ra khi áp dụng đề bài cho dự án cá nhân, cần giảng viên xác nhận.
 
-**Trạng thái**: ☐ chưa làm · ◐ đang làm · ☑ xong và có evidence. Tiến độ theo phase nằm ở [PROGRESS.md](../PROGRESS.md).
+**Trạng thái**: ☐ chưa làm · ◐ đang làm · ☑ xong và có evidence. Evidence và tiến độ theo phase ghi ở [PROGRESS.md](../PROGRESS.md).
 
 ## 1. Mandatory requirements
 
@@ -18,7 +18,7 @@ Nguồn: `de-bai-mini-project-python-co-ban.md` (đề bài chính thức, chỉ
 | MR-02 | Dùng FastAPI và kiểm thử API trên giao diện `/docs` | Bắt buộc | 1, 6 | ☐ |
 | MR-03 | Giới hạn chức năng gọn ở mức MVP, tránh lan man | Bắt buộc | 1 | ☐ |
 | MR-04 | Hoàn thành trong 4 tuần: tuần 1–3 phát triển, tuần 4 đánh giá | Bắt buộc | 2 | ☐ |
-| MR-05 | Hoàn thiện khung code, các feature và xử lý lỗi trong tuần 1–3 | Bắt buộc | 2 | ☐ |
+| MR-05 | Trong tuần 1–3: chốt đề tài và phạm vi từ rất sớm, hoàn thiện API Spec, dựng khung code, lập trình các feature và xử lý lỗi | Bắt buộc | 2 | ☐ |
 | MR-06 | Kiểm thử toàn bộ API ở tuần 4 | Bắt buộc | 2 | ☐ |
 | MR-07 | Báo cáo tiến độ hằng tuần trước lớp, khoảng 5 phút: việc đã làm, mức độ hoàn thiện, kết quả | Bắt buộc | 2, 6 | ☐ |
 | MR-08 | Vấn đáp trực tiếp ở tuần 4, giải thích được phần code mình làm | Bắt buộc | 2, 6 | ☐ |
@@ -42,7 +42,7 @@ UI/Frontend **không** nằm trong yêu cầu. Trợ giảng có thể hỗ tr�
 | TC-09 | Ba thư viện trọng tâm: `fastapi`, `pydantic`, `typing` | Bắt buộc | 4 | ☐ |
 | TC-10 | Dùng Response Schema thay vì trả về dictionary thô | Khuyến khích; dự án đề xuất coi là bắt buộc (P-15) | 4 | ☐ |
 
-Đề bài mô tả `schema.py` chứa schema đầu ra (bảng kiến trúc) nhưng phần quy tắc chỉ "khuyến khích" Response Schema. Dự án đề xuất cách hiểu chặt hơn (P-15).
+Đề bài mô tả `schema.py` chứa schema đầu ra (bảng kiến trúc) nhưng phần quy tắc chỉ "khuyến khích" Response Schema. Dự án đề xuất cách hiểu chặt hơn (P-15) và sẽ hỏi lại giảng viên (Q-11).
 
 ## 3. Required deliverables
 
@@ -120,5 +120,6 @@ Các mục sau **không phải** yêu cầu của giảng viên. Phạm vi MVP c
 | Q-08 | Có được dùng thêm thư viện ngoài `fastapi`, `pydantic`, `typing` không? | Đọc Excel, thu thập website và AI đều cần thư viện khác | Trung bình |
 | Q-09 | Giảng viên có cần quyền truy cập repo private không, dùng tài khoản nào? | Repo private nên người ngoài không xem được | Trung bình |
 | Q-10 | Có được lưu file đề bài gốc trên repo private không? | Đang được giữ ở local | Thấp |
+| Q-11 | Response Schema là bắt buộc cho mọi API hay chỉ khuyến khích? | Hai chỗ trong mục 4 của đề bài có mức độ khác nhau | Thấp |
 
 Việc chủ dự án cần tự làm: lấy template API Spec, WBS và bảng phân chia công việc từ Slack và Classroom.

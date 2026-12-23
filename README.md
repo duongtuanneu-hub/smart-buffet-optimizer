@@ -4,9 +4,11 @@ Hệ thống Backend giúp người dùng chọn món buffet sao cho đáng ti�
 
 Đây là Mini Project Module 1 (Python cơ bản) của chương trình BrSE AI tại Shintech Academy.
 
-> **Trạng thái:** Phase 0, khởi tạo dự án. Chưa có mã nguồn ứng dụng. Xem [PROGRESS.md](PROGRESS.md).
+> **Trạng thái:** Phase 0 (khởi tạo dự án), chờ phê duyệt. Chưa có mã nguồn ứng dụng. Xem [PROGRESS.md](PROGRESS.md).
 
 ## Phạm vi đã thống nhất
+
+Đây là các chức năng do dự án đề xuất, không phải yêu cầu của giảng viên.
 
 - **Dữ liệu nền:** quản lý nhà hàng, menu và sở thích người dùng.
 - **Nhập liệu:** nhập tay, import Excel/CSV, trích xuất menu từ website nhà hàng.

@@ -14,7 +14,7 @@ Ngày kiểm tra: 2026-12-23. Kết quả lấy từ lệnh chạy thực tế, 
 | GitHub CLI | 2.97.0 | Đạt |
 | GitHub account | `duongtuanneu-hub`, đang active, giao thức HTTPS | Đúng |
 | Quyền token GitHub | `repo`, `workflow`, `read:org`, `gist` | Đủ cho dự án |
-| Repo `smart-buffet-optimizer` | Chưa tồn tại tại thời điểm kiểm tra | Không có nguy cơ ghi đè |
+| Repo `smart-buffet-optimizer` | Chưa tồn tại tại thời điểm kiểm tra ban đầu; sau đó chủ dự án đã tạo ở chế độ private | Không có nguy cơ ghi đè |
 
 Chưa cài trên Python hệ thống: `fastapi`, `pydantic`, `uvicorn`, `pytest`, `httpx`, `openpyxl`, `pandas`, `beautifulsoup4`. Không tìm thấy lệnh `ollama`, `docker`, `uv`.
 
@@ -42,7 +42,8 @@ Skill và subagent ở trên được ghi nhận từ danh sách của phiên l�
 | Claude không được chạy một số lệnh có file `.py` hoặc `.sh` kèm tham số | Hạn chế chạy script trực tiếp | Chủ dự án chạy, hoặc điều chỉnh quyền nếu muốn |
 | Truy cập localhost và IP nội bộ bị chặn, trừ khi chủ dự án yêu cầu cụ thể | Không tự gọi API đang chạy hoặc Ollama local | Chủ dự án kiểm thử trên `/docs`; bàn cách test tự động ở phase sau |
 | Gửi dữ liệu ra dịch vụ ngoài bị chặn, trừ khi chủ dự án yêu cầu cụ thể | Push, tạo Issue và PR cần có yêu cầu rõ | Ghi rõ thao tác GitHub trong yêu cầu của từng phase |
-| Sandbox không cho tạo thư mục `.git` trong workspace | Claude không chạy được `git init` | Chủ dự án khởi tạo trong terminal, sau đó kiểm tra lại quyền commit của Claude |
+| Sandbox không cho ghi vào `.git` (đã thử `git init` và tạo nhánh, đều bị từ chối) | Claude đọc được trạng thái Git nhưng không tạo nhánh, commit được | Claude chuẩn bị lệnh, chủ dự án chạy trong terminal |
+| Gói GitHub hiện tại không hỗ trợ branch protection cho repo private (API trả về 403) | Không chặn được push thẳng lên `main` | Mọi thay đổi đi qua PR theo `CLAUDE.md` |
 | Không đọc được `.env`, khóa và credential | Đây là lớp bảo vệ mong muốn | Giữ nguyên |
 | Sandbox chỉ cho ghi trong workspace và thư mục tạm | Không thay đổi được dự án khác | Giữ nguyên |
 
