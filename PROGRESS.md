@@ -2,47 +2,48 @@
 
 Cập nhật: 2026-12-23
 
-**Phase hiện tại:** Phase 1 — tổng hợp và chuẩn bị đưa lên GitHub
-**Trạng thái:** Chủ dự án đã chọn phạm vi mục tiêu Maximum WOW (D-21). Tài liệu đã tổng hợp, đưa lên GitHub qua một PR do chủ dự án tạo và merge. Chưa có source code ứng dụng. Chưa bắt đầu Phase 2.
+**Giai đoạn hiện tại:** chuyển sang sản phẩm cá nhân độc lập, chuẩn bị Phase 2 (thiết kế).
+**Trạng thái:** PO đã chốt governance (D-26 đến D-29), scope (D-30 đến D-35) và repository public (D-36). Chưa có source code ứng dụng. **Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
 | Phase | Trạng thái | Evidence |
 | :--- | :--- | :--- |
-| 0. Project Initialization | **Đã nghiệm thu** 2026-12-23 | PR #2 đã merge (`ef42d03`); repo private |
-| 1A. Research & Feasibility | **Đã nghiệm thu về mặt nghiên cứu** 2026-12-23 | [docs/research/](docs/research/) |
-| 1B. Scope & MVP | **Phạm vi mục tiêu đã chọn** 2026-12-23 (D-21 đến D-25). Các quyết định khác còn chờ | [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md) |
-| Sprint 1B+ | Xong; các đề xuất chưa được duyệt | [docs/sprint/](docs/sprint/), bắt đầu từ [bản tóm tắt](docs/sprint/13_SPRINT_EXECUTIVE_SUMMARY.md) |
-| 2 trở đi | Chưa bắt đầu | – |
+| 0. Project Initialization | Đã nghiệm thu | [PR #2](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/2), merge `ef42d03` |
+| 1. Research, scope, sprint 1B+ | Đã merge; dùng làm dữ liệu nghiên cứu | [PR #4](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/4), merge `40e6d08` |
+| Governance, scope và repo public | Tài liệu xong; trạng thái merge xem trên PR | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6) |
+| 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
-Tuần 1–4 chưa gắn ngày vì chưa có mốc chính thức (Q-05).
+## Đã có sẵn
 
-## Con số chính
+- 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo.
+- Nháp API, business rules và test catalog. Phải cập nhật theo D-30 đến D-35 trước khi dùng.
 
-| | Giá trị |
-| :--- | :--- |
-| Giờ kỳ vọng tuần 1–3 | 159 trên 168 giờ, buffer khoảng 9 giờ |
-| Dư trước mốc đóng băng tính năng | Khoảng 0 giờ nếu không cắt gì |
-| Dữ liệu đã chuẩn bị | 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo |
-| Đã đo | Chưa đo model AI, chưa tải website bằng code, chưa có giờ làm thực tế |
+**Chưa đo:** model AI, tải website bằng code, giao diện, deployment, giờ làm thực tế.
 
 ## Blockers
 
-| ID | Nội dung | Người xử lý |
+| ID | Nội dung | Phân loại |
 | :--- | :--- | :--- |
-| B-01 | Sandbox không cho Claude ghi vào `.git`; lệnh tạo nhánh, commit và push phải chạy trong terminal | Chủ dự án |
-| B-02 | Giảng viên chưa xác nhận đề tài, thư viện ngoài, mốc thời gian. Hình thức cá nhân và dùng AI hỗ trợ đã được phép | Chủ dự án hỏi giảng viên |
-| B-03 | Chưa có template API Spec, WBS và bảng phân chia công việc | Chủ dự án lấy từ Slack và Classroom |
+| B-01 | Sandbox không cho Claude ghi vào `.git` | Phần lớn đã hết: tạo nhánh, commit và push chạy được (evidence: PR #6). Còn `.git/config` bị chặn, nên Claude không đặt được upstream cho nhánh. Không ảnh hưởng tới push |
+| B-02, B-03 | Xác nhận và biểu mẫu từ bên ngoài | Obsolete (D-26, D-27) |
+| B-04 | Claude không cài được dependency và không gọi được localhost | Still pending (P-14). Chặn việc chạy ứng dụng và benchmark AI, không chặn thiết kế |
 
-## Rủi ro
+## Rủi ro lớn nhất
 
-Lớn nhất: buffer mỏng, AI có thể không đạt, API Spec duyệt chậm. Phương án khi trễ: [planning/11](docs/planning/11_MAXIMUM_WOW_SCOPE.md), mục 6. Danh sách đầy đủ: [planning/07](docs/planning/07_RISK_AND_FALLBACK_PLAN.md).
+1. AI có thể không đạt chất lượng hoặc không hơn bộ luật đơn giản.
+2. Kết luận sai khi thiếu giá, sai loại hàng hoặc sai khối lượng phần.
+3. Gợi ý nhầm món gây dị ứng sau khi AI phân loại hoặc sau khi sửa món.
+4. AI local có thể không chạy được trên free hosting.
+5. Estimate cũ chưa tính frontend hoàn chỉnh và deployment.
+6. Repo public: nội dung đã push coi như công khai vĩnh viễn. `main` chưa được GitHub bảo vệ (R19 ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md)).
 
 ## Việc tiếp theo
 
-1. Chủ dự án tạo Issue, nhánh, PR và merge cho tài liệu Phase 1A, 1B và Sprint 1B+.
-2. Chủ dự án trả lời các mục "Trước Phase 2" trong [DECISIONS.md](DECISIONS.md).
-3. Chủ dự án hỏi giảng viên các mục còn mở và lấy template.
-4. Sau khi được duyệt mới bắt đầu Phase 2.
+1. PO review PR #6, nếu chưa merge.
+2. PO quyết định cấu hình bảo vệ `main`, noreply email và license (P-36).
+3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép bắt đầu Phase 2 không.
+4. PO nêu định hướng cho P-28 và P-29. Hai mục này còn cần kiểm chứng kỹ thuật, và chỉ thử nghiệm khi PO cho phép.
+5. Ước lượng lại, rồi PO mới chốt P-08 và P-30.
 
-Technical debt: nhánh `docs/1-phase-0-acceptance` đã merge, có thể xóa ở local và remote.
+Technical debt: nhánh `docs/1-phase-0-acceptance` và `docs/3-phase-1-consolidation` đã merge, có thể xóa.

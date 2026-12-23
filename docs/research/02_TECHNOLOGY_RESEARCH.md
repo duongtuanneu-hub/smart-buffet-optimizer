@@ -1,5 +1,7 @@
 # 02 — Technology Research
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Ngày kiểm tra: 2026-12-23. Chưa cài hay chạy thử thư viện nào. Mọi lựa chọn ở đây là **đề xuất**, chưa chốt.
 
 ## 1. Python 3.14 và thư viện

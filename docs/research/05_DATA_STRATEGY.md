@@ -1,5 +1,7 @@
 # 05 — Data Strategy
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Ngày quan sát: 2026-12-23. Case study: buffet Cửu Vân Long. Thiết kế dữ liệu dùng được cho mọi nhà hàng.
 
 **Độ tin cậy:** Cao / Trung bình / Thấp như ở mục 5. Nguồn không ghi ngày giá được ghi "không ngày"; ngày quan sát không phải ngày của giá.

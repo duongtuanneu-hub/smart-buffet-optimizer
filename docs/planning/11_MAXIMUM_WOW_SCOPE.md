@@ -1,5 +1,7 @@
 # 11 — Phạm vi Maximum WOW
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Ngày 2026-12-23. **Các chức năng trong bảng ở mục 1 đã được chủ dự án chọn** (D-21 đến D-25 trong [DECISIONS](../../DECISIONS.md)). Phần diễn giải dưới bảng, giờ, thứ tự cắt và điều kiện là **đề xuất, chưa duyệt**. Phạm vi chỉ thành chính thức khi giảng viên duyệt API Spec (P-07).
 
 Tài liệu này thay phần phạm vi và tổng giờ ở [03](03_MVP_PRIORITIZATION.md), [06](06_EFFORT_ESTIMATION.md), [10](10_PHASE_1B_EXECUTIVE_SUMMARY.md) và [sprint/11](../sprint/11_EFFORT_REASSESSMENT.md). Các tài liệu đó giữ nguyên làm lịch sử.

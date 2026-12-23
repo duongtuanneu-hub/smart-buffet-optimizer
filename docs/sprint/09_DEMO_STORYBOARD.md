@@ -1,6 +1,6 @@
 # 09 — Demo Storyboard (5 phút, chỉ dùng Swagger UI)
 
-> **Cập nhật 2026-12-23:** chủ dự án đã chọn phạm vi **Maximum WOW** (D-21 đến D-25). Phạm vi, tổng giờ và thứ tự ưu tiên hiện hành nằm ở [planning/11](../planning/11_MAXIMUM_WOW_SCOPE.md); mục 8 ở đó cho biết số nào đã được thay. Nội dung dưới đây giữ nguyên làm lịch sử.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: **đề xuất**, do AI soạn, chưa được chủ dự án duyệt. Chưa có ứng dụng nên chưa bước nào chạy thử trên `/docs`. Số tiền tính bằng script tạm. Khi có ứng dụng, **đọc số trên màn hình**, không đọc số trong tài liệu này.
 

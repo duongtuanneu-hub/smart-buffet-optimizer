@@ -1,6 +1,6 @@
 # 04 — Optimization Algorithms
 
-> **Cập nhật 2026-12-23:** chủ dự án đã chọn phạm vi **Maximum WOW** (D-21 đến D-25). Phạm vi, tổng giờ và thứ tự ưu tiên hiện hành nằm ở [planning/11](../planning/11_MAXIMUM_WOW_SCOPE.md); mục 8 ở đó cho biết số nào đã được thay. Nội dung dưới đây giữ nguyên làm lịch sử.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất, chưa chốt (P-10). Tin cậy: Cao với tính đúng của DP và bảng hoà vốn (subagent độc lập tự viết lại và cho cùng kết quả với bảng hiện tại); Trung bình với số đo trên dữ liệu giả lập; Trung bình với tỷ lệ ăn được (phần lớn có nguồn chính thức, nhưng là loài tương đương); Thấp với khối lượng phần. Các số đo lấy từ script thử nghiệm tạm, Python 3.14.0 trên M1 Pro, ngày 2026-12-23. Script không nằm trong repo và không phải source code ứng dụng.
 

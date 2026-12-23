@@ -1,6 +1,6 @@
 # 11 — Đánh giá lại effort
 
-> **Cập nhật 2026-12-23:** chủ dự án đã chọn phạm vi **Maximum WOW** (D-21 đến D-25). Phạm vi, tổng giờ và thứ tự ưu tiên hiện hành nằm ở [planning/11](../planning/11_MAXIMUM_WOW_SCOPE.md); mục 8 ở đó cho biết số nào đã được thay. Nội dung dưới đây giữ nguyên làm lịch sử.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất, chưa duyệt. Ngày 2026-12-23. Không phải WBS. Nền: [planning/06](../planning/06_EFFORT_ESTIMATION.md). Người đánh giá là AI, vai Senior Project Manager. **Độ tin cậy: Thấp – Trung bình**, vì dự án chưa có giờ thực tế nào để đối chiếu.
 

@@ -1,5 +1,7 @@
 # 11 — Oral Exam Preparation
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Tài liệu này để **hiểu**, không phải để học thuộc. Câu trả lời về code sẽ bổ sung khi có code thật.
 
 **Nguồn tham khảo cách hỏi:** [vấn đáp mini-project của NUS](https://sps.nus.edu.sg/sp2273/docs/assessment/assessment_viva.html) (phần ứng dụng và tư duy mở rộng chiếm 40–50% tùy đợt), [rubric của UW](https://courses.cs.washington.edu/courses/cse163/23su/grading_rubric), [vấn đáp CS1114](https://hemann.pl/26SP-CS1114/viva). Đây không phải tiêu chí của giảng viên chương trình này.

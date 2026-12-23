@@ -1,5 +1,7 @@
 # 05 — Kiểm chứng thuật toán và quy tắc kết luận
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Trạng thái: đề xuất, chưa duyệt (P-10, P-17). Ngày 2026-12-23. Số liệu lấy từ script tạm (Python 3.14, chỉ thư viện chuẩn), **không phải** kiểm thử ứng dụng, vì ứng dụng chưa tồn tại. Nền: [research/04](../research/04_OPTIMIZATION_ALGORITHMS.md), [planning/03](../planning/03_MVP_PRIORITIZATION.md). Dữ liệu test: [optimization_test_vectors.json](data/optimization_test_vectors.json), gọi tắt là TV.
 
 ## 1. Kết luận

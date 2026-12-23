@@ -1,5 +1,7 @@
 # 04 — Food Data Research
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 Ngày quan sát: 2026-12-23. Dữ liệu: [food_reference.csv](data/food_reference.csv), giải thích cột: [dictionary](data/food_reference_dictionary.md). Tài liệu này nối tiếp [05_DATA_STRATEGY](../research/05_DATA_STRATEGY.md), không lặp lại. Mọi thứ là **đề xuất**, chưa được duyệt.
 
 ## 1. Kết luận

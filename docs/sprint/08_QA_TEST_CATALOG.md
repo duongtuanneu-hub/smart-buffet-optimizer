@@ -1,5 +1,7 @@
 # 08 — QA Test Catalog (DRAFT)
 
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
 > **BẢN NHÁP. Chưa được giảng viên duyệt, chưa được chủ dự án duyệt.** Ứng dụng chưa tồn tại. **Trạng thái của mọi test trong file này: chưa chạy.** Ngày: 2026-12-23.
 
 Endpoint (E): [06](06_API_CANDIDATES_DRAFT.md). Quy tắc (BR, VR, GAP): [07](07_BUSINESS_RULES_DRAFT.md). Story (C, I): [planning/04](../planning/04_USER_STORIES_ACCEPTANCE_CRITERIA.md). Lỗ hổng L1–L4: [05](05_ALGORITHM_VALIDATION.md).
