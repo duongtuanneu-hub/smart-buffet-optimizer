@@ -11,7 +11,7 @@
 | D-05 | 2026-12-23 | Dữ liệu ước tính phải có nguồn, giả định và mức độ tin cậy |
 | D-06 | 2026-12-23 | Repo private `duongtuanneu-hub/smart-buffet-optimizer` |
 | D-07 | 2026-12-23 | File đề bài gốc chỉ giữ ở local, đưa vào `.gitignore` |
-| D-08 | 2026-12-23 | Dùng Issues, feature branches và Pull Requests; Claude không tự merge PR cần duyệt |
+| D-08 | 2026-12-23 | Dùng Issues, feature branches và Pull Requests; mọi PR cần chủ dự án duyệt, Claude không tự merge |
 | D-09 | 2026-12-23 | Chủ dự án thực hiện một mình với hỗ trợ của Claude Code (còn chờ giảng viên đồng ý, xem P-01) |
 
 ## Ràng buộc từ đề bài (không phải lựa chọn)
@@ -29,6 +29,7 @@ FastAPI, Pydantic, `typing.List`, cấu trúc `main.py` + `schema.py` + `service
 | P-05 | Dùng `APIRouter` và thư viện ngoài | Q-07, Q-08 |
 | P-06 | Quyền truy cập repo và lưu file đề bài | Q-09, Q-10 |
 | P-07 | Duyệt API Spec | G-1 |
+| P-16 | Mức độ bắt buộc của Response Schema | Q-11 |
 
 ## Đang chờ chủ dự án
 

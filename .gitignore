@@ -6,9 +6,14 @@
 *.key
 *.p12
 *.pfx
-credentials*.json
+credentials*
 client_secret*.json
-token*.json
+token.json
+tokens.json
+service-account*.json
+secrets.*
+id_rsa*
+id_ed25519*
 secrets/
 .netrc
 
@@ -18,6 +23,7 @@ course-materials/
 
 # --- Dữ liệu local, không phải dữ liệu mẫu của dự án ---
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 data/private/
