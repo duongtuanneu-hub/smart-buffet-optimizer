@@ -4,7 +4,7 @@ Giúp người dùng biết vé buffet có đáng tiền với chính mình khô
 
 Đây là sản phẩm cá nhân độc lập, đang ở giai đoạn thiết kế.
 
-> **Trạng thái:** đã chốt các tính năng D-30 đến D-35. Chưa có mã nguồn ứng dụng. Xem [PROGRESS.md](PROGRESS.md).
+> **Trạng thái:** đã chốt phạm vi tính năng (D-21, D-30 đến D-35). Chưa có mã nguồn ứng dụng. Xem [PROGRESS.md](PROGRESS.md).
 
 ## Phạm vi MVP
 
@@ -12,15 +12,15 @@ Chưa tính năng nào được lập trình.
 
 - **Dữ liệu nền:** quản lý nhà hàng, hạng vé và menu; sửa và xóa từng món, sửa cả phân loại của AI.
 - **Nhập liệu:** nhập tay, import CSV, dán văn bản, và lấy menu từ URL của đúng 1 website được hỗ trợ.
-- **AI chạy trên máy:** trích xuất tên món và phân loại món mới. Khi không đủ tin cậy thì để người dùng quyết định. AI được đo chất lượng trước khi giữ lại.
+- **AI chạy trên máy:** trích xuất tên món và phân loại món mới. Có cơ chế xử lý khi không đủ tin cậy; chi tiết chưa chốt. AI phải được đo chất lượng trước khi quyết định giữ lại.
 - **Tối ưu:** quy hoạch động với ba chế độ Max Value, Balanced, Personalized.
-- **Phân tích:** hoà vốn, độ nhạy giá, giải thích kết quả, slider sức ăn, so sánh hai hạng vé, câu hỏi nên xác minh với nhà hàng.
+- **Phân tích:** hoà vốn, độ nhạy giá, giải thích kết quả, slider sức ăn (khác slider sở thích, đang chờ quyết định), so sánh hai hạng vé, câu hỏi nên xác minh với nhà hàng.
 
 Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 
 ## Nguyên tắc
 
-- Backend dùng Python và FastAPI. Dự kiến có frontend; framework chưa chốt.
+- Backend dùng Python và FastAPI. Frontend được phép phát triển; framework và mức độ chưa chốt.
 - Không phát sinh chi phí ngoài các subscription hiện có.
 - Dữ liệu ước tính luôn kèm nguồn, giả định và mức độ tin cậy.
 - Không tuyên bố món nào an toàn cho người dị ứng. Món chưa xác minh bị loại mặc định.
@@ -39,7 +39,7 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 | [PROGRESS.md](PROGRESS.md) | Tiến độ và việc tiếp theo |
 | [CLAUDE.md](CLAUDE.md) | Quy tắc làm việc với Claude Code |
 
-**Lịch sử và dữ liệu nghiên cứu** (có nhãn SUPERSEDED, số liệu vẫn tham khảo được)
+**Lịch sử và dữ liệu nghiên cứu** (chỉ để tham khảo, không phải quy định đang có hiệu lực)
 
 | Nơi | Nội dung |
 | :--- | :--- |
@@ -51,3 +51,9 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 ## Cài đặt và chạy
 
 Sẽ bổ sung khi có mã nguồn.
+
+## License
+
+Repository này công khai để xem. **Chưa có license**: ngoài những quyền mà điều khoản của GitHub dành cho người dùng GitHub, chủ dự án chưa cấp quyền sao chép, sửa đổi hay phân phối lại source code và nội dung.
+
+Tên nhà hàng, thương hiệu và giá tham khảo thuộc về chủ sở hữu tương ứng, chỉ dùng cho nghiên cứu. Dự án không liên kết với các đơn vị đó.

@@ -1,13 +1,12 @@
 # 12 — Product Scope
 
-Ngày 2026-12-23. **Đây là phạm vi hiện hành**, thay cho [planning/11](11_MAXIMUM_WOW_SCOPE.md). Bảng ở mục 1 đã được PO chốt. Mục 2 đến 5 là phân tích và đề xuất, **chưa duyệt**.
+Ngày 2026-12-23. **Đây là phạm vi hiện hành**, thay cho [planning/11](11_MAXIMUM_WOW_SCOPE.md). Bảng ở mục 1 đã được PO chốt. Ghi chú dưới bảng nhắc lại quyết định hoặc ghi rõ là suy luận của AI. Mục 2 đến 5 là phân tích và đề xuất, **chưa duyệt**.
 
 ## 1. Tính năng MVP đã chốt
 
 | Nhóm | Tính năng | Mã | Quyết định |
 | :--- | :--- | :--- | :--- |
 | Nền tảng | Backend Python và FastAPI | C1 | D-21, D-28 |
-| Nền tảng | Frontend: đã cho phép; framework và mức độ trong MVP chưa chốt | – | D-28, P-28 |
 | Dữ liệu | Nhà hàng, hạng vé, menu; nhập tay | C2 | D-21 |
 | Dữ liệu | Sửa, xóa từng món; sửa phân loại AI | C2, C6 | D-33 |
 | Nhập liệu | CSV; dán văn bản | C3, I2 | D-21 |
@@ -19,8 +18,10 @@ Ngày 2026-12-23. **Đây là phạm vi hiện hành**, thay cho [planning/11](1
 | Phân tích | So sánh hai hạng vé cùng một hồ sơ | C8 | D-34 |
 | Phân tích | Câu hỏi ưu tiên cần hỏi nhà hàng | I5 | D-35 |
 
-- Từ điển món (C4), giá trị tham chiếu (C5) và hồ sơ dị ứng (C6) là phần lõi mà các tính năng trên cần, theo D-05, D-15, D-16.
-- Thanh trượt sở thích vẫn trong phạm vi, được phép cắt nếu cần (D-24), chờ P-31.
+**Chưa chốt:** frontend được phép phát triển (D-28), nhưng framework và mức độ trong MVP chờ P-28.
+
+- Từ điển món (C4), giá trị tham chiếu (C5) và hồ sơ dị ứng (C6) là phần lõi mà các tính năng trên cần. Đây là suy luận của AI từ D-05, D-15, D-16.
+- Slider sở thích (tài liệu cũ gọi là "thanh trượt") khác slider sức ăn. Nó vẫn trong phạm vi, được phép cắt nếu cần (D-24), chờ P-31.
 - Import Excel nằm ngoài MVP (D-22).
 
 Mã C và I được giải thích ở [planning/02](02_FEATURE_CATALOG.md).
@@ -49,7 +50,9 @@ Phát hiện khi đối chiếu D-30 đến D-35 với [nháp API](../sprint/06_
 
 ## 4. Đọc tài liệu cũ thế nào
 
-Khi tài liệu cũ nói khác bảng này thì theo bảng này. Khi các tài liệu cũ nói khác nhau về một điểm kỹ thuật chưa chốt, lấy theo thứ tự: planning/11, sprint, planning còn lại, research. [planning/11, mục 8](11_MAXIMUM_WOW_SCOPE.md) cho biết số nào đã được thay.
+Tài liệu lịch sử chỉ là evidence nghiên cứu, kể cả đoạn không có nhãn. Khi khác với mục 1 hoặc bảng dưới đây thì bỏ qua tài liệu cũ.
+
+Khi các tài liệu cũ nói khác nhau về một điểm kỹ thuật **chưa chốt**, tham khảo theo thứ tự: planning/11, sprint, planning còn lại, research. [planning/11, mục 8](11_MAXIMUM_WOW_SCOPE.md) cho biết số nào đã được thay ở vòng đó; các cột "Đang dùng" và "Đã chốt" trong mục đó phản ánh phạm vi cũ, **không** phải quyết định hiện hành.
 
 | Tài liệu cũ ghi | Hiện hành |
 | :--- | :--- |
@@ -59,13 +62,18 @@ Khi tài liệu cũ nói khác bảng này thì theo bảng này. Khi các tài 
 | Đóng băng ở tuần 3, cổng theo tuần, cắt khi trễ | Baseline tham khảo; không tự cắt (D-29) |
 | URL 1–3 website, "có điều kiện" | Đúng 1 website, trong MVP (D-31) |
 | AI phân loại món lạ "có điều kiện" hoặc "mặc định không làm" | Trong MVP, qua benchmark (D-30, D-23) |
-| Đề xuất cắt sửa, xóa, so hạng vé, câu nên hỏi | Giữ cả ba (D-33 đến D-35) |
-| "Thanh trượt" | Là thanh trượt sở thích, không phải slider sức ăn của D-32 |
+| Bỏ AI khi benchmark không đạt (planning/11, mục 4) | Báo kết quả và hỏi PO, không tự bỏ (D-23, D-30) |
+| Cấu trúc `main.py`, `schema.py`, `service/` là bắt buộc | Chỉ là đề xuất, chờ P-09 |
+| Repository private | PUBLIC lâu dài (D-36) |
+| Đề xuất cắt sửa, xóa, so hạng vé, câu nên hỏi | Giữ tất cả (D-33 đến D-35) |
+| "Thanh trượt" | Là slider **sở thích** (D-24, chờ P-31), không phải slider **sức ăn** (D-32) |
 | Import Excel | Ngoài MVP (D-22) |
 
 ## 5. Estimate tham khảo và ba plan
 
-**PO chưa chọn plan nào (P-08).** Estimate dưới đây do AI lập trong phiên audit ngày 2026-12-23, trước khi đổi governance; độ tin cậy Thấp – Trung bình, chưa có giờ thực tế.
+**PO chưa chọn plan nào (P-08).** Chọn plan không tự động chốt P-11, P-28 hay P-31, dù nội dung plan có nhắc tới. Các con số chỉ để tham khảo, không phải cam kết.
+
+Estimate dưới đây do AI lập trong phiên audit ngày 2026-12-23, trước khi đổi governance; độ tin cậy Thấp – Trung bình, chưa có giờ thực tế.
 
 | | Plan A | Plan B | Plan C |
 | :--- | :--- | :--- | :--- |
@@ -81,6 +89,8 @@ Cách tính: `E = (O + 4M + P) / 6` cho từng việc. Nền là 159,1 giờ ở
 | D-33, D-34, D-35 | 3,7 | 3,7 |
 | Sửa quy tắc kết luận, dữ liệu mẫu, đồng bộ tài liệu | 7,6 | 5,3 |
 | Cố định độ mạnh sở thích | – | −1,2 |
+
+Nền 159,1 giờ đã có bản cơ bản của sửa và xóa món, so hai hạng vé và câu hỏi cho nhà hàng. Dòng "D-33, D-34, D-35" chỉ là phần tăng thêm.
 
 Plan C bằng Plan B trừ trang slider 2,7, URL 7,2 và AI phân loại 6,5. Tổng có thể lệch 0,3 do làm tròn.
 

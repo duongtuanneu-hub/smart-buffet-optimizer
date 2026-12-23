@@ -16,6 +16,8 @@ Sản phẩm dùng được cho nhiều nhà hàng, không gắn với một th�
 
 ## Ưu tiên
 
+Danh sách không xếp hạng.
+
 | Ưu tiên | Nghĩa là |
 | :--- | :--- |
 | Real user value | Mỗi tính năng giúp người dùng quyết định tốt hơn |
@@ -25,7 +27,7 @@ Sản phẩm dùng được cho nhiều nhà hàng, không gắn với một th�
 | Maintainability, scalability | Thêm nhà hàng, nguồn dữ liệu, tính năng mà không viết lại lõi |
 | Privacy | Thu thập ít nhất có thể, nhất là thông tin dị ứng |
 | Production readiness | Chạy ổn định, có test, có phương án khi AI hoặc website lỗi |
-| Zero additional cost | Không phát sinh chi phí ngoài các subscription hiện có |
+| Zero additional cost | **Hard constraint:** không phát sinh chi phí ngoài các subscription hiện có (D-04) |
 
 ## Phạm vi
 
@@ -40,7 +42,9 @@ Phạm vi hiện hành nằm ở [Product Scope](planning/12_PRODUCT_SCOPE.md). 
 - Phân biệt dữ liệu người dùng nhập, dữ liệu từ website và dữ liệu AI suy đoán.
 - Chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng.
 
-## Tiêu chí thành công
+## Tiêu chí thành công (proposed)
+
+Do AI đề xuất, **chưa được PO duyệt**.
 
 - Người dùng đi trọn luồng: nhập menu → chọn hồ sơ → nhận kết luận kèm lý do.
 - Kết luận kiểm chứng được bằng test và dữ liệu có nguồn.

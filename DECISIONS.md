@@ -10,6 +10,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-27 | 2026-12-23 | PO có toàn quyền về scope, architecture, technology stack, roadmap và release. Không cần phê duyệt bên ngoài. Claude Code là AI development assistant chính |
 | D-28 | 2026-12-23 | Backend tiếp tục theo hướng Python và FastAPI. Cho phép frontend hoàn chỉnh, framework chưa chốt. Cho phép thư viện open-source phù hợp. Ưu tiên local AI và free deployment khả thi |
 | D-29 | 2026-12-23 | PO quyết định deadline. Kế hoạch 4 tuần chỉ là baseline tham khảo cho tới khi PO xác nhận lại. Không tự động cắt tính năng vì deadline cũ |
+| D-36 | 2026-12-23 | Repository `duongtuanneu-hub/smart-buffet-optimizer` ở chế độ **PUBLIC lâu dài**. Đây là quyết định có chủ đích, thay D-06. Public **không** tự động cấp quyền sử dụng lại source code hay nội dung; license chờ P-36 |
 
 ## 2. Scope MVP mới nhất
 
@@ -31,13 +32,13 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-03 | 2026-12-23 | Optimization Engine có ba chế độ: Max Value, Balanced, Personalized | Còn |
 | D-04 | 2026-12-23 | Không phát sinh chi phí: không API, cloud hay subscription trả phí | Còn. PO làm rõ: ngoài các subscription hiện có |
 | D-05 | 2026-12-23 | Dữ liệu ước tính phải có nguồn, giả định và mức độ tin cậy | Còn |
-| D-06 | 2026-12-23 | Repo private `duongtuanneu-hub/smart-buffet-optimizer` | Còn |
+| D-06 | 2026-12-23 | Repo private `duongtuanneu-hub/smart-buffet-optimizer` | Đã thay bởi D-36 |
 | D-07 | 2026-12-23 | Tài liệu gốc bên ngoài không có quyền phân phối chỉ giữ ở local, có trong `.gitignore` | Còn |
 | D-08 | 2026-12-23 | Dùng Issues, branches và Pull Requests; PO merge, Claude không tự merge | Còn |
 | D-09 | 2026-12-23 | PO thực hiện một mình với hỗ trợ của Claude Code | Phần điều kiện cũ hết hiệu lực, xem D-26, D-27 |
 | D-10 | 2026-12-23 | Nghiệm thu Phase 0, và Phase 1A về mặt nghiên cứu; không phải duyệt mọi đề xuất | Lịch sử |
 | D-11 | 2026-12-23 | Định vị: tư vấn **trước khi mua vé** | Còn |
-| D-12 | 2026-12-23 | **Không** loại đồng thời Website Extraction và AI khỏi MVP | Còn. D-30 và D-31 chốt giữ cả hai |
+| D-12 | 2026-12-23 | **Không** loại đồng thời Website Extraction và AI khỏi MVP | Phạm vi đã thay bởi D-30 và D-31: **cả hai** đều nằm trong MVP, không được tự bỏ một trong hai |
 | D-13 | 2026-12-23 | MVP chia thành các bậc demo độc lập được | Còn |
 | D-14 | 2026-12-23 | Chỉ dùng chữ "AI-powered" nếu sản phẩm thật sự có AI lúc runtime | Còn |
 | D-15 | 2026-12-23 | Thước đo là giá trị nguyên liệu tham chiếu, có nguồn và khoảng bất định | Còn |
@@ -54,7 +55,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 
 ## 4. Đang chờ
 
-Chưa mục nào dưới đây được chốt.
+Các mục "Still pending" và "Requires technical validation" **chưa được chốt**. Đề xuất của AI trong tài liệu không phải quyết định. Chọn một plan ở P-08 không tự động chốt P-11, P-28 hay P-31.
 
 ### Still pending — chờ PO quyết định
 
@@ -76,6 +77,7 @@ Chưa mục nào dưới đây được chốt.
 | P-33 | Loại câu hỏi của D-35: chỉ dị ứng, hay cả loại hàng, khối lượng và số phần tối đa | Chốt API Spec |
 | P-34 | Món AI phân loại được nhưng chưa có giá: người dùng có được nhập giá không | Chốt API Spec |
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
+| P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 
 ### Requires technical validation
 

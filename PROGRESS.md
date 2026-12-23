@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-23
 
 **Giai đoạn hiện tại:** chuyển sang sản phẩm cá nhân độc lập, chuẩn bị Phase 2 (thiết kế).
-**Trạng thái:** đã chốt governance mới (D-26 đến D-29) và scope (D-30 đến D-35). Chưa có source code ứng dụng. Chưa bắt đầu Phase 2.
+**Trạng thái:** PO đã chốt governance (D-26 đến D-29), scope (D-30 đến D-35) và repository public (D-36). Chưa có source code ứng dụng. **Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -11,7 +11,7 @@ Cập nhật: 2026-12-23
 | :--- | :--- | :--- |
 | 0. Project Initialization | Đã nghiệm thu | [PR #2](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/2), merge `ef42d03` |
 | 1. Research, scope, sprint 1B+ | Đã merge; dùng làm dữ liệu nghiên cứu | [PR #4](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/4), merge `40e6d08` |
-| Governance và scope mới | Chờ PO review và merge PR | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5) |
+| Governance, scope và repo public | Tài liệu xong; trạng thái merge xem trên PR | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
 ## Đã có sẵn
@@ -25,12 +25,9 @@ Cập nhật: 2026-12-23
 
 | ID | Nội dung | Phân loại |
 | :--- | :--- | :--- |
-| B-01 | Sandbox từng không cho Claude ghi vào `.git` | Requires technical validation. Ngày 2026-12-23 đã tạo được nhánh; xem PR của Issue #5 để biết commit và push có chạy được không |
-| B-02 | Chờ xác nhận bên ngoài | Obsolete (D-26, D-27) |
-| B-03 | Thiếu biểu mẫu tài liệu bên ngoài | Obsolete (D-26, D-27) |
+| B-01 | Sandbox không cho Claude ghi vào `.git` | Phần lớn đã hết: tạo nhánh, commit và push chạy được (evidence: PR #6). Còn `.git/config` bị chặn, nên Claude không đặt được upstream cho nhánh. Không ảnh hưởng tới push |
+| B-02, B-03 | Xác nhận và biểu mẫu từ bên ngoài | Obsolete (D-26, D-27) |
 | B-04 | Claude không cài được dependency và không gọi được localhost | Still pending (P-14). Chặn việc chạy ứng dụng và benchmark AI, không chặn thiết kế |
-
-Không có blocker nào cho việc bắt đầu thiết kế ngoài việc PO cho phép sang Phase 2.
 
 ## Rủi ro lớn nhất
 
@@ -39,11 +36,14 @@ Không có blocker nào cho việc bắt đầu thiết kế ngoài việc PO ch
 3. Gợi ý nhầm món gây dị ứng sau khi AI phân loại hoặc sau khi sửa món.
 4. AI local có thể không chạy được trên free hosting.
 5. Estimate cũ chưa tính frontend hoàn chỉnh và deployment.
+6. Repo public: nội dung đã push coi như công khai vĩnh viễn. `main` chưa được GitHub bảo vệ (R19 ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md)).
 
 ## Việc tiếp theo
 
-1. PO review và merge PR của Issue #5.
-2. PO trả lời P-30 (roadmap, deadline) và P-08 (plan).
-3. Khi PO cho phép, bắt đầu Phase 2.
+1. PO review PR #6, nếu chưa merge.
+2. PO quyết định cấu hình bảo vệ `main`, noreply email và license (P-36).
+3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép bắt đầu Phase 2 không.
+4. PO nêu định hướng cho P-28 và P-29. Hai mục này còn cần kiểm chứng kỹ thuật, và chỉ thử nghiệm khi PO cho phép.
+5. Ước lượng lại, rồi PO mới chốt P-08 và P-30.
 
 Technical debt: nhánh `docs/1-phase-0-acceptance` và `docs/3-phase-1-consolidation` đã merge, có thể xóa.

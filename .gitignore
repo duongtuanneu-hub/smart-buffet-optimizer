@@ -1,33 +1,62 @@
+# Repo PUBLIC (D-36). File này không bảo vệ file đã được track.
+
 # --- Credential và dữ liệu nhạy cảm ---
 .env
 .env.*
+*.env
 !.env.example
+.envrc
+.npmrc
+.pypirc
+.netrc
+.git-credentials
 *.pem
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+*.kdbx
 credentials*
 client_secret*.json
 token*.json
 service-account*.json
 secrets.*
+secrets/
 id_rsa*
 id_ed25519*
-secrets/
-.netrc
+id_ecdsa*
+.ssh/
+.aws/
+.docker/
+.huggingface/
+kubeconfig
+*.tfstate
+*.tfstate.*
 
 # --- Tài liệu gốc bên ngoài, không có quyền phân phối ---
-de-bai-mini-project-python-co-ban.md
+*de-bai-mini-project*
 course-materials/
 
 # --- Dữ liệu local, không phải dữ liệu mẫu của dự án ---
 *.db
 *.db-*
 *.sqlite
+*.sqlite-*
 *.sqlite3
+*.sqlite3-*
+*.dump
 **/data/private/
 **/data/raw/
 uploads/
+
+# --- Nội dung website thô ---
+raw-html/
+scraped/
+*.har
+*.warc
+*.warc.gz
+*.mhtml
 
 # --- Claude Code: chỉ giữ agent và skill của dự án ---
 .claude/*
@@ -36,6 +65,7 @@ uploads/
 !.claude/agents/
 !.claude/skills/
 CLAUDE.local.md
+.mcp.json
 
 # --- Python ---
 __pycache__/
@@ -52,16 +82,33 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
+.ipynb_checkpoints/
+
+# --- Frontend, dùng khi có ---
+node_modules/
+coverage/
+test-results/
+playwright-report/
 
 # --- AI model ---
 /ai-models/
 *.gguf
 *.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+*.h5
+*.pkl
+*.joblib
 
-# --- Log, file tạm, IDE, hệ điều hành ---
+# --- Log, cache, file tạm, IDE, hệ điều hành ---
 *.log
 logs/
 tmp/
+.cache/
+*.bak
+*.swp
 .vscode/
 .idea/
 .DS_Store
