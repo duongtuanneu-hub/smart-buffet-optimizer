@@ -1,0 +1,2508 @@
+{
+ "metadata": {
+  "version": "0.2-draft",
+  "created": "2026-12-23",
+  "status": "ĐỀ XUẤT, chưa duyệt. Ứng dụng chưa tồn tại: đây là expected output, KHÔNG phải kết quả kiểm thử ứng dụng.",
+  "units": "VND, gram ăn được",
+  "rounding": "khối lượng ăn được về 5 g gần nhất, x,5 lên; chỉ làm tròn tiền khi hiển thị",
+  "scenarios": {
+   "conservative": {
+    "price": 0.65,
+    "portion": 0.75,
+    "edible_ratio": 1.25
+   },
+   "base": {
+    "price": 1,
+    "portion": 1,
+    "edible_ratio": 1
+   },
+   "optimistic": {
+    "price": 1.5,
+    "portion": 1.25,
+    "edible_ratio": 0.8
+   }
+  },
+  "tie_break": "điểm cao hơn, giá trị bán lẻ cao hơn, ít gram hơn, món đứng trước trong menu (đề xuất)",
+  "allergen_values": "contains | unconfirmed | confirmed | unknown_answer; bỏ trống = người ăn không khai dị ứng liên quan",
+  "category_rule_gap": "expected là hành vi của quy tắc HIỆN TẠI; proposed_verdict / after_* là hành vi nên có",
+  "conventions": {
+   "edible_ratio_max": 1,
+   "edible_ratio_note": "tỷ lệ ăn được sau khi nhân hệ số kịch bản không quá 1",
+   "edible_g_step": 5,
+   "near_threshold": "|giá trần − giá thực trả| ≤ 5% × giá thực trả, ở bất kỳ kịch bản nào",
+   "compare": "so sánh bằng số chưa làm tròn; ceiling_vnd trong expected đã làm tròn về đồng",
+   "answered_unknown_and_missing_price": "món vừa K vừa thiếu giá vẫn là K theo quy tắc hiện tại"
+  }
+ },
+ "fixtures": {
+  "case_study_9": [
+   {
+    "id": "tom_su",
+    "group": "Giáp xác",
+    "price_per_kg": 598000,
+    "portion_g": 38,
+    "edible_ratio": 0.45,
+    "max_portions": 3,
+    "stars": 3
+   },
+   {
+    "id": "ghe",
+    "group": "Giáp xác",
+    "price_per_kg": 769000,
+    "portion_g": 125,
+    "edible_ratio": 0.35,
+    "max_portions": 3,
+    "stars": 2
+   },
+   {
+    "id": "cua",
+    "group": "Giáp xác",
+    "price_per_kg": 698000,
+    "portion_g": 100,
+    "edible_ratio": 0.3,
+    "max_portions": 3,
+    "stars": 2
+   },
+   {
+    "id": "hau",
+    "group": "Nhuyễn thể",
+    "price_per_kg": 89000,
+    "portion_g": 100,
+    "edible_ratio": 0.25,
+    "max_portions": 3,
+    "stars": 3
+   },
+   {
+    "id": "oc_huong",
+    "group": "Nhuyễn thể",
+    "price_per_kg": 598000,
+    "portion_g": 100,
+    "edible_ratio": 0.45,
+    "max_portions": 3,
+    "stars": 1
+   },
+   {
+    "id": "ngao",
+    "group": "Nhuyễn thể",
+    "price_per_kg": 269000,
+    "portion_g": 150,
+    "edible_ratio": 0.35,
+    "max_portions": 3,
+    "stars": 2
+   },
+   {
+    "id": "muc",
+    "group": "Nhuyễn thể",
+    "price_per_kg": 498000,
+    "portion_g": 60,
+    "edible_ratio": 0.7,
+    "max_portions": 3,
+    "stars": 5
+   },
+   {
+    "id": "sashimi_ca_hoi",
+    "group": "Cá",
+    "price_per_kg": 1290000,
+    "portion_g": 45,
+    "edible_ratio": 1.0,
+    "max_portions": 3,
+    "stars": 5
+   },
+   {
+    "id": "suon_heo",
+    "group": "Thịt",
+    "price_per_kg": 176190,
+    "portion_g": 100,
+    "edible_ratio": 0.7,
+    "max_portions": 3,
+    "stars": 4
+   }
+  ],
+  "vegetables_2": [
+   {
+    "id": "rau_1",
+    "group": "Rau",
+    "price_per_kg": 40000,
+    "portion_g": 80,
+    "edible_ratio": 1.0,
+    "max_portions": 3,
+    "stars": 3
+   },
+   {
+    "id": "rau_2",
+    "group": "Rau",
+    "price_per_kg": 40000,
+    "portion_g": 80,
+    "edible_ratio": 1.0,
+    "max_portions": 3,
+    "stars": 3
+   }
+  ]
+ },
+ "vectors": [
+  {
+   "id": "TV-01",
+   "category": "knapsack",
+   "title": "Tham lam theo giá trị/gram sai",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 90,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 70,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "C",
+      "value_vnd": 70,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "B": 1,
+     "C": 1
+    },
+    "retail_value_vnd": 140,
+    "total_edible_g": 100,
+    "optimal_score": 140.0,
+    "number_of_optimal_menus": 1,
+    "greedy_value_vnd": 90
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "A có 1,5đ/g cao nhất nhưng lấy A thì chỉ còn 40 g trống. Ví dụ C7-AC2.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-02",
+   "category": "knapsack",
+   "title": "Món chỉ được lấy một lần",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 30,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 150,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 1,
+     "B": 2
+    },
+    "retail_value_vnd": 160,
+    "total_edible_g": 150,
+    "optimal_score": 160.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "A tốt nhất nhưng tối đa 1 phần; phần còn lại dành cho B.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-03",
+   "category": "knapsack",
+   "title": "Nhiều phần cùng một món",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 30,
+      "edible_g": 30,
+      "max_portions": 3,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 3
+    },
+    "retail_value_vnd": 90,
+    "total_edible_g": 90,
+    "optimal_score": 90.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "3 × 30 = 90 g; phần thứ 4 không được phép.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-04",
+   "category": "knapsack",
+   "title": "Vừa khít sức ăn",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 50,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 40,
+      "edible_g": 40,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 1,
+     "B": 1
+    },
+    "retail_value_vnd": 90,
+    "total_edible_g": 100,
+    "optimal_score": 90.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Điều kiện là tổng gram ≤ sức ăn, không phải <.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-05",
+   "category": "knapsack",
+   "title": "Dư 5 g thì không vừa",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 50,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 40,
+      "edible_g": 45,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 1
+    },
+    "retail_value_vnd": 50,
+    "total_edible_g": 60,
+    "optimal_score": 50.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "60 + 45 = 105 g > 100 g.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-06",
+   "category": "knapsack",
+   "title": "Trần nhóm chặn món tốt nhất",
+   "input": {
+    "dishes": [
+     {
+      "id": "tom",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Giáp xác",
+      "stars": 3
+     },
+     {
+      "id": "bo",
+      "value_vnd": 60,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Thịt",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 150,
+    "group_cap_g": 100,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "tom": 2,
+     "bo": 1
+    },
+    "retail_value_vnd": 260,
+    "total_edible_g": 150,
+    "optimal_score": 260.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Trần nhóm 100 g chỉ cho 2 phần tôm. Bỏ trần sẽ là 3 tôm = 300.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-07",
+   "category": "knapsack",
+   "title": "Hai món dùng chung trần nhóm",
+   "input": {
+    "dishes": [
+     {
+      "id": "tom",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Giáp xác",
+      "stars": 3
+     },
+     {
+      "id": "cua",
+      "value_vnd": 90,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "Giáp xác",
+      "stars": 3
+     },
+     {
+      "id": "rau",
+      "value_vnd": 5,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Rau",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 200,
+    "group_cap_g": 100,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "tom": 1,
+     "rau": 1
+    },
+    "retail_value_vnd": 105,
+    "total_edible_g": 100,
+    "optimal_score": 105.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "tôm + cua = 110 g > trần 100 g, nên chỉ lấy một trong hai.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-08",
+   "category": "edge",
+   "title": "Menu rỗng",
+   "input": {
+    "dishes": [],
+    "capacity_g": 450,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {},
+    "retail_value_vnd": 0,
+    "total_edible_g": 0,
+    "optimal_score": 0.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Engine trả thực đơn rỗng, giá trị 0. Tầng kết luận trả \"Chưa đủ dữ liệu\", xem TV về kết luận.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-09",
+   "category": "edge",
+   "title": "Sức ăn bằng 0",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 50,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 0,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {},
+    "retail_value_vnd": 0,
+    "total_edible_g": 0,
+    "optimal_score": 0.0,
+    "number_of_optimal_menus": 1,
+    "api_expected": "422"
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Engine không được lỗi. Ở tầng API, sức ăn 0 nên bị từ chối 422.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "C6-AC1"
+  },
+  {
+   "id": "TV-10",
+   "category": "edge",
+   "title": "Mọi món nặng hơn sức ăn",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 50,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 99,
+      "edible_g": 80,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 50,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {},
+    "retail_value_vnd": 0,
+    "total_edible_g": 0,
+    "optimal_score": 0.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Không có món vừa: thực đơn rỗng, kèm lý do \"sức ăn không đủ cho một phần\".",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-11",
+   "category": "tie",
+   "title": "Hai phương án tối ưu bằng nhau, khác gram",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 60,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 70,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "B": 1
+    },
+    "retail_value_vnd": 100,
+    "total_edible_g": 50,
+    "optimal_score": 100.0,
+    "number_of_optimal_menus": 2,
+    "all_optimal_menus": [
+     {
+      "B": 1
+     },
+     {
+      "A": 1
+     }
+    ]
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Cùng giá trị: chọn phương án ít gram hơn.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "quy tắc phá hoà, đề xuất"
+  },
+  {
+   "id": "TV-12",
+   "category": "tie",
+   "title": "Hoà hoàn toàn: chọn theo thứ tự menu",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 50,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 1
+    },
+    "retail_value_vnd": 100,
+    "total_edible_g": 50,
+    "optimal_score": 100.0,
+    "number_of_optimal_menus": 2,
+    "all_optimal_menus": [
+     {
+      "B": 1
+     },
+     {
+      "A": 1
+     }
+    ]
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Cùng giá trị, cùng gram: món đứng trước trong danh sách. Test khác nên so giá trị, không so tên món.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "quy tắc phá hoà, đề xuất"
+  },
+  {
+   "id": "TV-13",
+   "category": "balanced",
+   "title": "Hệ số giảm dần 0,6 tạo đa dạng",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Thịt",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 80,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Cá",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 150,
+    "group_cap_g": null,
+    "mode": {
+     "name": "balanced",
+     "r": 0.6
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 2,
+     "B": 1
+    },
+    "retail_value_vnd": 280,
+    "total_edible_g": 150,
+    "optimal_score": 240.0,
+    "number_of_optimal_menus": 1,
+    "max_value_mode_retail_vnd": 300
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Điểm từng phần: A 100, 60, 36; B 80, 48. Ba điểm cao nhất: 100 + 80 + 60 = 240. Giá trị bán lẻ là 280, KHÔNG phải 240.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-14",
+   "category": "balanced",
+   "title": "Sàn rau bắt buộc",
+   "input": {
+    "dishes": [
+     {
+      "id": "bo",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Thịt",
+      "stars": 3
+     },
+     {
+      "id": "rau",
+      "value_vnd": 2,
+      "edible_g": 80,
+      "max_portions": 1,
+      "group": "Rau",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 150,
+    "group_cap_g": null,
+    "mode": {
+     "name": "balanced",
+     "r": 0.6
+    },
+    "group_floor": {
+     "group": "Rau",
+     "min_g": 80
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "bo": 1,
+     "rau": 1
+    },
+    "retail_value_vnd": 102,
+    "total_edible_g": 130,
+    "optimal_score": 102.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Rau ít giá trị nhưng phải có ≥ 80 g; còn 70 g chỉ đủ một phần bò.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-15",
+   "category": "balanced",
+   "title": "Không đủ rau: phương án không khả thi",
+   "input": {
+    "dishes": [
+     {
+      "id": "bo",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 3,
+      "group": "Thịt",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 150,
+    "group_cap_g": null,
+    "mode": {
+     "name": "balanced",
+     "r": 0.6
+    },
+    "group_floor": {
+     "group": "Rau",
+     "min_g": 80
+    }
+   },
+   "expected": {
+    "feasible": false,
+    "fallback": {
+     "menu": {
+      "bo": 3
+     },
+     "warning": "không đủ rau hợp lệ"
+    }
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Engine phải phân biệt \"không khả thi\" với giá trị 0. Sau đó dịch vụ bỏ sàn, chạy lại và kèm cảnh báo (C10-AC3).",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-16",
+   "category": "personalized",
+   "title": "Sở thích đổi lựa chọn (s = 1)",
+   "input": {
+    "dishes": [
+     {
+      "id": "ca_hoi",
+      "value_vnd": 60,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Cá",
+      "stars": 5
+     },
+     {
+      "id": "cua",
+      "value_vnd": 90,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Giáp xác",
+      "stars": 1
+     }
+    ],
+    "capacity_g": 50,
+    "group_cap_g": null,
+    "mode": {
+     "name": "personalized",
+     "s": 1,
+     "r": 0.8
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "ca_hoi": 1
+    },
+    "retail_value_vnd": 60,
+    "total_edible_g": 50,
+    "optimal_score": 100.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Cá hồi 60 × 5/3 = 100; cua 90 × 1/3 = 30. Giá trị bán lẻ vẫn hiển thị 60.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-17",
+   "category": "personalized",
+   "title": "s = 0 thì số sao không có tác dụng",
+   "input": {
+    "dishes": [
+     {
+      "id": "ca_hoi",
+      "value_vnd": 60,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Cá",
+      "stars": 5
+     },
+     {
+      "id": "cua",
+      "value_vnd": 90,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "Giáp xác",
+      "stars": 1
+     }
+    ],
+    "capacity_g": 50,
+    "group_cap_g": null,
+    "mode": {
+     "name": "personalized",
+     "s": 0,
+     "r": 0.8
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "cua": 1
+    },
+    "retail_value_vnd": 90,
+    "total_edible_g": 50,
+    "optimal_score": 90.0,
+    "number_of_optimal_menus": 1
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "(sao/3)^0 = 1 với mọi món.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-18",
+   "category": "personalized",
+   "title": "s = 0 KHÔNG đồng nghĩa với Max Value",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 2,
+      "group": "Thịt",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 90,
+      "edible_g": 50,
+      "max_portions": 2,
+      "group": "Cá",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "personalized",
+     "s": 0,
+     "r": 0.8
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 1,
+     "B": 1
+    },
+    "retail_value_vnd": 190,
+    "total_edible_g": 100,
+    "optimal_score": 190.0,
+    "number_of_optimal_menus": 1,
+    "max_value_mode_retail_vnd": 200
+   },
+   "method": "So sánh mọi tổ hợp; đáp án mong đợi viết tay trước rồi đối chiếu hai solver",
+   "reason": "Vẫn còn hệ số giảm dần 0,8: phần A thứ hai chỉ còn 80 điểm < B 90. Max Value sẽ chọn 2 A = 200.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-19",
+   "category": "duplicate",
+   "title": "Món trùng phải được gộp trước khi tối ưu",
+   "input": {
+    "dishes": [
+     {
+      "id": "Ghẹ hấp",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     },
+     {
+      "id": "ghẹ  hấp ",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 1,
+      "group": "G1",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    },
+    "step": "chuẩn hóa tên và gộp trùng, rồi mới tối ưu"
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "Ghẹ hấp": 1
+    },
+    "retail_value_vnd": 100,
+    "total_edible_g": 50,
+    "optimal_score": 100.0,
+    "number_of_optimal_menus": 1,
+    "wrong_value_if_not_merged": 200
+   },
+   "method": "Tính tay",
+   "reason": "Hai tên khác nhau vì chữ hoa và dấu cách thừa. Code quên gộp sẽ lấy hai lần thành 200.",
+   "verified_by": [
+    "tính tay"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-20",
+   "category": "rounding",
+   "title": "Làm tròn 5 g, x,5 làm tròn lên",
+   "input": {
+    "edible_g_raw": [
+     43.75,
+     42.5,
+     42.4,
+     47.5,
+     31.25
+    ]
+   },
+   "expected": {
+    "edible_g": [
+     45,
+     45,
+     40,
+     50,
+     30
+    ]
+   },
+   "method": "floor(x / 5 + 0,5) × 5",
+   "reason": "round() của Python làm tròn về số chẵn: round(42.5 / 5) * 5 = 40, sai so với quy ước.",
+   "verified_by": [
+    "tính tay",
+    "script tạm"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-21",
+   "category": "rounding",
+   "title": "Phần rất nhẹ bị làm tròn về 0 g",
+   "input": {
+    "edible_g_raw": 2,
+    "value_vnd": 5000
+   },
+   "expected": {
+    "edible_g_current_rule": 0,
+    "edible_g_proposed_L4": 5
+   },
+   "method": "r5(2) = 0",
+   "reason": "Món 0 g luôn được chọn tối đa số phần vì không tốn sức ăn. Đề xuất: tối thiểu 5 g mỗi phần.",
+   "verified_by": [
+    "tính tay",
+    "script tạm"
+   ],
+   "depends_on": "đề xuất mới, chờ duyệt"
+  },
+  {
+   "id": "TV-22",
+   "category": "value",
+   "title": "Giá trị theo khối lượng mua, sức ăn theo khối lượng ăn được",
+   "input": {
+    "price_per_kg": 769000,
+    "portion_g": 125,
+    "edible_ratio": 0.35
+   },
+   "expected": {
+    "value_vnd": 96125,
+    "edible_g": 45
+   },
+   "method": "769.000 × 0,125; 125 × 0,35 = 43,75 → 45 g",
+   "reason": "C5-AC3. Không nhân tỷ lệ ăn được vào giá trị.",
+   "verified_by": [
+    "tính tay",
+    "script tạm"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-23",
+   "category": "pricing",
+   "title": "Giá thực trả ngày lễ",
+   "input": {
+    "listed_vnd": 625000,
+    "surcharge": 0.1,
+    "tax": 0.08
+   },
+   "expected": {
+    "paid_vnd": 742500
+   },
+   "method": "625.000 × 1,10 × 1,08",
+   "reason": "C2-AC3. Nên làm tròn về đồng.",
+   "verified_by": [
+    "tính tay",
+    "script tạm"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-24",
+   "category": "pricing",
+   "title": "Giá niêm yết tối đa nên trả",
+   "input": {
+    "ceiling_base_vnd": 793275,
+    "surcharge": 0,
+    "tax": 0.08
+   },
+   "expected": {
+    "max_listed_vnd": 734513
+   },
+   "method": "793.275 ÷ 1,08 = 734.513,9; làm tròn xuống",
+   "reason": "Giá trần so với giá thực trả; muốn so với bảng giá thì phải chia ngược thuế và phụ thu.",
+   "verified_by": [
+    "tính tay",
+    "script tạm"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-25",
+   "category": "pricing",
+   "title": "Giá vé bằng 0",
+   "input": {
+    "listed_vnd": 0
+   },
+   "expected": {
+    "http_status": 422
+   },
+   "method": "Quy tắc C2-AC4",
+   "reason": "Nếu lọt qua, mọi kịch bản \"đạt\" và phép giá vé ÷ giá trần − 1 mất ý nghĩa.",
+   "verified_by": [
+    "đối chiếu tài liệu"
+   ],
+   "depends_on": "C2-AC4"
+  },
+  {
+   "id": "TV-26",
+   "category": "verdict",
+   "title": "Ăn được tất cả, 450 g",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {},
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 2,
+    "ceiling_vnd": {
+     "conservative": 426099,
+     "base": 793275,
+     "optimistic": 1487391
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 9,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Khớp C8-AC2.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-27",
+   "category": "verdict",
+   "title": "Dị ứng giáp xác, món còn lại đã xác nhận",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 229749,
+     "base": 451869,
+     "optimistic": 847254
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 6,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Khớp C8-AC2.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-28",
+   "category": "verdict",
+   "title": "Ăn ít, 300 g",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {},
+    "capacity_g": 300,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 311195,
+     "base": 580299,
+     "optimistic": 1088061
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 9,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Cùng menu, cùng vé, khác sức ăn.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-29",
+   "category": "verdict",
+   "title": "Dị ứng giáp xác và nhuyễn thể",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "contains"
+     },
+     "oc_huong": {
+      "allergen": "contains"
+     },
+     "ngao": {
+      "allergen": "contains"
+     },
+     "muc": {
+      "allergen": "contains"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 110666,
+     "base": 227007,
+     "optimistic": 425638
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 2,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Còn hai món, lấp 345 g. U rỗng nên không xét độ phủ.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-30",
+   "category": "verdict",
+   "title": "Vé rẻ: Đáng",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {},
+    "capacity_g": 450,
+    "paid_price_vnd": 420000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Đáng",
+    "decided_at_step": 3,
+    "scenarios_passed": 3,
+    "ceiling_vnd": {
+     "conservative": 426099,
+     "base": 793275,
+     "optimistic": 1487391
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 9,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Cả ba kịch bản đạt.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-31",
+   "category": "verdict",
+   "title": "Bằng đúng giá trần thì tính là đạt",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 451869,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 2,
+    "ceiling_vnd": {
+     "conservative": 229749,
+     "base": 451869,
+     "optimistic": 847254
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 6,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Giá trần cơ sở 451.869 ≥ 451.869. Phải gắn \"sát ngưỡng\". Dùng số chưa làm tròn khi so.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-32",
+   "category": "verdict",
+   "title": "Hạng vé chưa có món",
+   "input": {
+    "menu": "rỗng",
+    "patch": {},
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 1
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Bước 1.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-33",
+   "category": "verdict",
+   "title": "Không còn món nào phù hợp hồ sơ",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "not_eat": true
+     },
+     "ghe": {
+      "not_eat": true
+     },
+     "cua": {
+      "not_eat": true
+     },
+     "hau": {
+      "not_eat": true
+     },
+     "oc_huong": {
+      "not_eat": true
+     },
+     "ngao": {
+      "not_eat": true
+     },
+     "muc": {
+      "not_eat": true
+     },
+     "sashimi_ca_hoi": {
+      "not_eat": true
+     },
+     "suon_heo": {
+      "not_eat": true
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Không đáng",
+    "decided_at_step": 2
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Bước 2: lý do \"không còn món nào phù hợp\".",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-34",
+   "category": "verdict",
+   "title": "Mọi món đều chưa xác minh dị ứng",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unconfirmed"
+     },
+     "oc_huong": {
+      "allergen": "unconfirmed"
+     },
+     "ngao": {
+      "allergen": "unconfirmed"
+     },
+     "muc": {
+      "allergen": "unconfirmed"
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "unconfirmed"
+     },
+     "suon_heo": {
+      "allergen": "unconfirmed"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 4,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 0,
+     "base": 0,
+     "optimistic": 0
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 0,
+     "B": 6,
+     "U": 0,
+     "K": 0
+    },
+    "ceiling_is_provisional": true
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "A rỗng; nếu hỏi thì kết luận có thể đổi. Không được hiển thị số tính trên A + B.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-35",
+   "category": "verdict",
+   "title": "Chưa xác minh nhưng vé quá đắt nên không cần hỏi",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unconfirmed"
+     },
+     "oc_huong": {
+      "allergen": "unconfirmed"
+     },
+     "ngao": {
+      "allergen": "unconfirmed"
+     },
+     "muc": {
+      "allergen": "unconfirmed"
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "unconfirmed"
+     },
+     "suon_heo": {
+      "allergen": "unconfirmed"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 2000000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 0,
+     "base": 0,
+     "optimistic": 0
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 0,
+     "B": 6,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Kể cả mọi món đều được xác nhận, giá trần vẫn dưới giá vé.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-36",
+   "category": "verdict",
+   "title": "Hỏi ba món là đủ",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unconfirmed"
+     },
+     "muc": {
+      "allergen": "unconfirmed"
+     },
+     "suon_heo": {
+      "allergen": "unconfirmed"
+     },
+     "oc_huong": {
+      "allergen": "confirmed"
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "confirmed"
+     },
+     "ngao": {
+      "allergen": "confirmed"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 211697,
+     "base": 434250,
+     "optimistic": 814219
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 3,
+     "B": 3,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Khớp I5-AC4.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-37",
+   "category": "verdict",
+   "title": "Thiếu giá 2 món ít ảnh hưởng",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "hau": {
+      "price_per_kg": null
+     },
+     "suon_heo": {
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 2,
+    "ceiling_vnd": {
+     "conservative": 426099,
+     "base": 793275,
+     "optimistic": 1487391
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 7,
+     "B": 0,
+     "U": 2,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.778,
+    "fillable_g": 450,
+    "uncounted_dishes_to_mention": 2,
+    "proposed_verdict_L1": "Ít nhất là: Nghiêng về đáng"
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Độ phủ 7/9, lấp đủ 450 g. Bắt buộc ghi chú 2 món chưa tính.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-38",
+   "category": "verdict",
+   "title": "Thiếu giá 3 món: dưới 70%",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "ghe": {
+      "price_per_kg": null
+     },
+     "cua": {
+      "price_per_kg": null
+     },
+     "sashimi_ca_hoi": {
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 5,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 186674,
+     "base": 363510,
+     "optimistic": 681581
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 6,
+     "B": 0,
+     "U": 3,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.667,
+    "fillable_g": 450,
+    "ceiling_is_provisional": true
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "6/9 = 66,7% < 70%.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-39",
+   "category": "verdict",
+   "title": "Thiếu khối lượng được xử lý như thiếu giá",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "ghe": {
+      "portion_g": null
+     },
+     "cua": {
+      "portion_g": null
+     },
+     "sashimi_ca_hoi": {
+      "portion_g": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 5,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 186674,
+     "base": 363510,
+     "optimistic": 681581
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 6,
+     "B": 0,
+     "U": 3,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.667,
+    "fillable_g": 450,
+    "ceiling_is_provisional": true
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Không thay khối lượng thiếu bằng 0.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-40",
+   "category": "verdict",
+   "title": "Đủ độ phủ nhưng không lấp nổi sức ăn",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "not_eat": true
+     },
+     "ghe": {
+      "not_eat": true
+     },
+     "cua": {
+      "not_eat": true
+     },
+     "oc_huong": {
+      "not_eat": true
+     },
+     "ngao": {
+      "not_eat": true
+     },
+     "hau": {
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 650,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 5,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 154365,
+     "base": 316647,
+     "optimistic": 593713
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 3,
+     "B": 0,
+     "U": 1,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.75,
+    "fillable_g": 465,
+    "ceiling_is_provisional": true
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Còn mực, cá hồi, sườn; 3/4 = 75% nhưng chỉ lấp 465 g < 520 g.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-41",
+   "category": "verdict",
+   "title": "Đáng dù thiếu dữ liệu",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "suon_heo": {
+      "price_per_kg": null
+     },
+     "hau": {
+      "price_per_kg": null
+     },
+     "ngao": {
+      "price_per_kg": null
+     },
+     "muc": {
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 400000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Đáng",
+    "decided_at_step": 3,
+    "scenarios_passed": 3,
+    "ceiling_vnd": {
+     "conservative": 426099,
+     "base": 793275,
+     "optimistic": 1487391
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 5,
+     "B": 0,
+     "U": 4,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 4
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Thêm món chỉ có thể làm giá trần tăng, nên không cần độ phủ.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-42",
+   "category": "rule_gap",
+   "title": "Kết luận đảo khi bổ sung dữ liệu: TRƯỚC",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "ghe": {
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 341909,
+     "base": 661002,
+     "optimistic": 1239379
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 8,
+     "B": 0,
+     "U": 1,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.889,
+    "fillable_g": 450,
+    "uncounted_dishes_to_mention": 1,
+    "after_adding_missing_price": "Nghiêng về đáng",
+    "proposed_verdict_L1": "Ít nhất là: Nghiêng về không đáng"
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Chỉ thiếu giá ghẹ, độ phủ 89%, vẫn ra kết luận thấp hơn thật. Bổ sung giá ghẹ thì thành \"Nghiêng về đáng\". Đây là lỗ hổng L1.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-43",
+   "category": "rule_gap",
+   "title": "Nhà hàng trả lời \"không biết\" cho mọi món",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unknown_answer"
+     },
+     "oc_huong": {
+      "allergen": "unknown_answer"
+     },
+     "ngao": {
+      "allergen": "unknown_answer"
+     },
+     "muc": {
+      "allergen": "unknown_answer"
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "unknown_answer"
+     },
+     "suon_heo": {
+      "allergen": "unknown_answer"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 0,
+     "base": 0,
+     "optimistic": 0
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 0,
+     "B": 0,
+     "U": 0,
+     "K": 6
+    },
+    "uncounted_dishes_to_mention": 6,
+    "proposed_verdict": "Chưa đủ dữ liệu",
+    "proposed_reason_L2": "tính lại có kể món K: 1/3 thay vì 0/3, tức kết luận có thể đổi"
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Quy tắc hiện tại ra \"Không đáng\" dù không biết gì. Lỗ hổng L2.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-44",
+   "category": "verdict",
+   "title": "Vừa chưa rõ dị ứng vừa thiếu giá",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     },
+     "oc_huong": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     },
+     "ngao": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     },
+     "muc": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     },
+     "suon_heo": {
+      "allergen": "unconfirmed",
+      "price_per_kg": null
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Chưa đủ dữ liệu",
+    "decided_at_step": 5,
+    "scenarios_passed": 0,
+    "ceiling_vnd": {
+     "conservative": 0,
+     "base": 0,
+     "optimistic": 0
+    },
+    "near_threshold": false,
+    "counts": {
+     "A": 0,
+     "B": 0,
+     "U": 6,
+     "K": 0
+    },
+    "priced_dish_ratio": 0.0,
+    "fillable_g": 0,
+    "ceiling_is_provisional": true
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Xếp vào U, không vào B.",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-45",
+   "category": "verdict",
+   "title": "Tối đa 2 phần: thiếu 2.242đ",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {},
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250,
+    "max_portions_override": 2
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "decided_at_step": 6,
+    "scenarios_passed": 1,
+    "ceiling_vnd": {
+     "conservative": 347640,
+     "base": 672758,
+     "optimistic": 1261421
+    },
+    "near_threshold": true,
+    "counts": {
+     "A": 9,
+     "B": 0,
+     "U": 0,
+     "K": 0
+    },
+    "uncounted_dishes_to_mention": 0
+   },
+   "method": "Chạy engine cho ba kịch bản, rồi đi đúng các bước của quy tắc kết luận",
+   "reason": "Giá trần 672.758đ. Phải gắn \"sát ngưỡng\".",
+   "verified_by": [
+    "kết luận và bước mong đợi viết tay trước",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "planning/03 mục 3"
+  },
+  {
+   "id": "TV-46",
+   "category": "break_even",
+   "title": "Điểm hoà vốn",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "paid_price_vnd": 675000,
+    "scenario": "base",
+    "group_cap_g": 250
+   },
+   "expected": {
+    "break_even_g": 360,
+    "value_vnd": 677175
+   },
+   "method": "Mức gram nhỏ nhất có giá trị tối đa ≥ giá vé",
+   "reason": "C7-AC4.",
+   "verified_by": [
+    "quy hoạch động (script tạm)",
+    "khớp research/04"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-47",
+   "category": "break_even",
+   "title": "Không hoà vốn",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "exclude_group": "Giáp xác",
+    "paid_price_vnd": 675000,
+    "scenario": "base",
+    "max_capacity_g": 900,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "break_even_g": null,
+    "max_value_vnd": 487107
+   },
+   "method": "Như trên",
+   "reason": "Trả null, không trả 0 hay số vượt sức ăn, không gợi ý ăn thêm.",
+   "verified_by": [
+    "quy hoạch động (script tạm)",
+    "khớp research/04"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-48",
+   "category": "sensitivity",
+   "title": "Mọi giá cùng thay đổi",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict_now": "Nghiêng về đáng",
+    "flips_down_at_pct": -14.9,
+    "flips_up_at_pct": 58.4
+   },
+   "method": "giá vé ÷ giá trần − 1",
+   "reason": "Kịch bản cơ sở là ngưỡng gần nhất phía giảm; thận trọng là ngưỡng phía tăng.",
+   "verified_by": [
+    "tính tay từ giá trần",
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-49",
+   "category": "sensitivity",
+   "title": "Giá trần bằng 0",
+   "input": {
+    "ceiling_vnd": [
+     0,
+     0,
+     0
+    ],
+    "paid_price_vnd": 675000
+   },
+   "expected": {
+    "flips_down_at_pct": null,
+    "flips_up_at_pct": null
+   },
+   "method": "Không chia cho 0",
+   "reason": "Không có món dùng được: trả \"không có\", không lỗi 500.",
+   "verified_by": [
+    "suy luận"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-50",
+   "category": "modes",
+   "title": "Menu tối ưu dư tiền nhưng thực đơn người dùng thích lại thiếu",
+   "input": {
+    "menu": "fixture:case_study_9 + fixture:vegetables_2",
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "modes": {
+     "balanced": {
+      "r": 0.6,
+      "min_vegetable_g": 80
+     },
+     "personalized": {
+      "r": 0.8,
+      "s": 1
+     }
+    },
+    "group_cap_g": 250
+   },
+   "expected": {
+    "max_value": {
+     "retail_value_vnd": 793275,
+     "difference_vs_paid_vnd": 118275,
+     "number_of_optimal_menus": 1
+    },
+    "balanced": {
+     "retail_value_vnd": 635104,
+     "difference_vs_paid_vnd": -39896,
+     "number_of_optimal_menus": 2
+    },
+    "personalized": {
+     "retail_value_vnd": 663812,
+     "difference_vs_paid_vnd": -11188,
+     "number_of_optimal_menus": 1
+    }
+   },
+   "method": "Ba lần tối ưu, cùng danh sách món",
+   "reason": "Khớp C10-AC2. Kết luận theo Max Value phải luôn kèm chênh lệch từng chế độ. Balanced có 2 nghiệm vì hai món rau giống hệt.",
+   "verified_by": [
+    "vét cạn (script tạm)",
+    "quy hoạch động (script tạm)",
+    "khớp planning/05"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-51",
+   "category": "compare",
+   "title": "So sánh hai hạng vé",
+   "input": {
+    "tier_a": {
+     "ceiling_base_vnd": 793275,
+     "paid_vnd": 675000
+    },
+    "tier_b": {
+     "ceiling_base_vnd": 850000,
+     "paid_vnd": 783000
+    }
+   },
+   "expected": {
+    "better": "tier_a",
+    "margins_vnd": [
+     118275,
+     67000
+    ]
+   },
+   "method": "giá trần cơ sở − giá thực trả",
+   "reason": "Hạng đắt hơn có giá trần cao hơn nhưng dư ít hơn.",
+   "verified_by": [
+    "tính tay"
+   ],
+   "depends_on": "-"
+  },
+  {
+   "id": "TV-52",
+   "category": "knapsack",
+   "title": "Max Value không có hệ số giảm dần",
+   "input": {
+    "dishes": [
+     {
+      "id": "A",
+      "value_vnd": 100,
+      "edible_g": 50,
+      "max_portions": 2,
+      "group": "A",
+      "stars": 3
+     },
+     {
+      "id": "B",
+      "value_vnd": 95,
+      "edible_g": 50,
+      "max_portions": 2,
+      "group": "B",
+      "stars": 3
+     }
+    ],
+    "capacity_g": 100,
+    "group_cap_g": null,
+    "mode": {
+     "name": "max_value"
+    }
+   },
+   "expected": {
+    "feasible": true,
+    "menu": {
+     "A": 2
+    },
+    "retail_value_vnd": 200,
+    "total_edible_g": 100,
+    "optimal_score": 200.0,
+    "number_of_optimal_menus": 1,
+    "wrong_value_if_factor_0_9": 195
+   },
+   "method": "Tính tay: 2A = 200; A + B = 195; 2B = 190",
+   "reason": "Nếu lỡ nhân hệ số 0,9 cho phần thứ hai thì A thứ hai còn 90 < B 95, kết quả thành A + B = 195. Case study không bắt được lỗi này vì hai cách ra cùng thực đơn.",
+   "verified_by": [
+    "tính tay",
+    "vét cạn (script tạm)"
+   ],
+   "depends_on": "planning/03: Max Value dùng giá trị thuần"
+  },
+  {
+   "id": "TV-53",
+   "category": "rule_gap",
+   "title": "Hai món K ít ảnh hưởng: vẫn kết luận được",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unknown_answer"
+     },
+     "suon_heo": {
+      "allergen": "unknown_answer"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 675000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Nghiêng về không đáng",
+    "proposed_verdict_L2": "Nghiêng về không đáng"
+   },
+   "method": "Đếm kịch bản trên A, rồi trên A + món K có giá",
+   "reason": "Có hay không có hai món này thì vẫn 1/3.",
+   "verified_by": [
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "L2, đề xuất chờ duyệt"
+  },
+  {
+   "id": "TV-54",
+   "category": "rule_gap",
+   "title": "Mọi món đều K nhưng vé quá đắt",
+   "input": {
+    "menu": "fixture:case_study_9",
+    "patch": {
+     "tom_su": {
+      "allergen": "contains"
+     },
+     "ghe": {
+      "allergen": "contains"
+     },
+     "cua": {
+      "allergen": "contains"
+     },
+     "hau": {
+      "allergen": "unknown_answer"
+     },
+     "oc_huong": {
+      "allergen": "unknown_answer"
+     },
+     "ngao": {
+      "allergen": "unknown_answer"
+     },
+     "muc": {
+      "allergen": "unknown_answer"
+     },
+     "sashimi_ca_hoi": {
+      "allergen": "unknown_answer"
+     },
+     "suon_heo": {
+      "allergen": "unknown_answer"
+     }
+    },
+    "capacity_g": 450,
+    "paid_price_vnd": 2000000,
+    "group_cap_g": 250
+   },
+   "expected": {
+    "verdict": "Không đáng",
+    "proposed_verdict_L2": "Không đáng"
+   },
+   "method": "Đếm kịch bản trên A, rồi trên A + món K có giá",
+   "reason": "Kể cả mọi món dùng được, giá trần lạc quan chỉ 847.254đ.",
+   "verified_by": [
+    "quy hoạch động (script tạm)"
+   ],
+   "depends_on": "L2, đề xuất chờ duyệt"
+  }
+ ]
+}

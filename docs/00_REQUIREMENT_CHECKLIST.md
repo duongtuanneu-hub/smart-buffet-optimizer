@@ -22,7 +22,7 @@ Nguồn: `de-bai-mini-project-python-co-ban.md` (đề bài chính thức, chỉ
 | MR-06 | Kiểm thử toàn bộ API ở tuần 4 | Bắt buộc | 2 | ☐ |
 | MR-07 | Báo cáo tiến độ hằng tuần trước lớp, khoảng 5 phút: việc đã làm, mức độ hoàn thiện, kết quả | Bắt buộc | 2, 6 | ☐ |
 | MR-08 | Vấn đáp trực tiếp ở tuần 4, giải thích được phần code mình làm | Bắt buộc | 2, 6 | ☐ |
-| MR-09 | Làm việc theo nhóm nhỏ | Bắt buộc (dự án đang làm cá nhân, xem Q-01) | 1 | ☐ |
+| MR-09 | Làm việc theo nhóm nhỏ | Bắt buộc; chủ dự án báo giảng viên đã cho phép làm cá nhân (Q-01) | 1 | ☐ |
 | MR-10 | Đề tài do nhóm tự chọn, phù hợp thời lượng ngắn | Bắt buộc | 1, 6 | ◐ |
 
 UI/Frontend **không** nằm trong yêu cầu. Trợ giảng có thể hỗ trợ mock UI nếu cuối kỳ còn thời gian (mục 1).
@@ -97,27 +97,27 @@ Trách nhiệm Leader theo mục 5: chốt đề tài và API Spec với giảng
 
 ## 7. Tính năng mở rộng do dự án đề xuất
 
-Các mục sau **không phải** yêu cầu của giảng viên. Phạm vi MVP chính thức chỉ được chốt khi API Spec được duyệt (G-1).
+Các mục sau **không phải** yêu cầu của giảng viên. Danh sách hiện hành: [planning/11](planning/11_MAXIMUM_WOW_SCOPE.md). Phạm vi MVP chính thức chỉ được chốt khi API Spec được duyệt (G-1).
 
 - Restaurant Management, Menu Management, User Preferences.
-- Manual Data Entry, Excel/CSV Import.
-- Automated Menu Extraction từ website nhà hàng.
-- AI-powered Menu Analysis, AI-assisted Food Value Estimation.
+- Nhập tay, import CSV (Excel đã ra khỏi MVP, D-22).
+- Lấy menu từ văn bản dán vào và từ URL của 1–2 website được hỗ trợ.
+- AI local đọc menu tiếng Việt, giữ lại nếu đạt benchmark (D-23).
 - Optimization Engine: Max Value, Balanced, Personalized.
-- Result Analysis.
+- Hoà vốn, độ nhạy giá, giải thích kết quả.
 
 ## 8. Những điểm cần xác nhận với giảng viên
 
 | ID | Câu hỏi | Vì sao cần hỏi | Ưu tiên |
 | :--- | :--- | :--- | :--- |
-| Q-01 | Có được làm dự án **cá nhân** thay vì theo nhóm không? | Đề bài ghi làm theo nhóm nhỏ và chấm cả khả năng phối hợp | Cao, hỏi trước Phase 1 |
+| Q-01 | Có được làm dự án **cá nhân** thay vì theo nhóm không? | **Đã được phép**, theo chủ dự án báo ngày 2026-12-23 | Xong |
 | Q-02 | Nếu được, làm một mình thì PR review và bảng phân chia công việc được chấm thế nào? | Một người giữ cả vai Leader và Member | Cao |
 | Q-03 | Đề tài Smart Buffet Optimizer có được chấp nhận không? | Đề tài khác các ví dụ trong đề bài | Cao |
 | Q-04 | Thang điểm và trọng số cụ thể? | Đề bài chỉ nêu ngưỡng trên 5 điểm | Trung bình |
 | Q-05 | Ngày bắt đầu, ngày kết thúc 4 tuần và lịch vấn đáp? | Cần để lập WBS | Cao |
-| Q-06 | Có được dùng công cụ AI hỗ trợ lập trình không, cần khai báo thế nào? | Vấn đáp nhằm xác minh phần việc tự làm | Cao |
+| Q-06 | Có được dùng công cụ AI hỗ trợ lập trình không, cần khai báo thế nào? | **Đã được phép dùng**, theo chủ dự án báo ngày 2026-12-23. Còn hỏi cách khai báo | Trung bình |
 | Q-07 | Endpoint có bắt buộc nằm hết trong `main.py`, hay được tách bằng `APIRouter`? | Đề bài ghi khai báo toàn bộ endpoint ở `main.py` | Trung bình |
-| Q-08 | Có được dùng thêm thư viện ngoài `fastapi`, `pydantic`, `typing` không? | Đọc Excel, thu thập website và AI đều cần thư viện khác | Trung bình |
+| Q-08 | Có được dùng thêm thư viện ngoài `fastapi`, `pydantic`, `typing` không? | Nhận file CSV, đọc website và AI đều cần thư viện khác | Trung bình |
 | Q-09 | Giảng viên có cần quyền truy cập repo private không, dùng tài khoản nào? | Repo private nên người ngoài không xem được | Trung bình |
 | Q-10 | Có được lưu file đề bài gốc trên repo private không? | Đang được giữ ở local | Thấp |
 | Q-11 | Response Schema là bắt buộc cho mọi API hay chỉ khuyến khích? | Hai chỗ trong mục 4 của đề bài có mức độ khác nhau | Thấp |

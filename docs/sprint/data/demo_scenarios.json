@@ -1,0 +1,1210 @@
+{
+ "meta": {
+  "title": "Dữ liệu demo: Nhà hàng Mẫu",
+  "status": "ĐỀ XUẤT, chưa được duyệt",
+  "created_on": "2026-12-23",
+  "data_type": "synthetic",
+  "warning": "Nhà hàng, món, người ăn và xác nhận dị ứng đều hư cấu. Không dùng để đánh giá nhà hàng thật hay quyết định ăn uống khi dị ứng.",
+  "data_type_legend": {
+   "real_sourced": "có nguồn công khai, xem docs/research/05",
+   "synthetic": "tự tạo cho demo hoặc tính ra từ dữ liệu demo",
+   "assumption": "giả định, chưa đo"
+  },
+  "naming_note": "Thân request theo bản nháp docs/sprint/06 (chưa phải API Spec); dish_id theo bảng \"Mã món\" trong đó. Phần expected dùng nhãn tiếng Việt (verdict_label ở 06) và tiền làm tròn, nên khi test phải so giá trị sau khi làm tròn, không so nguyên văn. Hạng vé 2 trong 06 là vé có phụ thu của Nhà hàng Mẫu, nên Nhà hàng Mẫu 2 dùng hạng vé 3.",
+  "expected_note": "Tính bằng script tạm ngày 2026-12-23, KHÔNG phải kết quả chạy ứng dụng. Số tiền làm tròn tới 1.000đ.",
+  "price_note": "Dùng bộ giá case study cũ ở docs/research/05 (tôm sú 598.000đ, cua ăn được 30%, giá trần cơ sở 793 nghìn), không phải food_reference.csv (544.500đ, 25%, 831 nghìn). Chọn một bộ trước khi viết code (P-27)."
+ },
+ "restaurant": {
+  "id": 1,
+  "name": "Nhà hàng Mẫu",
+  "data_type": "synthetic"
+ },
+ "ticket_tier": {
+  "id": 1,
+  "name": "Buffet hải sản",
+  "listed_price_vnd": 625000,
+  "surcharge_percent": 0,
+  "tax_percent": 8,
+  "data_type": "synthetic",
+  "note": "Mức giá mượn từ case study ở docs/research/05 mục 2 cho gần thực tế",
+  "payable_price": 675000
+ },
+ "second_restaurant": {
+  "id": 2,
+  "name": "Nhà hàng Mẫu 2 (chưa hỏi)",
+  "data_type": "synthetic",
+  "note": "Cùng hạng vé và cùng món. Món không chứa giáp xác đều CHƯA được xác nhận. Cần nhà hàng riêng vì xác nhận được lưu theo nhà hàng + món + nhóm dị ứng, không theo người ăn.",
+  "ticket_tier": {
+   "id": 3,
+   "name": "Buffet hải sản",
+   "listed_price_vnd": 625000,
+   "surcharge_percent": 0,
+   "tax_percent": 8,
+   "data_type": "synthetic",
+   "note": "Giống hạng vé 1, thuộc Nhà hàng Mẫu 2",
+   "payable_price": 675000
+  }
+ },
+ "engine_settings": {
+  "data_type": "assumption",
+  "step_grams": 5,
+  "edible_rounding": "bội số 5 g gần nhất, x,5 làm tròn lên",
+  "max_portions_per_dish": 3,
+  "group_cap_grams": 250,
+  "scenarios": {
+   "conservative": {
+    "price": 0.65,
+    "portion": 0.75,
+    "edible_ratio": 1.25
+   },
+   "base": {
+    "price": 1,
+    "portion": 1,
+    "edible_ratio": 1
+   },
+   "optimistic": {
+    "price": 1.5,
+    "portion": 1.25,
+    "edible_ratio": 0.8
+   }
+  },
+  "edible_ratio_max": 1,
+  "modes": {
+   "max_value": {
+    "decay": 1
+   },
+   "balanced": {
+    "decay": 0.6,
+    "min_vegetable_grams": 80
+   },
+   "personalized": {
+    "decay": 0.8,
+    "strength": 1
+   }
+  }
+ },
+ "ingredients": [
+  {
+   "code": "tom-su",
+   "name": "Tôm sú",
+   "group": "Giáp xác",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 598000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 38,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 45,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10321_7",
+    "confidence": "Trung bình",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 22724,
+    "edible_grams_per_portion_rounded_5g": 15
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "có",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "ghe",
+   "name": "Ghẹ",
+   "group": "Giáp xác",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 769000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 125,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 35,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10332_7",
+    "confidence": "Trung bình – Cao",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 96125,
+    "edible_grams_per_portion_rounded_5g": 45
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "có",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "cua",
+   "name": "Cua",
+   "group": "Giáp xác",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 698000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 100,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 30,
+    "data_type": "real_sourced",
+    "source_url": "https://nu-coco.com/component/?name=refuse",
+    "confidence": "Thấp – Trung bình",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 69800,
+    "edible_grams_per_portion_rounded_5g": 30
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "có",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "hau",
+   "name": "Hàu",
+   "group": "Nhuyễn thể",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 89000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 100,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 25,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10292_7",
+    "confidence": "Trung bình – Cao",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 8900,
+    "edible_grams_per_portion_rounded_5g": 25
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "có"
+   }
+  },
+  {
+   "code": "oc-huong",
+   "name": "Ốc hương",
+   "group": "Nhuyễn thể",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 598000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 100,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 45,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10304_7",
+    "confidence": "Trung bình",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 59800,
+    "edible_grams_per_portion_rounded_5g": 45
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "có"
+   }
+  },
+  {
+   "code": "ngao",
+   "name": "Ngao",
+   "group": "Nhuyễn thể",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 269000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 150,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 35,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10306_7",
+    "confidence": "Trung bình",
+    "note": "Trung điểm khoảng 30–40% của hai loài tương đương"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 40350,
+    "edible_grams_per_portion_rounded_5g": 55
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "có"
+   }
+  },
+  {
+   "code": "muc",
+   "name": "Mực",
+   "group": "Nhuyễn thể",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 498000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Trang không ghi ngày giá",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 60,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 70,
+    "data_type": "real_sourced",
+    "source_url": "https://fooddb.mext.go.jp/details/details.pl?ITEM_NO=10_10345_7",
+    "confidence": "Trung bình",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 29880,
+    "edible_grams_per_portion_rounded_5g": 40
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "có"
+   }
+  },
+  {
+   "code": "ca-hoi",
+   "name": "Cá hồi",
+   "group": "Cá",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 1290000,
+    "data_type": "real_sourced",
+    "source_url": "https://haisanbiendong.vn/",
+    "source_date": null,
+    "observed_on": "2026-12-23",
+    "note": "Nguồn ghi 129.000đ/100 g",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 45,
+    "data_type": "assumption",
+    "note": "3 lát x 15 g; số gram mỗi lát có nguồn tham khảo ở docs/research/05 mục 5"
+   },
+   "edible_ratio_percent": {
+    "value": 100,
+    "data_type": "assumption",
+    "source_url": null,
+    "confidence": "Thấp",
+    "note": "Giả định ăn được hết"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 58050,
+    "edible_grams_per_portion_rounded_5g": 45
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "suon-heo",
+   "name": "Sườn heo",
+   "group": "Thịt",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 176190,
+    "data_type": "real_sourced",
+    "source_url": "https://vietnambiz.vn/gia-thit-heo-hom-nay-306-chan-gio-rut-xuong-duy-tri-gia-174901-dongkg-tai-winmart-20266306595113.htm",
+    "source_date": "2026-06-30",
+    "observed_on": "2026-12-23",
+    "note": "Giá sườn non heo, cũ hơn 90 ngày",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 100,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 70,
+    "data_type": "real_sourced",
+    "source_url": "https://www.recipal.com/ingredients/2621-nutrition-facts-calories-protein-carbs-fat-pork-fresh-spareribs-separable-lean-and-fat-raw",
+    "confidence": "Trung bình",
+    "note": "Loài hoặc phần thịt tương đương, thực phẩm sống"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 17619,
+    "edible_grams_per_portion_rounded_5g": 70
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "rau-muong",
+   "name": "Rau muống",
+   "group": "Rau",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 40000,
+    "data_type": "assumption",
+    "source_url": null,
+    "source_date": null,
+    "observed_on": null,
+    "note": "Giả định, theo docs/research/04 mục 2",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 80,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 100,
+    "data_type": "assumption",
+    "source_url": null,
+    "confidence": "Thấp",
+    "note": "Giả định ăn được hết"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 3200,
+    "edible_grams_per_portion_rounded_5g": 80
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  },
+  {
+   "code": "rau-cu-luoc",
+   "name": "Rau củ luộc",
+   "group": "Rau",
+   "data_type": "synthetic",
+   "price_per_kg": {
+    "value": 40000,
+    "data_type": "assumption",
+    "source_url": null,
+    "source_date": null,
+    "observed_on": null,
+    "note": "Giả định, theo docs/research/04 mục 2",
+    "manual_check_done": false
+   },
+   "purchase_grams_per_portion": {
+    "value": 80,
+    "data_type": "assumption",
+    "note": "Giả định, nên cân thật"
+   },
+   "edible_ratio_percent": {
+    "value": 100,
+    "data_type": "assumption",
+    "source_url": null,
+    "confidence": "Thấp",
+    "note": "Giả định ăn được hết"
+   },
+   "derived_base": {
+    "data_type": "synthetic",
+    "value_per_portion_vnd": 3200,
+    "edible_grams_per_portion_rounded_5g": 80
+   },
+   "value_confidence": "Thấp",
+   "allergens": {
+    "data_type": "synthetic",
+    "giap_xac": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)",
+    "nhuyen_the": "không ghi nhận, đã xác nhận với nhà hàng (hư cấu)"
+   }
+  }
+ ],
+ "people": [
+  {
+   "label": "Người 1",
+   "description": "Ăn vừa, ăn được mọi món",
+   "data_type": "synthetic",
+   "request_example": {
+    "data_type": "synthetic",
+    "body": {
+     "tier_id": 1,
+     "profile": {
+      "capacity_g": 450,
+      "allergen_groups": [],
+      "avoided_dish_ids": [],
+      "avoided_ingredients": [],
+      "avoided_categories": []
+     }
+    }
+   },
+   "expected": {
+    "data_type": "synthetic",
+    "verdict": "Nghiêng về đáng",
+    "ceiling_vnd": {
+     "conservative": 426000,
+     "base": 793000,
+     "optimistic": 1487000
+    },
+    "base_difference_vnd": 118000,
+    "break_even_weight_g_base": 360,
+    "break_even_weight_g_optimistic": 180,
+    "max_value_menu_base": [
+     {
+      "code": "ghe",
+      "portions": 3
+     },
+     {
+      "code": "cua",
+      "portions": 3
+     },
+     {
+      "code": "oc-huong",
+      "portions": 3
+     },
+     {
+      "code": "ca-hoi",
+      "portions": 2
+     }
+    ],
+    "just_enough_menu": {
+     "grams": 360,
+     "value_vnd": 677000,
+     "items": [
+      {
+       "code": "ghe",
+       "portions": 3
+      },
+      {
+       "code": "cua",
+       "portions": 3
+      },
+      {
+       "code": "oc-huong",
+       "portions": 3
+      }
+     ]
+    },
+    "warnings": [
+     "Chỉ xét giá trị nguyên liệu, nếu ăn theo Max Value",
+     "Hải sản được tính theo giá hàng sống; nếu nhà hàng dùng hàng hấp sẵn thì giá trị thấp hơn"
+    ],
+    "scenarios_met": 2,
+    "payable_price": 675000
+   },
+   "why_different": "Có đủ hải sản giá trị cao; giá trần vượt giá vé ở 2/3 kịch bản."
+  },
+  {
+   "label": "Người 2",
+   "description": "Giống người 1, thêm dị ứng giáp xác",
+   "data_type": "synthetic",
+   "request_example": {
+    "data_type": "synthetic",
+    "body": {
+     "tier_id": 1,
+     "profile": {
+      "capacity_g": 450,
+      "allergen_groups": [
+       "crustaceans"
+      ],
+      "avoided_dish_ids": [],
+      "avoided_ingredients": [],
+      "avoided_categories": []
+     }
+    }
+   },
+   "expected": {
+    "data_type": "synthetic",
+    "verdict": "Nghiêng về không đáng",
+    "ceiling_vnd": {
+     "conservative": 230000,
+     "base": 452000,
+     "optimistic": 847000
+    },
+    "base_difference_vnd": -223000,
+    "break_even_weight_g_base": null,
+    "break_even_weight_g_optimistic": 295,
+    "max_value_menu_base": [
+     {
+      "code": "oc-huong",
+      "portions": 3
+     },
+     {
+      "code": "ngao",
+      "portions": 2
+     },
+     {
+      "code": "ca-hoi",
+      "portions": 3
+     },
+     {
+      "code": "suon-heo",
+      "portions": 1
+     }
+    ],
+    "just_enough_menu": null,
+    "warnings": [
+     "Chỉ xét giá trị nguyên liệu, nếu ăn theo Max Value",
+     "Hải sản được tính theo giá hàng sống; nếu nhà hàng dùng hàng hấp sẵn thì giá trị thấp hơn",
+     "Nhà hàng trả lời các món này không dùng chất bạn khai. Vẫn có thể nhiễm chéo; hãy hỏi lại nhà hàng khi đến ăn"
+    ],
+    "scenarios_met": 1,
+    "payable_price": 675000
+   },
+   "why_different": "Mất tôm, ghẹ, cua; chỉ còn kịch bản lạc quan đạt."
+  },
+  {
+   "label": "Người 3",
+   "description": "Giống người 2, thêm dị ứng nhuyễn thể",
+   "data_type": "synthetic",
+   "request_example": {
+    "data_type": "synthetic",
+    "body": {
+     "tier_id": 1,
+     "profile": {
+      "capacity_g": 450,
+      "allergen_groups": [
+       "crustaceans",
+       "molluscs"
+      ],
+      "avoided_dish_ids": [],
+      "avoided_ingredients": [],
+      "avoided_categories": []
+     }
+    }
+   },
+   "expected": {
+    "data_type": "synthetic",
+    "verdict": "Không đáng",
+    "ceiling_vnd": {
+     "conservative": 114000,
+     "base": 230000,
+     "optimistic": 432000
+    },
+    "base_difference_vnd": -445000,
+    "break_even_weight_g_base": null,
+    "break_even_weight_g_optimistic": null,
+    "max_value_menu_base": [
+     {
+      "code": "ca-hoi",
+      "portions": 3
+     },
+     {
+      "code": "suon-heo",
+      "portions": 3
+     },
+     {
+      "code": "rau-muong",
+      "portions": 1
+     }
+    ],
+    "just_enough_menu": null,
+    "warnings": [
+     "Chỉ xét giá trị nguyên liệu, nếu ăn theo Max Value",
+     "Hải sản được tính theo giá hàng sống; nếu nhà hàng dùng hàng hấp sẵn thì giá trị thấp hơn",
+     "Nhà hàng trả lời các món này không dùng chất bạn khai. Vẫn có thể nhiễm chéo; hãy hỏi lại nhà hàng khi đến ăn"
+    ],
+    "scenarios_met": 0,
+    "payable_price": 675000
+   },
+   "why_different": "Mất thêm hàu, ốc, ngao, mực; món đáng giá còn lại chủ yếu là cá hồi và sườn, chạm trần số phần; 0/3 kịch bản đạt."
+  },
+  {
+   "label": "Người 1, ăn ít (dự phòng)",
+   "description": "Chỉ giảm sức ăn còn 300 g",
+   "data_type": "synthetic",
+   "request_example": {
+    "data_type": "synthetic",
+    "body": {
+     "tier_id": 1,
+     "profile": {
+      "capacity_g": 300,
+      "allergen_groups": [],
+      "avoided_dish_ids": [],
+      "avoided_ingredients": [],
+      "avoided_categories": []
+     }
+    }
+   },
+   "expected": {
+    "data_type": "synthetic",
+    "verdict": "Nghiêng về không đáng",
+    "ceiling_vnd": {
+     "conservative": 311000,
+     "base": 580000,
+     "optimistic": 1088000
+    },
+    "base_difference_vnd": -95000,
+    "break_even_weight_g_base": null,
+    "break_even_weight_g_optimistic": 180,
+    "max_value_menu_base": [
+     {
+      "code": "tom-su",
+      "portions": 1
+     },
+     {
+      "code": "ghe",
+      "portions": 3
+     },
+     {
+      "code": "cua",
+      "portions": 3
+     },
+     {
+      "code": "oc-huong",
+      "portions": 1
+     }
+    ],
+    "just_enough_menu": null,
+    "warnings": [
+     "Chỉ xét giá trị nguyên liệu, nếu ăn theo Max Value",
+     "Hải sản được tính theo giá hàng sống; nếu nhà hàng dùng hàng hấp sẵn thì giá trị thấp hơn"
+    ],
+    "scenarios_met": 1,
+    "payable_price": 675000
+   },
+   "why_different": "Hết sức ăn trước khi đủ giá trị; chỉ kịch bản lạc quan đạt."
+  }
+ ],
+ "modes_scenario": {
+  "data_type": "synthetic",
+  "diner": "Người 1",
+  "request_example": {
+   "data_type": "synthetic",
+   "body": {
+    "tier_id": 1,
+    "profile": {
+     "capacity_g": 450,
+     "allergen_groups": [],
+     "avoided_dish_ids": [],
+     "avoided_ingredients": [],
+     "avoided_categories": [],
+     "preferences": [
+      {
+       "dish_id": 8,
+       "stars": 5
+      },
+      {
+       "dish_id": 7,
+       "stars": 5
+      },
+      {
+       "dish_id": 9,
+       "stars": 4
+      },
+      {
+       "dish_id": 2,
+       "stars": 2
+      },
+      {
+       "dish_id": 3,
+       "stars": 2
+      },
+      {
+       "dish_id": 6,
+       "stars": 2
+      },
+      {
+       "dish_id": 5,
+       "stars": 1
+      }
+     ],
+     "preference_strength": 1
+    }
+   }
+  },
+  "default_stars": 3,
+  "expected": [
+   {
+    "mode": "Max Value",
+    "data_type": "synthetic",
+    "retail_value_vnd": 793000,
+    "difference_vs_price_vnd": 118000,
+    "total_edible_grams": 450,
+    "dish_count": 4,
+    "group_count": 3,
+    "average_stars": 2.3,
+    "menu": [
+     {
+      "code": "ghe",
+      "portions": 3
+     },
+     {
+      "code": "cua",
+      "portions": 3
+     },
+     {
+      "code": "oc-huong",
+      "portions": 3
+     },
+     {
+      "code": "ca-hoi",
+      "portions": 2
+     }
+    ]
+   },
+   {
+    "mode": "Balanced",
+    "data_type": "synthetic",
+    "retail_value_vnd": 635000,
+    "difference_vs_price_vnd": -40000,
+    "total_edible_grams": 450,
+    "dish_count": 7,
+    "group_count": 4,
+    "average_stars": 2.58,
+    "menu": [
+     {
+      "code": "tom-su",
+      "portions": 1
+     },
+     {
+      "code": "ghe",
+      "portions": 2
+     },
+     {
+      "code": "cua",
+      "portions": 3
+     },
+     {
+      "code": "oc-huong",
+      "portions": 2
+     },
+     {
+      "code": "muc",
+      "portions": 1
+     },
+     {
+      "code": "ca-hoi",
+      "portions": 1
+     },
+     {
+      "code": "rau-muong",
+      "portions": 1
+     }
+    ]
+   },
+   {
+    "mode": "Personalized",
+    "data_type": "synthetic",
+    "retail_value_vnd": 664000,
+    "difference_vs_price_vnd": -11000,
+    "total_edible_grams": 450,
+    "dish_count": 5,
+    "group_count": 3,
+    "average_stars": 3.8,
+    "menu": [
+     {
+      "code": "tom-su",
+      "portions": 3
+     },
+     {
+      "code": "ghe",
+      "portions": 2
+     },
+     {
+      "code": "cua",
+      "portions": 2
+     },
+     {
+      "code": "muc",
+      "portions": 3
+     },
+     {
+      "code": "ca-hoi",
+      "portions": 3
+     }
+    ]
+   }
+  ],
+  "note": "Balanced có hai thực đơn tối ưu bằng nhau (đổi rau muống lấy rau củ luộc). Test nên so giá trị, không so đúng danh sách món."
+ },
+ "explanation_scenario": {
+  "data_type": "synthetic",
+  "diner": "Người 1",
+  "question": "Vì sao không có tôm sú?",
+  "expected": {
+   "data_type": "synthetic",
+   "dish": "tom-su",
+   "reason": "không nằm trong tổ hợp tốt nhất với sức ăn này",
+   "loss_if_at_least_one_portion_vnd": 24000,
+   "loss_definition": "Chênh lệch so với thực đơn tốt nhất khi bắt buộc có ÍT NHẤT một phần món này (nghiệm khi đó có 2 phần tôm)"
+  }
+ },
+ "insufficient_data_scenario": {
+  "data_type": "synthetic",
+  "diner": "Người 2 tại Nhà hàng Mẫu 2",
+  "request_example": {
+   "data_type": "synthetic",
+   "body": {
+    "tier_id": 3,
+    "profile": {
+     "capacity_g": 450,
+     "allergen_groups": [
+      "crustaceans"
+     ],
+     "avoided_dish_ids": [],
+     "avoided_ingredients": [],
+     "avoided_categories": []
+    }
+   }
+  },
+  "expected_steps": [
+   {
+    "confirmed": [],
+    "data_type": "synthetic",
+    "verdict": "Chưa đủ dữ liệu",
+    "ceiling_base_on_confirmed_vnd": 0,
+    "next_question": "oc-huong"
+   },
+   {
+    "confirmed": [
+     "oc-huong"
+    ],
+    "data_type": "synthetic",
+    "verdict": "Chưa đủ dữ liệu",
+    "ceiling_base_on_confirmed_vnd": 179000,
+    "next_question": "ca-hoi"
+   },
+   {
+    "confirmed": [
+     "oc-huong",
+     "ca-hoi"
+    ],
+    "data_type": "synthetic",
+    "verdict": "Chưa đủ dữ liệu",
+    "ceiling_base_on_confirmed_vnd": 354000,
+    "next_question": "ngao"
+   },
+   {
+    "confirmed": [
+     "oc-huong",
+     "ca-hoi",
+     "ngao"
+    ],
+    "data_type": "synthetic",
+    "verdict": "Nghiêng về không đáng",
+    "ceiling_base_on_confirmed_vnd": 434000,
+    "next_question": null
+   }
+  ],
+  "note": "Giả sử nhà hàng (hư cấu) trả lời thuận lợi cho cả ba món. Đủ để kết luận về giá vé, không phải về an toàn dị ứng."
+ },
+ "sensitivity_scenario": {
+  "data_type": "synthetic",
+  "diner": "Người 1",
+  "expected": {
+   "data_type": "synthetic",
+   "verdict_now": "Nghiêng về đáng",
+   "price_change_percent_down": -14.9,
+   "flip_down_verdict": "Nghiêng về không đáng",
+   "price_change_percent_up": 58.4,
+   "flip_up_verdict": "Đáng",
+   "at_minus_15_percent": {
+    "ceiling_vnd": {
+     "conservative": 362000,
+     "base": 674000,
+     "optimistic": 1264000
+    },
+    "verdict": "Nghiêng về không đáng"
+   },
+   "most_influential": "giá ghẹ",
+   "ghe_price_plus_minus_25_percent_range_vnd": [
+    721000,
+    865000
+   ]
+  }
+ },
+ "ai_menu_text": {
+  "data_type": "synthetic",
+  "text": "TRANG CHỦ | THỰC ĐƠN | ƯU ĐÃI | LIÊN HỆ\nNhà hàng Mẫu - Buffet hải sản\nQUẦY HẢI SẢN HẤP\nGhe hấp sả\nCua hấp bia\nNgao hâp thái\nỐc hương sốt trứng muối\n>> Đặt bàn hôm nay, giảm ngay 10% <<\nQUẦY NƯỚNG\nTôm sú nướng muôi ớt\nHàu nướng mỡ hành\nSườn heo nướng mật ong\nNấm bào ngư nướng\nXem thêm ảnh món ăn\nQUẦY ĐỒ NHẬT\nSashimi cá hòi\nSushi mực\nCơm cuộn rong biển\nGiá vé chưa gồm thuế và đồ uống\nRAU VÀ MÓN PHỤ\nRau muống xào tỏi\nSalad rong biển\nCháo tôm hùm\nĐăng ký nhận tin khuyến mãi\nBản quyền Nhà hàng Mẫu - dữ liệu minh họa",
+  "line_count": 25,
+  "dish_line_numbers": [
+   4,
+   5,
+   6,
+   7,
+   10,
+   11,
+   12,
+   13,
+   16,
+   17,
+   18,
+   21,
+   22,
+   23
+  ],
+  "dish_count": 14,
+  "labels": [
+   {
+    "line": 1,
+    "text": "TRANG CHỦ | THỰC ĐƠN | ƯU ĐÃI | LIÊN HỆ",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 2,
+    "text": "Nhà hàng Mẫu - Buffet hải sản",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 3,
+    "text": "QUẦY HẢI SẢN HẤP",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 4,
+    "text": "Ghe hấp sả",
+    "is_dish": true,
+    "section": "QUẦY HẢI SẢN HẤP"
+   },
+   {
+    "line": 5,
+    "text": "Cua hấp bia",
+    "is_dish": true,
+    "section": "QUẦY HẢI SẢN HẤP"
+   },
+   {
+    "line": 6,
+    "text": "Ngao hâp thái",
+    "is_dish": true,
+    "section": "QUẦY HẢI SẢN HẤP"
+   },
+   {
+    "line": 7,
+    "text": "Ốc hương sốt trứng muối",
+    "is_dish": true,
+    "section": "QUẦY HẢI SẢN HẤP"
+   },
+   {
+    "line": 8,
+    "text": ">> Đặt bàn hôm nay, giảm ngay 10% <<",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 9,
+    "text": "QUẦY NƯỚNG",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 10,
+    "text": "Tôm sú nướng muôi ớt",
+    "is_dish": true,
+    "section": "QUẦY NƯỚNG"
+   },
+   {
+    "line": 11,
+    "text": "Hàu nướng mỡ hành",
+    "is_dish": true,
+    "section": "QUẦY NƯỚNG"
+   },
+   {
+    "line": 12,
+    "text": "Sườn heo nướng mật ong",
+    "is_dish": true,
+    "section": "QUẦY NƯỚNG"
+   },
+   {
+    "line": 13,
+    "text": "Nấm bào ngư nướng",
+    "is_dish": true,
+    "section": "QUẦY NƯỚNG"
+   },
+   {
+    "line": 14,
+    "text": "Xem thêm ảnh món ăn",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 15,
+    "text": "QUẦY ĐỒ NHẬT",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 16,
+    "text": "Sashimi cá hòi",
+    "is_dish": true,
+    "section": "QUẦY ĐỒ NHẬT"
+   },
+   {
+    "line": 17,
+    "text": "Sushi mực",
+    "is_dish": true,
+    "section": "QUẦY ĐỒ NHẬT"
+   },
+   {
+    "line": 18,
+    "text": "Cơm cuộn rong biển",
+    "is_dish": true,
+    "section": "QUẦY ĐỒ NHẬT"
+   },
+   {
+    "line": 19,
+    "text": "Giá vé chưa gồm thuế và đồ uống",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 20,
+    "text": "RAU VÀ MÓN PHỤ",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 21,
+    "text": "Rau muống xào tỏi",
+    "is_dish": true,
+    "section": "RAU VÀ MÓN PHỤ"
+   },
+   {
+    "line": 22,
+    "text": "Salad rong biển",
+    "is_dish": true,
+    "section": "RAU VÀ MÓN PHỤ"
+   },
+   {
+    "line": 23,
+    "text": "Cháo tôm hùm",
+    "is_dish": true,
+    "section": "RAU VÀ MÓN PHỤ"
+   },
+   {
+    "line": 24,
+    "text": "Đăng ký nhận tin khuyến mãi",
+    "is_dish": false,
+    "section": null
+   },
+   {
+    "line": 25,
+    "text": "Bản quyền Nhà hàng Mẫu - dữ liệu minh họa",
+    "is_dish": false,
+    "section": null
+   }
+  ],
+  "intentional_typos": {
+   "4": "Ghe (ghẹ)",
+   "6": "hâp (hấp)",
+   "10": "muôi (muối)",
+   "16": "hòi (hồi)"
+  },
+  "expected_allergen_flags_from_dictionary": {
+   "data_type": "synthetic",
+   "giap_xac_lines": [
+    4,
+    5,
+    10,
+    23
+   ],
+   "nhuyen_the_lines": [
+    6,
+    7,
+    11,
+    17
+   ],
+   "note": "Các dòng món khác: chưa rõ, không suy ra là không có."
+  },
+  "naive_split_baseline": {
+   "data_type": "synthetic",
+   "selected": 25,
+   "correct": 14,
+   "precision": 0.56
+  },
+  "note": "dish_line_numbers là nhãn gán tay, KHÔNG phải kết quả AI. Chưa chạy model nào. Không dùng đoạn này để chấm AI vì đã dùng cho demo."
+ },
+ "known_differences": [
+  {
+   "data_type": "synthetic",
+   "topic": "Người 3",
+   "detail": "docs/planning/05 mục 4 tính 9 nguyên liệu: 111/227/426 nghìn. Nhà hàng Mẫu có thêm 2 món rau cho Balanced nên thành 114/230/432 nghìn. Kết luận không đổi. Tính lại với 9 nguyên liệu khớp đúng bảng cũ."
+  }
+ ]
+}
