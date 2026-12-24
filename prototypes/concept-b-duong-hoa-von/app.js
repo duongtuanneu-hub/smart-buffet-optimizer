@@ -363,8 +363,8 @@
     refresh(keys) {
       const s = st(), r = base();
       syncCtl("cap", s.capacity);
+      put($("#p-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="pp-${p.id}" aria-pressed="${isProfile(p.id)}">${esc(p.name)}</button>`).join("")}</div>`);
       if (!(keys.length && keys.every((k) => k === "capacity"))) {
-        put($("#p-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="pp-${p.id}" aria-pressed="${isProfile(p.id)}">${esc(p.name)}</button>`).join("")}</div>`);
         const check = (key, id, label, small) => `<label class="opt"><input type="checkbox" data-tog="${key}" value="${id}" data-k="${key}-${id}"${s[key].indexOf(id) >= 0 ? " checked" : ""}><b>${label}</b>${small ? `<small>${small}</small>` : ""}</label>`;
         put($("#p-rest"), `<section><h2>Dị ứng</h2><div class="note"><b>Món chưa xác minh sẽ bị loại.</b> <span>Khai báo ở đây không được lưu. Luôn hỏi lại nhà hàng trước khi ăn, vì món vẫn có thể nhiễm chéo.</span></div><fieldset class="gapt"><legend class="vh">Bạn dị ứng với</legend>${D.allergens.map((a) => check("allergies", a.id, a.name, a.hint)).join("")}</fieldset><p class="gapt" id="p-cnt"><b>${r.counts.eligible} trên ${r.counts.total} món được tính</b> với khai báo này.</p></section>
           <section><h2>Chế độ ăn</h2><fieldset><legend class="vh">Chế độ ăn</legend>${D.diets.map((d) => check("diets", d.id, d.name)).join("")}</fieldset></section>
@@ -564,8 +564,8 @@
     more() { SBO.dialog({ title: "Thêm", className: "sheet", body: `<div class="more">${["home", "optimize", "compare"].map((id) => `<button type="button" data-go="${id}"${cur(ui.screen === id)}>${nameOf(id)}</button>`).join("")}${themeBtn()}<h3 class="xlink">Chuyển concept</h3>${conceptLinks()}</div>` }); links(); },
     step(el) { const c = el.closest("[data-ctl]").dataset.ctl, now = c === "cap" ? shown().capacity : shown().price; setCtl(c, now + +el.dataset.d * CTL[c].big, true); },
     begin() {
-      const s = st().sim, g = s && "capacity" in s && s.capacity !== st().capacity ? s.capacity : null;
-      if (g) { store.set({ capacity: g, sim: null }); SBO.toast(`Đã dùng sức ăn ${F.grams(g)} cho hồ sơ. Giá vé lấy theo hạng bạn chọn.`); } else store.resetSim();
+      const s = st().sim, keep = s && ["capacity", "likes", "avoid", "mode"].some((k) => k in s && String(s[k]) !== String(st()[k]));
+      if (keep) { store.applySim(); SBO.toast("Đã đưa sức ăn, sở thích và kiểu thực đơn của bản thử vào hồ sơ. Giá vé lấy theo hạng bạn chọn."); } else store.resetSim();
       SBO.go("restaurant");
     },
     /* Hồ sơ mẫu thay cả phần dị ứng, nên hỏi lại nếu người dùng đã tự khai */

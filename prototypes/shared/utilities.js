@@ -52,10 +52,15 @@
     get: function () { return state; },
     set: function (patch) {
       Object.assign(state, patch);
-      /* Đổi vé hoặc nhà hàng thì bỏ phương án thử cũ; đổi dị ứng hoặc chế độ ăn thì hồ sơ thật luôn thắng lớp thử */
+      /* Đổi vé hoặc nhà hàng thì bỏ phương án thử cũ; mục nào sửa ở hồ sơ thật thì bản thử của mục đó hết hiệu lực */
       if (state.sim && !("sim" in patch)) {
         if ("tierId" in patch || "restaurantId" in patch) state.sim = null;
-        else if ("allergies" in patch || "diets" in patch) { state.sim = Object.assign({}, state.sim); delete state.sim.allergies; delete state.sim.diets; }
+        else {
+          var sim = (state.sim = Object.assign({}, state.sim));
+          ["capacity", "likes", "avoid", "mode"].forEach(function (k) { if (k in patch) delete sim[k]; });
+          if ("allergies" in patch || "diets" in patch) { delete sim.allergies; delete sim.diets; }
+          if (!Object.keys(sim).length) state.sim = null;
+        }
       }
       emit(Object.keys(patch));
     },
