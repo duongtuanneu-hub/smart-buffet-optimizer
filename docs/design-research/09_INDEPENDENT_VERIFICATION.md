@@ -143,7 +143,7 @@ CONFIRMED: nguồn gốc khớp. PARTLY: đúng nhưng thiếu ý quan trọng h
 
 ## 6. Xử lý sau review
 
-Phần này do **người viết** bổ sung, không phải verifier. Các sửa đổi do người viết tự kiểm tra, chưa qua vòng verify thứ hai. Số dòng, điểm số và trích dẫn ở mục 1 đến 5 phản ánh bản trước khi sửa.
+Phần này do **người viết** bổ sung, không phải verifier. Kết quả kiểm lại các sửa đổi này nằm ở mục 7. Số dòng, điểm số và trích dẫn ở mục 1 đến 5 phản ánh bản trước khi sửa.
 
 | Finding | Xử lý |
 | :--- | :--- |
@@ -157,3 +157,59 @@ Phần này do **người viết** bổ sung, không phải verifier. Các sửa
 | F-09 | Đã thêm dòng form, validation và CSV vào 08 |
 | F-10 đến F-15 | Đã sửa ở 01, 02, 05, 06, 07, 08 |
 | F-16 | Đã bổ sung danh sách repo và evidence vào [checkpoint](RESEARCH_PROGRESS.md) |
+
+## 7. Vòng 2
+
+Ngày 2026-12-24. Verifier là một subagent AI mới, không tham gia vòng 1 hay phần viết. Người viết tóm tắt lại báo cáo ở đây. Review của AI không thay việc duyệt của PO.
+
+**Kết luận trên bản đã sửa sau vòng 1: PARTIAL.** Sau khi sửa tiếp, chính verifier đó kiểm lại phần sửa: **PASS**, còn hai lỗi Low.
+
+### 7.1 16 finding của vòng 1
+
+| Finding | Kết quả |
+| :--- | :--- |
+| F-01 | **PARTLY RESOLVED**: các chỗ đã nêu đều sửa, còn sót danh sách token ở 01 chỉ có ba mức kết luận. Đã sửa (F-21) |
+| F-02 đến F-16 | RESOLVED. Riêng F-08 chỉ đạt cho cột Claude Code; cột Hiệu năng có lỗi cùng loại, đã sửa (F-22) |
+
+### 7.2 Năm kiểm tra
+
+| Kiểm tra | Lần đầu | Sau khi sửa |
+| :--- | :--- | :--- |
+| Hoà vốn khác kết luận "Đáng" | FAIL, một chỗ ở 07 | PASS |
+| Không khuyến khích ăn quá sức | PASS, có bảo lưu về hiệu ứng kim qua vạch | PASS |
+| AI không suy ra món an toàn | PASS | Không kiểm lại |
+| Đề xuất không thành quyết định của PO | PASS | Không kiểm lại |
+| Không nêu công nghệ chưa đo như sự thật | FAIL nhẹ, hai câu ở 04 | PASS |
+
+### 7.3 Khẳng định mới
+
+25 nhóm: 18 CONFIRMED, 6 PARTLY, 0 WRONG, 1 NOT VERIFIABLE.
+
+| Phần | CONFIRMED | PARTLY | NOT VERIFIABLE |
+| :--- | ---: | ---: | ---: |
+| ui-ux-pro-max | 3 | 2 | 1 |
+| impeccable | 7 | 1 | 0 |
+| AI trong trình duyệt | 8 | 3 | 0 |
+
+Nhóm NOT VERIFIABLE gồm: CLI gửi `GITHUB_TOKEN`, `npx --yes` khi phát hành, 36/74 cặp font thiếu tiếng Việt, 20 preset đều dùng GSAP, palette đỏ. Các điểm này **chỉ dựa vào subagent audit**.
+
+### 7.4 Finding mới
+
+| ID | Mức | Vấn đề | Xử lý |
+| :--- | :--- | :--- | :--- |
+| F-17 | Medium | 07 gợi ý "không mua" dựa trên điểm hoà vốn | Gợi ý theo kết luận từ server |
+| F-18 | Medium | Vạch đổi trạng thái khi kim qua, trái quy tắc không thưởng | Vạch đứng yên; chỉ đổi dòng chữ trung tính |
+| F-19 | Medium | Số RAM của WebKit thiếu version | Ghi rõ 18.2 và 27.2 |
+| F-20 | Medium | Tổ hợp được đề xuất không có trong bảng, chưa nêu đánh đổi | Thêm dòng và đoạn đánh đổi |
+| F-21 | Low | Token thiếu hai mức kết luận | Đủ năm mức |
+| F-22 | Low | Cột Hiệu năng ở 03, 04 vượt trần 60% | Áp trần, tính lại tổng. Recharts vẫn đầu bảng |
+| F-23 | Low | "Tức thì", "mượt mà" chưa đo | Ghi là kỳ vọng, chưa đo |
+| F-24 đến F-26 | Low | Thiếu ba chỉ dẫn đáng chú ý, lỗ hổng kiểm hash, phạm vi chưa đọc | Đã bổ sung ở 01 |
+| F-27 | Low | Thiếu nguồn và một repo tham chiếu | Đã bổ sung; phần cuối do người viết tự sửa |
+| F-28 | Low | Một câu cũ ở 03 còn ngụ ý đổi màu, phát hiện khi kiểm lại | Người viết tự sửa, **chưa** kiểm lại |
+
+### 7.5 Giới hạn
+
+- Verifier cũng bị từ chối một lệnh đọc gộp, hệ thống không nêu lý do, và không thử lại. Lệnh này gồm cây thư mục của hai repo và 11 file của `ui-ux-pro-max`. Vì vậy phần audit repo đó được kiểm yếu hơn.
+- Chưa xác minh độc lập: số 23 script, 15,6 MB mã Rust, và mức LOW của skill chính.
+- Một số trang web đọc qua công cụ tóm tắt. Không cài, chạy hay đo gì.

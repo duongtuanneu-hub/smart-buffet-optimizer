@@ -43,7 +43,7 @@ Ba stack dùng chung nền vì React và Vite dẫn đầu cả khi ưu tiên í
 
 **Không ghép trùng chức năng:** mỗi stack có đúng một thư viện chart, một bộ icon, một bộ component. Motion chỉ lo phần CSS khó làm: đổi vị trí danh sách và exit animation.
 
-**Không dùng ở cả ba:** GSAP, React Bits, Animate UI, Aceternity UI, Vaul (license hoặc bảo trì); Next.js (không cần SSR). `impeccable` và `ui-ux-pro-max` chưa được đề xuất vì audit mã nguồn chưa xong ([01](01_DESIGN_SKILLS_AUDIT.md)).
+**Không dùng ở cả ba:** GSAP, React Bits, Animate UI, Aceternity UI, Vaul (license hoặc bảo trì); Next.js (không cần SSR). `impeccable` và `ui-ux-pro-max` không được đề xuất cài: audit còn PARTIAL, rủi ro HIGH khi cài đầy đủ, và trùng vai trò với `frontend-design` ([01](01_DESIGN_SKILLS_AUDIT.md), mục 2 và 4).
 
 ## 4. Đánh giá
 
@@ -82,13 +82,14 @@ Các gói không bằng nhau, nên đây là thước đo tương đối. **Chư
 | Chế độ | Cách chạy | AI | Ứng viên |
 | :--- | :--- | :--- | :--- |
 | **Local đầy đủ** | FastAPI phục vụ frontend và gọi model trên cùng máy | Có | Máy của người dùng |
-| **Công khai** | Frontend tĩnh, backend miễn phí | Tắt, dùng bộ luật và sửa tay | Frontend: Cloudflare Workers static assets. Backend: Render Free (chỉ demo) hoặc FastAPI Cloud |
+| **Công khai** | Frontend tĩnh, backend miễn phí | Không có AI phía server. Bộ luật và sửa tay luôn có; AI trong trình duyệt là tùy chọn **chờ benchmark** | Frontend: Cloudflare Workers static assets. Backend: Render Free (chỉ demo) hoặc FastAPI Cloud |
 
 - Một codebase, hai chế độ. API cho biết AI có sẵn hay không để giao diện hiện đúng.
 - Host miễn phí đã khảo sát có khoảng 512 MB RAM, không chạy được model 3–5 GB.
-- Bản công khai không được gọi là "AI-powered" khi AI tắt (D-14).
+- Bản công khai không được gọi là "AI-powered" khi không có model nào thật sự chạy (D-14).
+- AI trong trình duyệt: ứng viên đo đầu tiên là `multilingual-e5-small` (MIT, 118 MB). Chưa có kết quả đo; iPhone là rủi ro lớn nhất. Chi tiết ở [02](02_FRONTEND_FRAMEWORK_COMPARISON.md), mục 9, phần C. Không thuộc stack nào cho tới khi có benchmark.
 - **Chưa có backend công khai nào đáp ứng đủ D-39.** Render ghi không dùng cho production, và tính tiền phần vượt băng thông nếu tài khoản có phương thức thanh toán. Điều khoản FastAPI Cloud chỉ cho "internal use" và không cho dùng vì lợi ích của bên thứ ba. Hiện chỉ chế độ local đạt mọi hard constraint. Đây là rủi ro mở của P-29.
-- Cài PWA trên điện thoại cần HTTPS, và không đưa AI lên điện thoại.
+- Cài PWA trên điện thoại cần HTTPS, và không tự đưa backend hay model của backend lên điện thoại.
 
 ## 6. Cần thử trước khi chốt P-28
 

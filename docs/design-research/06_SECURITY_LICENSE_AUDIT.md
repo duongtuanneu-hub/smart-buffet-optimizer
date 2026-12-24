@@ -252,6 +252,7 @@ Các điểm chính:
 - Không cho phép `data:` trong `script-src` (khuyến cáo của Vite).
 - Next.js: CSP dùng nonce buộc mọi trang render động; cách thay bằng SRI vẫn là experimental.
 - `frame-ancestors` cần được gửi qua HTTP header, nên hosting phải cho đặt header.
+- Nếu sau này dùng AI trong trình duyệt: phải thêm `'wasm-unsafe-eval'` vào `script-src`, và tự host model để giữ `connect-src 'self'` (xem [02](02_FRONTEND_FRAMEWORK_COMPARISON.md), mục 9).
 
 ### 3.4 Telemetry
 
@@ -270,7 +271,7 @@ Các điểm chính:
 
 **Xanh về license** (không phải khuyến nghị dùng)
 
-- Các repo ở mục 1.1, **trừ** những repo nằm ở Vàng hoặc Đỏ dưới đây, `impeccable`, `ui-ux-pro-max`, `taste-skill` (audit mã nguồn chưa xong) và Vaul (ngừng bảo trì).
+- Các repo ở mục 1.1, **trừ** những repo nằm ở Vàng hoặc Đỏ dưới đây, `impeccable`, `ui-ux-pro-max`, `taste-skill` (audit mã nguồn chưa đầy đủ, xem [01](01_DESIGN_SKILLS_AUDIT.md), mục 2) và Vaul (ngừng bảo trì).
 - Lucide, Astro, `frontend-design` trong anthropics/skills.
 - Các font OFL có subset tiếng Việt, tự host.
 - Ảnh Unsplash và CC0 chọn thủ công; Open Doodles; SVG tự vẽ.
@@ -309,7 +310,7 @@ Các điểm chính:
 - **Không truy cập được (HTTP 429):** trang API docs và điều khoản đầy đủ của Pixabay. Giới hạn API lấy từ kết quả tìm kiếm trích tài liệu chính thức.
 - Không đọc được nội dung trang privacy của Google Fonts và con số giới hạn của Openverse.
 - Một số trích dẫn điều khoản đi qua công cụ tóm tắt trang web. Cần đọc lại bản gốc trước khi phát hành thương mại.
-- Audit code của ui-ux-pro-max, impeccable và taste-skill thuộc tài liệu 01 và **chưa hoàn tất**; ở đây chỉ kiểm license.
+- Audit code của ui-ux-pro-max và impeccable thuộc tài liệu 01, trạng thái **PARTIAL**; script của taste-skill chưa đọc. Ở đây chỉ kiểm license.
 - Số liệu sự cố của Unit 42 là của hãng bảo mật; các nguồn có thể đếm khác nhau.
 
 ## 6. Nguồn

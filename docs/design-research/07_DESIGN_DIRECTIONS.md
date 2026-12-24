@@ -16,6 +16,7 @@ Ngày 2026-12-24. **Đề xuất của AI, PO chưa chọn** (P-37). Đây là m
 - **Không báo bằng màu đơn thuần.** Mỗi mức kết luận có chữ và icon.
 - **Màu kết luận tách khỏi màu dị ứng.** Không dùng xanh lá hay dấu tích ở phần dị ứng, vì dễ bị hiểu là "an toàn" (D-16).
 - **Luôn hiện khoảng thận trọng – cơ sở – lạc quan**, làm tròn tới nghìn đồng, không gọi là xác suất.
+- **Không khuyến khích ăn quá sức.** Slider sức ăn hỏi "Bạn thường ăn được bao nhiêu?", không phải "Cần ăn bao nhiêu để lời". Khi **kết luận từ server** là "Nghiêng về không đáng" hoặc "Không đáng", gợi ý cân nhắc hạng vé khác hoặc không mua, không phải ăn thêm. Không tự suy gợi ý từ điểm hoà vốn. Kéo slider lên cao không được thưởng bằng màu hay chuyển động.
 - **Slider sức ăn luôn là control ngang tiêu chuẩn**, có nút trừ, nút cộng và ô nhập số. Hình minh hoạ chỉ phản ánh giá trị, không phải nơi duy nhất để thao tác.
 - Mobile thiết kế trước ở 360–430 px. Ảnh món ăn luôn ghi "Ảnh minh họa".
 - Tránh dấu hiệu giao diện AI: nền kem với serif và cam đất, nền đen với một màu chói, card giống hệt nhau, gradient trang trí, nhãn viết hoa giãn cách.
@@ -96,7 +97,7 @@ Mọi font dưới đây có subset tiếng Việt và license OFL ([06](06_SECU
 | Navigation | Bốn bước khi nhập liệu; sau khi có kết quả, các mục nằm trên một trang có mục lục ngắn |
 | Food imagery | Vừa phải: ảnh tách nền theo nhóm món, đặt như trên đĩa cân |
 | Interaction | Kéo slider sức ăn thì kim quay. So hai hạng vé bằng hai mặt cân nhỏ cùng thang đo |
-| Animation | Kim bám theo tay, dừng gọn, không rung nhiều. Vạch hoà vốn đổi trạng thái một lần khi kim đi qua |
+| Animation | Kim bám theo tay, dừng gọn, không rung nhiều. Vạch hoà vốn không đổi màu hay chuyển động; chỉ dòng chữ trung tính bên dưới đổi, giống nhau ở cả hai chiều kéo |
 | Light và dark | Light là men sáng. Dark là men xanh sẫm, mặt cân không phát sáng |
 | Ưu điểm | Khác biệt, gần gũi với người Việt, giải thích hoà vốn mà không cần đọc biểu đồ. Vẽ bằng SVG nên không cần asset trả phí |
 | Nhược điểm | Mặt tròn tốn chỗ và kém biểu đồ khi so chính xác. Dễ thành đồ trang trí nếu lạm dụng. Cần thử với người dùng trẻ. Phải tự vẽ, không mô phỏng một nhãn hiệu cân cụ thể |
@@ -127,6 +128,7 @@ Số tiền và gram trong hình lấy từ [dữ liệu demo](../sprint/data/de
 - Không hoà vốn thì không vẽ vạch, ghi "Không hoà vốn trong khoảng đang xét".
 - Chưa đủ dữ liệu thì ẩn kim, hiện câu cần hỏi nhà hàng.
 - Khi kim qua vạch, chỉ ghi "Qua điểm hoà vốn ở kịch bản cơ sở"; không tự đổi kết luận.
+- **Vạch hoà vốn không phải mục tiêu phải đạt.** Vạch đứng yên, không nhấp nháy, không có thanh tiến độ, điểm thưởng hay câu "còn X gram nữa là lời".
 - Có món bị loại vì chưa xác minh thì luôn hiện số món và cách xác minh.
 - Mặt cân chỉ dùng kịch bản cơ sở. Khoảng bất định hiện ngay dưới bằng thanh khoảng.
 - Đường cong ở Concept 2 vẫn có trong phần "Vì sao".

@@ -7,7 +7,7 @@ Ngày kiểm tra: 2026-12-24. Đây là **đề xuất của AI**, chưa phải 
 1. **Đề xuất: React 19 + Vite 8, TypeScript, build ra file tĩnh.** Không cần server Node khi chạy. Điểm 84/100, hơn Vue + Vite (81) không nhiều. Khác biệt chính là hệ component premium quanh React.
 2. **FastAPI tự phục vụ được frontend tĩnh** bằng `app.frontend()`, có từ bản 0.138.0. Một process, một địa chỉ, không cần CORS.
 3. **Next.js không hợp với sản phẩm này.** Phần tính toán nằm ở FastAPI nên không cần SSR. Next.js có 59 security advisory trong 12 tháng qua, 5 ở mức critical.
-4. **AI local chạy đầy đủ nhất khi mọi thứ ở trên máy người dùng (phương án A).** Bản công khai miễn phí nên tắt AI và dùng bộ luật (phương án B).
+4. **AI local chạy đầy đủ nhất khi mọi thứ ở trên máy người dùng (phương án A).** Bản công khai luôn phải chạy được bằng bộ luật và sửa tay (phương án B). AI chạy trong trình duyệt (phương án C) khả thi về lý thuyết, có điều kiện trên desktop và rủi ro cao trên mobile; chưa có kết quả đo.
 5. **Hosting backend miễn phí đã thu hẹp.** Hugging Face Docker Space nay cần gói trả phí. Koyeb, Fly.io và Cloud Run cần thẻ hoặc billing account. Còn Render và FastAPI Cloud ghi là không cần thẻ.
 6. **Không thiết kế trang HTTPS công khai gọi về backend ở `localhost`.** Safari chặn, còn Chrome và Firefox hỏi quyền người dùng.
 
@@ -83,7 +83,7 @@ Cách giảm rủi ro: ghim phiên bản, **commit code đã sinh**, chỉ sinh 
 
 **Next.js static export không hỗ trợ** (VERIFIED, [tài liệu Next.js](https://github.com/vercel/next.js/blob/canary/docs/01-app/02-guides/static-exports.mdx)): Server Actions, cookies, rewrites, redirects, headers, proxy, ISR, Image Optimization với loader mặc định, Intercepting Routes, và dynamic route không có `generateStaticParams()`. Bỏ các phần này thì Next.js gần như chỉ còn là một SPA nặng cấu hình hơn.
 
-**Hai lựa chọn khác:**
+**Các lựa chọn khác:**
 
 - **Astro 7.5:** hợp với trang nội dung, không hợp làm khung cho dashboard nhiều trạng thái. Đáng giữ cho trang giới thiệu sau này.
 - **HTMX + Jinja:** đơn giản nhất cho người viết Python. Bị loại vì chart tương tác, slider, animation và PWA offline vẫn phải viết nhiều JavaScript riêng.
@@ -181,16 +181,16 @@ Khoảng cách 84 và 81 nằm trong sai số của cách chấm chủ quan này
 
 ## 9. Kiến trúc khi có AI local
 
-| | A. Tất cả trên máy | B. Web công khai, AI tắt | C. AI trong trình duyệt | D. Tunnel về máy nhà |
+| | A. Tất cả trên máy | B. Web công khai, không có AI phía server | C. AI trong trình duyệt | D. Tunnel về máy nhà |
 | :--- | :--- | :--- | :--- | :--- |
-| Cách chạy | FastAPI phục vụ `dist`, gọi Ollama cùng máy | Frontend tĩnh + backend miễn phí, dùng bộ luật | WebGPU: WebLLM hoặc transformers.js | Máy Owner mở ra Internet |
+| Cách chạy | FastAPI phục vụ `dist`, gọi Ollama cùng máy | Frontend tĩnh + backend miễn phí, dùng bộ luật | Cộng thêm vào B: model nhỏ bằng WASM hoặc WebGPU | Máy Owner mở ra Internet |
 | AI | Đầy đủ | Không; người dùng tự sửa món | Model nhỏ, chất lượng tiếng Việt UNKNOWN | Đầy đủ |
 | Chi phí | 0 đồng | 0 đồng trong hạn mức | 0 đồng cho server | 0 đồng, nhưng máy phải luôn bật |
 | Điện thoại | Cần HTTPS cho PWA, xem dưới | Tốt nhất | Rủi ro cao | Được |
 | Rủi ro chính | Người dùng phải cài đặt | Backend ngủ; điều khoản host | File tải lớn, thiếu RAM | Bảo mật, độ ổn định |
-| Đề xuất | **Bản đầy đủ** | **Bản công khai** | Để nghiên cứu sau | Chỉ demo ngắn |
+| Đề xuất | **Bản đầy đủ** | **Nền của bản công khai** | Tùy chọn, chờ benchmark | Chỉ demo ngắn |
 
-**Đề xuất: một codebase, hai chế độ A và B.** Backend trả về trạng thái AI đang có hay không, giao diện hiện đúng trạng thái đó. Việc này cũng đáp ứng yêu cầu có phương án dự phòng. Ở chế độ B, không được quảng cáo là "AI-powered" (D-14).
+**Đề xuất: một codebase, hai chế độ A và B.** Backend trả về trạng thái AI đang có hay không, giao diện hiện đúng trạng thái đó. Việc này cũng đáp ứng yêu cầu có phương án dự phòng. Ở chế độ B, không được quảng cáo là "AI-powered" (D-14). Phương án C là phần thêm vào B, không thay B; chỉ xét sau benchmark.
 
 ### A: dùng trên điện thoại
 
@@ -198,19 +198,60 @@ PWA chỉ cài được khi trang chạy qua HTTPS, hoặc `localhost` và `127.
 
 ### C: AI trong trình duyệt
 
-- WebLLM v0.2.89 và transformers.js 4.3.2 đều có license Apache-2.0. Model có license riêng, phải kiểm tra từng model.
-- Bộ nhớ GPU cần theo cấu hình WebLLM (VERIFIED, [config.ts](https://github.com/mlc-ai/web-llm/blob/main/src/config.ts)):
+Bổ sung ngày 2026-12-24 theo yêu cầu của PO. **Chưa có kết quả đo nào của dự án**; chưa tải hay chạy model nào. "Có điều kiện" nghĩa là khả thi về lý thuyết và phải benchmark trước (D-23, P-11). Mục này không đổi kiến trúc hay D-30.
 
-| Model có sẵn | VRAM (MB) | Đánh dấu cho thiết bị yếu |
-| :--- | ---: | :--- |
-| Qwen3.5-0.8B q4f16 | 1.629 | Có |
-| Qwen3.5-2B q4f16 | 2.245 | Không |
-| gemma-4-E2B q4f16 | 3.387 | Không |
-| Qwen3.5-4B q4f16 | 3.868 | Không |
+**Bản công khai không bắt buộc phải tắt AI.** Một model nhỏ có thể chạy ngay trên thiết bị người dùng, không cần paid API hay AI server. Bộ luật và sửa tay vẫn luôn phải có.
 
-- `config.ts` không có model SEA-LION nào, tức không có ứng viên số 1 của nghiên cứu trước. Dùng nó phải tự chuyển đổi model.
-- WebGPU có trên Chrome và Edge 113+, Chrome Android 121+ (Android 12, GPU Qualcomm hoặc ARM), Safari iOS 26, Firefox trên Windows và Mac Apple Silicon. Nguồn [web.dev](https://web.dev/blog/webgpu-supported-major-browsers) ghi Firefox Android chưa có; trạng thái có thể đã đổi.
-- Model 4B gần như không khả thi trên điện thoại phổ thông (ESTIMATED). Hướng nhẹ hơn là chạy **embedding nhỏ** bằng transformers.js để phân loại món. Việc này phải benchmark trước (D-23, P-11).
+| Việc | Cách làm | Desktop | Mobile |
+| :--- | :--- | :--- | :--- |
+| Phân loại món mới | Embedding `multilingual-e5-small`, so với món mẫu hoặc linear head | Có điều kiện | Có điều kiện, rủi ro cao trên iPhone |
+| Trích xuất dòng nào là món | Bộ luật trước; embedding chỉ xử lý dòng không chắc | Có điều kiện | Có điều kiện, rủi ro cao trên iPhone |
+| Cả hai | LLM nhỏ, ví dụ Qwen3.5-0.8B qua WebGPU | Có điều kiện, chỉ ưu tiên cho trích xuất | Không phù hợp |
+| Cả hai | Bộ luật và sửa tay | Khả thi | Khả thi |
+
+**Runtime (VERIFIED):**
+
+- [Transformers.js 4.3.2](https://github.com/huggingface/transformers.js/releases/tag/4.3.2), Apache-2.0: chạy bằng WASM hoặc WebGPU. Mặc định tải model từ Hugging Face và WASM từ jsDelivr ([mã nguồn](https://github.com/huggingface/transformers.js/blob/4.3.2/packages/transformers/src/backends/onnx.js)), nên muốn tự host phải [cấu hình lại](https://github.com/huggingface/transformers.js/blob/main/packages/transformers/src/env.js).
+- ONNX Runtime Web, MIT: bản [npm](https://registry.npmjs.org/onnxruntime-web/latest) mới nhất là 1.31.1. WASM chỉ chạy đa luồng khi trang ở trạng thái `crossOriginIsolated` ([tài liệu](https://onnxruntime.ai/docs/tutorials/web/env-flags-and-session-options.html)), thường bật bằng header COOP và COEP ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated)). Thiếu thì chạy một luồng.
+- WebGPU theo [MDN](https://github.com/mdn/browser-compat-data/blob/main/api/GPU.json): Chrome và Edge 113+ trên Windows và macOS (Chrome Linux từ 144), Chrome Android 121+ tùy GPU, Safari macOS và iOS 26+, Firefox trên Windows và Mac Apple Silicon. Firefox Android chưa có. Phải dò tính năng lúc chạy.
+- Với embedding nhỏ nên thử WASM trước: bản int8 chỉ 118 MB, bản cho WebGPU từ 205 MB.
+
+**Model.** Dung lượng lấy từ danh sách file trên Hugging Face (VERIFIED). Điểm tiếng Việt do tác giả [VN-MTEB](https://arxiv.org/html/2507.21500v1) đo, không có tên món ăn.
+
+| Model | License | Bản ONNX nhỏ nhất | Điểm phân loại tiếng Việt | Đánh giá |
+| :--- | :--- | ---: | ---: | :--- |
+| [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) | MIT | 118 MB | 60,27 | **Nên đo đầu tiên** |
+| [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) | Apache-2.0 | 118 MB | 45,57 | Đối chứng |
+| [bge-m3](https://huggingface.co/Xenova/bge-m3/tree/main/onnx) | MIT | 568 MB | 69,09 | Chỉ desktop |
+| [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) | Apache-2.0 | 567 MB | Chưa có trong nguồn đã đọc | Chỉ desktop |
+| [Qwen3.5-0.8B](https://huggingface.co/onnx-community/Qwen3.5-0.8B-ONNX/tree/main/onnx) | Apache-2.0 | 584 MB, phần văn bản | Chưa có | Chỉ desktop mạnh |
+
+- **Loại vì license:** [PhoBERT v2](https://huggingface.co/vinai/phobert-base-v2) (AGPL-3.0); [bkai bi-encoder](https://huggingface.co/bkai-foundation-models/vietnamese-bi-encoder) (ghi Apache nhưng xây trên PhoBERT); NER của NlpHUST (không có license); MiniLMv2 NLI (huấn luyện trên [XNLI](https://github.com/facebookresearch/XNLI/blob/main/LICENSE), CC BY-NC).
+- **Không ưu tiên:** EmbeddingGemma, vì phải chấp nhận [điều khoản riêng](https://gemma.ai/resources/terms/).
+- **Rủi ro commercial của e5-small:** trọng số là MIT, nhưng có fine-tune trên [MS MARCO](https://microsoft.github.io/msmarco/), bộ dữ liệu chỉ cho nghiên cứu phi thương mại. Hệ quả pháp lý là UNKNOWN, phải làm rõ trước khi phát hành thương mại.
+
+**RAM và mobile:**
+
+- Một kỹ sư WebKit (tháng 3/2024) nói tiến trình của mỗi tab có giới hạn khoảng 1,5 GB trên phần lớn iPhone, có thể vượt khi máy còn nhiều RAM ([bug 268816](https://bugs.webkit.org/show_bug.cgi?id=268816)). Không tìm thấy tài liệu chính thức của Apple.
+- Bên thứ ba đo với model 36 MB trên WebKit cho Linux ([issue 33516](https://github.com/microsoft/onnxruntime/issues/33516)). WebKit **18.2**: bản JSEP cần 5,6–6,0 GB, bản WASM thường 0,9–1,0 GB. WebKit **27.2**: 1,56 GB và 0,92 GB. Cùng nguồn dẫn báo cáo lỗi vẫn tái hiện trên Safari 26.6.1. Vì vậy nên thử bản WASM thường trước. Bản sửa phía ONNX Runtime nằm trong 1.32.0, chưa có trên npm. Chưa ai trong dự án đo trên iPhone.
+- Ước tính cho e5-small (ESTIMATED): 0,8–0,9 GB trên Chromium desktop; 1,1–1,3 GB trên Safari, sát giới hạn.
+
+**Tải file và quyền riêng tư:**
+
+- Lần đầu khoảng 150 MB (ESTIMATED: model 118, tokenizer 17, WASM 15). AI phải là tùy chọn, hiện dung lượng trước khi tải, và cho dùng bộ luật ngay.
+- Cloudflare giới hạn [25 MiB mỗi file](https://developers.cloudflare.com/workers/platform/limits/), nên phải chia model thành 5 phần. Hugging Face không cần chia nhưng thấy IP người dùng.
+- Safari có thể xóa cache, nên không hứa "chỉ tải một lần".
+- Bước AI không gửi văn bản ra ngoài. Tuy vậy menu đã xác nhận vẫn gửi tới FastAPI, nên không được viết "dữ liệu không bao giờ rời máy". Không đưa hồ sơ dị ứng vào model.
+- CSP cần thêm `'wasm-unsafe-eval'`.
+
+**Phối hợp với FastAPI (đề xuất):**
+
+- Chuỗi dự phòng: model trên thiết bị, rồi bộ luật, rồi sửa tay. Hết thời gian hay thiếu RAM đều phải chuyển bước.
+- Client gửi nhãn gợi ý, nguồn và phiên bản model. Server kiểm nhãn trong danh sách đóng và lưu là **chưa xác nhận**, vì client có thể giả dữ liệu.
+- D-16 không đổi: nhãn AI, điểm cao hay việc người dùng xác nhận nhóm món **không** làm món được coi là an toàn hay đã xác minh về dị ứng.
+- Chỉ dùng chữ "AI-powered" khi model thật sự chạy (D-14).
+
+**Cần đo trước khi quyết định:** PO chốt ngưỡng trước (D-23), gồm cả dung lượng tải và tỷ lệ tab bị đóng. Dùng lại 133 case có sẵn để so bộ luật, e5-small và MiniLM trên cùng dữ liệu. Thử trên iPhone cũ và mới, Android tầm trung, laptop 8 GB RAM.
 
 ### D: tunnel
 
@@ -230,6 +271,7 @@ Ngoài ra, `localhost` trên điện thoại là chính điện thoại đó, kh
 
 ## 10. Giới hạn và chưa kiểm chứng
 
+- AI trong trình duyệt: chưa đo độ chính xác trên tên món Việt, tốc độ và RAM thật. Nhiều trang được đọc qua công cụ tóm tắt.
 - Chưa cài, build hay chạy framework nào. Bundle size, tốc độ slider và Lighthouse: UNKNOWN.
 - Mức quen thuộc của Claude Code và độ khó học là ESTIMATED.
 - FastAPI Cloud: ý nghĩa của "internal use" với app công khai, region gần Việt Nam và lưu trữ bền là UNKNOWN.

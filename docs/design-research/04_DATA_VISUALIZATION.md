@@ -141,20 +141,20 @@ Thang điểm theo brief chung. Dấu `?` là tiêu chí chưa kiểm chứng, b
 
 | Thư viện | Hiệu năng /10 | A11y /5 | Tích hợp /5 | Hệ sinh thái /5 | **Tổng** |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Recharts** | 6 | 4 | 4 | 5 | **82** |
-| **ECharts** | 5 | 2 | 3 | 5 | **77** |
-| **visx** | 8 | 4 | 3 | 4 | **77** |
-| TanStack Charts | 9 | 5 | 4 | 2 | 76 |
-| D3 + SVG tự viết | 9 | 3? | 2 | 5 | 75 |
-| Chart.js | 9 | 1 | 4 | 5 | 74 |
-| Unovis | 8 | 2? | 4 | 3 | 71 |
+| **Recharts** | 6? | 4 | 4 | 5 | **82** |
+| **ECharts** | 5? | 2 | 3 | 5 | **77** |
+| **visx** | 6? | 4 | 3 | 4 | **75** |
+| TanStack Charts | 6? | 5 | 4 | 2 | 73 |
+| D3 + SVG tự viết | 6? | 3? | 2 | 5 | 72 |
+| Chart.js | 6? | 1 | 4 | 5 | 71 |
 | LayerChart | 6? | 2? | 4 | 3 | 70 |
-| Nivo | 6 | 4 | 4 | 4 | 69 |
-| Observable Plot | 6 | 2 | 2 | 4 | 66 |
-| uPlot | 9 | 0 | 3 | 4 | 59 |
-| Vega-Lite | 2 | 2? | 2? | 5 | 59 |
+| Unovis | 6? | 2? | 4 | 3 | 69 |
+| Nivo | 6? | 4 | 4 | 4 | 69 |
+| Observable Plot | 6? | 2 | 2 | 4 | 66 |
+| Vega-Lite | 2? | 2? | 2? | 5 | 59 |
+| uPlot | 6? | 0 | 3 | 4 | 56 |
 
-Điểm hiệu năng dựa trên dung lượng và cách render, không phải tốc độ đo được. Chênh lệch dưới 5 điểm không đáng tin để kết luận hơn kém.
+Điểm hiệu năng suy từ dung lượng và cách render, chưa đo tốc độ, nên cả cột bị giới hạn ở 6/10. Chênh lệch dưới 5 điểm không đáng tin để kết luận hơn kém.
 
 **Lý do chính**
 
@@ -205,9 +205,9 @@ Một lần chạy quy hoạch động cho được cả đường cong giá tr�
 
 | Phương án | Luồng | Ưu | Nhược |
 | :--- | :--- | :--- | :--- |
-| A. Tính sẵn | Server trả cả đường cong, kèm kết luận từng mức; kéo slider chỉ tra bảng | Phản hồi tức thì, ít request, vẫn chạy khi mạng yếu | Response lớn hơn; đổi menu phải tính lại |
+| A. Tính sẵn | Server trả cả đường cong, kèm kết luận từng mức; kéo slider chỉ tra bảng | Kỳ vọng phản hồi nhanh vì không chờ mạng (chưa đo), ít request | Response lớn hơn; đổi menu phải tính lại |
 | B. Gọi API khi kéo | Debounce khoảng 150 – 250 ms, hủy request cũ | API đơn giản, luôn mới | Có độ trễ, nhiều request, nguy cơ kết quả cũ đè kết quả mới |
-| C. Kết hợp | Đường cong tính sẵn; khi **thả tay** mới gọi API lấy thực đơn chi tiết | Mượt mà vẫn có thực đơn | Hai endpoint phải cùng phiên bản dữ liệu |
+| C. Kết hợp | Đường cong tính sẵn; khi **thả tay** mới gọi API lấy thực đơn chi tiết | Kéo không chờ mạng như A, vẫn có thực đơn (chưa đo) | Hai endpoint phải cùng phiên bản dữ liệu |
 
 AI nghiêng về **C**, vì thực đơn chi tiết không nằm trong đường cong. Dù chọn cách nào:
 

@@ -198,10 +198,10 @@ Firefox ghi `transition-behavior` là hỗ trợ một phần, chưa chuyển ti
 
 | Lựa chọn | Fit 20 | Core 15 | Claude 15 | Cost 15 | Maint 10 | Perf 10 | A11y 5 | Integ 5 | Eco 5 | **Tổng** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **CSS thuần** | 17 | 12 | 9? | 15 | 10 | 9 | 4 | 5 | 5 | **86** |
-| **Motion** | 18 | 14 | 9? | 14 | 9 | 8 | 4 | 4 | 5 | **85** |
+| **CSS thuần** | 17 | 12 | 9? | 15 | 10 | 6? | 4 | 5 | 5 | **83** |
+| **Motion** | 18 | 14 | 9? | 14 | 9 | 6? | 4 | 4 | 5 | **83** |
 | AutoAnimate | 14 | 9 | 9? | 15 | 8 | 6? | 5 | 5 | 4 | 75 |
-| Anime.js | 12 | 12 | 9? | 15 | 8 | 8 | 2? | 3 | 4 | 73 |
+| Anime.js | 12 | 12 | 9? | 15 | 8 | 6? | 2? | 3 | 4 | 71 |
 | GSAP | 12 | 14 | 9? | 9 | 8 | 6? | 3 | 3 | 5 | 69 |
 | React Spring | 12 | 10 | 9? | 15 | 6 | 6? | 4 | 3 | 4 | 69 |
 | Lottie | 7 | 8 | 7? | 12 | 8 | 4? | 2? | 3 | 4 | 55 |
@@ -221,7 +221,7 @@ Thời lượng và easing là đề xuất ESTIMATED, cần thử trên điện
 | Tình huống | Animation | Thời lượng, easing | Giúp người dùng |
 | :--- | :--- | :--- | :--- |
 | Kéo slider sức ăn | Số và thanh giá trị bám tay, không trễ | 0 ms khi kéo | Thấy ngay quan hệ nhân quả |
-| **Vượt điểm hoà vốn khi kéo** | Vạch hoà vốn đổi trạng thái một lần, ghi "Qua điểm hoà vốn ở kịch bản cơ sở". **Không** tự đổi kết luận: kết luận lấy từ server vì phụ thuộc cả ba kịch bản | 200 ms, ease-out | Khoảnh khắc quan trọng nhất của app |
+| **Vượt điểm hoà vốn khi kéo** | Vạch đứng yên, không đổi màu. Chỉ đổi dòng chữ trung tính "Trước điểm hoà vốn" hoặc "Qua điểm hoà vốn", kèm "ở kịch bản cơ sở"; hai chiều kéo như nhau. **Không** tự đổi kết luận: kết luận lấy từ server vì phụ thuộc cả ba kịch bản. Không ăn mừng, không gợi ý ăn thêm | Không có | Hiểu mức hoà vốn, không phải mục tiêu phải đạt |
 | Kết quả tính lại | Giữ kết quả cũ, giảm nhẹ opacity, rồi cross-fade | 150–200 ms, ease-out | Không bị giật layout |
 | Danh sách món gợi ý đổi thứ tự | Món di chuyển tới vị trí mới | 250–300 ms, ease-in-out | Biết món nào lên, xuống, bị loại |
 | AI đọc menu | Các bước thật và số món đã đọc; món hiện dần | 150 ms mỗi món, trễ tối đa 30 ms | Biết app còn chạy. Không bịa phần trăm |
@@ -235,7 +235,7 @@ Thời lượng và easing là đề xuất ESTIMATED, cần thử trên điện
 - Hiệu ứng ra nhanh hơn hiệu ứng vào khoảng 25%. Không animation giao diện nào quá 400 ms, trừ nền sáng báo đã lưu.
 - Chỉ animate `transform` và `opacity`; tránh `width`, `height`, `top`, `filter`.
 - Animation không được chặn thao tác. Kéo tiếp thì hiệu ứng cũ phải nhường ngay.
-- Khi vượt điểm hoà vốn, không chỉ dựa vào màu. Dùng `aria-live="polite"` có debounce để screen reader không đọc liên tục.
+- Khi qua điểm hoà vốn, chỉ đổi dòng chữ, không đổi màu. Dùng `aria-live="polite"` có debounce để screen reader không đọc liên tục.
 - Nếu slider dao động quanh ngưỡng, chờ giá trị đứng yên rồi mới đổi nhãn để tránh nhấp nháy.
 - Reduced motion: bỏ di chuyển và scale, giữ fade ngắn hoặc đổi tức thì. Thông tin không được mất.
 

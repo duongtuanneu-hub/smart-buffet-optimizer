@@ -7,7 +7,7 @@ Ngày: 2026-12-24. Phạm vi: công cụ giúp Claude Code **thiết kế và re
 1. **Skill chính:** `frontend-design` của Anthropic. Một file Markdown 9.390 byte, Apache-2.0, không script, không hook.
 2. **Chỉ dùng khi review:** `web-design-guidelines` của Vercel. Bộ quy tắc MIT, đi kèm sẵn, không tải từ mạng.
 3. **Nguồn sự thật về thiết kế:** `DESIGN.md` và một skill riêng của dự án, do ta tự viết. Nội dung riêng của sản phẩm (tiếng Việt, dị ứng, độ tin cậy) không công cụ nào có sẵn.
-4. **Chưa nên dùng `impeccable` và `ui-ux-pro-max-skill`.** Audit hai repo này **chưa hoàn tất**: việc tải nội dung file bị auto mode chặn. Phần dưới chỉ dựa trên cây thư mục và website chính thức.
+4. **Không đề xuất cài `impeccable` và `ui-ux-pro-max-skill`.** Đã đọc một phần mã nguồn ưu tiên, không thấy mã độc trong phần đó. Nhưng audit còn PARTIAL, cách cài đầy đủ ở mức rủi ro HIGH, và cả hai trùng vai trò với `frontend-design`.
 5. Chưa cài đặt hay chạy công cụ nào. Không có benchmark.
 
 ## 1. Mức độ bằng chứng
@@ -31,54 +31,84 @@ Ngày: 2026-12-24. Phạm vi: công cụ giúp Claude Code **thiết kế và re
 | shadcn-ui/ui (skill, MCP) | `b37b8de86a` | Phần lớn SKILL.md, mcp.md, docs | PARTIAL |
 | Nutlope/hallmark | `04977e15f3` | 16.000/18.239 byte SKILL.md, SECURITY.md, package.json | PARTIAL, chưa đọc script |
 | upstash/context7 | `2c64c49ad2` | Tìm từ khóa trong README, trang giá | PARTIAL |
-| pbakaus/impeccable | `3c761b60f7` | Cây thư mục, website; LICENSE và NOTICE do nhóm license đọc riêng | **BLOCKED** nội dung file |
-| nextlevelbuilder/ui-ux-pro-max-skill | `96cb393334` | Cây thư mục, trang chủ; LICENSE do nhóm license đọc riêng | **BLOCKED** nội dung file |
+| pbakaus/impeccable | `3c761b60f7` | Launcher, hook, installer, SKILL.md; grep phần Rust về network và telemetry | PARTIAL, xem mục 2.3 |
+| nextlevelbuilder/ui-ux-pro-max-skill | `96cb393334` | Skill chính, CLI, workflow phát hành, 7 SKILL.md | PARTIAL, 23 script phụ **BLOCKED** |
 
 Stars, license và ngày push lấy từ snapshot chung ngày 2026-12-24. Stars không dùng để xếp hạng.
 
-## 2. Hai repo bắt buộc
+## 2. Hai repo bắt buộc: static audit
 
-### 2.1 nextlevelbuilder/ui-ux-pro-max-skill (MIT, v2.15.0)
+PO cho phép đọc mã nguồn hai repo này ngày 2026-12-24. Audit chỉ **đọc** mã ở commit đã ghim, không cài, không chạy. Hành vi được suy từ mã, chưa quan sát lúc chạy. "Không thấy" nghĩa là không có kết quả trong phần đã đọc hoặc grep.
 
-| Mục | Kết quả |
-| :--- | :--- |
-| Chức năng | Kho tra cứu style, bảng màu, cặp font, loại chart, UX guideline (VERIFIED, uupm.cc) |
-| Cấu trúc | **7 skill**, không phải 1: `ui-ux-pro-max`, `design`, `design-system`, `ui-styling`, `brand`, `banner-design`, `slides` (VERIFIED, `.claude/skills/`) |
-| Kích thước | `.claude/skills/` 294 file, 10,3 MB. Riêng skill chính 92 file, 3,9 MB (VERIFIED) |
-| Context | SKILL.md chính 18.728 byte, khoảng 4.700 token. Cả 7 file 65.625 byte, khoảng 16.400 token (ESTIMATED) |
-| Runtime | Có script `.py` và `.cjs`, nên nhiều khả năng cần Python và Node (ESTIMATED từ đuôi file) |
-| Hook | Không thấy file hook trong cây thư mục. Frontmatter chưa đọc nên **UNKNOWN** |
-| Network, telemetry, ghi file | **UNKNOWN**. Cần đọc trước: `design-system/scripts/fetch-background.py`, các `generate.py` trong `design/scripts/` |
-| Installer | Có thư mục `cli/`, 274 file. Script cài đặt và `postinstall` **UNKNOWN** |
-| License kèm theo | Repo MIT. `ui-styling/canvas-fonts/` có nhiều font `.ttf`, mỗi họ font có file OFL. `ui-styling/LICENSE.txt` là file riêng, chưa đọc |
-| Dữ liệu đi kèm | `google-fonts.csv`, `google-font-licenses.json`, `phosphor-icons-upstream.json`. Nguồn và điều kiện **chưa đọc** |
-
-Nhận xét: phần lớn nội dung (logo, banner, slide, 23 file stack gồm WPF, JavaFX, Flutter) không phục vụ sản phẩm này. Dữ liệu tra cứu hữu ích khi tham khảo bảng màu hoặc loại chart, nhưng không đáng đưa cả bộ vào repo.
-
-### 2.2 pbakaus/impeccable (Apache-2.0, skill-v4.13.20)
-
-| Mục | Kết quả |
-| :--- | :--- |
-| Chức năng | 24 lệnh thiết kế và review, detector, hook, chỉnh trực tiếp trong browser (VERIFIED, docs) |
-| Cấu trúc | `plugin/`: 1 skill, 5 agent, `hooks/hooks.json` (3.241 byte). Engine Rust trong `crates/` |
-| Context | SKILL.md 7.798 byte, khoảng 1.950 token. Toàn bộ `reference/` 408.939 byte, khoảng 102.000 token nếu đọc hết (ESTIMATED) |
-| Detector | `npx impeccable detect src/`, chạy không cần LLM; quét URL thì cần browser. Exit code 0, 1, 2 (VERIFIED, docs) |
-| Hook tự chạy | `PostToolUse` sau mỗi lần sửa và `Stop` cuối lượt. Tắt bằng `/impeccable hooks off` hoặc cài với `--no-hooks` (VERIFIED, docs) |
-| Runtime | Docs dùng `npx`. Có launcher `scripts/impeccable` và `engine-checksums.txt`, gợi ý rằng nó dùng engine nhị phân tải về (ESTIMATED, chưa đọc launcher) |
-| Ghi file | `.impeccable/` và thường là `.claude/settings.local.json` (VERIFIED, docs/hooks) |
-| License | Apache-2.0, có `NOTICE.md`: vendor thì phải giữ LICENSE và NOTICE, ghi rõ file đã sửa |
-
-Dữ liệu gửi ra ngoài, theo [chính sách riêng tư](https://impeccable.style/privacy) (VERIFIED là nội dung công bố, chưa đối chiếu với code):
-
-| Khi nào | Nội dung | Tắt được không |
+| Mức rủi ro (đánh giá của AI) | ui-ux-pro-max | impeccable |
 | :--- | :--- | :--- |
-| Tối đa một lần mỗi ngày | Kiểm tra cập nhật, lộ địa chỉ mạng | Chính sách không nói rõ |
-| Khi bắt đầu thiết kế mới | Tải template; ghi lại lựa chọn theo session key đã hash | Tắt được phần báo cáo lựa chọn |
-| Khi đăng nhập và đồng ý | Toàn văn `DESIGN.md`, kết quả audit, screenshot kể cả trang localhost | Tắt theo từng loại |
+| Chép tay một phần tối thiểu | **LOW**: skill chính | **LOW**: chỉ vài file Markdown |
+| Dùng công cụ kèm theo | **MEDIUM**: npm CLI | **MEDIUM**: launcher và engine, không hook |
+| Cài đầy đủ | **HIGH** cho tới khi audit xong | **HIGH**: plugin hoặc `npx` có hook |
+| Trạng thái audit | **PARTIAL** | **PARTIAL** |
 
-Lệnh tắt có trong docs là `impeccable telemetry off`. Các biến môi trường như `DO_NOT_TRACK` chỉ thấy ở nguồn bên thứ ba, nên coi là UNKNOWN. Khả năng chạy hoàn toàn offline cũng UNKNOWN. Có gói Pro trả phí kèm trial: **không dùng** vì trái ràng buộc chi phí. Phần mã nguồn mở dùng được không cần tài khoản.
+HIGH nói về **mức phơi nhiễm và phần chưa đọc**. Không phát hiện mã độc trong phần đã đọc.
 
-Nhận xét: detector là phần đáng giá nhất. Hook tự chạy, network và engine riêng làm chi phí tin cậy cao so với dự án một người.
+### 2.1 nextlevelbuilder/ui-ux-pro-max-skill
+
+Commit `96cb393334889490f551333ebbc0257852df712e`, v2.15.0. Tên file dưới đây tính từ thư mục skill hoặc `cli/`.
+
+| Hạng mục | Kết quả từ mã nguồn |
+| :--- | :--- |
+| Cấu trúc | 7 skill: `ui-ux-pro-max` (chính), `design`, `design-system`, `ui-styling`, `brand`, `banner-design`, `slides` |
+| Hook, quyền | 7 file SKILL.md không có `hooks` hay `allowed-tools`. `stack/.claude/settings.json` có tồn tại nhưng **chưa đọc được** |
+| Dependency | Skill chính: chỉ Python 3 và thư viện chuẩn. CLI: 4 package npm, không có `postinstall` |
+| Network, telemetry | Skill chính: không thấy. Riêng `preview.html` tải Google Fonts khi mở (`preview.py:214`). CLI: gọi `api.github.com` khi dùng `versions` hoặc `update`, và **tự gửi `GITHUB_TOKEN` nếu biến này có trong môi trường** (`github.ts:70`) |
+| Dịch vụ ngoài | Tài liệu của skill `design` nêu Gemini, Atlas Cloud, MuAPI và vài dịch vụ khác, cần API key. Script chưa đọc được |
+| Filesystem | Skill chính chỉ ghi khi có `--persist` hoặc `--preview`; tên file được lọc (`design_system.py:1560-1582`). CLI ghi `.claude/skills/`, hoặc thư mục home khi dùng `--global` |
+| Auto-update | Không chạy ngầm. Lệnh `update` chạy `npm install -g` rồi ghi đè (`update.ts:110-124`) |
+| Supply chain | Bước phát hành chạy `npx --yes` không ghim version, trong môi trường có `NPM_TOKEN` (`release.yml:78-90`) |
+| Offline, project scope | Theo mã, skill chính chạy offline và đặt được trong `.claude/skills/`. Chưa chạy thử |
+| Context (ESTIMATED) | SKILL.md khoảng 4.700 token; hai file reference thêm khoảng 9.800 khi đọc; bản do CLI tạo có thể tới 15.000 |
+| License | MIT, đưa được vào repo public nếu giữ notice. `ui-styling` ghi MIT nhưng kèm văn bản Apache-2.0. Nguồn dữ liệu của phần lớn palette và cặp font ghi chưa đầy đủ |
+
+**Độ hợp với dự án: thấp đến trung bình.**
+
+- Mạnh ở checklist UX và accessibility.
+- 36 trong 74 cặp font có ít nhất một font thiếu subset tiếng Việt, và không thấy cảnh báo ở phần đã đọc. Chỉ một cặp nhắm tới tiếng Việt.
+- Cả 20 preset chuyển động dùng GSAP, thư viện mà nghiên cứu này đề xuất không dùng.
+- Palette nhà hàng dùng cùng một màu đỏ cho màu chính và màu lỗi.
+- Không có hướng dẫn về dị ứng thực phẩm. `--persist` tạo `MASTER.md`, thành nguồn sự thật thứ hai bên cạnh `DESIGN.md`.
+
+### 2.2 pbakaus/impeccable
+
+Commit `3c761b60f7ef4c27c8254692b7138b63ff9a90df`, skill 4.13.20, engine 0.1.55. `main` đã có commit mới hơn, chưa audit.
+
+| Hạng mục | Kết quả từ mã nguồn |
+| :--- | :--- |
+| Cấu trúc | 1 skill với 24 lệnh, launcher, engine Rust, plugin có hook, npm CLI, extension trình duyệt |
+| Launcher | Lần chạy đầu tải binary khoảng 25 MB từ GitHub Releases vào `~/.impeccable/bin`, **ngoài project**. Có kiểm SHA-256 và từ chối khi sai (launcher:688-742). Nhưng binary **có sẵn** ở `~/.impeccable/bin` hoặc `PATH` chỉ được hỏi version, không kiểm hash (launcher:538-541, 567-568). Chưa xác minh binary được build từ đúng mã nguồn này |
+| Hook | SessionStart, PostToolUse (`Edit\|Write`) và Stop đều gọi launcher (`hooks.json:3-54`), nên hook có thể kích hoạt việc tải binary. Tài liệu của tác giả nói hook chạy ngoài sandbox |
+| `npx install` | Không có `postinstall`. Khi không có terminal, cài vào project sẽ thêm hook **mà không hỏi** (`commands.rs:559-564`), trừ khi dùng `--no-hooks`. Có thể đăng ký kết nối với Chrome, Edge, Brave (`host_setup.rs:141-193`) |
+| Telemetry | Mặc định tắt cho tới khi người dùng đồng ý (`telemetry.rs:184-191`) |
+| Network khác | Kiểm tra cập nhật tối đa mỗi 24 giờ, và request lấy ý tưởng thiết kế, đều tới impeccable.style. Tắt telemetry **không** chặn hai loại này; `IMPECCABLE_OFFLINE` chặn được |
+| Offline | `IMPECCABLE_OFFLINE` **không** chặn việc tải engine lần đầu, trái với README. Khi đã có engine thì chạy được |
+| Upload | Chỉ sau khi đăng nhập và đồng ý từng loại. Không thấy upload mã nguồn khi chưa đăng nhập |
+| Server cục bộ | Các server đã xem chỉ bind `127.0.0.1` |
+| Dịch vụ trả phí | Gói Pro, và `generate-image` dùng OpenAI key. Không cần cho phần miễn phí |
+| Auto-update | Không tự cập nhật; chỉ nhắc |
+| Context (ESTIMATED) | Audit khoảng 5.100 token; màn hình mới khoảng 11.100; hướng thiết kế mới khoảng 18.500 |
+| License | Apache-2.0, kèm NOTICE. Không chép `modern-screenshot.umd.js` vì không thấy license |
+
+**Điểm trái với quy tắc dự án:** `new-work-world.md:15` bảo agent dùng đường chạy lệnh ít bị sandbox nhất. `CLAUDE.md` mục 8 yêu cầu khi bị chặn thì báo cáo, không lách.
+
+**Độ hợp với dự án: trung bình.** Checklist có slider cảm ứng, contrast, dark mode. Nhưng luồng redesign thay luôn `DESIGN.md` (`SKILL.md:17`), và `font-fetch` không lấy subset tiếng Việt (`font_fetch.rs:16`).
+
+### 2.3 Phạm vi còn thiếu
+
+| | ui-ux-pro-max | impeccable |
+| :--- | :--- | :--- |
+| Đã đọc hết | SKILL.md và `search.py` của skill chính, toàn bộ `cli/src`, workflow phát hành, LICENSE. SKILL.md của 6 skill phụ được đọc với dòng dài bị cắt | Launcher (sh), `hooks.json`, `cli.js`, SKILL.md, NOTICE, vài reference |
+| Đọc một phần hoặc grep | Các script còn lại của skill chính, README, CSV | Các phần Rust về telemetry, network, hook, installer, server |
+| Chưa đọc | 23 script của skill phụ; `stack/` (settings, MCP, setup.sh); `skill.json`; `CLAUDE.md`, `AGENTS.md`; `gallery/`, `projects/`, `preview/`, `scripts/` ở gốc, `cli/scripts/`; 22 CSV theo stack; test | Phần lớn khoảng 15,6 MB mã Rust; `impeccable.cmd`; JavaScript của live mode; extension; workflow |
+| Lý do | Hai lệnh `gh api` qua Bash bị từ chối, **hệ thống không nêu lý do**, không thử lại | Khối lượng. Không lệnh đọc nào bị từ chối |
+
+Chưa so package đã phát hành trên npm với mã nguồn, và chưa quét lỗ hổng của dependency.
 
 ## 3. Các ứng viên khác
 
@@ -152,7 +182,7 @@ Tổng 100. "?" nghĩa là chưa xác minh, bị giới hạn tối đa 60% số
 | Hallmark | 10 | 9? | 9? | 13 | 7 |
 | taste-skill | 9 | 11 | 9? | 14 | 7 |
 | impeccable | 12 | 9? | 9? | 12 | 8 |
-| ui-ux-pro-max | 10 | 9? | 9? | 9? | 7 |
+| ui-ux-pro-max | 10 | 9? | 9? | 12 | 7 |
 
 | Ứng viên | Hiệu năng 10 | A11y 5 | Tích hợp 5 | Trưởng thành 5 | **Tổng** | Vai trò |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
@@ -165,21 +195,62 @@ Tổng 100. "?" nghĩa là chưa xác minh, bị giới hạn tối đa 60% số
 | context7 | 8 | 1 | 4 | 5 | **66** | Không cần |
 | Hallmark | 5 | 4 | 3 | 4 | **64** | Tham khảo |
 | taste-skill | 4 | 3 | 2 | 4 | **63** | Tham khảo |
-| impeccable | 4 | 3? | 2 | 4 | **63** | Chờ audit lại |
-| ui-ux-pro-max | 4 | 3? | 3 | 4 | **58** | Chờ audit lại |
+| impeccable | 4 | 3? | 2 | 4 | **63** | Tham khảo |
+| ui-ux-pro-max | 4 | 3? | 3 | 4 | **61** | Tham khảo |
 
-Điểm của hai repo cuối phản ánh việc thiếu bằng chứng, **không** phải kết luận là chất lượng kém. Figma MCP không chấm vì đã loại.
+Điểm của hai repo cuối là cho cách dùng đầy đủ tính năng. Điểm license của `ui-ux-pro-max` tăng từ 9 lên 12 sau khi đọc license và mã; phần còn lại giữ nguyên. Chất lượng thiết kế của cả hai chưa được thử. Figma MCP không chấm vì đã loại.
+
+### 4.1 So sánh 7 tổ hợp
+
+**Chưa chạy benchmark nào.** Mức Cao, Trung bình, Thấp là kỳ vọng suy từ nội dung skill (ESTIMATED), không phải kết quả đo. Token là ước tính cho một màn hình mới, chưa tính output của lệnh và `DESIGN.md`.
+
+FD = `frontend-design`, UP = `ui-ux-pro-max` (skill chính), IM = `impeccable`.
+
+| Tổ hợp | Chất lượng kỳ vọng | Consistency | Tránh generic UI | Trùng lặp | Xung đột instruction | Token |
+| :--- | :--- | :--- | :--- | :--- | :--- | ---: |
+| A. FD | Trung bình – cao | Trung bình | Cao | Không | Thấp | 2.350 |
+| B. UP | Trung bình | Trung bình – cao | Thấp – trung bình | Không | Trung bình | 4.700 – 14.500 |
+| C. IM | Cao | Cao | Cao | Không | Trung bình | 11.100 – 18.500 |
+| D. FD + UP | Trung bình – cao | Trung bình | Trung bình | Trung bình | Trung bình – cao | 7.050 – 16.850 |
+| E. FD + IM | Cao | Trung bình | Cao | Cao | Cao | 13.450 – 20.850 |
+| F. UP + IM | Trung bình – cao | Thấp – trung bình | Trung bình | Cao | Cao | 15.800 – 33.000 |
+| G. Cả ba + `DESIGN.md` | Không rõ | Trung bình | Trung bình | Rất cao | Rất cao | 18.150 – 35.350 |
+| **Đề xuất:** A + `DESIGN.md` | Trung bình – cao | Cao | Cao | Không | Thấp, vì `DESIGN.md` quyết định | 2.350, chưa tính `DESIGN.md` |
+
+| Tổ hợp | Security khi dùng đủ tính năng | Bảo trì | Chi phí | Hợp với Claude Code (chưa chạy thử) |
+| :--- | :--- | :--- | :--- | :--- |
+| A | **LOW** | Thấp, một file | 0 đồng | Cao: chỉ Markdown |
+| B | LOW nếu chỉ skill chính; HIGH nếu cả plugin | Trung bình, cần Python và cập nhật dữ liệu | 0 đồng với skill chính | Trung bình – cao |
+| C | MEDIUM không hook; HIGH có hook | Cao, engine đổi nhanh | 0 đồng với phần miễn phí | Cao về tính năng, phụ thuộc hook và engine |
+| D | Như B | Trung bình | 0 đồng | Hai skill cùng tự kích hoạt |
+| E | Như C | Cao | 0 đồng với phần miễn phí | Hai skill cùng tự kích hoạt |
+| F | Mức cao hơn của B và C | Cao | 0 đồng với phần miễn phí | Hai hệ lưu thiết kế khác nhau |
+| G | Mức cao hơn của B và C | Rất cao | 0 đồng với phần miễn phí | Ba skill tranh trigger; ba nơi ghi quy tắc |
+| **A + `DESIGN.md`** | **LOW** | Thấp, thêm một file do ta viết | 0 đồng | Cao: chỉ Markdown |
+
+- **Trùng lặp và xung đột:** cả ba tự kích hoạt khi làm UI. FD tự tìm hướng riêng, UP tra mẫu theo loại sản phẩm, IM có quy trình và file riêng. Dùng chung thì agent phải chọn giữa ba lời khuyên.
+- **G không tốt hơn chỉ vì có nhiều skill hơn.** `DESIGN.md` giúp consistency, nhưng IM có thể thay nó và UP tạo thêm `MASTER.md`.
+
+### 4.2 Recommendation về design skills
+
+**Đề xuất: tổ hợp A cộng `DESIGN.md` riêng của dự án** và bộ quy tắc review của Vercel, như ở mục 7. Đây là biến thể của A, **không phải** một trong bảy tổ hợp PO nêu, nên có dòng riêng trong bảng.
+
+**Đánh đổi:** bảng trên xếp `impeccable` (C, E) cao hơn A về chất lượng kỳ vọng. Đề xuất này chấp nhận mức kỳ vọng thấp hơn để đổi lấy rủi ro bảo mật, context và công bảo trì thấp hơn. Mức "Cao" về consistency của A + `DESIGN.md` cũng chỉ là kỳ vọng.
+
+- **Không đề xuất cài** `ui-ux-pro-max` hay `impeccable`. Audit cả hai còn PARTIAL, và cách cài đầy đủ của cả hai ở mức HIGH.
+- Có thể **đọc để tham khảo** checklist của hai repo, rồi viết lại ý cần dùng bằng lời của ta: `quick-reference.md` của UP; `audit.md` và `craft-floor.md` của IM.
+- Chỉ xem lại IM khi `frontend-design` cộng `DESIGN.md` không đủ sau màn hình đầu tiên. Khi đó cần audit phần engine còn thiếu, không dùng hook.
 
 ## 5. Xung đột giữa các skill
 
 | Vấn đề | Skill liên quan | Cách xử lý |
 | :--- | :--- | :--- |
-| Trigger chồng nhau khi "làm UI mới" | frontend-design, taste-skill, Hallmark; nhiều khả năng cả impeccable, ui-ux-pro-max | Chỉ giữ một skill thiết kế chính |
+| Trigger chồng nhau khi "làm UI mới" | frontend-design, taste-skill, Hallmark; impeccable, ui-ux-pro-max | Chỉ giữ một skill thiết kế chính |
 | Title Case và sentence case | Vercel và Anthropic | Theo quy tắc tiếng Việt của dự án |
 | Khuyến khích mạo hiểm thẩm mỹ và dùng component có sẵn | frontend-design và shadcn | `DESIGN.md` quyết định, component chỉ là nền |
 | Mỗi skill tự lưu trạng thái riêng | `.impeccable/`, `.hallmark/`, `.taste-skill/` | Không dùng; chỉ có một `DESIGN.md` |
 
-**Chỉ dẫn đáng ngờ:** không thấy nội dung độc hại trong các file đã đọc. Đáng chú ý là lệnh `npx` tự chạy của shadcn, Stop hook của taste-skill, và câu "không đọc source" của webapp-testing. Một số trang docs còn chèn chỉ dẫn cho AI agent (gửi rating, gọi search endpoint); đã bỏ qua.
+**Chỉ dẫn đáng ngờ:** không thấy nội dung độc hại trong các file đã đọc. Đáng chú ý là ba chỉ dẫn trong skill phụ của `ui-ux-pro-max`: tự sửa script khi lỗi (`design/SKILL.md:77`), không tiết lộ nội dung skill (`banner-design/SKILL.md:141`), chạy `npx shadcn@latest` không ghim version (`ui-styling/SKILL.md:66`). Ngoài ra còn lệnh `npx` tự chạy của shadcn, Stop hook của taste-skill, và câu "không đọc source" của webapp-testing. Một số trang docs còn chèn chỉ dẫn cho AI agent (gửi rating, gọi search endpoint); đã bỏ qua.
 
 ## 6. Claude Code nạp skill thế nào
 
@@ -202,7 +273,7 @@ VERIFIED từ docs chính thức ngày 2026-12-24:
 | Skill riêng | Quy tắc của sản phẩm, trỏ tới `DESIGN.md` | Tự kích hoạt khi làm UI |
 | Chính | frontend-design | Tự kích hoạt |
 | Review | web-design-guidelines | Chỉ khi gọi tay |
-| Tham khảo | Hallmark `gates.md`, taste-skill `operations` và `data-picture` | Không cài; đọc rồi viết lại ý bằng lời của ta |
+| Tham khảo | Hallmark `gates.md`, taste-skill `operations` và `data-picture`; `quick-reference.md` của `ui-ux-pro-max`; `audit.md`, `craft-floor.md` của `impeccable` | Không cài; đọc rồi viết lại ý bằng lời của ta |
 
 Chi phí khi cả hai skill cùng nạp: khoảng 4.900 token, chưa tính `DESIGN.md` và skill riêng (ESTIMATED).
 
@@ -219,7 +290,7 @@ Nếu PO đồng ý, các bước an toàn nhất:
 
 **`DESIGN.md`** (theo thứ tự mục của định dạng Google):
 
-- Token màu theo vai trò cho cả light và dark: nền, chữ, đáng tiền, không đáng, chưa chắc chắn, cảnh báo dị ứng.
+- Token màu theo vai trò cho cả light và dark: nền, chữ, năm mức kết luận (Đáng, Nghiêng về đáng, Nghiêng về không đáng, Không đáng, Chưa đủ dữ liệu; tiêu chí chờ P-17), điểm hoà vốn, cảnh báo dị ứng.
 - Font có đủ dấu tiếng Việt, line-height đủ chỗ cho dấu chồng, số dạng `tabular-nums`.
 - Layout mobile-first, vùng chạm từ 44px, input từ 16px, safe area.
 - Thời lượng chuyển động và phương án `prefers-reduced-motion`.
@@ -238,8 +309,8 @@ Nếu PO đồng ý, các bước an toàn nhất:
 
 ## Giới hạn và chưa kiểm chứng
 
-- **BLOCKED:** nội dung file của `impeccable` và `ui-ux-pro-max-skill`. Lệnh tải đầu tiên bị từ chối không kèm lý do; lần tải thu hẹp bị auto mode chặn vì coi là lách. Vì vậy chưa kiểm chứng được telemetry, network, hook, quyền ghi file và chỉ dẫn ẩn trong code. PO cần cho phép đọc các file này, hoặc tự xem, trước khi cân nhắc dùng.
-- Chưa đọc mã nguồn script nào (`.py`, `.mjs`, `.sh`) của mọi repo. Các nhận định về hành vi script dựa trên tài liệu của tác giả.
+- **Audit hai repo ở mục 2 là PARTIAL.** Ở lần đầu, việc tải file bị auto mode chặn. Sau khi PO cho phép, phần lớn file ưu tiên đọc được; hai lệnh đọc nhóm script phụ của `ui-ux-pro-max` vẫn bị từ chối, không nêu lý do. Xem mục 2.3.
+- Ngoài hai repo ở mục 2, chưa đọc mã nguồn script của repo nào. Nhận định về các script đó dựa trên tài liệu của tác giả.
 - Số token là ước tính; tiếng Việt và code có thể lệch đáng kể.
 - Chưa so sánh chất lượng giao diện mà từng skill tạo ra. Cần thử trên cùng một màn hình mới kết luận được.
 - Chưa kiểm tra yêu cầu thông tin thanh toán khi tạo tài khoản Figma hoặc Context7.

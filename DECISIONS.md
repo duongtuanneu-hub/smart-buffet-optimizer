@@ -82,14 +82,14 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-37 | Hướng thiết kế: Men Ngọc, Đường Hoà Vốn hay Cân Đồng Hồ. Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
-| P-38 | Design skills cho Claude Code: có đưa `frontend-design` và bộ quy tắc review vào repo không; có cho phép đọc mã nguồn `impeccable` và `ui-ux-pro-max` để hoàn tất audit không. Tham khảo: [Design Skills Audit](docs/design-research/01_DESIGN_SKILLS_AUDIT.md) | Bắt đầu làm giao diện |
+| P-38 | Design skills cho Claude Code: có đưa `frontend-design` và bộ quy tắc review vào repo không. Audit tĩnh `impeccable` và `ui-ux-pro-max` đã có, AI đề xuất không cài. Tham khảo: [Design Skills Audit](docs/design-research/01_DESIGN_SKILLS_AUDIT.md) | Bắt đầu làm giao diện |
 | P-39 | Nguồn và mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không | Thiết kế UX |
 
 ### Requires technical validation
 
 | ID | Nội dung | Cần kiểm chứng |
 | :--- | :--- | :--- |
-| P-11 | Model AI, cơ chế độ tin cậy, ngưỡng giữ hay bỏ cho **cả** trích xuất và phân loại; quy tắc "AI không tạo giá" (BR-08). PO chốt ngưỡng trước khi benchmark (D-23) | Chạy model trên máy thật, đo trên menu thật |
+| P-11 | Model AI, cơ chế độ tin cậy, ngưỡng giữ hay bỏ cho **cả** trích xuất và phân loại; quy tắc "AI không tạo giá" (BR-08). PO chốt ngưỡng trước khi benchmark (D-23). Bản công khai có dùng AI trong trình duyệt không: [nghiên cứu feasibility](docs/design-research/02_FRONTEND_FRAMEWORK_COMPARISON.md), mục 9, chưa đo | Chạy model trên máy thật, đo trên menu thật |
 | P-12 | Website được hỗ trợ (đề xuất Cửu Vân Long) và cách trích xuất | Tên món có trong HTML gốc; tải được bằng code. PO quyết định riêng về rủi ro khi website không ghi điều khoản |
 | P-28 | Frontend framework, mức độ giao diện trong MVP, và cách làm slider. Đề xuất của AI: [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md) | Thử độ phản hồi, chi phí bảo trì, cách deploy |
 | P-29 | Deployment miễn phí: nơi chạy backend, frontend, database và AI; có cần tài khoản người dùng không | AI local có chạy được trên free hosting không; phương án khi không |
