@@ -6,8 +6,10 @@
   var SBO = (window.SBO = window.SBO || {}), D = SBO.data;
 
   SBO.errors = [];
-  window.addEventListener("error", function (e) { SBO.errors.push(String(e.message) + " @" + String(e.filename || "").split("/").pop() + ":" + e.lineno); });
-  window.addEventListener("unhandledrejection", function (e) { SBO.errors.push("Promise: " + String(e.reason)); });
+  /* Bỏ ?query và #hash khỏi tên file: lỗi của trình duyệt mang URL của trang, nếu giữ hash thì "@home" bị đọc nhầm thành tên file */
+  function record(text) { SBO.errors.push({ text: text, screen: SBO.screen ? SBO.screen() : "", width: window.innerWidth }); report(); }
+  window.addEventListener("error", function (e) { record(String(e.message) + " @" + String(e.filename || "").split(/[?#]/)[0].split("/").pop() + ":" + e.lineno); });
+  window.addEventListener("unhandledrejection", function (e) { record("Promise: " + String(e.reason)); });
 
   /* ---- Định dạng ---- */
   var nf = new Intl.NumberFormat("vi-VN");
@@ -222,11 +224,16 @@
   /* ---- Cầu nối với portal qua postMessage. Chỉ nhận giá trị trong danh sách cho trước ---- */
   function report() {
     if (window.parent === window || !current) return;
-    window.parent.postMessage({ type: "sbo:state", concept: current, screen: SBO.screen(), profile: state.profileId, theme: state.theme, errors: SBO.errors.length }, "*");
+    window.parent.postMessage({ type: "sbo:state", concept: current, screen: SBO.screen(), profile: state.profileId, theme: state.theme, errors: SBO.errors.length, lastError: SBO.errors.length ? SBO.errors[SBO.errors.length - 1].text : "" }, "*");
   }
   window.addEventListener("message", function (e) {
-    if (window.parent === window || e.source !== window.parent || !e.data || !current) return;
+    if (window.parent === window || e.source !== window.parent || !e.data) return;
     var m = e.data;
+    if (m.type === "sbo:audit") {
+      var rep; try { rep = SBO.audit(); } catch (x) { rep = { failed: String(x && x.message || x) }; } /* selftest ghi "failed" thành FAIL */
+      e.source.postMessage({ type: "sbo:audit-result", concept: current, screen: SBO.screen(), id: m.id, report: rep }, "*");
+    }
+    if (!current) return; /* portal cũng nạp file này nhưng không phải một concept */
     if (m.type === "sbo:set") {
       var p = {};
       if (m.theme === "dark" || m.theme === "light") p.theme = m.theme;
@@ -239,19 +246,162 @@
       quiet = !!(move || data);
       if (move) SBO.go(m.screen); else if (data) render(SBO.screen());
     }
-    if (m.type === "sbo:audit") e.source.postMessage({ type: "sbo:audit-result", concept: current, screen: SBO.screen(), report: SBO.audit() }, "*");
   });
 
-  /* ---- Tự kiểm tra màn hình đang mở: chạy trong trình duyệt thật, dùng bởi qa/selftest.html ---- */
-  function rgb(s) { var m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] == null ? 1 : p[3] }; }
-  function lum(c) { return [c.r, c.g, c.b].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (t, v, i) { return t + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
-  function visible(el) { var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; }
+  /* ---- Tự kiểm tra màn hình đang mở: chạy trong trình duyệt thật, dùng bởi qa/selftest.html ----
+     Contrast đo theo thứ thật sự được vẽ dưới chữ (elementsFromPoint), không theo phần tử cha trong DOM: nhãn có thể nằm
+     ngoài khung cha, và nền có thể là phần tử anh em. Màu nền giữ dạng khoảng [lo, hi] từng kênh vì gradient không có một màu.
+     Kết quả có ba trạng thái: pass khi trường hợp xấu nhất vẫn đạt, fail khi trường hợp tốt nhất vẫn trượt, còn lại là unknown. */
+  function rgb(s) { var m = /^rgba?\(([^)]+)\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,/]+/).map(Number); return p.slice(0, 3).some(isNaN) ? null : { v: p.slice(0, 3), a: p[3] == null || isNaN(p[3]) ? 1 : p[3] }; }
+  function lum(v) { return v.map(function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (t, x, i) { return t + x * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function solid(v) { return { lo: v, hi: v }; }
+  function mix(top, a, under) { var f = function (k) { return top[k].map(function (x, i) { return a * x + (1 - a) * under[k][i]; }); }; return { lo: f("lo"), hi: f("hi") }; }
+  function join(p, q) { return { lo: p.lo.map(function (x, i) { return Math.min(x, q.lo[i]); }), hi: p.hi.map(function (x, i) { return Math.max(x, q.hi[i]); }) }; }
+  function has(r, x, y) { return x >= r.left - 0.5 && x <= r.right + 0.5 && y >= r.top - 0.5 && y <= r.bottom + 0.5; }
+  function covers(el, x, y) { return Array.prototype.some.call(el.getClientRects(), function (r) { return has(r, x, y); }); }
+  var seenFades = new Map(), seenPseudo = new Map(); /* nhớ trong một lượt đo, xóa ở probing() */
+  function fades(el) { var out = seenFades.get(el); if (out) return out; out = []; for (var a = el; a && a.nodeType === 1; a = a.parentElement) { var o = +getComputedStyle(a).opacity; if (o < 1) out.push({ el: a, o: o }); } seenFades.set(el, out); return out; }
+  function layersOf(s) { var out = [], d = 0, from = 0; for (var i = 0; i < s.length; i++) { if (s[i] === "(") d++; else if (s[i] === ")") d--; else if (s[i] === "," && !d) { out.push(s.slice(from, i)); from = i + 1; } } out.push(s.slice(from)); return out.map(function (x) { return x.trim(); }); }
+
+  /* Nền không đọc được (ảnh, pattern, không gian màu lạ) là khoảng rộng nhất: chỉ lớp đục nằm trên mới xóa được sự không chắc chắn đó,
+     và nó không bao giờ tự sinh ra fail vì mọi màu đều đạt 4,5 với đen hoặc trắng */
+  var WILD = { lo: [0, 0, 0], hi: [255, 255, 255] };
+  /* Vẽ nền của một phần tử lên box */
+  function paintBg(cs, box, a) {
+    var c = rgb(cs.backgroundColor); if (!c) return WILD;
+    if (c.a) box = mix(solid(c.v), c.a * a, box);
+    if (cs.backgroundImage === "none") return box;
+    var img = layersOf(cs.backgroundImage), size = layersOf(cs.backgroundSize), rep = layersOf(cs.backgroundRepeat);
+    for (var i = img.length - 1; i >= 0; i--) {
+      var sz = size[i % size.length], px = /^([\d.]+)px(?: ([\d.]+)px)?$/.exec(sz), stops = img[i].match(/rgba?\([^)]+\)|\btransparent\b/g);
+      if (rep[i % rep.length] === "no-repeat" && px && +px[1] <= 24 && +(px[2] || 99) <= 24) continue; /* biểu tượng nhỏ, ví dụ mũi tên của select: chữ có padding riêng */
+      if (!/gradient\(/.test(img[i]) || !stops || /\b(color|hsla?|oklch|oklab|lab|lch)\(/.test(img[i])) return WILD;
+      var next = sz === "auto" || sz === "auto auto" ? null : box;
+      stops.forEach(function (s) { var k = s === "transparent" ? { v: [0, 0, 0], a: 0 } : rgb(s), one = mix(solid(k.v), k.a * a, box); next = next ? join(next, one) : one; });
+      box = next;
+    }
+    return box;
+  }
+  function paintShape(el, cs, box, a, x, y) {
+    if (!el.isPointInFill || !el.getScreenCTM()) return /^(svg|g|text|tspan)$/i.test(el.tagName) ? box : WILD;
+    var p = new DOMPoint(x, y).matrixTransform(el.getScreenCTM().inverse());
+    var todo = [[cs.fill, +cs.fillOpacity, el.isPointInFill(p)], [cs.stroke, +cs.strokeOpacity, cs.stroke !== "none" && el.isPointInStroke(p)]];
+    for (var i = 0; i < 2; i++) { if (!todo[i][2] || todo[i][0] === "none") continue; var c = rgb(todo[i][0]); if (!c) return WILD; box = mix(solid(c.v), c.a * todo[i][1] * a, box); }
+    return box;
+  }
+  /* ::before, ::after có nền và nằm chồng lên điểm đo thì không biết chắc thứ tự vẽ */
+  function pseudoAt(el, x, y) {
+    var list = seenPseudo.get(el);
+    if (!list) seenPseudo.set(el, (list = ["::before", "::after"].map(function (k) { return getComputedStyle(el, k); }).filter(function (p) {
+      if (p.content === "none" || p.content === "normal" || p.display === "none" || p.position === "static" || +p.opacity === 0) return false;
+      var c = rgb(p.backgroundColor); return !c || c.a > 0 || p.backgroundImage !== "none";
+    })));
+    return list.some(function (p) {
+      if (p.position === "relative") return true;
+      var r = el.getBoundingClientRect(), l = r.left + el.clientLeft + parseFloat(p.left), t = r.top + el.clientTop + parseFloat(p.top), w = parseFloat(p.width), h = parseFloat(p.height);
+      return isNaN(l + t + w + h) || has({ left: l - 1, top: t - 1, right: l + w + 1, bottom: t + h + 1 }, x, y);
+    });
+  }
+  /* layers: từ phần tử chứa chữ xuống tới dưới cùng, tại điểm (x, y). fg: màu chữ */
+  function ratioAt(el, fg, layers, x, y) {
+    var html = document.documentElement, body = document.body, g = fades(el), box = solid([255, 255, 255]), behind = null, inSvg = !!el.ownerSVGElement;
+    if (g.length > 1) return null;
+    var root = rgb(getComputedStyle(html).backgroundColor); box = paintBg(getComputedStyle(root && root.a ? html : body), box, 1);
+    for (var i = layers.length - 1; i >= 0; i--) {
+      var L = layers[i], cs = getComputedStyle(L), a = 1; if (L === html || L === body) continue;
+      var own = g.length && g[0].el.contains(L);
+      if (own) { if (!behind) behind = box; } else fades(L).forEach(function (f) { a *= f.o; });
+      if (L.ownerSVGElement) { if (L !== el && !L.contains(el)) box = paintShape(L, cs, box, a, x, y); }
+      else { if (covers(L, x, y)) box = paintBg(cs, box, a); if (pseudoAt(L, x, y)) box = WILD; }
+    }
+    if (inSvg) { var ts = getComputedStyle(el), halo = rgb(ts.stroke); if (/^stroke/.test(ts.paintOrder) && halo && halo.a === 1 && parseFloat(ts.strokeWidth) >= 3) box = solid(halo.v); }
+    var ink = mix(solid(fg.v), fg.a, box);
+    if (g.length) { behind = behind || box; ink = mix(ink, g[0].o, behind); box = mix(box, g[0].o, behind); }
+    var f = [lum(ink.lo), lum(ink.hi)], b = [lum(box.lo), lum(box.hi)], q = function (p, r) { return (Math.max(p, r) + 0.05) / (Math.min(p, r) + 0.05); };
+    return { worst: f[1] < b[0] ? q(f[1], b[0]) : b[1] < f[0] ? q(f[0], b[1]) : 1, best: Math.max(q(f[1], b[0]), q(f[0], b[1])) };
+  }
+  function opaque(el) { var c = rgb(getComputedStyle(el).backgroundColor); return !!c && c.a === 1 && !fades(el).length; }
+  function pinned(el) { for (; el && el.nodeType === 1; el = el.parentElement) if (/fixed|sticky/.test(getComputedStyle(el).position)) return true; return false; }
+  var moved = []; /* vị trí cuộn trước khi đo, trả lại ở probing() */
+  function reveal(el) { /* tự cuộn từng vùng chứa; scrollIntoView có thể cuộn cả trang selftest bên ngoài iframe */
+    for (var a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      if (a.scrollWidth <= a.clientWidth && a.scrollHeight <= a.clientHeight) continue;
+      var r = el.getBoundingClientRect(), p = a.getBoundingClientRect(); moved.push([a, a.scrollLeft, a.scrollTop]);
+      a.scrollLeft += (r.left + r.right - p.left - p.right) / 2; a.scrollTop += (r.top + r.bottom - p.top - p.bottom) / 2;
+    }
+    var t = el.getBoundingClientRect(); if (t.top < 0 || t.bottom > innerHeight) window.scrollTo({ top: Math.max(0, scrollY + t.top - innerHeight / 2), behavior: "instant" });
+  }
+  /* item: { el, rects(): các khung chữ theo viewport, color } */
+  function measure(item) {
+    var el = item.el, cs = getComputedStyle(el), fg = rgb(item.color), rs = item.rects(), px = parseFloat(cs.fontSize), pts = [], got = null, lost = false;
+    if (!rs.length) return { state: "unknown", why: "không có khung chữ" };
+    if (rs[0].top < 0 || rs[0].bottom > innerHeight) { window.scrollTo({ top: Math.max(0, scrollY + rs[0].top - innerHeight / 2), behavior: "instant" }); rs = item.rects(); }
+    if (el.ownerSVGElement && el.getScreenCTM && el.getScreenCTM()) px *= Math.abs(el.getScreenCTM().a) || 1;
+    var need = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5;
+    if (!fg) return { state: "unknown", why: "màu chữ " + String(item.color).slice(0, 24), need: need };
+    function take(r) { if (!r) lost = true; else got = got ? { worst: Math.min(got.worst, r.worst), best: Math.min(got.best, r.best) } : r; }
+    var hit = 0, over = 0;
+    function sample() {
+      pts = []; (rs.length > 1 ? [rs[0], rs[rs.length - 1]] : [rs[0]]).forEach(function (r) { var y = (r.top + r.bottom) / 2; [r.left + 2, (r.left + r.right) / 2, r.right - 2].forEach(function (x) { pts.push([x, y]); }); });
+      pts.forEach(function (p) {
+        var s = document.elementsFromPoint(p[0], p[1]), i = s.indexOf(el); if (i < 0) return;
+        hit++; if (s.slice(0, i).some(function (t) { return !el.contains(t) && opaque(t) && !pinned(t); })) over++;
+        take(ratioAt(el, fg, s.slice(i), p[0], p[1]));
+      });
+    }
+    sample();
+    if (!hit) { reveal(el); rs = item.rects(); if (rs.length) sample(); } /* bị một vùng cuộn bên trong che */
+    if (!hit) { /* vẫn không thấy, ví dụ link bỏ qua nằm ngoài trang: chỉ kết luận khi chính phần tử có nền đục, không đoán theo phần tử cha */
+      if (!opaque(el)) return { state: "unknown", why: "không nhìn thấy tại điểm đo", need: need };
+      take(ratioAt(el, fg, [el], pts[1][0], pts[1][1]));
+    }
+    if (got && got.best < need - 0.01) return { state: "fail", worst: got.worst, best: got.best, need: need };
+    if (!got || lost) return { state: "unknown", why: "nhiều lớp opacity lồng nhau", need: need };
+    return { covered: over === hit && hit > 0, state: got.worst >= need - 0.01 ? "pass" : "unknown", why: "nền nhiều màu, từ " + got.worst.toFixed(2) + " đến " + got.best.toFixed(2), worst: got.worst, best: got.best, need: need };
+  }
+  /* Phần tử pointer-events: none không có trong elementsFromPoint, nên bật lại trong lúc đo. Không đổi layout */
+  function probing(fn) {
+    var st = document.createElement("style"), y = scrollY; st.textContent = "*,*::before,*::after{pointer-events:auto!important}"; document.head.appendChild(st); seenFades.clear(); seenPseudo.clear();
+    try { return fn(); } finally { st.remove(); while (moved.length) { var m = moved.pop(); m[0].scrollLeft = m[1]; m[0].scrollTop = m[2]; } if (scrollY !== y) window.scrollTo({ top: y, behavior: "instant" }); }
+  }
+  function textItem(n) {
+    var el = n.parentElement, cs = getComputedStyle(el), range = document.createRange(); range.selectNodeContents(n);
+    return { el: el, color: el.ownerSVGElement ? cs.fill : cs.color, rects: function () { return Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 1 && r.height > 1; }); } };
+  }
+  /* Chữ trong ô nhập không phải text node: đo giá trị, hoặc placeholder khi ô trống */
+  var phOk = null;
+  SBO.readsPlaceholder = function () { if (phOk !== null) return phOk; /* có trình duyệt trả về màu của chính ô nhập thay vì của placeholder */
+    var i = document.createElement("input"), st = document.createElement("style"); i.className = "sbo-probe"; st.textContent = ".sbo-probe{color:rgb(9,9,9)}.sbo-probe::placeholder{color:rgb(1,2,3)!important}";
+    document.head.appendChild(st); document.body.appendChild(i); phOk = getComputedStyle(i, "::placeholder").color === "rgb(1, 2, 3)"; i.remove(); st.remove(); return phOk;
+  };
+  function fieldItem(el) {
+    var cs = getComputedStyle(el), empty = el.tagName !== "SELECT" && !el.value, color = empty ? (SBO.readsPlaceholder() ? getComputedStyle(el, "::placeholder").color : "placeholder không đọc được") : cs.color;
+    if (empty && !el.placeholder) return null;
+    return { el: el, color: color, rects: function () { var r = el.getBoundingClientRect(), l = r.left + el.clientLeft + parseFloat(cs.paddingLeft), t = r.top + el.clientTop + parseFloat(cs.paddingTop); return [{ left: l, right: l + 12, top: t, bottom: Math.min(r.bottom, t + 16) }]; } };
+  }
+  SBO.contrast = function (el) { var n = el.firstChild; return probing(function () { return measure(n && n.nodeType === 3 ? textItem(n) : fieldItem(el)); }); };
+
+  /* checkVisibility loại phần nằm trong details đang đóng: Chrome vẫn trả về khung cho phần đó */
+  function visible(el) { if (el.checkVisibility && !el.checkVisibility()) return false; var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; }
+  /* Khung 1×1px cắt phần tràn: cách ẩn chữ khỏi mắt nhìn mà vẫn để trình đọc màn hình đọc */
+  function srOnly(el) { for (var a = el; a && a !== document.body; a = a.parentElement) if (a.offsetWidth <= 1 && a.offsetHeight <= 1 && /hidden|clip/.test(getComputedStyle(a).overflowX)) return true; return false; }
   function accName(el) { return (el.getAttribute("aria-label") || el.textContent || el.title || "").trim() || (el.getAttribute("aria-labelledby") ? "x" : "") || (el.labels && el.labels.length ? "x" : ""); }
-  function brief(el) { return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : "") + " “" + (el.textContent || "").trim().slice(0, 28) + "”"; }
+  function brief(el) { var c = el.getAttribute("class"); return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (c ? "." + c.trim().split(/\s+/)[0] : "") + " “" + (el.textContent || "").trim().slice(0, 28) + "”"; }
+  /* Vùng chạm: ô nhập có nhãn thì bấm vào nhãn cũng được, nên lấy khung lớn hơn. Link nằm trong câu là ngoại lệ của WCAG 2.5.8 */
+  SBO.targetSize = function (el) {
+    if (getComputedStyle(el).display === "inline") return null;
+    var w = 0, h = 0; [el].concat(Array.prototype.slice.call(el.labels || [])).forEach(function (x) { var r = x.getBoundingClientRect(); if (Math.min(r.width, r.height) > Math.min(w, h)) { w = r.width; h = r.height; } });
+    return { w: w, h: h };
+  };
+  var reported = 0;
   SBO.audit = function () {
     /* Kết thúc animation đang chạy để đo trạng thái cuối, không đo khung mờ giữa chừng */
     if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { /* animation vô hạn */ } });
-    var out = { errors: SBO.errors.slice(), problems: [], skipped: 0 }, doc = document.documentElement, add = function (k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); };
+    /* Mỗi lỗi JS chỉ được báo một lần, kèm màn hình và bề rộng lúc nó xảy ra */
+    var out = { errors: SBO.errors.slice(reported), problems: [], notes: [], unknown: [], text: { pass: 0, fail: 0, unknown: 0 } }, doc = document.documentElement;
+    var upto = SBO.errors.length; /* chỉ đánh dấu đã báo khi đo xong, để lỗi không mất nếu chính việc đo bị lỗi */
+    function add(k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); }
+    function hint(k, el) { out.notes.push(k + ": " + brief(el)); }
     if (doc.scrollWidth > doc.clientWidth + 1) add("Tràn ngang", doc.scrollWidth + "px trên " + doc.clientWidth + "px");
     if (document.querySelectorAll("main h1").length !== 1) add("Số h1 trong main", String(document.querySelectorAll("main h1").length));
     /* Phần tử vượt mép phải, kể cả khi main dùng overflow clip; bỏ qua vùng cuộn ngang có chủ đích */
@@ -263,22 +413,39 @@
       off++; add("Vượt mép phải " + Math.round(r.right - doc.clientWidth) + "px", el);
     }
     var ids = {}; document.querySelectorAll("[id]").forEach(function (el) { if (ids[el.id]) add("Trùng id", el.id); ids[el.id] = 1; });
-    document.querySelectorAll("button, a[href], input, select, textarea, [role=button]").forEach(function (el) {
+    var targets = [];
+    document.querySelectorAll("button, a[href], input, select, textarea, summary, [role=button]").forEach(function (el) {
       if (!visible(el)) return;
       offscreen(el);
       if (!accName(el)) add("Thiếu tên truy cập", el);
-      var r = el.getBoundingClientRect(), inline = getComputedStyle(el).display === "inline";
-      if (!inline && (r.width < 24 || r.height < 24) && !(el.labels && el.labels.length)) add("Vùng chạm dưới 24px", el);
+      var s = SBO.targetSize(el); if (!s) return;
+      if (s.w < 24 || s.h < 24) add("Vùng chạm dưới 24px (" + Math.round(s.w) + "×" + Math.round(s.h) + ")", el);
+      else if (innerWidth < 1000 && (s.w < 44 || s.h < 44)) hint("Vùng chạm dưới 44px (" + Math.round(s.w) + "×" + Math.round(s.h) + ")", el);
+      for (var p = el; p && !/fixed|sticky/.test(getComputedStyle(p).position); p = p.parentElement) { /* phần dính nằm đè lên nội dung là bình thường */ }
+      if (!p) targets.push({ el: el, r: el.getBoundingClientRect() });
     });
-    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, seen = 0;
-    while ((n = w.nextNode()) && seen < 1500) {
-      if (!n.nodeValue.trim()) continue; var el = n.parentElement; if (!el || el.closest("svg, script, style, [aria-hidden=true], [disabled], [aria-disabled=true]") || !visible(el)) continue; seen++; offscreen(el);
-      var cs = getComputedStyle(el), fg = rgb(cs.color), bg = null, unknown = false;
-      for (var a = el; a; a = a.parentElement) { var s = getComputedStyle(a); if (s.backgroundImage !== "none" || +s.opacity < 1) { unknown = true; break; } var b = rgb(s.backgroundColor); if (b && b.a === 1) { bg = b; break; } if (b && b.a > 0) { unknown = true; break; } }
-      if (unknown || !bg || !fg || fg.a < 1) { out.skipped++; continue; }
-      var l1 = lum(fg), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
-      if (ratio < (large ? 3 : 4.5) - 0.01) add("Contrast " + ratio.toFixed(2), el);
+    targets.forEach(function (a, i) { for (var j = i + 1; j < targets.length; j++) { var b = targets[j], w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w > 2 && h > 2 && !a.el.contains(b.el) && !b.el.contains(a.el)) hint("Vùng chạm chồng lên " + brief(b.el), a.el); } });
+
+    seenFades.clear();
+    var items = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      var el = n.parentElement; if (!n.nodeValue.trim() || !el || el.closest("script, style, noscript, title, desc, defs, option, textarea, [disabled], [aria-disabled=true]")) continue;
+      if (el.ownerSVGElement ? getComputedStyle(el).visibility === "hidden" || (el.checkVisibility && !el.checkVisibility()) : !visible(el)) continue;
+      if (srOnly(el)) { hint("Chữ chỉ dành cho trình đọc màn hình, không đo", el); continue; }
+      if (fades(el).some(function (f) { return f.o < 0.05; })) { hint("Chữ đang ẩn bằng opacity, chưa đo", el); continue; }
+      var it = textItem(n); if (!it.rects().length) continue;
+      items.push(it);
+      if (!el.ownerSVGElement) { offscreen(el); var cs = getComputedStyle(el); if (/hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) hint("Chữ bị cắt ngang", el); }
     }
-    out.checkedText = seen; return out;
+    document.querySelectorAll("input, select, textarea").forEach(function (el) { if (el.disabled || /^(range|checkbox|radio|file|hidden)$/.test(el.type) || !visible(el) || fades(el).some(function (f) { return f.o < 0.05; })) return; var f = fieldItem(el); if (f) items.push(f); });
+    probing(function () {
+      items.forEach(function (it) {
+        var m = measure(it); out.text[m.state]++;
+        if (m.covered) hint("Chữ có thể bị phần tử khác che", it.el);
+        if (m.state === "fail") add("Contrast " + m.best.toFixed(2) + ", cần " + m.need, it.el);
+        if (m.state === "unknown") out.unknown.push("Chưa đo được contrast (" + m.why + "): " + brief(it.el));
+      });
+    });
+    reported = upto; return out;
   };
 })();
