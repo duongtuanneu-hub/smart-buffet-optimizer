@@ -1,6 +1,6 @@
 # 05 — Technical Feasibility
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: công nghệ **ứng viên**, chưa chốt. Ngày kiểm tra nguồn: 2026-12-23. Chưa cài hay chạy phần mềm nào; độ chính xác của AI và trích xuất **chưa đo**. Nền tảng đã có ở [research/02](../research/02_TECHNOLOGY_RESEARCH.md) và [research/03](../research/03_AI_FEASIBILITY.md); tài liệu này chỉ ghi phần mới.
 
@@ -165,14 +165,15 @@ Trong case này không có cách nào chỉ hỏi hai món mà đủ. Trên 200 
 | Balanced | 635.000đ | 7 | 4 | 2,58 |
 | Personalized (s = 1) | 664.000đ | 5 | 3 | 3,80 |
 
-## 5. Phù hợp với đề bài
+## 5. Tổ chức code gợi ý
 
-- `main.py` khai báo toàn bộ endpoint, ước chừng 15–20, chưa chốt. **Không** dùng `APIRouter` khi chưa hỏi giảng viên (Q-07).
-- `schema.py` chứa mọi schema; `service/` chia theo nhóm: dữ liệu, import, hiểu món, AI, trích xuất, giá trị, tối ưu, tư vấn.
-- Core cần ngoài FastAPI: `python-multipart`, `rapidfuzz`; Excel thêm `openpyxl`, `defusedxml`. Test cần `pytest` và `httpx2` hoặc `httpx`. Intelligence thêm `ollama`; I3 thêm `beautifulsoup4`. **Giảng viên chưa xác nhận thư viện ngoài** (Q-08); phương án thay thế ở [07](07_RISK_AND_FALLBACK_PLAN.md).
+Đề xuất, không ràng buộc P-09.
+
+- Khoảng 15–20 endpoint, chưa chốt. `main.py` nhận và trả request, `schema.py` chứa schema, `service/` chia theo nhóm: dữ liệu, import, hiểu món, AI, trích xuất, giá trị, tối ưu, tư vấn.
+- Core cần ngoài FastAPI: `python-multipart`, `rapidfuzz`; Excel thêm `openpyxl`, `defusedxml`. Test cần `pytest` và `httpx2` hoặc `httpx`. Intelligence thêm `ollama`; I3 thêm `beautifulsoup4`. Phương án thay thế khi một thư viện không dùng được ở [07](07_RISK_AND_FALLBACK_PLAN.md).
 - **Xem trước rồi xác nhận:** hướng gợi ý là client gửi lại danh sách đã sửa, server kiểm tra lại từ đầu rồi mới lưu, nên không cần lưu bản nháp.
 - Lưu trữ: `sqlite3` có sẵn là ứng viên chính (P-09).
 
 ## 6. Chưa kiểm chứng
 
-Tên món có trong HTML gốc của ba website hay không; điều khoản sử dụng của họ; độ chính xác AI; Ollama trên máy này; `openpyxl` trên Python 3.14.
+Tên món có trong HTML gốc của ba website hay không; điều khoản sử dụng của họ; độ chính xác AI; Ollama trên máy phát triển; `openpyxl` trên Python 3.14.

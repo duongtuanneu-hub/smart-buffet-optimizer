@@ -1,6 +1,6 @@
 # 05 — Kiểm chứng thuật toán và quy tắc kết luận
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất, chưa duyệt (P-10, P-17). Ngày 2026-12-23. Số liệu lấy từ script tạm (Python 3.14, chỉ thư viện chuẩn), **không phải** kiểm thử ứng dụng, vì ứng dụng chưa tồn tại. Nền: [research/04](../research/04_OPTIMIZATION_ALGORITHMS.md), [planning/03](../planning/03_MVP_PRIORITIZATION.md). Dữ liệu test: [optimization_test_vectors.json](data/optimization_test_vectors.json), gọi tắt là TV.
 
@@ -48,7 +48,7 @@ Chung cho cả ba: tổng gram ≤ sức ăn; số phần ≤ mức tối đa c�
 | :--- | :--- | :--- |
 | **DP theo nhóm** | Engine chính | Giữ đề xuất. Một lần chạy cho cả đường cong giá trị và điểm hoà vốn |
 | Vét cạn | Đáp án đối chiếu trong test | Đủ nhanh: 11 món, 450 g mất khoảng 1 giây |
-| Tham lam | Mốc so sánh khi vấn đáp | Không dùng làm engine: sai ở TV-01 |
+| Tham lam | Mốc so sánh khi giải thích | Không dùng làm engine: sai ở TV-01 |
 
 "Mỗi món tối đa `n` phần" là bounded knapsack. Tách thành `n` vật riêng thì thành cái túi 0/1, vẫn đúng vì phần sau không bao giờ đáng hơn phần trước.
 

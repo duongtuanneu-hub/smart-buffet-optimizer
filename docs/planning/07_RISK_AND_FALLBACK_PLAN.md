@@ -1,21 +1,23 @@
 # 07 — Risk & Fallback Plan
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất. Xác suất và ảnh hưởng là đánh giá chủ quan.
 
 ## 1. Rủi ro chính
 
+Mức của R1 và R2 là mức chấm trong bối cảnh cũ; nội dung hai rủi ro này đã đổi (D-27, D-37) và chưa chấm lại.
+
 | ID | Rủi ro | Khả năng | Ảnh hưởng | Dấu hiệu sớm | Cách giảm và dự phòng |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | API Spec được duyệt chậm | Trung bình | Cao | Chưa gửi được trong 3 ngày đầu | Gửi bản nháp theo cấu trúc đề bài, không đợi template; làm dữ liệu và spike trong lúc chờ |
-| R2 | Không giải thích được code | Trung bình | **Rất cao** | Không tự kể lại được luồng của tính năng vừa merge | Tự viết ba phần ở [06](06_EFFORT_ESTIMATION.md), mục 7; tự sửa được một thay đổi nhỏ rồi mới merge; luyện mỗi tuần |
+| R1 | API Spec được duyệt chậm | Trung bình | Cao | Chưa có bản nháp trong 3 ngày đầu | PO review bản nháp ngắn sớm; làm dữ liệu và spike trong lúc chờ |
+| R2 | Code khó hiểu, khó bảo trì | Trung bình | **Rất cao** | Không mô tả gọn được luồng của tính năng vừa merge | Thử một thay đổi nhỏ rồi mới merge ([06](06_EFFORT_ESTIMATION.md), mục 7); đơn giản hóa đoạn khó giải thích |
 | R3 | Quá sức vì 56 giờ/tuần liên tục | Trung bình | Cao | Tuần 1 dưới 50 giờ | Dùng thứ tự cắt; nghỉ một ngày mỗi tuần và chấp nhận phạm vi nhỏ hơn |
 | R4 | AI đọc menu kém hoặc chậm | **Cao** | Cao: mất cả AI lẫn lấy menu từ website | Spike tuần 1; cổng G2b hết ngày 2 tuần 3 | Tách theo dòng; thử I1 để giữ AI |
 | R5 | Website đổi giao diện, chặn, hoặc điều khoản không cho phép | Trung bình | Thấp | Kiểm tra HTML gốc ở tuần 1 | Dán nội dung (I2) → CSV |
 | R6 | Khối lượng phần là giả định nên kết luận sai | **Cao** | Cao | Độ nhạy cho thấy biên dưới 20% | Ba kịch bản, biên sai số, nhãn giả định, "Nhà hàng Mẫu" |
 | R7 | Bỏ sót chất gây dị ứng | Thấp – Trung bình | **Rất cao** | Test dị ứng thất bại | Loại mặc định món chưa rõ; không nói "an toàn"; AI không được gỡ nhãn |
-| R8 | Giảng viên không chấp nhận thư viện ngoài hoặc đề tài | Thấp – Trung bình | Cao | Chưa trả lời | Bảng ở mục 2; đề tài dự phòng ở [research/09](../research/09_ALTERNATIVE_SOLUTIONS.md) |
+| R8 | Rủi ro gốc là điều kiện bên ngoài, đã hết áp dụng (D-26, D-28). Phần còn lại: một thư viện không dùng được | Chưa chấm lại | Chưa chấm lại | – | Bảng ở mục 2; hướng dự phòng ở [research/09](../research/09_ALTERNATIVE_SOLUTIONS.md) |
 | R9 | Thư viện lỗi trên Python 3.14 | Thấp | Trung bình | Spike tuần 1 | Bảng ở mục 2 |
 | R10 | Mở rộng phạm vi giữa chừng | Trung bình | Cao | Có ý tưởng mới ở tuần 2–3 | Ý tưởng mới vào Stretch; đóng băng tính năng ở G3 |
 | R11 | Estimate vẫn lạc quan | **Cao** | Cao | Tỷ lệ giờ thực tế trên 1,05 ở cuối tuần 1 | Bảng điều chỉnh ở [06](06_EFFORT_ESTIMATION.md), mục 6 |
@@ -47,8 +49,4 @@ Trạng thái: đề xuất. Xác suất và ảnh hưởng là đánh giá ch�
 
 ## 4. Giới hạn khi làm việc với Claude
 
-| Giới hạn | Cách phối hợp đề xuất (P-14) |
-| :--- | :--- |
-| Claude không cài được thư viện | Claude đưa lệnh, chủ dự án chạy |
-| Claude không tạo được nhánh và commit | Như trên |
-| Claude không truy cập localhost mặc định | Test tự động bằng `TestClient`, không cần server. Chủ dự án thử trên `/docs` và Ollama |
+Claude không cài được thư viện và mặc định không gọi được localhost. Test tự động bằng `TestClient` không cần server; phần thử trên `/docs` và Ollama do chủ dự án chạy. Cách phối hợp chờ P-14.

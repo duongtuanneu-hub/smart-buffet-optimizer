@@ -1,6 +1,6 @@
 # 03 — AI Benchmark Protocol
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 > **ĐỀ XUẤT, chưa được duyệt.** Chưa chạy model nào, nên tài liệu này không có kết quả đo của AI.
 > Bối cảnh: [05_TECHNICAL_FEASIBILITY](../planning/05_TECHNICAL_FEASIBILITY.md) mục 3. Tính năng: I0, I1, I2 trong [04_USER_STORIES](../planning/04_USER_STORIES_ACCEPTANCE_CRITERIA.md).
@@ -328,4 +328,4 @@ Holdout synthetic cũng theo quy tắc này, nhưng nó đã nằm trong repo n�
 2. Có duyệt 15 nhóm món, cách ánh xạ sang `cap_group` và quy ước gán nhãn không, nhất là combo và món tặng kèm?
 3. Ai xem lại nhãn synthetic? Đề xuất tối thiểu: 44 case `hard` và mọi nhãn dị ứng "có theo tên".
 
-Chưa đo: tốc độ, bộ nhớ, chất lượng của mọi model. Lệnh `ollama` trong tài liệu chưa được chạy thử trên máy này.
+Chưa đo: tốc độ, bộ nhớ, chất lượng của mọi model. Lệnh `ollama` trong tài liệu chưa được chạy thử.

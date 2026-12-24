@@ -1,6 +1,6 @@
 # 10 — Phase 1B Executive Summary
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Đọc trong khoảng 10 phút. Ngày 2026-12-23. Mọi nội dung là **đề xuất chờ chủ dự án duyệt**.
 
@@ -33,7 +33,7 @@
 | Tuần 1–3 | 168 |
 | Phần cam kết | 145 |
 | **Buffer** | **23 (16%)** |
-| Tuần 4: kiểm thử, sửa lỗi, tài liệu, vấn đáp | 56, gồm 11 buffer |
+| Tuần 4: kiểm thử, sửa lỗi, tài liệu, rà lại code | 56, gồm 11 buffer |
 
 - **56 giờ/tuần là 8 giờ mỗi ngày, không nghỉ.** Với 50 giờ/tuần, phần cam kết vẫn đủ nhưng gần hết buffer.
 - **Trước khi đóng băng tính năng (ngày 5 tuần 3) chỉ còn khoảng 8 giờ trống.** Trong ba mục có điều kiện, chỉ Excel (3,2 giờ) là vừa. Muốn chắc chắn có URL (7,5 giờ) thì phải đổi: ví dụ bỏ thanh trượt sở thích và phần sửa, xóa (khoảng 3,5 giờ), và bỏ Excel.
@@ -78,23 +78,15 @@
 | 5 | Quy tắc kết luận và "Chưa đủ dữ liệu" | Khi còn món chưa có giá trị, chỉ kết luận nếu ≥ 70% số món đã có giá trị và chúng lấp được ≥ 80% sức ăn. Lệch giá vé trong 5% thì ghi "sát ngưỡng". Chi tiết ở [03](03_MVP_PRIORITIZATION.md), mục 3 | Ngưỡng thấp hơn: nhiều kết luận hơn, kém chắc hơn |
 | 6 | Thứ tự cắt | URL, AI món lạ, Excel → sửa/xóa, thanh trượt → **hỏi bạn** trước khi cắt AI | – |
 | 7 | Cổng kiểm soát | Có kết luận vé hết tuần 2; biết AI đạt hay trượt hết ngày 2 tuần 3; đóng băng ngày 5 tuần 3; test dị ứng phải đạt hết | – |
-| 8 | Phần bạn tự viết | Một endpoint, cái túi cơ bản, hàm kết luận | Ít hơn: rủi ro khi vấn đáp |
 | 9 | Hồ sơ người ăn không lưu | Chỉ gửi theo request, để bảo vệ thông tin sức khỏe | Lưu sở thích: thêm giờ |
 | 10 | Mọi endpoint có Response Schema (P-15) | Có | – |
 | 11 | Nhịp làm việc | Khoảng 50 giờ/tuần, nghỉ gần trọn một ngày, coi như không có mục có điều kiện | 56 giờ: thêm khoảng 18 giờ buffer nhưng dễ kiệt sức |
 
-Nơi đặt WBS (P-13) chờ template.
+Quyết định 8 là điều kiện quản trị đã hết áp dụng (P-18) nên được lược bỏ.
 
 ## 8. Blocker
 
-| Blocker | Chặn việc gì | Ai xử lý |
-| :--- | :--- | :--- |
-| Chưa có template API Spec, WBS, bảng phân công | Bản chính thức của ba tài liệu | Bạn |
-| Đề tài và thư viện ngoài chưa được xác nhận | API Spec; import file, AI | Bạn hỏi giảng viên |
-| Chưa biết ngày bắt đầu và lịch vấn đáp | WBS có ngày | Bạn hỏi giảng viên |
-| Chưa rõ cách khai báo AI và cách chấm phần nhóm | Cách trình bày khi vấn đáp | Bạn hỏi giảng viên |
-
-Bạn có thể duyệt phạm vi này ngay, nhưng nó chỉ thành chính thức khi giảng viên duyệt API Spec. Nên gửi giảng viên phần cam kết là chính, phần có điều kiện ghi riêng là "mở rộng nếu kịp".
+Các blocker của giai đoạn này là xác nhận và biểu mẫu từ bên ngoài, nay không còn áp dụng (D-26, D-27). Khi trình bày phạm vi: phần cam kết là chính, phần có điều kiện ghi riêng là "mở rộng nếu kịp".
 
 ## 9. Đọc tiếp
 

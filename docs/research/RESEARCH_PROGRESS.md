@@ -1,8 +1,10 @@
 # RESEARCH_PROGRESS — Checkpoint Phase 1A
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt Nam (UTC+7), ngày 2026-12-23.
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Bản gốc còn trong lịch sử Git.
+
+Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt Nam (UTC+7), ngày 2026-12-23. Tài liệu 11 nhắc ở dưới đã được gỡ; phần kỹ thuật chuyển sang 04, mục 8.
 
 ## Cách resume
 
@@ -39,7 +41,7 @@ Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt
 
 ### Checkpoint vòng 1c
 
-- **Evidence mới:** không có benchmark nào cho tên món Việt; hạng vé thật không lồng nhau hoàn toàn (SUMOGOYA); danh sách edge cases có nguồn; tiêu chí chấm và câu hỏi vấn đáp từ NUS, UW.
+- **Evidence mới:** không có benchmark nào cho tên món Việt; hạng vé thật không lồng nhau hoàn toàn (SUMOGOYA); danh sách edge cases có nguồn.
 - **Đã cập nhật:** 02 (mục 7), 03 (mục 4, 5, 6, 8), 05 (mục 6, 7), 07.
 - **Còn thiếu:** thực đơn chính thức theo hạng vé (cần người mở trình duyệt); quy định số khách tối thiểu, giờ gọi món cuối.
 - **Next action:** viết 09, 10, 11, 12, rồi review vòng 3.
@@ -48,9 +50,9 @@ Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt
 
 - **Đã tạo:** 09, 10, 11, 12 (bản đầu).
 - **Evidence mới:** `/docs` của FastAPI tải giao diện từ CDN; đã sửa câu "chạy hoàn toàn offline" ở 03, 07, 09, 10.
-- **Next action:** review vòng 3 bằng hai subagent **mới** (số liệu và nhất quán 01–12; đóng vai giảng viên và người đọc), sửa lỗi, cập nhật 08.
+- **Next action:** review vòng 3 bằng hai subagent **mới** (số liệu và nhất quán 01–12; đóng vai người phản biện và người đọc), sửa lỗi, cập nhật 08.
 
-### Checkpoint vòng 2a — review đóng vai giảng viên
+### Checkpoint vòng 2a — review đóng vai người phản biện
 
 - **Lỗi lớn đã sửa:** demo dị ứng trái với quy tắc an toàn của chính dự án (chưa ai xác nhận thành phần thì không còn món nào). Chuyển phần kết luận sang "Nhà hàng Mẫu"; thêm danh sách món nên hỏi nhà hàng.
 - **Evidence mới:** mức chịu sai số của kết luận (15% / 49% / 16%); kết luận giữ phía khi đổi hệ số kịch bản hẹp và rộng.
@@ -68,6 +70,6 @@ Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt
 
 - **Xong:** review vòng 4 trên bản cuối, sửa cả tám lỗi. Đủ 12 tài liệu.
 - **Evidence mới:** cả ba kết luận chính chỉ chịu được sai số giá chung khoảng 15–20%.
-- **Còn tồn tại, cần con người:** trả lời của giảng viên; cân khối lượng phần; bảng thực phẩm Việt Nam 2007; thuế và phụ thu của nhà hàng; số giờ mỗi tuần.
+- **Còn tồn tại, cần con người:** cân khối lượng phần; bảng thực phẩm Việt Nam 2007; thuế và phụ thu của nhà hàng; số giờ mỗi tuần.
 - **Lý do dừng:** các vấn đề còn lại không giải quyết được bằng nghiên cứu thêm trên web.
 - **Next action:** chờ chủ dự án duyệt 10 quyết định ở mục 5 của 12. Không tự sang Phase 1B.

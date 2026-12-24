@@ -1,6 +1,6 @@
 # 03 — MVP Prioritization
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất. Thay cho phần phân nhóm ở [Phase 1A](../research/06_FEATURE_PRIORITIZATION.md).
 
@@ -47,7 +47,7 @@ Giữ công thức Phase 1A để so sánh được:
 | Excel có điều kiện | CSV đã đủ nhập cả menu. Excel rẻ nên là mục có điều kiện được làm đầu tiên |
 | Độ nhạy và "nên hỏi gì" làm trước AI | Chắc chắn làm được, nên luôn có điểm nhấn kể cả khi AI trượt |
 
-## 3. Quy tắc kết luận vé (cụ thể hóa Decision 10)
+## 3. Quy tắc kết luận vé (cụ thể hóa D-19)
 
 **Hai con số**
 
@@ -110,11 +110,11 @@ Dùng `giá trần cơ sở − giá thực trả`; hạng có số lớn hơn t
 
 ## 4. Thứ tự làm và cổng kiểm soát
 
-Đây là thứ tự phụ thuộc, **không phải WBS**. Tuần 1–4 tính từ ngày bắt đầu chính thức, hiện chưa biết.
+Đây là thứ tự phụ thuộc, không phải lịch cam kết. Tuần 1–4 tính từ ngày bắt đầu code.
 
 | Cổng | Muộn nhất | Điều kiện đạt | Nếu không đạt |
 | :--- | :--- | :--- | :--- |
-| **G0** API Spec | Tuần 1 | Giảng viên duyệt | Chỉ làm spike, dữ liệu, học. Không lập trình hàng loạt |
+| **G0** API Spec | Tuần 1 | Được duyệt (nay do PO, D-27) | Chỉ làm spike, dữ liệu, học. Không lập trình hàng loạt |
 | **G1** Khung chạy được | Hết tuần 1 | C1, C2 chạy trên `/docs`; spike có kết quả | Bỏ sửa, xóa ở C2 |
 | **G2** Có kết luận vé | Hết tuần 2 | C1–C8 qua tiêu chí; **bộ test dị ứng đạt hết** | Bỏ phần có điều kiện; hỏi chủ dự án có giữ I2 không |
 | **G2b** AI đi tiếp? | Hết ngày 2 tuần 3 | I2 có kết quả đo | Dừng làm AI ngay, bật dự phòng, xem [05](05_TECHNICAL_FEASIBILITY.md) |
@@ -130,7 +130,7 @@ Từ bước 3 trở xuống phải hỏi chủ dự án. Bước 1 đụng tớ
 
 1. Không làm I3 (URL), I1 (AI món lạ), Excel. Không giải phóng giờ của phần cam kết.
 2. Sửa và xóa ở C2; thanh trượt ở C10. Giải phóng khoảng 3,5 giờ.
-3. I2 và I0, giải phóng khoảng 12,8 giờ. **Hậu quả: sản phẩm không còn AI và không còn lấy menu từ website**, trái Decision 02; phải bỏ chữ "AI-powered" (D-14).
+3. I2 và I0, giải phóng khoảng 12,8 giờ. **Hậu quả: sản phẩm không còn AI và không còn lấy menu từ website**, trái D-12; phải bỏ chữ "AI-powered" (D-14).
 4. Balanced và Personalized, giải phóng thêm khoảng 4 giờ. Thay đổi D-03.
 
 **Không cắt:** C5–C9, I4, I5.

@@ -1,14 +1,14 @@
 # 02 — Feature Catalog
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất. Tiêu chí nghiệm thu nằm ở [04](04_USER_STORIES_ACCEPTANCE_CRITERIA.md), cách tính giờ ở [06](06_EFFORT_ESTIMATION.md).
 
-**Cách đọc:** UV = User Value, WOW = WOW Factor, VĐ = khả năng giải thích khi vấn đáp; thang 1–5, 5 là tốt nhất. Giờ là **giờ kỳ vọng của chủ dự án**, gồm đọc hiểu code, chạy test, thử trên `/docs`, sửa và tạo PR.
+**Cách đọc:** UV = User Value, WOW = WOW Factor, GT = mức dễ giải thích; thang 1–5, 5 là tốt nhất. Giờ là **giờ kỳ vọng của chủ dự án**, gồm đọc hiểu code, chạy test, thử trên `/docs`, sửa và tạo PR.
 
 ## MVP Core
 
-| ID | Tính năng | Mức | UV | WOW | VĐ | Giờ | Phụ thuộc | Rủi ro |
+| ID | Tính năng | Mức | UV | WOW | GT | Giờ | Phụ thuộc | Rủi ro |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | C1 | Khung dự án, lưu trữ, dữ liệu mẫu | Cam kết | 2 | 1 | 5 | 6,2 | – | Thấp |
 | C2 | Nhà hàng, hạng vé, menu | Cam kết | 4 | 1 | 5 | 8,3 | C1 | Trung bình |
@@ -38,7 +38,7 @@ Trạng thái: đề xuất. Tiêu chí nghiệm thu nằm ở [04](04_USER_STOR
 
 ## MVP Intelligence
 
-| ID | Tính năng | Mức | UV | WOW | VĐ | Giờ | Phụ thuộc | Rủi ro |
+| ID | Tính năng | Mức | UV | WOW | GT | Giờ | Phụ thuộc | Rủi ro |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | I4 | Độ nhạy: kết luận chắc đến đâu, con số nào quan trọng nhất | Cam kết | 5 | 5 | 4 | 4,2 | C8 | Thấp |
 | I5 | "Nên hỏi nhà hàng món nào trước", biết khi nào dừng | Cam kết | 5 | 5 | 5 | 3,2 | C6, C8 | Thấp |
@@ -63,7 +63,7 @@ Trạng thái: đề xuất. Tiêu chí nghiệm thu nằm ở [04](04_USER_STOR
 
 ## Stretch
 
-| ID | Tính năng | UV | WOW | VĐ | Vì sao để sau |
+| ID | Tính năng | UV | WOW | GT | Vì sao để sau |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | S1 | URL bất kỳ bằng luật nhận dạng chung | 3 | 3 | 2 | Dễ lấy nhầm menu điều hướng; chỉ khoảng 1/4 website có chữ |
 | S2 | Tối ưu cho nhóm nhiều người | 4 | 4 | 3 | Bài toán khó hơn hẳn |

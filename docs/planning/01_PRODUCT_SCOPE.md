@@ -1,8 +1,8 @@
 # 01 — Product Scope
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Trạng thái: **đề xuất, chờ chủ dự án duyệt**. Không phải API Spec, kiến trúc hay WBS chính thức. Ngày: 2026-12-23.
+Trạng thái: **đề xuất, chờ chủ dự án duyệt**. Không phải API Spec hay kiến trúc chính thức. Ngày: 2026-12-23.
 
 ## 1. Sản phẩm
 
@@ -40,7 +40,7 @@ Kết luận chỉ xét **giá trị nguyên liệu theo giá bán lẻ**. Nó k
 
 - **Core demo độc lập được**, không cần AI hay mạng (trừ giao diện `/docs`, xem [07](07_RISK_AND_FALLBACK_PLAN.md)).
 - **Có điều kiện** nghĩa là vẫn thuộc MVP mục tiêu, nhưng chỉ làm khi còn giờ ở cổng kiểm soát ([03](03_MVP_PRIORITIZATION.md)).
-- **Vì sao chọn "dán nội dung trang" làm phần cam kết?** Một tính năng này có cả hai thứ Decision 02 yêu cầu: AI thật lúc chạy, và lấy menu từ website, dùng được cho mọi trang có chữ copy được.
+- **Vì sao chọn "dán nội dung trang" làm phần cam kết?** Một tính năng này có cả hai thứ chủ dự án yêu cầu (D-12): AI thật lúc chạy, và lấy menu từ website, dùng được cho mọi trang có chữ copy được.
 
 Chi tiết từng tính năng: [02](02_FEATURE_CATALOG.md). Tiêu chí nghiệm thu: [04](04_USER_STORIES_ACCEPTANCE_CRITERIA.md).
 
@@ -48,7 +48,7 @@ Chi tiết từng tính năng: [02](02_FEATURE_CATALOG.md). Tiêu chí nghiệm 
 
 | Nội dung | Phase 1A | Phase 1B | Lý do |
 | :--- | :--- | :--- | :--- |
-| Lấy menu từ website và AI | Should-have | **Cam kết** ở dạng dán nội dung; URL trực tiếp và AI phân loại có điều kiện | Decision 02 và estimate ở [06](06_EFFORT_ESTIMATION.md) |
+| Lấy menu từ website và AI | Should-have | **Cam kết** ở dạng dán nội dung; URL trực tiếp và AI phân loại có điều kiện | D-12 và estimate ở [06](06_EFFORT_ESTIMATION.md) |
 | Balanced, Personalized | Bậc 2 | **Core** | Dùng chung engine, thuộc D-03 |
 | Độ nhạy, "nên hỏi gì trước" | Ý tưởng | **Cam kết** | Rẻ, khác biệt rõ |
 | Giá vé trần | Chưa có | **Core** | Làm kết luận đơn giản hơn |
@@ -78,7 +78,4 @@ Frontend; tài khoản và đăng nhập; đặt bàn, thanh toán; tư vấn y 
 
 | Giả định | Trạng thái |
 | :--- | :--- |
-| Làm cá nhân, dùng AI hỗ trợ | Chủ dự án báo giảng viên **đã cho phép**. Chưa rõ cách khai báo AI và cách chấm phần phối hợp nhóm |
-| Đề tài, thư viện ngoài, lịch cụ thể | **Chưa có xác nhận** |
-| 56 giờ/tuần, 4 tuần | Chủ dự án cung cấp |
-| Template API Spec, WBS, bảng phân công | **Chưa có** |
+| 56 giờ/tuần, 4 tuần | Chủ dự án cung cấp; nay chỉ là baseline tham khảo (D-29) |

@@ -1,6 +1,8 @@
 # SPRINT PROGRESS — Phase 1B+
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Bản gốc còn trong lịch sử Git.
 
 - **Start:** 2026-12-23 20:10 (+07) · **Target end:** 21:10 · **Kết thúc thực tế:** 20:35
 - Git: `main` tại `ef42d03`. Sprint không commit; các thay đổi chưa commit của Phase 1A/1B vẫn giữ nguyên.
@@ -15,7 +17,7 @@
 | D Dữ liệu giá trị | Xong | 04, `data/food_reference*` | Đã mở lại 12 dòng quan trọng nhất |
 | E Thuật toán | Xong | 05, `data/optimization_test_vectors.json` | Tính tay lại: 51/54 khớp, một khớp một phần, hai không có số để tính |
 | F API, QA | Xong bản nháp | 06, 07, 08 | Đã đối chiếu chéo; chưa test nào được chạy |
-| G Demo | Xong | 09, 10, `data/demo_scenarios.json` | Đã tính lại số chính |
+| G Demo | Xong | 09, 10 (đã gỡ, xem 13 mục 3), `data/demo_scenarios.json` | Đã tính lại số chính |
 | H Effort | Xong | 11 | Đã kiểm số học; mô phỏng chạy lại một lần |
 | Kiểm chứng, tổng kết | Xong | 12, 13 | – |
 
@@ -31,7 +33,6 @@
 ## Blocker
 
 - Chờ chủ dự án duyệt 11 quyết định của Phase 1B.
-- Chờ giảng viên: template, duyệt API Spec, Q-07, Q-08, Q-09.
 
 ## Next action
 

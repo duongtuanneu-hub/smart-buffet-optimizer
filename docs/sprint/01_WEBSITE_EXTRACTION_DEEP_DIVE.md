@@ -1,6 +1,6 @@
 # 01 — Website Extraction Deep Dive
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: **đề xuất**, chưa được chủ dự án duyệt. Ngày kiểm tra: 2026-12-23. Tiếp nối [planning/05, mục 2](../planning/05_TECHNICAL_FEASIBILITY.md); tiêu chí I2, I3 ở [planning/04](../planning/04_USER_STORIES_ACCEPTANCE_CRITERIA.md).
 
@@ -66,7 +66,7 @@ Vậy phải đọc HTML. Không quét thêm địa chỉ khác.
 
 - Chỉ lấy khi người dùng bấm, mỗi lần một trang, không chạy định kỳ.
 - Chỉ lưu tên món, khu vực, URL và thời điểm lấy. Không lưu ảnh, mô tả hay HTML.
-- Không commit bản chép của website. Demo là bài học, không công khai dữ liệu.
+- Không commit bản chép của website. Nội dung trang chỉ dùng để nghiên cứu, không công khai lại.
 - Muốn chắc chắn hơn thì chủ dự án tự hỏi nhà hàng.
 
 ## 3. Chủ dự án tự kiểm tra (5 phút mỗi website)
@@ -173,7 +173,7 @@ Ba bài học cho lúc viết code:
 
 1. **Tách dòng theo thẻ khối** (`p`, `li`, `h3`, `br`…), không theo từng mẩu chữ. `stripped_strings` của BeautifulSoup sẽ cắt `Ghe hấp <b>sả</b>` thành hai dòng, làm hỏng tên món.
 2. **Danh sách URL chính xác** đơn giản và chặt hơn danh sách tên miền: chỉ cần `if url not in SUPPORTED_PAGES`. Đổi lại, URL dư dấu `/` hay `?utm=` cũng bị từ chối, nên thông báo lỗi phải liệt kê URL được hỗ trợ.
-3. `robotparser` trên máy này không hiểu dấu `*` ở giữa. Không ảnh hưởng ba trang đã chọn, nhưng thêm website mới thì phải đọc `robots.txt` bằng mắt.
+3. `robotparser` của Python 3.14.0 không hiểu dấu `*` ở giữa. Không ảnh hưởng ba trang đã chọn, nhưng thêm website mới thì phải đọc `robots.txt` bằng mắt.
 
 ### 5.3. Tải an toàn
 
@@ -194,7 +194,7 @@ Theo tốc độ ước tính ở planning/05 (40 giây cho 33 món), gửi AI c
 
 Giờ của chủ dự án, đã gồm đọc hiểu code. `E = (O + 4M + P) / 6`, tính bằng script. Độ tin cậy: thấp – trung bình, chưa có số liệu quá khứ.
 
-**Giả định:** C3 (xem trước, xác nhận) và I2 (tách dòng) đã xong; 2 website đều đạt mục 3; `httpx` và `beautifulsoup4` được giảng viên cho phép; Claude viết nháp.
+**Giả định:** C3 (xem trước, xác nhận) và I2 (tách dòng) đã xong; 2 website đều đạt mục 3; `httpx` và `beautifulsoup4` dùng được; Claude viết nháp.
 
 | # | Việc con | O | M | P | E |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -206,7 +206,7 @@ Giờ của chủ dự án, đã gồm đọc hiểu code. `E = (O + 4M + P) / 6
 | 6 | HTML thành dòng, cắt theo mốc | 0,5 | 1 | 2 | 1,1 |
 | 7 | Nối vào bản xem trước, thông báo trang chỉ có ảnh | 0,25 | 0,5 | 1,25 | 0,6 |
 | 8 | Test với HTML tự tạo và mạng giả | 0,5 | 1 | 2 | 1,1 |
-| 9 | Thử thật trên `/docs`, sửa, PR, tập giải thích | 0,5 | 0,75 | 1,5 | 0,8 |
+| 9 | Thử thật trên `/docs`, sửa, PR, viết giải thích | 0,5 | 0,75 | 1,5 | 0,8 |
 | | **Tổng, 2 website** | **4,0** | **7,0** | **14,25** | **7,7** |
 
 | Phương án | E (giờ) |
@@ -231,7 +231,7 @@ Giờ của chủ dự án, đã gồm đọc hiểu code. `E = (O + 4M + P) / 6
 | Website 2 | **Hoàng Yến**: một trang, có cả giá vé để người dùng tự nhập. Ghi chú giờ phục vụ giữ nguyên trong tên món |
 | Website 3 | **D'Maris: Stretch.** Tín hiệu cho AI trong `robots.txt` rõ nhất, nhưng phải tải nhiều trang và mới đọc một trang |
 | Cách làm | `httpx` + `beautifulsoup4`, cấu hình theo mục 5.1, luật trước, AI tùy chọn |
-| Khi giảng viên không cho thư viện ngoài | `urllib` + `html.parser`. Phải tự tắt chuyển hướng, vì `urllib` mặc định đi theo |
+| Khi không dùng thư viện ngoài | `urllib` + `html.parser`. Phải tự tắt chuyển hướng, vì `urllib` mặc định đi theo |
 | Khi demo | Chuẩn bị sẵn văn bản để dán (I2) phòng khi mất mạng hoặc website lỗi |
 
 **Đi tiếp** khi đủ cả bốn: mục 3 đạt trên máy chủ dự án · chủ dự án chấp nhận rủi ro điều khoản · I2 đã merge · buffer còn ít nhất 10 giờ sau phần cam kết [ngưỡng đề xuất].
@@ -242,7 +242,7 @@ Giờ của chủ dự án, đã gồm đọc hiểu code. `E = (O + 4M + P) / 6
 
 **Cần chủ dự án quyết định:** (1) chấp nhận rủi ro điều khoản khi website không nói gì? (2) đổi I3 từ "bộ quy tắc riêng" sang "lấy chữ rồi vào đường I2"? (3) chấp nhận I3 mặc định không dùng AI?
 
-**Khi vấn đáp**
+**Câu hỏi thường gặp**
 
 - *Vì sao không nhận mọi URL?* Menu có thể là ảnh hoặc dựng bằng JavaScript, và server tải URL tùy ý thì có thể bị lợi dụng gọi vào mạng nội bộ (SSRF).
 - *Website đổi giao diện thì sao?* Không thấy mốc cắt thì báo lỗi và mời dán nội dung, không lấy bừa.

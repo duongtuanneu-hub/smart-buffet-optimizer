@@ -1,6 +1,6 @@
 # 04 — User Stories & Acceptance Criteria
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất. Mọi tiêu chí kiểm tra được trên `/docs` hoặc bằng test tự động. Tên thao tác là mô tả, **không phải** tên endpoint chính thức.
 
@@ -8,7 +8,7 @@ Trạng thái: đề xuất. Mọi tiêu chí kiểm tra được trên `/docs` 
 
 ## Quy tắc chung
 
-- Mọi request và phản hồi có schema trong `schema.py`, không trả dictionary thô. Danh sách dùng `typing.List`. URL dùng dấu `-`.
+- Mọi request và phản hồi có schema rõ ràng; URL dùng dấu `-` (đề xuất, chờ P-09, P-15).
 - Đầu vào sai kiểu hoặc ngoài khoảng cho phép trả 422 kèm tên trường, **không lặp lại giá trị đã gửi**. Không tìm thấy trả 404.
 - Mọi con số ước tính kèm nguồn hoặc nhãn "giả định", và mức tin cậy.
 - Không nơi nào dùng từ "an toàn" cho dị ứng.
@@ -16,7 +16,7 @@ Trạng thái: đề xuất. Mọi tiêu chí kiểm tra được trên `/docs` 
 ## MVP Core
 
 ### C1 — Khung và dữ liệu mẫu
-*Là người chấm, tôi muốn chạy ứng dụng là thử được ngay.*
+*Là người dùng thử, tôi muốn chạy ứng dụng là thử được ngay.*
 
 - AC1: Làm theo README trên máy mới, server chạy và `/docs` hiện danh sách API.
 - AC2: Có sẵn "Nhà hàng Mẫu" với hai hạng vé, ghi rõ là dữ liệu mẫu.

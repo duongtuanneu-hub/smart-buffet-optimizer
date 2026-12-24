@@ -1,8 +1,8 @@
 # 04 — Optimization Algorithms
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Trạng thái: đề xuất, chưa chốt (P-10). Tin cậy: Cao với tính đúng của DP và bảng hoà vốn (subagent độc lập tự viết lại và cho cùng kết quả với bảng hiện tại); Trung bình với số đo trên dữ liệu giả lập; Trung bình với tỷ lệ ăn được (phần lớn có nguồn chính thức, nhưng là loài tương đương); Thấp với khối lượng phần. Các số đo lấy từ script thử nghiệm tạm, Python 3.14.0 trên M1 Pro, ngày 2026-12-23. Script không nằm trong repo và không phải source code ứng dụng.
+Trạng thái: đề xuất, chưa chốt (P-10). Tin cậy: Cao với tính đúng của DP và bảng hoà vốn (subagent độc lập tự viết lại và cho cùng kết quả với bảng hiện tại); Trung bình với số đo trên dữ liệu giả lập; Trung bình với tỷ lệ ăn được (phần lớn có nguồn chính thức, nhưng là loài tương đương); Thấp với khối lượng phần. Các số đo lấy từ script thử nghiệm tạm, Python 3.14.0 trên Apple Silicon, ngày 2026-12-23. Script không nằm trong repo và không phải source code ứng dụng.
 
 ## 1. Phát biểu bài toán
 
@@ -235,6 +235,74 @@ Phía "nghiêng về đáng" hay "không đáng" không đổi; chỉ mức đ�
 | Ràng buộc này làm mất bao nhiêu? | Chạy lại không có ràng buộc đó rồi lấy hiệu. **Không áp dụng cho dị ứng** để tránh gợi ý ăn món gây dị ứng |
 | Kết quả có chắc không? | So sánh ba kịch bản (giá, khẩu phần, tỷ lệ ăn được); món nào xuất hiện ở cả ba thì ổn định |
 
-## 8. Vấn đáp
+## 8. Ví dụ tính tay và câu hỏi thường gặp
 
-Bài tính tay và câu hỏi: [11](11_ORAL_EXAM_PREPARATION.md).
+Phần này giải thích vì sao thuật toán đúng và giới hạn của nó. Test vector tương ứng nằm ở [sprint/05](../sprint/05_ALGORITHM_VALIDATION.md).
+
+### 8.1. Ví dụ tính tay
+
+Sức ăn 100 g, mỗi món một phần.
+
+| Món | Gram | Giá trị (nghìn) | Giá trị/gram |
+| :--- | :--- | :--- | :--- |
+| A | 60 | 90 | 1,5 |
+| B | 50 | 70 | 1,4 |
+| C | 50 | 70 | 1,4 |
+
+- **Tham lam** chọn A trước (cao nhất trên gram), còn 40 g, không đủ cho B hay C. Tổng **90**.
+- **DP** tìm ra B + C, đúng 100 g. Tổng **140**.
+
+Bảng `best` sau từng món (bước 10 g):
+
+| Gram | 0–40 | 50 | 60 | 70 | 80 | 90 | 100 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Sau A | 0 | 0 | 90 | 90 | 90 | 90 | 90 |
+| Sau B | 0 | 70 | 90 | 90 | 90 | 90 | 90 |
+| Sau C | 0 | 70 | 90 | 90 | 90 | 90 | **140** |
+
+Ô cuối: không lấy C thì được 90; lấy C thì được `best[50] + 70 = 140`. Chọn 140.
+
+**Truy ngược để biết đã chọn món nào:** bắt đầu ở ô 100 g, xét từ món cuối về món đầu. Sau C, ô 100 đổi từ 90 thành 140 nên **có lấy C**, lùi về ô 50. Sau B, ô 50 đổi từ 0 thành 70 nên **có lấy B**, lùi về ô 0. Hết sức ăn nên không có A. Kết quả: B và C.
+
+**Vì sao duyệt gram từ cao về thấp?** Thử một phần tôm 30 g, giá trị 60, sức ăn 120 g. Duyệt từ cao về thấp cho 60, đúng. Duyệt từ thấp lên cho 240, vì cùng một phần tôm bị tính bốn lần.
+
+Các con số trên đã được chạy kiểm tra. Phần lõi, chưa có trần nhóm, chỉ để minh họa:
+
+```python
+def max_value(portions, capacity):
+    best = [0] * (capacity + 1)
+    for weight, value in portions:
+        for grams in range(capacity, weight - 1, -1):
+            best[grams] = max(best[grams], best[grams - weight] + value)
+    return best[capacity]
+```
+
+### 8.2. Thuật toán
+
+| Câu hỏi | Trả lời |
+| :--- | :--- |
+| Vì sao không dùng tham lam? | Trong case study, xếp theo đ/gram kém 0–3,3% ở ba mức sức ăn mặc định; xếp theo đ/phần còn sát hơn, nhưng có trường hợp sai như ví dụ trên. DP bảo đảm tối ưu theo mô hình, cho luôn đáp án ở mọi mức sức ăn để tìm điểm hoà vốn, và xử lý được mức tối thiểu rau khi có bước ghép nhóm |
+| Làm sao biết DP đúng? | So với vét cạn trên nhiều bộ dữ liệu nhỏ ngẫu nhiên. Đó là kiểm chứng trên các ca thử, không phải chứng minh toán học |
+| Độ phức tạp? | Số phần món × số mức gram. 60 món, 3 phần, 180 mức là khoảng 32.400 phép so sánh. Gấp đôi số món thì phần này gấp đôi |
+| Hệ số giảm dần và các ngưỡng 70%, 80%, 5% (định nghĩa ở [planning/03](../planning/03_MVP_PRIORITIZATION.md), mục 3) lấy ở đâu? | Hiện tượng chán dần có trong nghiên cứu; các con số 0,6 / 0,8 / 0,9 và ba ngưỡng là lựa chọn thiết kế, chưa có cơ sở khoa học. Đặt ở một chỗ, có tên rõ, để dễ đổi và dễ thử |
+| Món chỉ được gọi một lần? | Đổi số phần tối đa của món đó thành 1. Thuật toán không cần sửa |
+| Không có thực đơn nào thỏa ràng buộc? | Đề xuất: trả thông báo rõ ràng và chỉ ra ràng buộc gây ra. Riêng thiếu rau ở Balanced thì bỏ mức tối thiểu và cảnh báo (BR-34, số chờ P-10) |
+| Vì sao mức chưa đủ rau phải là "không khả thi" chứ không phải 0? | Số 0 nghĩa là một thực đơn hợp lệ có giá trị 0. Bước ghép nhóm có thể chọn nhầm nó và bỏ qua yêu cầu 80 g rau |
+| Hai món cùng điểm thì chọn món nào? | Cả hai đều tối ưu. Ở Balanced, đổi rau muống lấy rau củ luộc vẫn ra 635.000đ. Vì vậy test so giá trị và ràng buộc, không so đúng danh sách |
+| Bỏ trần 250 g mỗi nhóm thì sao? | Thực đơn của người ăn được mọi món đang có 225 g giáp xác, trông như chưa chạm trần. Bỏ trần thì giá trị vẫn tăng từ 793.000đ lên 803.000đ, vì thêm được đủ ba phần tôm (270 g giáp xác). Kết luận không đổi |
+| Balanced ít hơn Max Value 158.000đ, có sai không? | Không. Balanced tối ưu *điểm* có tính chán dần và yêu cầu rau, không tối ưu tiền. Kết quả cần hai trường riêng cho điểm và giá trị bán lẻ |
+| Tính ngưỡng −15% mà không chạy lại engine? | Mọi giá giảm cùng tỷ lệ thì tổng cũng giảm cùng tỷ lệ: 675.000 ÷ 793.275 − 1 ≈ −14,9%. Không đúng nếu chỉ một giá thay đổi |
+| Làm tròn 5 g thì còn tối ưu không? | Tối ưu với khối lượng đã làm tròn, không phải với gram thật. Sai số làm tròn nhỏ hơn sai số của khối lượng phần, vốn đang là giả định |
+| Ba kịch bản cùng đạt thì chắc chắn đáng không? | Không. Ba kịch bản chỉ phủ khoảng giả định đã chọn, không phải xác suất |
+
+### 8.3. Dữ liệu và giới hạn
+
+| Câu hỏi | Trả lời |
+| :--- | :--- |
+| Vì sao dùng giá bán lẻ, không dùng giá vốn nhà hàng? | Giá vốn không ai công bố. Giá bán lẻ là số tiền chính người ăn sẽ trả nếu tự mua, và kiểm tra được qua URL và ngày. Vì có thể sai nên tính ba kịch bản và ghi mức tin cậy |
+| Tỷ lệ ăn được của cua lấy từ đâu? | Ở case study này: từ một bản sao không chính thức của bảng thực phẩm Nhật, cho cua tuyết và cua hoàng đế, nên tin cậy chỉ thấp đến trung bình. Ghẹ có trang chính thức của MEXT. Bảng Việt Nam 2007 phù hợp hơn nếu đọc được. [sprint/04](../sprint/04_FOOD_DATA_RESEARCH.md) đề xuất số khác cho cua |
+| Con số nào yếu nhất? | Khối lượng một phần. Muốn chính xác phải cân thật |
+| Hệ số 0,65; 0,75; 1,25 ở đâu ra? | Hệ số giá dựa trên khoảng giá tôm sú quan sát được. Hai hệ số kia là lựa chọn thiết kế. Đã thử bộ hẹp hơn và rộng hơn: phía "nghiêng về đáng" hay "không đáng" không đổi, chỉ mức độ của người dị ứng đổi |
+| Mới định giá 9 nguyên liệu trong khoảng 172 món, có đẩy kết luận về "không đáng" không? | Có, vì món thiếu dữ liệu không thể được chọn. Vì vậy đề xuất trả "Chưa đủ dữ liệu" khi quá ít món có giá trị (chờ P-17). Đã thử thêm hai món giả định cho người dị ứng giáp xác: giá trị tăng từ 452.000 lên 494.000đ, vẫn dưới giá vé |
+| So nguyên liệu sống bán lẻ với bữa ăn đã nấu có hợp lý không? | Không cùng loại. Thước đo này kiểm tra được nhưng **thấp hơn** giá trị trải nghiệm. Kết luận trả lời "riêng nguyên liệu có đáng tiền không", không phải "bữa ăn có đáng không", và không đánh giá nhà hàng |
+| Ai xác nhận món không có giáp xác? | Chỉ người dùng xác nhận, sau khi hỏi nhà hàng. Món chưa xác nhận bị loại (D-16). Kết luận khi còn món chưa xác nhận hoặc nhà hàng "không biết" theo [sprint/07](../sprint/07_BUSINESS_RULES_DRAFT.md) (BR-10, BR-20), chờ P-17. Phần mềm không tự đoán và không bao giờ nói "an toàn" |

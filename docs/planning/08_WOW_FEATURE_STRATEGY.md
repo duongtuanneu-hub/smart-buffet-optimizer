@@ -1,6 +1,6 @@
 # 08 — WOW Feature Strategy
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất.
 
@@ -10,7 +10,7 @@ WOW đến từ việc hệ thống **trả lời được câu mà người xem
 
 1. Người dùng thật có làm gì khác đi nhờ nó không?
 2. Có demo được trong 30 giây không?
-3. Chủ dự án có giải thích được trên giấy không?
+3. Có giải thích được bằng ví dụ ngắn không?
 
 ## 2. Năm khoảnh khắc
 
@@ -39,7 +39,7 @@ W1, W2, W3 dùng **cùng một engine**, chỉ chạy lại với câu hỏi kh�
 | Nên hỏi món nào? | Thử xác nhận từng món, xem món nào làm giá trần tăng nhiều nhất |
 | Ăn cân bằng mất bao nhiêu? | Đổi tham số rồi so kết quả |
 
-Vì vậy tăng được giá trị mà gần như không tăng độ khó. Đây cũng là câu trả lời tốt khi vấn đáp: "Tôi viết một engine tốt, rồi đặt cho nó nhiều câu hỏi hay."
+Vì vậy tăng được giá trị mà gần như không tăng độ khó. Nói ngắn gọn: viết một engine tốt, rồi đặt cho nó nhiều câu hỏi hay.
 
 ## 4. AI được giới thiệu thế nào
 
@@ -53,7 +53,7 @@ Nói: *"Luật xử lý điều đã biết, AI gợi ý điều chưa biết, n
 
 ## 5. Kịch bản demo
 
-Đề bài không nêu thời lượng demo; báo cáo tuần khoảng 5 phút. **Bản chính là bản 3 phút**, bản 8 phút chỉ dùng khi được cho thời gian. Thay cho kịch bản ở [research/10](../research/10_DEMO_STRATEGY.md); các quy tắc và phần dự phòng ở đó vẫn áp dụng. Mọi bước có ví dụ request nhập sẵn trên `/docs`.
+**Bản chính là bản 3 phút**, bản 8 phút chỉ dùng khi có đủ thời gian. Thay cho kịch bản ở [research/10](../research/10_DEMO_STRATEGY.md); các quy tắc và phần dự phòng ở đó vẫn áp dụng. Mọi bước có ví dụ request nhập sẵn trên `/docs`.
 
 ### Bản 3 phút
 
@@ -83,14 +83,13 @@ Nói: *"Luật xử lý điều đã biết, AI gợi ý điều chưa biết, n
 
 Nạp model sẵn trước buổi demo, vì lần gọi đầu chậm.
 
-## 6. Câu hỏi khó cần chuẩn bị thêm
+## 6. Câu hỏi kỹ thuật thường gặp
 
-Bổ sung cho [research/11](../research/11_ORAL_EXAM_PREPARATION.md).
+Bổ sung cho [research/04, mục 8](../research/04_OPTIMIZATION_ALGORITHMS.md).
 
 | Câu hỏi | Ý chính của câu trả lời |
 | :--- | :--- |
-| Thêm một trường vào request ngay bây giờ | Sửa `schema.py`, truyền qua `main.py`, dùng ở `service/`, thêm test. Phải tập trước |
+| Thêm một trường vào request thì sửa ở đâu? | Schema, nơi nhận request, phần nghiệp vụ dùng trường đó, và test |
 | Tham lam gần bằng quy hoạch động, sao vẫn giữ? | Cần đáp án ở mọi mức gram, cần trần nhóm, và phải biết chắc sai lệch là bao nhiêu |
 | Vì sao thêm món không làm giá trần giảm? Khi nào kết luận vẫn sai? | Luôn có thể bỏ qua món mới. Vẫn sai nếu giá, khối lượng phần hoặc tỷ lệ ăn được sai |
 | AI trả JSON đúng dạng nhưng sai nội dung, dòng nào chặn? | Schema không chặn được. Người dùng xác nhận mới là chốt chặn; giá trị chưa xác nhận không được dùng |
-| Mở một PR: Claude viết gì, bạn sửa gì, test nào sẽ đỏ nếu tôi phá? | Mỗi PR ghi rõ ba điều này ngay từ đầu |

@@ -1,14 +1,16 @@
 # PLANNING_PROGRESS — Checkpoint Phase 1B
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Bản gốc còn trong lịch sử Git.
 
 Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt Nam (UTC+7).
 
-**Ràng buộc:** không commit, không cài đặt, không viết code ứng dụng, không chốt API Spec, kiến trúc hay WBS, không sang Phase 2, không tự duyệt quyết định.
+**Ràng buộc:** không commit, không cài đặt, không viết code ứng dụng, không chốt API Spec hay kiến trúc, không sang Phase 2, không tự duyệt quyết định.
 
 ## Vòng 0 — 2026-12-23 18:27
 
-- **Xong:** đọc lại đề bài, tài liệu quản trị và 12 tài liệu Phase 1A.
+- **Xong:** đọc lại yêu cầu ban đầu, tài liệu quản trị và 12 tài liệu Phase 1A.
 - **Đang làm:** khảo sát website nhà hàng Việt Nam; so sánh AI local; thử nghiệm độ nhạy và tiêu chí kết luận.
 - **Next action:** viết 01–08 và 10, review độc lập theo sáu góc nhìn, sửa, review lại, viết 09, cập nhật file quản trị.
 
@@ -22,7 +24,7 @@ Mục đích: resume được ngay nếu phiên bị gián đoạn. Giờ Việt
 
 - **Đã tạo:** 01–08, 10 (bản đầu, chưa review).
 - **Evidence mới:** 3/15 website có đủ tên món dạng chữ; estimate ba điểm; quy tắc "hỏi đến khi không đổi kết luận" cần 3 câu trong case study.
-- **Next action:** sáu reviewer độc lập (PM, BA, kiến trúc, AI, QA và bảo mật, giảng viên) → sửa → review lại → viết 09 → cập nhật PROGRESS, README, DECISIONS, .gitignore.
+- **Next action:** sáu reviewer độc lập (PM, BA, kiến trúc, AI, QA và bảo mật, phạm vi) → sửa → review lại → viết 09 → cập nhật PROGRESS, README, DECISIONS, .gitignore.
 
 ### Checkpoint 18:40 — review vòng 1
 

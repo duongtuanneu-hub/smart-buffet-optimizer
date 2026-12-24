@@ -1,6 +1,6 @@
 # 03 — AI Feasibility
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Ngày kiểm tra: 2026-12-23. Chưa gọi API, chưa tải model, chưa đo chất lượng tiếng Việt.
 
@@ -38,9 +38,9 @@ Bốn trong tám lựa chọn từng được nhắc nhiều nay không còn dù
 
 Claude Code đang dùng để **phát triển** dự án. Nó không phải là AI chạy bên trong sản phẩm.
 
-## 4. AI local trên máy hiện có
+## 4. AI local trên máy phát triển
 
-Máy: MacBook Pro M1 Pro, RAM 32 GB, còn trống 557 GB trên ổ 1 TB.
+Cấu hình dùng để đánh giá: Apple Silicon, RAM 32 GB. Cột đánh giá là ước tính từ dung lượng model, **chưa chạy model nào**.
 
 | Model (Ollama) | Dung lượng | License | Đọc ảnh | Đánh giá với 32 GB |
 | :--- | :--- | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ Không có bộ dữ liệu nào vừa có license rõ ràng vừa có trường
 
 ## 6. OCR ảnh menu
 
-Apple Vision nhận diện được tiếng Việt trên máy này (subagent đã kiểm tra danh sách ngôn ngữ, chưa đo độ chính xác), nhưng thư viện [ocrmac](https://pypi.org/project/ocrmac/) chưa khai báo Python 3.14 và chỉ chạy trên macOS. [PaddleOCR](https://pypi.org/project/paddlepaddle/) chưa có bản cài cho 3.14 trên macOS. OCR chỉ trả về chữ, chưa phải cấu trúc menu. Với ảnh tiếng Việt, một nghiên cứu cho thấy model mở có tỷ lệ lỗi ký tự trung bình 74,59%, so với 6,59% của model đóng ([VMMU](https://arxiv.org/html/2508.13680v4)). Không tìm thấy số đo cho Tesseract hay Apple Vision trên menu. Xếp vào Stretch.
+Apple Vision nhận diện được tiếng Việt trên macOS (subagent đã kiểm tra danh sách ngôn ngữ, chưa đo độ chính xác), nhưng thư viện [ocrmac](https://pypi.org/project/ocrmac/) chưa khai báo Python 3.14 và chỉ chạy trên macOS. [PaddleOCR](https://pypi.org/project/paddlepaddle/) chưa có bản cài cho 3.14 trên macOS. OCR chỉ trả về chữ, chưa phải cấu trúc menu. Với ảnh tiếng Việt, một nghiên cứu cho thấy model mở có tỷ lệ lỗi ký tự trung bình 74,59%, so với 6,59% của model đóng ([VMMU](https://arxiv.org/html/2508.13680v4)). Không tìm thấy số đo cho Tesseract hay Apple Vision trên menu. Xếp vào Stretch.
 
 ## 7. Kiến trúc phân tầng đề xuất (chưa chốt)
 

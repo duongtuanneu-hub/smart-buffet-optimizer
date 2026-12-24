@@ -1,8 +1,10 @@
 # 08 — Independent Review
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Ngày: 2026-12-23. **Đây là review của AI** (subagent Claude), không thay thế việc duyệt của chủ dự án hoặc giảng viên.
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Bản gốc còn trong lịch sử Git.
+
+Ngày: 2026-12-23. **Đây là review của AI** (subagent Claude), không thay thế việc duyệt của chủ dự án.
 
 > **Lưu ý:** vòng 1 và 2 (mục 2–5) kiểm tra bản đầu. Sau đó tỷ lệ ăn được, giá vé và số phần tối đa đã đổi và bảng case study được tính lại. Kết quả kiểm tra các số **hiện tại** nằm ở vòng 3 (mục 6).
 
@@ -12,9 +14,9 @@ Ngày: 2026-12-23. **Đây là review của AI** (subagent Claude), không thay 
 | :--- | :--- | :--- |
 | Kiểm tra chéo trước khi viết | Claude (người viết) | Đọc lại giá vé, menu, giá hải sản, giới hạn Gemini và README đối thủ |
 | Review A | Subagent độc lập | Mở lại nguồn, tự viết lại thuật toán, kiểm tra số liệu |
-| Review B | Subagent độc lập | Phạm vi, tính nhất quán, an toàn, demo, góc nhìn giảng viên và người mới học |
+| Review B | Subagent độc lập | Phạm vi, tính nhất quán, an toàn, demo, góc nhìn người đọc mới |
 | Vòng 3, số liệu | Subagent mới | Tính lại số, đối chiếu chéo tài liệu 01–12, mở lại một số nguồn |
-| Vòng 3, giảng viên | Subagent mới | Đóng vai giảng viên và người đọc lần đầu |
+| Vòng 3, người đọc | Subagent mới | Đóng vai người phản biện và người đọc lần đầu |
 | Vòng 4, bản cuối | Subagent mới | Tính lại bảng ở 04, tìm mâu thuẫn giữa các tài liệu sau khi sửa |
 
 Reviewer A và B làm vòng 1 độc lập với nhau, rồi kiểm tra lại ở vòng 2. Không reviewer nào sửa file.
@@ -45,7 +47,7 @@ Reviewer A và B làm vòng 1 độc lập với nhau, rồi kiểm tra lại �
 | B3 | "Điểm dừng" mâu thuẫn với engine luôn lấp đầy sức ăn | Cao | Đã định nghĩa, sửa lại lần nữa ở vòng 2 |
 | B4 | MVP quá lớn, thứ tự cắt không giảm được việc | Cao | Chia hai bậc, viết lại thứ tự cắt |
 | B5 | Phạm vi AI mâu thuẫn, câu "không chức năng nào bị loại" gây hiểu lầm | Trung bình | Đã nêu rõ phần sẽ thiếu nếu không kịp |
-| B6 | Demo 8 phút không có trong đề bài | Trung bình | Thêm bản 3 phút |
+| B6 | Demo chỉ có bản 8 phút | Trung bình | Thêm bản 3 phút |
 | B7 | Rủi ro khi kết luận về nhà hàng thật | Trung bình | Đề xuất ẩn tên ở phần kết luận |
 | B8 | Thiếu một số quyết định cần duyệt | Trung bình | Đã bổ sung ở tài liệu 07 |
 | B9 | Thiếu `defusedxml`; CSV upload cũng cần thư viện; cách diễn đạt | Thấp | Đã sửa |
@@ -77,7 +79,9 @@ Cả hai reviewer tính lại bảng hoà vốn và độ nhạy mới từ dữ
 
 ## 6. Vòng 3: review bản đủ 12 tài liệu
 
-**Đã xác nhận.** Reviewer số liệu tính lại bảng hoà vốn, bảng độ bền, bảng sở thích, bài tính tay và điểm ưu tiên: khớp, trừ các lỗi dưới đây. Reviewer giảng viên cũng tự tính lại các kết luận chính và khớp. Các trang MEXT, PMC4899290, SEA-HELM và Ollama được mở lại đều khớp số đã ghi.
+Tài liệu 11 lúc đó nay đã được gỡ; phần kỹ thuật chuyển sang [04](04_OPTIMIZATION_ALGORITHMS.md), mục 8.
+
+**Đã xác nhận.** Reviewer số liệu tính lại bảng hoà vốn, bảng độ bền, bảng sở thích, bài tính tay và điểm ưu tiên: khớp, trừ các lỗi dưới đây. Reviewer người đọc cũng tự tính lại các kết luận chính và khớp. Các trang MEXT, PMC4899290, SEA-HELM và Ollama được mở lại đều khớp số đã ghi.
 
 | # | Phát hiện | Mức | Xử lý |
 | :--- | :--- | :--- | :--- |
@@ -87,8 +91,8 @@ Cả hai reviewer tính lại bảng hoà vốn và độ nhạy mới từ dữ
 | D4 | Nói tỷ lệ ăn được "có nguồn chính thức" cho mọi món, trong khi cua và sườn thì chưa | Trung bình | Đã sửa ở 04, 05, 12 |
 | D5 | Bảng sở thích không tái lập được vì thiếu thiết lập | Trung bình | Đã ghi đủ dữ liệu vào |
 | D6 | Danh sách quyết định ở 07 và 12 đánh số khác nhau | Trung bình | Chỉ giữ một danh sách ở 12 |
-| D7 | Câu trả lời vấn đáp sai: số âm không tự bị chặn nếu thiếu ràng buộc | Trung bình | Đã sửa ở 11 |
-| D8 | Nói đổi đề tài "không làm mất công nghiên cứu" là quá mức | Trung bình | Đã sửa ở 09 |
+| D7 | Câu giải thích về Pydantic sai: số âm không tự bị chặn nếu thiếu ràng buộc | Trung bình | Đã sửa; nội dung nay ở [sprint/06](../sprint/06_API_CANDIDATES_DRAFT.md), mục 9 |
+| D8 | Nói đổi hướng sản phẩm "không làm mất công nghiên cứu" là quá mức | Trung bình | Đã sửa ở 09 |
 | D9 | Mô tả nghiên cứu buffet 442–492 g thiếu bối cảnh; số liệu cũ ở 04 và RESEARCH_PROGRESS; mâu thuẫn về "AI-powered" | Thấp | Đã sửa |
 
 **Tự bác bỏ giữa vòng 2 và 3:** có lúc người viết kết luận trộn thang sao tốt hơn nhân hệ số sở thích. Phép thử trên 150 hồ sơ cho kết quả ngược lại, nên đề xuất đã đổi.
@@ -100,7 +104,7 @@ Reviewer tính lại mọi bảng của case study, bảng so sánh quy tắc đ
 | # | Phát hiện | Mức |
 | :--- | :--- | :--- |
 | E1 | Biên sai số chỉ tính theo kịch bản cơ sở nhưng trình bày như của kết luận bốn mức. Người dị ứng đổi mức ở −20%, không phải chỉ ở +49% | **Cao** |
-| E2 | Câu trả lời vấn đáp về cua ghi sai nguồn | Trung bình |
+| E2 | Câu giải thích về cua ghi sai nguồn | Trung bình |
 | E3 | Quyết định về chữ "AI-powered" chưa nói là đụng tới D-01 | Trung bình |
 | E4 | Tài liệu 07 và 12 không nêu sửa, xóa và mức rau tối thiểu nằm ở bậc 2 | Trung bình |
 | E5 | Kết luận "Không đáng" khi mới xác nhận 2 nguyên liệu là quá chắc | Trung bình |
@@ -122,4 +126,4 @@ Reviewer tính lại mọi bảng của case study, bảng so sánh quy tắc đ
 - Một trang luật (hethongphapluat.com) có chèn chỉ dẫn dành cho công cụ AI. Đã bỏ qua và không dùng trang này làm nguồn.
 - Trang tài liệu của USDA FoodData Central, Open Food Facts và ghi chú phát hành Ollama có hiển thị khóa hoặc thông tin đăng nhập mẫu hay tạm thời. Không giá trị nào được chép lại.
 - Một subagent đã mở hai trang của SUMOGOYA **trước khi** đọc `robots.txt`; file này chặn công cụ của Claude. Subagent dừng ngay sau khi biết. Không nên thu thập tự động trang này.
-- Không dùng connector công ty. Không đăng ký dịch vụ, không cài phần mềm.
+- Không đăng ký dịch vụ, không cài phần mềm.
