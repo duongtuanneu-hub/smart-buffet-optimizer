@@ -1,8 +1,10 @@
 # 01. Đánh giá skill, plugin và MCP hỗ trợ thiết kế UI
 
-Ngày: 2026-12-24. Phạm vi: công cụ giúp Claude Code **thiết kế và review** UI, không phải dependency của ứng dụng. Mọi khuyến nghị là đề xuất của AI, chưa phải quyết định của PO.
+Ngày: 2026-12-24. Phạm vi: công cụ giúp Claude Code **thiết kế và review** UI, không phải dependency của ứng dụng. Khuyến nghị trong tài liệu là đề xuất của AI. Riêng **phương án H ở mục 4.3 là quyết định của PO** (D-40).
 
 ## Kết luận
+
+**PO đã chọn phương án H, Custom Design System** (D-40, mục 4.3). Các điểm dưới đây là kết quả nghiên cứu của AI trước quyết định đó.
 
 1. **Skill chính:** `frontend-design` của Anthropic. Một file Markdown 9.390 byte, Apache-2.0, không script, không hook.
 2. **Chỉ dùng khi review:** `web-design-guidelines` của Vercel. Bộ quy tắc MIT, đi kèm sẵn, không tải từ mạng.
@@ -233,6 +235,8 @@ FD = `frontend-design`, UP = `ui-ux-pro-max` (skill chính), IM = `impeccable`.
 
 ### 4.2 Recommendation về design skills
 
+*Đề xuất của AI trước D-40. Quyết định hiện hành ở mục 4.3.*
+
 **Đề xuất: tổ hợp A cộng `DESIGN.md` riêng của dự án** và bộ quy tắc review của Vercel, như ở mục 7. Đây là biến thể của A, **không phải** một trong bảy tổ hợp PO nêu, nên có dòng riêng trong bảng.
 
 **Đánh đổi:** bảng trên xếp `impeccable` (C, E) cao hơn A về chất lượng kỳ vọng. Đề xuất này chấp nhận mức kỳ vọng thấp hơn để đổi lấy rủi ro bảo mật, context và công bảo trì thấp hơn. Mức "Cao" về consistency của A + `DESIGN.md` cũng chỉ là kỳ vọng.
@@ -240,6 +244,42 @@ FD = `frontend-design`, UP = `ui-ux-pro-max` (skill chính), IM = `impeccable`.
 - **Không đề xuất cài** `ui-ux-pro-max` hay `impeccable`. Audit cả hai còn PARTIAL, và cách cài đầy đủ của cả hai ở mức HIGH.
 - Có thể **đọc để tham khảo** checklist của hai repo, rồi viết lại ý cần dùng bằng lời của ta: `quick-reference.md` của UP; `audit.md` và `craft-floor.md` của IM.
 - Chỉ xem lại IM khi `frontend-design` cộng `DESIGN.md` không đủ sau màn hình đầu tiên. Khi đó cần audit phần engine còn thiếu, không dùng hook.
+
+### 4.3 Quyết định của PO: phương án H (D-40)
+
+Ngày 2026-12-24, PO chọn **phương án H, Custom Design System**. Phương án này thay đề xuất của AI ở mục 4.2 và giải quyết P-38. H chưa được chấm trong bảng 4.1, và chưa có kết quả đo nào.
+
+| Thành phần | Vai trò theo D-40 | Trạng thái ngày 2026-12-24 |
+| :--- | :--- | :--- |
+| `frontend-design` (Anthropic) | Design skill chính, dùng theo cách môi trường cho phép | Chưa thêm vào repo |
+| `ui-ux-pro-max` | **Chỉ tham khảo** visual design, typography, color, layout | Không cài. Audit giữ PARTIAL |
+| `impeccable` | **Chỉ tham khảo** design critique, UI audit, design quality | Không cài. Audit giữ PARTIAL |
+| `DESIGN.md` | Design system riêng của sản phẩm | Chưa tạo |
+| Custom subagent | Chuyên review UI/UX | Chưa tạo |
+| Playwright | Định hướng: kiểm thử, chụp và review giao diện thật | Chưa cài. Cách chạy chờ P-14 |
+| axe-core | Định hướng: hỗ trợ accessibility testing | Chưa cài. Cách chạy chờ P-14 |
+
+**Quy tắc đi kèm (D-40):**
+
+- Design system, subagent và checklist hợp lệ được quản lý trên GitHub cá nhân.
+- Không sao chép nguyên bộ skill bên ngoài. Khi tái sử dụng phải theo license và ghi nguồn.
+- Chi phí phát sinh 0 đồng.
+
+Vì không cài hai skill tham khảo, phần mã chưa đọc ở mục 2.3 **không còn là blocker** và không audit tiếp. Mức rủi ro ở mục 2 giữ nguyên. AI khuyến nghị: nếu sau này muốn cài thì audit phần còn thiếu trước.
+
+**Workflow dự kiến cho phase thiết kế** (chưa bắt đầu, chưa thử bước nào). Thứ tự 9 bước do PO nêu; hai cột còn lại là đề xuất của AI:
+
+| Bước | Công cụ dự kiến | Còn chờ |
+| :--- | :--- | :--- |
+| 1. Product requirements | [Product Requirements](../00_PRODUCT_REQUIREMENTS.md), [Product Scope](../planning/12_PRODUCT_SCOPE.md) | PO cho phép bắt đầu phase |
+| 2. Design direction | [07](07_DESIGN_DIRECTIONS.md) | P-37 |
+| 3. `DESIGN.md` | `frontend-design`; hai repo tham khảo | Bước 2 |
+| 4. Interactive prototype | Chưa chọn | P-28, hoặc PO cho phép spike trước ([08](08_RECOMMENDED_TECH_STACK.md), mục 6) |
+| 5. Screenshot review | Playwright | P-14 |
+| 6. UI/UX critique | Custom subagent và checklist | Tạo subagent |
+| 7. Accessibility testing | axe-core, cộng kiểm tra tay | P-14 |
+| 8. Iterative improvement | Lặp lại bước 4 đến 7 | – |
+| 9. Product Owner approval | PO duyệt | – |
 
 ## 5. Xung đột giữa các skill
 
@@ -267,6 +307,8 @@ VERIFIED từ docs chính thức ngày 2026-12-24:
 
 ## 7. Bộ tối thiểu và cách áp dụng
 
+*Đề xuất của AI trước D-40.* Phương án H dùng **custom subagent và checklist riêng** cho việc review. Bộ quy tắc của Vercel và "skill riêng" không thuộc H; chỉ là nguồn tham khảo.
+
 | Lớp | Thành phần | Cách nạp |
 | :--- | :--- | :--- |
 | Nguồn sự thật | `DESIGN.md` của dự án | Đọc khi làm UI |
@@ -277,7 +319,7 @@ VERIFIED từ docs chính thức ngày 2026-12-24:
 
 Chi phí khi cả hai skill cùng nạp: khoảng 4.900 token, chưa tính `DESIGN.md` và skill riêng (ESTIMATED).
 
-Nếu PO đồng ý, các bước an toàn nhất:
+Khi PO cho phép đưa file skill vào repo, các bước an toàn nhất:
 
 1. Mở Issue và branch riêng. Không dùng `npx skills add`, installer hay marketplace.
 2. Copy thủ công từng file từ commit đã ghim vào `.claude/skills/`. Đúng về cơ chế theo docs, nhưng **chưa thử thực tế**.
@@ -286,7 +328,9 @@ Nếu PO đồng ý, các bước an toàn nhất:
 5. Bỏ `allowed-tools`, lệnh inline và hook. Đặt `disable-model-invocation: true` cho skill review.
 6. PO xem diff rồi merge. Thử trên một màn hình trước khi dùng rộng.
 
-## 8. Nội dung nên có trong DESIGN.md và skill riêng
+## 8. Nội dung nên có trong DESIGN.md và checklist review
+
+Đề xuất của AI, để dùng khi phase thiết kế bắt đầu.
 
 **`DESIGN.md`** (theo thứ tự mục của định dạng Google):
 
@@ -296,7 +340,7 @@ Nếu PO đồng ý, các bước an toàn nhất:
 - Thời lượng chuyển động và phương án `prefers-reduced-motion`.
 - Do và Don't, gồm danh sách dấu hiệu AI cần tránh.
 
-**Skill riêng:**
+**Quy tắc sản phẩm, cho `DESIGN.md` và checklist của subagent:**
 
 - Kết quả đầu tiên người dùng thấy là câu trả lời "có đáng tiền với bạn không", kèm lý do.
 - Ước tính phải ghi nguồn, giả định và độ tin cậy. Phân biệt "chưa có dữ liệu" với số 0.
@@ -305,7 +349,7 @@ Nếu PO đồng ý, các bước an toàn nhất:
 - Luôn viết đủ "slider sức ăn" và "slider sở thích". Slider dùng được bằng bàn phím và có ô nhập số.
 - Tiền tệ dùng `Intl.NumberFormat('vi-VN')`. Viết hoa kiểu câu, động từ rõ ràng trên nút.
 - Đủ trạng thái: loading, rỗng, lỗi, AI không khả dụng, không lấy được menu từ URL.
-- Trước khi báo xong: kiểm tra ở 390px và desktop, cả light và dark, rồi chạy skill review.
+- Trước khi báo xong: kiểm tra ở 390px và desktop, cả light và dark, rồi chạy bước review UI/UX.
 
 ## Giới hạn và chưa kiểm chứng
 

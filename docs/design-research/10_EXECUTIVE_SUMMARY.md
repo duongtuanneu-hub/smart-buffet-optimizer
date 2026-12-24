@@ -1,10 +1,14 @@
 # 10 – Executive Summary: Phase 2A
 
-Ngày 2026-12-24. Nghiên cứu trên tài liệu và mã nguồn công khai. **Chưa cài, chạy hay đo công cụ nào.** Mọi đề xuất là của AI, chờ Product Owner (PO) quyết định.
+Ngày 2026-12-24. Nghiên cứu trên tài liệu và mã nguồn công khai. **Chưa cài, chạy hay đo công cụ nào.** Đề xuất là của AI, chờ Product Owner (PO) quyết định. Phần đã được PO chốt ghi rõ Decision ID.
 
-**Trạng thái: PARTIALLY COMPLETED.** Static audit của `ui-ux-pro-max` và `impeccable` đã có kết luận rủi ro nhưng còn PARTIAL: 23 script phụ của repo thứ nhất bị chặn đọc, phần lớn mã Rust của repo thứ hai chưa đọc. Các phần khác đã xong.
+**Trạng thái: READY FOR PRODUCT OWNER REVIEW.** Audit của `ui-ux-pro-max` và `impeccable` vẫn là **PARTIAL**, nhưng không còn là blocker vì PO đã quyết định không cài hai skill này (D-40).
 
 ## 1. Kết luận chính
+
+**PO đã chốt:** phương án H, Custom Design System (D-40). Gồm `frontend-design` làm skill chính, `DESIGN.md` riêng, custom subagent review UI/UX, định hướng Playwright và axe-core. Hai skill kia chỉ để tham khảo. Chưa thêm thành phần nào vào repo. Chi tiết và workflow dự kiến: [01](01_DESIGN_SKILLS_AUDIT.md), mục 4.3.
+
+**AI kết luận và đề xuất:**
 
 1. **Stack đề xuất: B, Balanced Premium.** React, Vite, TypeScript, build tĩnh do FastAPI phục vụ; shadcn/ui trên Base UI; Tailwind 4; Recharts cho một biểu đồ; Motion khi cần.
 2. **Hướng thiết kế đề xuất: Cân Đồng Hồ.** Kim cân là số gram ăn được, vạch vàng là điểm hoà vốn ở kịch bản cơ sở.
@@ -31,7 +35,7 @@ Ngày 2026-12-24. Nghiên cứu trên tài liệu và mã nguồn công khai. **
 
 Ngay sau: vite-plugin-pwa (82), Lucide (82), quy tắc review giao diện của Vercel (82).
 
-**Ba repo bắt buộc:** shadcn/ui được đề xuất. `ui-ux-pro-max` và `impeccable` **không** được đề xuất cài: không thấy mã độc trong phần đã đọc, nhưng cài đầy đủ có rủi ro HIGH và trùng vai trò với `frontend-design`. Đã so bảy tổ hợp ([01](01_DESIGN_SKILLS_AUDIT.md), mục 4.1). Đề xuất là một biến thể của tổ hợp A: `frontend-design` cộng `DESIGN.md` riêng, chấp nhận chất lượng kỳ vọng thấp hơn `impeccable` để giảm rủi ro.
+**Ba repo bắt buộc:** shadcn/ui được AI đề xuất, chờ P-28. `ui-ux-pro-max` và `impeccable` **không cài**, chỉ làm nguồn tham khảo (D-40). Không thấy mã độc trong phần đã đọc, nhưng cài đầy đủ có rủi ro HIGH. So sánh các tổ hợp: [01](01_DESIGN_SKILLS_AUDIT.md), mục 4.1.
 
 ## 3. Ba stack
 
@@ -68,7 +72,7 @@ Chi tiết: [06](06_SECURITY_LICENSE_AUDIT.md).
 
 | Đã kiểm chứng | Chưa kiểm chứng |
 | :--- | :--- |
-| License của 60 repo, đọc từ file gốc | Phần mã chưa đọc của `impeccable` và `ui-ux-pro-max` |
+| License của 60 repo, đọc từ file gốc | Phần mã chưa đọc của `impeccable` và `ui-ux-pro-max` (không audit tiếp, D-40) |
 | 43 khẳng định được verifier độc lập kiểm lại: 37 đúng, 5 đúng một phần, 0 sai, 1 không kiểm được. Vòng 2: 25 nhóm, 18 đúng, 6 đúng một phần, 0 sai, 1 không kiểm được | Hiệu năng, bundle size thật, độ mượt của slider |
 | Font có subset tiếng Việt theo metadata của Google Fonts | Dấu tiếng Việt và số đều cột khi hiển thị |
 | Contrast của 44 cặp màu | Accessibility với VoiceOver, TalkBack |
@@ -79,11 +83,12 @@ Verifier là subagent AI, không thay việc duyệt của PO. Vòng 1: **PARTIA
 
 ## 7. PO cần quyết định
 
+P-38 đã được giải quyết bởi D-40. Các mục sau vẫn mở:
+
 | Mục | Câu hỏi | Đề xuất của AI |
 | :--- | :--- | :--- |
 | P-28 | Chọn stack nào | B, đi từ lõi của A; chốt sau spike |
 | P-37 | Hướng thiết kế nào | Cân Đồng Hồ; dự phòng Đường Hoà Vốn |
-| P-38 | Dùng design skill nào | `frontend-design` cùng `DESIGN.md` riêng; không cài hai skill kia, chỉ tham khảo checklist |
 | P-29 | Bản công khai chạy ở đâu | Làm bản local trước; hỏi rõ điều khoản FastAPI Cloud |
 | P-11 | Có benchmark AI trong trình duyệt không, với ngưỡng nào | Có, sau khi PO chốt ngưỡng; bắt đầu bằng `multilingual-e5-small` |
 | P-14 | Ai chạy ứng dụng và test | PO chạy một lệnh, Claude đọc ảnh và báo cáo; hoặc GitHub Actions |

@@ -6,7 +6,7 @@ Cập nhật: 2026-12-24. Issue: [#11](https://github.com/duongtuanneu-hub/smart
 
 | Nhóm | File | Trạng thái |
 | :--- | :--- | :--- |
-| Design skills | [01](01_DESIGN_SKILLS_AUDIT.md) | **PARTIAL**: đã audit tĩnh hai repo bắt buộc và so 7 tổ hợp; phần chưa đọc ở mục 2.3 |
+| Design skills | [01](01_DESIGN_SKILLS_AUDIT.md) | Xong; PO chọn phương án H (D-40). Kết quả audit hai repo giữ **PARTIAL**, không audit tiếp |
 | Frontend framework, hosting | [02](02_FRONTEND_FRAMEWORK_COMPARISON.md) | Xong; đã bổ sung AI trong trình duyệt (mục 9, phần C) |
 | Component, animation, token | [03](03_UI_COMPONENTS_AND_ANIMATION.md) | Xong |
 | Data visualization | [04](04_DATA_VISUALIZATION.md) | Xong |
@@ -19,8 +19,8 @@ Cập nhật: 2026-12-24. Issue: [#11](https://github.com/duongtuanneu-hub/smart
 
 ## Pending
 
-- PO review PR và quyết định P-14, P-28, P-29, P-37, P-38, P-39.
-- 23 script phụ của `ui-ux-pro-max` (BLOCKED, không rõ lý do) và phần Rust còn lại của `impeccable`: chỉ cần nếu PO muốn dùng hai skill này.
+- PO review PR và quyết định P-14, P-28, P-29, P-37, P-39. P-38 đã giải quyết bởi D-40.
+- Phase thiết kế theo workflow ở [01](01_DESIGN_SKILLS_AUDIT.md), mục 4.3, khi PO cho phép. `DESIGN.md` và custom subagent **chưa tạo**.
 - Benchmark AI trong trình duyệt, sau khi PO chốt ngưỡng (P-11).
 - Spike ở [08](08_RECOMMENDED_TECH_STACK.md), mục 6, nếu PO cho phép.
 

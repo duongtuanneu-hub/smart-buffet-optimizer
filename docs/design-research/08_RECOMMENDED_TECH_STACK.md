@@ -1,6 +1,6 @@
 # 08 – Ba technology stack và đề xuất
 
-Ngày 2026-12-24. **Đề xuất của AI. PO chưa duyệt stack nào.** P-08, P-09, P-28 và P-29 vẫn mở. Chưa cài hay chạy thư viện nào, nên không có số đo hiệu năng.
+Ngày 2026-12-24. **Đề xuất của AI. PO chưa duyệt stack nào.** Riêng cách làm design system đã chốt ở D-40 và áp dụng cho mọi stack. P-08, P-09, P-28 và P-29 vẫn mở. Chưa cài hay chạy thư viện nào, nên không có số đo hiệu năng.
 
 ## 1. Kết luận
 
@@ -22,7 +22,8 @@ React, Vite và TypeScript, build ra file tĩnh do FastAPI phục vụ. Componen
 | Form và validation | Server (Pydantic) là nơi kiểm tra cuối cùng; CSV gửi lên server để đọc. Form dài dùng React Hook Form (MIT, v7.94.0), form ngắn dùng form gốc | Một bộ quy tắc duy nhất. Thư viện này mới kiểm license và trạng thái repo |
 | Icon | Lucide, tự vẽ vài icon món còn thiếu | [06](06_SECURITY_LICENSE_AUDIT.md), mục 2.1 |
 | Kết nối FastAPI | FastAPI phục vụ `dist` bằng `app.frontend()`; TypeScript client sinh từ OpenAPI | [02](02_FRONTEND_FRAMEWORK_COMPARISON.md), mục 4 |
-| Test | Playwright, `@axe-core/playwright` | [05](05_MOBILE_ACCESSIBILITY_PWA.md), mục 3 |
+| Test | **Định hướng đã chốt** (D-40): Playwright và axe-core, chưa cài. AI đề xuất nối hai công cụ bằng `@axe-core/playwright` | [05](05_MOBILE_ACCESSIBILITY_PWA.md), mục 3 |
+| Design system | **Đã chốt** (D-40): `frontend-design`, `DESIGN.md` riêng, custom subagent review UI/UX. Chưa tạo hay thêm gì vào repo | [01](01_DESIGN_SKILLS_AUDIT.md), mục 4.3 |
 | Package | pnpm, lockfile, ghim version, chờ 7 ngày, chặn install script | [06](06_SECURITY_LICENSE_AUDIT.md), mục 3.3 |
 
 Ba stack dùng chung nền vì React và Vite dẫn đầu cả khi ưu tiên ít dependency. **Vue + Vite là phương án thay thế thật sự**: 81 so với 84 điểm, nằm trong sai số của cách chấm.
@@ -36,14 +37,13 @@ Ba stack dùng chung nền vì React và Vite dẫn đầu cả khi ưu tiên í
 | Charts | SVG tự viết với `d3-scale`, `d3-shape` | HTML/CSS cho thanh khoảng; Recharts cho đường cong, tải lười | visx cho biểu đồ thiết kế riêng, **thay** Recharts |
 | Typography | Một font: Hanken Grotesk | Theo concept được chọn, tối đa hai font | Như B, thêm optical size và chữ lớn theo concept |
 | Hình ảnh | Icon và SVG | 20–40 ảnh tự host, tối ưu lúc build | Bộ ảnh chỉnh màu thống nhất, illustration tự vẽ |
-| Design skills | `DESIGN.md` | `DESIGN.md`, skill riêng, `frontend-design`, quy tắc review của Vercel | Như B |
 | Test thêm | – | Lighthouse CI | Lighthouse CI, Storybook, visual regression |
 | PWA | Manifest và icon | `vite-plugin-pwa`, chỉ cache app shell | Như B, thêm trang offline và hướng dẫn cài |
 | Landing page | Trong app | Trong app, prerender khi cần | Site Astro riêng |
 
 **Không ghép trùng chức năng:** mỗi stack có đúng một thư viện chart, một bộ icon, một bộ component. Motion chỉ lo phần CSS khó làm: đổi vị trí danh sách và exit animation.
 
-**Không dùng ở cả ba:** GSAP, React Bits, Animate UI, Aceternity UI, Vaul (license hoặc bảo trì); Next.js (không cần SSR). `impeccable` và `ui-ux-pro-max` không được đề xuất cài: audit còn PARTIAL, rủi ro HIGH khi cài đầy đủ, và trùng vai trò với `frontend-design` ([01](01_DESIGN_SKILLS_AUDIT.md), mục 2 và 4).
+**Không dùng ở cả ba:** GSAP, React Bits, Animate UI, Aceternity UI, Vaul (license hoặc bảo trì); Next.js (không cần SSR). PO đã quyết định không cài `impeccable` và `ui-ux-pro-max`, chỉ dùng làm nguồn tham khảo (D-40).
 
 ## 4. Đánh giá
 

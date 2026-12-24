@@ -94,7 +94,7 @@ Các mục "Định hướng" chưa có ngưỡng đo. Ngưỡng chỉ được 
 | :--- | :--- | :--- | :--- |
 | NFR-01 | Accuracy: con số có nguồn; thiếu dữ liệu thì nói thiếu | Confirmed phần nguồn; phần còn lại là định hướng | D-05; Vision |
 | NFR-02 | Explainability: người dùng hiểu vì sao có kết luận | Định hướng | Vision; tính năng tương ứng là FR-16 |
-| NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework và mức độ từng hạng mục chờ P-28 | D-38; Vision; D-28 |
+| NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework và mức độ từng hạng mục chờ P-28. Cách làm design system đã chốt | D-38, D-40; Vision; D-28 |
 | NFR-04 | Maintainability, scalability: thêm nhà hàng, nguồn dữ liệu và tính năng mà không viết lại lõi | Định hướng | Vision |
 | NFR-05 | Resilience: chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng | Định hướng | Vision; CLAUDE mục 7 |
 | NFR-06 | Production readiness: chạy ổn định, có test | Định hướng | Vision |

@@ -25,6 +25,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-35 | 2026-12-23 | **Gợi ý câu hỏi cần xác minh với nhà hàng**, ưu tiên theo mức ảnh hưởng tới quyết định mua vé | Trả lời P-25 |
 | D-38 | 2026-12-24 | Chọn định hướng **Premium UI/UX**: giao diện web hoàn chỉnh; mobile-first, responsive; design system đồng bộ; dashboard; interactive charts; slider sức ăn tương tác; dark mode và light mode; animation và micro-interactions; ảnh món chất lượng cao, có quyền sử dụng; hướng tới sản phẩm thương mại; hỗ trợ PWA **nếu khả thi** | Mở rộng D-28. Framework, thư viện, cách triển khai và thứ tự ưu tiên từng hạng mục **chưa chốt** (P-28, P-37). Giữ nguyên D-30 đến D-35 |
 | D-39 | 2026-12-24 | Điều kiện chọn công nghệ: không yêu cầu nhập thông tin thanh toán, không phụ thuộc dịch vụ trial có thời hạn, ưu tiên open-source, có khả năng dùng cho sản phẩm thương mại sau này | Làm rõ D-04, D-28 |
+| D-40 | 2026-12-24 | Chọn **phương án H, Custom Design System**: (1) `frontend-design` của Anthropic là design skill chính, theo cách môi trường cho phép; (2) `ui-ux-pro-max` chỉ để tham khảo visual design, typography, color, layout, **không cài**; (3) `impeccable` chỉ để tham khảo design critique, UI audit, design quality, **không cài**; (4) `DESIGN.md` riêng cho sản phẩm; (5) custom subagent chuyên review UI/UX; (6) định hướng Playwright để kiểm thử, chụp và review giao diện thật; (7) định hướng axe-core cho accessibility testing; (8) design system, subagent và checklist hợp lệ quản lý trên GitHub cá nhân; (9) không sao chép nguyên bộ skill bên ngoài, tuân thủ license và attribution; (10) chi phí phát sinh 0 đồng | Giải quyết P-38. Không chốt P-11, P-14, P-19, P-28, P-29, P-37, P-39. Chi tiết và workflow dự kiến: [Design Skills Audit](docs/design-research/01_DESIGN_SKILLS_AUDIT.md), mục 4.3 |
 
 ## 3. Quyết định trước đó
 
@@ -82,7 +83,6 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-37 | Hướng thiết kế: Men Ngọc, Đường Hoà Vốn hay Cân Đồng Hồ. Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
-| P-38 | Design skills cho Claude Code: có đưa `frontend-design` và bộ quy tắc review vào repo không. Audit tĩnh `impeccable` và `ui-ux-pro-max` đã có, AI đề xuất không cài. Tham khảo: [Design Skills Audit](docs/design-research/01_DESIGN_SKILLS_AUDIT.md) | Bắt đầu làm giao diện |
 | P-39 | Nguồn và mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không | Thiết kế UX |
 
 ### Requires technical validation
@@ -105,6 +105,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-24 | Sửa, xóa món và so sánh hai hạng vé | D-33, D-34: giữ cả hai |
 | P-25 | Câu nên hỏi nhà hàng | D-35: giữ |
 | P-26 | AI phân loại món lạ | D-30: có |
+| P-38 | Design skills cho Claude Code | D-40: phương án H, Custom Design System |
 
 ### Obsolete
 
