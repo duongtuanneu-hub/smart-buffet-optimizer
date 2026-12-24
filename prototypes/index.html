@@ -32,7 +32,7 @@ h1{font-size:clamp(2rem,5.2vw,4rem);line-height:1.12;font-weight:600;letter-spac
 .opts span{display:flex;align-items:center;min-height:40px;padding:0 13px;font-size:.9375rem;font-weight:500;white-space:nowrap}
 .opts label+label{border-left:1px solid var(--ctl)}
 .opts input:checked+span{background:var(--on);color:var(--on-ink)}
-.opts input:disabled+span{color:var(--soft);text-decoration:line-through;cursor:not-allowed}
+.opts input:disabled+span{color:var(--soft);background:var(--bg);cursor:not-allowed}
 .opts input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-4px}
 .opts input:checked:focus-visible+span{outline-color:var(--on-ink)}
 select{font:inherit;font-size:.9375rem;font-weight:500;min-height:42px;padding:0 10px;border:1px solid var(--ctl);border-radius:7px;background:var(--bg);color:var(--ink);min-width:0;max-width:100%}
@@ -88,7 +88,7 @@ td{width:27%}
     Smart Buffet Optimizer
   </p>
   <h1>Một câu hỏi, ba cách trả lời</h1>
-  <p class="lede">Vé buffet này có đáng với bạn không? Ba prototype dưới đây dùng chung dữ liệu và phép tính, nhưng dẫn bạn tới câu trả lời theo ba cách khác nhau. Khung xem bên dưới là giao diện đang chạy, không phải ảnh chụp.</p>
+  <p class="lede">Vé buffet này có đáng với bạn không? Ba prototype dưới đây dùng chung dữ liệu và phép tính, nhưng dẫn bạn tới câu trả lời theo ba cách khác nhau. Khung xem bên dưới là giao diện đang chạy. Dữ liệu là mô phỏng, nhà hàng là hư cấu.</p>
 </header>
 
 <div class="bar" id="xem"><form class="wrap" id="controls" onsubmit="return false">

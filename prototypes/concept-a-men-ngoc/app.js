@@ -153,7 +153,7 @@
   ];
   function heroCard(id) {
     var d = SBO.by(D.dishes, id), p = portion(d);
-    return "<b>" + E(d.name) + "</b>" + (p ? "<strong>Tham chiếu " + F.money(p.value) + " mỗi phần, khối lượng giả định</strong>" : "<strong>Chưa có giá</strong>") + "<span>" + (p ? "Một phần khoảng " + F.grams(p.grams) + " ăn được, giá trị nguyên liệu tham chiếu " + F.money(p.value) + "." : "Chưa có giá tham chiếu.") + "</span><small>" + (d.priceKind === "missing" ? "Món thiếu giá nên không được tính." : (d.source ? "Giá từ " + E(d.source.label) : "Giá giả định") + ", khối lượng là giả định.") + "</small>";
+    return "<b>" + E(d.name) + "</b>" + (p ? "<strong>Tham chiếu " + F.money(p.value) + "/phần, khối lượng giả định</strong>" : "<strong>Chưa có giá</strong>") + "<span>" + (p ? "Một phần khoảng " + F.grams(p.grams) + " ăn được, giá trị nguyên liệu tham chiếu " + F.money(p.value) + "." : "Chưa có giá tham chiếu.") + "</span><small>" + (d.priceKind === "missing" ? "Món thiếu giá nên không được tính." : (d.source ? "Giá nguyên liệu tham khảo từ " + E(d.source.label) : "Giá giả định") + ", khối lượng là giả định.") + "</small>";
   }
   var sampleCache = null;
   function samples() {
@@ -173,13 +173,13 @@
       '<section class="meals"><div class="meals-head"><h2>Ba bữa ăn, một thực đơn</h2><p>Đây là những đĩa được xếp cho ba người cùng cầm vé Premium ' + F.money(ss[0].r.price) + " ở Nhà hàng Mẫu. Đĩa chồng lên nhau là món lấy nhiều phần.</p></div>" + ss.map(function (x) {
         var r = x.r, m = r.menu, ok = usable(r);
         return '<article class="meal"><ul class="meal-plates" aria-label="Món trong bữa ' + E(x.p.name) + '">' + m.items.map(function (y) { return '<li style="--s:' + Math.sqrt(y.grams / 135).toFixed(2) + '">' + stack(y.dish, y.portions) + '<span class="vh">' + E(y.dish.name) + ", " + y.portions + " phần</span></li>"; }).join("") + '</ul><div class="meal-copy"><h3>' + E(x.p.name) + "</h3><p>" + E(x.p.desc) + '.</p><p class="meal-v">' + vLabel(r) + "</p><p>" +
-          (ok ? m.items.length + " món, " + m.portions + " phần. Giá trị nguyên liệu tham chiếu khoảng " + F.moneyK(r.ceiling.low) + " đến " + F.moneyK(r.ceiling.high) + ", cơ sở " + F.money(r.ceiling.base) + "." : E(whyNone(r)[0])) + '</p><button type="button" class="link" data-act="try-profile" data-id="' + x.p.id + '" aria-label="Mở bữa ' + E(x.p.name) + '">Mở bữa này</button></div></article>';
+          (ok ? m.items.length + " món, " + m.portions + " phần. Giá trị nguyên liệu tham chiếu khoảng " + F.money(r.ceiling.low) + " đến " + F.money(r.ceiling.high) + ", cơ sở " + F.money(r.ceiling.base) + "." : E(whyNone(r)[0])) + '</p><button type="button" class="link" data-act="try-profile" data-id="' + x.p.id + '" aria-label="Mở bữa ' + E(x.p.name) + '">Mở bữa này</button></div></article>';
       }).join("") + "</section>" + readPlate();
   };
   /* Đọc thử một đĩa: ví dụ thật cho thấy vì sao câu trả lời là một khoảng */
   function readPlate() {
     var d = SBO.by(D.dishes, "ghe"), b = portion(d), lo = EN.portionOf(d, "low"), hi = EN.portionOf(d, "high"), alt = EN.portionOf(d, "base", true);
-    return '<section class="read"><div class="read-plate" aria-hidden="true">' + SBO.plate(d) + '</div><div class="read-copy"><h2>Đọc thử một đĩa ' + low1(E(d.name)) + "</h2><p class=\"lead\">Mua " + F.grams(d.portionG) + " ghẹ sống, ăn được khoảng " + F.grams(b.grams) + ". Phần nguyên liệu ấy đáng chừng " + F.money(b.value) + '.</p><dl class="facts"><div><dt>Phần nhỏ, giá chợ thấp</dt><dd>' + F.money(lo.value) + "</dd></div><div><dt>Phần lớn, giá chợ cao</dt><dd>" + F.money(hi.value) + "</dd></div><div><dt>Nếu là ghẹ hấp sẵn</dt><dd>" + F.money(alt.value) + '</dd></div></dl><p>Một đĩa đã dao động như thế, nên cả bữa cũng được trả lời bằng một khoảng. Đĩa nào nhà hàng chưa nói rõ về dị ứng sẽ được để riêng, kèm câu để bạn hỏi. Bữa ăn dừng ở sức ăn thường ngày của bạn.</p><p class="small">Giá từ ' + E(d.source.label) + ', khối lượng là giả định.</p><p class="acts"><a class="link" href="#/menu">Đọc cả thực đơn</a></p></div></section>';
+    return '<section class="read"><div class="read-plate" aria-hidden="true">' + SBO.plate(d) + '</div><div class="read-copy"><h2>Đọc thử một đĩa ' + low1(E(d.name)) + "</h2><p class=\"lead\">Mua " + F.grams(d.portionG) + " ghẹ sống, ăn được khoảng " + F.grams(b.grams) + ". Phần nguyên liệu ấy đáng chừng " + F.money(b.value) + '.</p><dl class="facts"><div><dt>Phần nhỏ, giá chợ thấp</dt><dd>' + F.money(lo.value) + "</dd></div><div><dt>Phần lớn, giá chợ cao</dt><dd>" + F.money(hi.value) + "</dd></div><div><dt>Nếu là ghẹ hấp sẵn</dt><dd>" + F.money(alt.value) + '</dd></div></dl><p>Một đĩa đã dao động như thế, nên cả bữa cũng được trả lời bằng một khoảng. Đĩa nào nhà hàng chưa nói rõ về dị ứng sẽ được để riêng, kèm câu để bạn hỏi. Bữa ăn dừng ở sức ăn thường ngày của bạn.</p><p class="small">Giá nguyên liệu tham khảo từ ' + E(d.source.label) + ', khối lượng là giả định.</p><p class="acts"><a class="link" href="#/menu">Đọc cả thực đơn</a></p></div></section>';
   }
   ACT.hero = function (el) {
     ui.heroDish = el.dataset.id;
@@ -437,7 +437,7 @@
     return '<div class="prof"><section class="prof-cap"><h1>Bạn thường ăn được bao nhiêu?</h1><p class="cap-num"><b id="cap-big">' + F.num(s.capacity) + '</b> gram phần ăn được</p>' + rangeBlock("cap", "Sức ăn của bạn trong một bữa", s.capacity) +
       '<p class="small">Nghĩ tới một bữa no thoải mái như ngày thường. Các mức mẫu là giả định, chưa đo thực tế.</p>' +
       '<div class="seats" role="group" aria-label="Hồ sơ mẫu">' + D.profiles.map(function (p) { return '<button type="button" class="seat" data-act="seat" data-id="' + p.id + '" aria-pressed="' + (p.id === s.profileId && !S.customized()) + '"><b>' + E(p.name) + "</b><small>" + E(p.desc) + "</small></button>"; }).join("") + "</div></section>" +
-      '<aside class="prof-sum"><div id="prof-sum" role="status">' + profSum() + '</div><button type="button" class="btn" data-act="run">Xếp bữa cho tôi</button></aside>' +
+      '<aside class="prof-side"><div class="prof-sum"><div id="prof-sum" role="status">' + profSum() + '</div><button type="button" class="btn" data-act="run">Xếp bữa cho tôi</button></div></aside>' +
       '<section class="prof-al"><h2>Dị ứng</h2>' + checks("alg", D.allergens, "allergies") + '<div class="note"><p>Món chưa xác minh với nhà hàng sẽ bị loại. Prototype không lưu thông tin này. Món nhà hàng nói không dùng vẫn có thể nhiễm chéo, nên hãy luôn hỏi lại trước khi ăn.</p></div><h2>Chế độ ăn</h2>' + checks("diet", D.diets, "diets") + "</section>" +
       '<section class="prof-mode"><h2>Xếp bữa theo cách nào</h2>' + modeChoices("mode", s.mode, "mode") + "</section>" +
       '<section class="prof-taste"><h2>Món thích, món không ăn</h2><p>Theo thực đơn ' + S.tier().name + ". Món thích chỉ ảnh hưởng khi chọn cách xếp Theo sở thích.</p>" + (S.dishes().length ? tasteList("taste", s.likes, s.avoid) : '<p>Thực đơn đang trống. <a href="#/menu">Thêm món trước</a>.</p>') + "</section></div>";
@@ -465,7 +465,7 @@
     return '<section class="opt"><div class="opt-table" id="opt-table" aria-hidden="true">' + ds.map(function (d, i) {
       var inner = i >= 17, n = inner ? Math.min(11, ds.length - 17) : Math.min(17, ds.length), k = inner ? i - 17 : i, a = (k / n) * Math.PI * 2 - 1.57, rad = inner ? 28.5 : 43;
       return '<span class="op" data-id="' + E(d.id) + '" data-x="' + (50 + Math.cos(a) * rad).toFixed(1) + '" data-y="' + (50 + Math.sin(a) * rad).toFixed(1) + '" style="left:' + (50 + Math.cos(a) * rad).toFixed(1) + "%;top:" + (50 + Math.sin(a) * rad).toFixed(1) + '%">' + SBO.plate(d) + "</span>";
-    }).join("") + '</div><div class="opt-copy"><h1>Đang xếp bữa của bạn</h1><ol class="steps" id="steps">' + optSteps().map(function (t) { return "<li>" + E(t) + "</li>"; }).join("") + '</ol><p class="acts" id="opt-acts"><button type="button" class="btn btn-ivory" data-act="opt-skip">Bỏ qua</button><a class="link on-table" href="#/profile">Quay lại chỉnh hồ sơ</a></p><p class="small">Mô phỏng trên trình duyệt, không có AI chạy. Phép tính xong ngay khi mở trang, các bước chỉ kể lại.</p></div></section>';
+    }).join("") + '</div><div class="opt-copy"><h1>Đang xếp bữa của bạn</h1><ol class="steps" id="steps">' + optSteps().map(function (t) { return "<li>" + E(t) + "</li>"; }).join("") + '</ol><p class="acts" id="opt-acts"><button type="button" class="btn btn-ivory" data-act="opt-skip">Xem kết quả ngay</button><a class="link on-table" href="#/profile">Quay lại chỉnh hồ sơ</a></p><p class="small">Mô phỏng trên trình duyệt, không có AI chạy. Phép tính xong ngay khi mở trang, các bước chỉ kể lại.</p></div></section>';
   };
   function optSet() {
     var r = S.result(), out = r.excluded.map(function (x) { return x.dish.id; }), pick = r.menu.items.map(function (x) { return x.dish.id; });
@@ -561,7 +561,7 @@
   SCREEN.results = function () {
     var r = S.result(); if (!usable(r)) return resultsUnknown(r);
     var m = r.menu, max = scale([r.ceiling.high, r.price]);
-    return '<section class="verdict"><div class="verdict-main">' + glyph(r) + "<h1>" + r.verdict.label + " với bạn</h1><p class=\"lead\">" + r.verdict.text + "</p>" + (r.near ? '<p class="near"><b>Sát ngưỡng.</b> Có kịch bản chỉ lệch giá vé trong khoảng 5%.</p>' : "") + advice(r) + "</div>" +
+    return '<section class="verdict"><div class="verdict-main">' + glyph(r) + "<h1>" + r.verdict.label + " với bạn</h1><p class=\"lead\">" + r.verdict.text + '</p><p class="small">Kết luận chỉ so giá trị nguyên liệu với giá vé, chưa tính phục vụ, không gian hay trải nghiệm.</p>' + (r.near ? '<p class="near"><b>Sát ngưỡng.</b> Có kịch bản chỉ lệch giá vé trong khoảng 5%.</p>' : "") + advice(r) + "</div>" +
       '<div class="verdict-side"><p class="pair"><span>Vé ' + S.tier().name + "<b>" + F.money(r.price) + "</b></span><span>Giá trị nguyên liệu tham chiếu, cơ sở<b>" + F.money(r.ceiling.base) + "</b></span></p>" + strip(r.ceiling, r.price, max) + legend(r.ceiling) + '<p class="small">Mức cao nhất trong ' + F.grams(r.capacity) + ". Khoảng này đổi cùng lúc giá, khối lượng phần và tỷ lệ ăn được; đây không phải xác suất.</p></div></section>" +
 
       '<section class="table"><h2>Thực đơn viết riêng cho bạn</h2>' + (m.items.length ? tableItems(m.items) : '<div class="empty-plate">' + SBO.emptyPlate("", true) + "</div><p>Không còn món nào dùng được. Thử bỏ bớt lựa chọn không ăn ở hồ sơ.</p>") + "</section>" +
@@ -590,7 +590,7 @@
     return '<div class="wi-side" id="' + id + '"><p class="wi-v">' + title + ': <b class="wi-label">' + vLabel(r) + '</b></p><div class="wi-nums"' + (usable(r) ? "" : " hidden") + ">" + strip(r.ceiling, r.price, max) + '<p class="small wi-t">' + wiNums(r) + '</p></div><div class="small wi-none"' + (usable(r) ? " hidden" : "") + ">" + wiNone(r) + "</div></div>";
   }
   function wiNone(r) { return usable(r) ? "" : "<p>Không hiện con số. " + E(whyNone(r).join(" ")) + '</p><button type="button" class="link" data-act="verify">Mở thực đơn để xác minh</button>'; }
-  function wiNums(r) { return F.grams(r.capacity) + ". Cơ sở " + F.money(r.ceiling.base) + ", khoảng " + F.moneyK(r.ceiling.low) + " đến " + F.moneyK(r.ceiling.high) + "."; }
+  function wiNums(r) { return F.grams(r.capacity) + ". Cơ sở " + F.money(r.ceiling.base) + ", khoảng " + F.money(r.ceiling.low) + " đến " + F.money(r.ceiling.high) + "."; }
   SCREEN.whatif = function () {
     var s = S.get(), b = S.result(), r = S.simResult(), max = wiMax();
     return '<header class="spread-head"><h1>Đổi một chút, bàn tiệc khác đi thế nào?</h1><p>Mọi thay đổi ở đây là thử. Hồ sơ của bạn giữ nguyên cho tới khi bạn bấm áp dụng.</p></header>' +
@@ -663,8 +663,8 @@
       '<div class="try"><p>Đang xem: ' + F.grams(s.capacity) + (s.allergies.length ? ", khai " + s.allergies.length + " nhóm dị ứng" : ", không khai dị ứng") + '. Thử người khác:</p><div class="try-b" role="group" aria-label="Hồ sơ mẫu">' + D.profiles.map(function (p) { return '<button type="button" class="tog" data-act="cmp-prof" data-id="' + p.id + '" aria-pressed="' + (p.id === s.profileId && !S.customized()) + '">' + E(p.name) + "</button>"; }).join("") + '</div><div class="try-b" role="group" aria-label="Nhà hàng mẫu">' + D.restaurants.map(function (r) { return '<button type="button" class="tog" data-act="cmp-rest" data-id="' + r.id + '" aria-pressed="' + (r.id === s.restaurantId) + '">' + E(r.name) + "</button>"; }).join("") + "</div></div></header>" +
       '<div class="cmp-table"><table><caption class="vh">Đối chiếu Standard và Premium</caption><thead><tr><td></td><th scope="col">Standard</th><th scope="col">Premium</th><th scope="col">Chênh</th></tr></thead><tbody>' +
       '<tr><th scope="row">Giá thực trả</th><td>' + F.money(a.price) + "</td><td>" + F.money(b.price) + "</td>" + diff(F.signed(c.priceDiff)) + "</tr>" +
-      '<tr><th scope="row">Giá trị nguyên liệu tham chiếu, cơ sở</th>' + cell(a, F.money(a.ceiling.base)) + cell(b, F.money(b.ceiling.base)) + diff(both ? F.signed(c.valueDiff) : na) + "</tr>" +
-      '<tr><th scope="row">Khoảng</th>' + cell(a, F.moneyK(a.ceiling.low) + " đến " + F.moneyK(a.ceiling.high)) + cell(b, F.moneyK(b.ceiling.low) + " đến " + F.moneyK(b.ceiling.high)) + "<td></td></tr>" +
+      '<tr><th scope="row">Giá trị nguyên liệu tham chiếu, cơ sở</th>' + cell(a, F.money(a.ceiling.base)) + cell(b, F.money(b.ceiling.base)) + diff(both ? F.signed(c.valueGap) : na) + "</tr>" +
+      '<tr><th scope="row">Khoảng</th>' + cell(a, F.money(a.ceiling.low) + " đến " + F.money(a.ceiling.high)) + cell(b, F.money(b.ceiling.low) + " đến " + F.money(b.ceiling.high)) + "<td></td></tr>" +
       '<tr><th scope="row">So với giá vé, cơ sở</th>' + cell(a, F.signed(c.margins.standard)) + cell(b, F.signed(c.margins.premium)) + "<td></td></tr>" +
       '<tr><th scope="row">Món dùng được</th><td>' + a.counts.eligible + " trên " + a.counts.total + "</td><td>" + b.counts.eligible + " trên " + b.counts.total + "</td><td></td></tr></tbody></table></div>" +
       '<section class="book" aria-label="Hai trang thực đơn">' + cmpPage(D.tiers[0], a, df.onlyStd, df.both, max) + cmpPage(D.tiers[1], b, df.onlyPre, df.both, max) + "</section>" +
@@ -674,7 +674,7 @@
     if (code === "insufficient") { var t = usable(c.premium) ? "standard" : "premium"; return qList(S.questions(t), t) + '<p class="acts"><button type="button" class="btn" data-act="verify" data-id="' + t + '">Mở thực đơn để xác minh</button></p>'; }
     if (code === "none") return "<p>Với hồ sơ này, giá trị nguyên liệu ở kịch bản cơ sở thấp hơn giá vé ở cả hai hạng. Phép tính chưa kể phục vụ, không gian hay niềm vui đi cùng nhau; nếu những điều đó quan trọng với bạn, hãy tự cân nhắc thêm.</p><p class=\"acts\"><a class=\"link\" href=\"#/whatif\">Thử với giá vé khác</a></p>";
     var use = df.onlyPre.filter(function (d) { return status(d).cls === "A"; });
-    return "<p>Bạn trả thêm " + F.money(Math.abs(c.priceDiff)) + " để có thêm " + df.onlyPre.length + " món, trong đó " + use.length + " món đủ dữ liệu và hợp hồ sơ. Giá trị tham chiếu cơ sở đổi " + F.signed(c.valueDiff) + ".</p><p>Nếu bạn không thích các món riêng của Premium, hãy đánh dấu không ăn rồi so lại.</p><p class=\"acts\"><a class=\"link\" href=\"#/profile\">Chỉnh món thích và không ăn</a></p>";
+    return "<p>Bạn trả thêm " + F.money(Math.abs(c.priceDiff)) + " để có thêm " + df.onlyPre.length + " món, trong đó " + use.length + " món đủ dữ liệu và hợp hồ sơ. Giá trị tham chiếu cơ sở đổi " + F.signed(c.valueGap) + ".</p><p>Nếu bạn không thích các món riêng của Premium, hãy đánh dấu không ăn rồi so lại.</p><p class=\"acts\"><a class=\"link\" href=\"#/profile\">Chỉnh món thích và không ăn</a></p>";
   }
   ACT["cmp-prof"] = function (el) { S.setProfile(el.dataset.id); refresh(); say(root.querySelector("h1").textContent); };
   ACT["cmp-rest"] = function (el) { S.set({ restaurantId: el.dataset.id }); refresh(); say(root.querySelector("h1").textContent); };

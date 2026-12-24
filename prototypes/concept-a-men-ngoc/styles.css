@@ -1,12 +1,13 @@
 /* Men Ngọc. Ngà ấm và men ngọc; bàn tiệc là mặt vải ngọc đậm ban ngày, gỗ óc chó dưới đèn buổi tối.
-   Palatino cho lời và giá, Avenir Next cho điều khiển. Vàng trầm chỉ dùng cho viền đĩa đang chọn. */
+   Baskerville cho lời và giá, Avenir Next cho điều khiển. Vàng trầm chỉ dùng cho viền đĩa đang chọn. */
 :root {
   --ivory: #f6f2e7; --paper: #fcfaf3; --ink: #1b2a25; --ink2: #4f5f57; --line: #d8d6c6; --ctl: #71857b;
   --jade: #17594a; --jade-deep: #0f4438; --on-jade: #fbf8ee; --wash: #e3ebdf; --clay: #8c3b1f; --gold: #d6b36c;
   --table: #14473b; --table-lit: #1d5a4b; --on-table: #f6f1e2; --on-table2: #d1ded4;
   --weave: rgba(255, 255, 255, .028); --lamp: rgba(233, 247, 232, .13); --night: rgba(4, 24, 18, .34);
   --glaze-hi: #e8f2e4; --glaze: #c3dbcb; --glaze-lo: #9cc2b0; --well: #dceadb; --pool: #a4c9b7; --carve: #4f8370; --lip: #8f6e45;
-  --serif: Palatino, "Palatino Linotype", "Book Antiqua", Baskerville, Georgia, serif;
+  /* Không dùng Palatino của macOS: dấu của ế, ề, ồ, ầ nằm lệch ra ngoài ô chữ tới 0,2em nên đè sang chữ bên cạnh, và thiếu hẳn ớ */
+  --serif: Baskerville, "Palatino Linotype", "Times New Roman", serif;
   --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --g: clamp(20px, 5.2vw, 84px); --gap: clamp(72px, 10vw, 148px); --mast: 64px; --ease: cubic-bezier(.3, .1, .2, 1);
 }
@@ -25,8 +26,11 @@ body { margin: 0; background: var(--ivory); color: var(--ink); font: 400 1.0625r
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.16; text-wrap: balance; }
-h1 { font-size: clamp(2.35rem, 5.4vw, 4.6rem); letter-spacing: -.018em; }
-h2 { font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -.01em; }
+h1 { font-size: clamp(2.35rem, 5.4vw, 4.6rem); }
+h2 { font-size: clamp(1.7rem, 3vw, 2.6rem); }
+p, li, dd { text-wrap: pretty; }
+/* Chặn "bolder" nhảy lên 900: Avenir Next Heavy không có ư, ơ, ế nên chữ bị vá bằng font khác */
+b, strong { font-weight: 700; }
 h3 { font-size: 1.3rem; }
 h4 { font-size: 1rem; font-weight: 600; }
 h1:focus, main:focus { outline: none; }
@@ -59,7 +63,7 @@ main { display: block; overflow-x: clip; }
 .mast-note { order: 5; width: 100%; font-size: .75rem; line-height: 1.4; color: var(--ink2); padding-bottom: 2px; }
 .mast-ctx { display: none; font-size: .875rem; color: var(--ink2); }
 .mast-theme, .mast-toc { min-height: 44px; padding: 0 4px; font-weight: 500; font-size: .9375rem; }
-.mast-toc { border-bottom: 2px solid var(--jade); min-height: 36px; }
+.mast-toc { border: 1px solid var(--ctl); border-radius: 3px; min-height: 36px; padding: 0 12px; }
 .mast-theme:hover, .mast-toc:hover { color: var(--jade); }
 
 /* ---- Nút và liên kết ---- */
@@ -143,6 +147,10 @@ label:has(> input:focus-visible) { outline: 3px solid var(--jade); outline-offse
 .st-price.at-left b { left: 0; transform: none; }
 .legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .legend dt { font-size: .875rem; color: var(--ink2); }
+/* Mỗi nhãn mang đúng hình của dấu trên thanh: đầu trái, chấm tròn, đầu phải */
+.legend dt::before { content: ""; display: inline-block; width: 16px; height: 7px; margin-right: 7px; vertical-align: 1px; background: var(--jade); }
+.legend div:first-child dt::before { border-radius: 4px 0 0 4px; } .legend div:last-child dt::before { border-radius: 0 4px 4px 0; }
+.legend div:nth-child(2) dt::before { width: 13px; height: 13px; vertical-align: -2px; border-radius: 50%; background: none; border: 3px solid var(--jade); }
 .legend dd { font: 400 1.2rem/1.3 var(--serif); }
 
 /* ---- Đầu mỗi trang đôi ---- */
@@ -163,7 +171,7 @@ label:has(> input:focus-visible) { outline: 3px solid var(--jade); outline-offse
 .tier-plates { display: flex; margin: -36px -50px 16px auto; justify-content: flex-end; }
 .tier-plates .th { width: 118px; margin-left: -34px; }
 .tier-name { font: 400 1.5rem/1.2 var(--serif); }
-.tier-price { font: 400 clamp(2.4rem, 5vw, 3.6rem)/1.15 var(--serif); letter-spacing: -.02em; }
+.tier-price { font: 400 clamp(2.4rem, 5vw, 3.6rem)/1.15 var(--serif); }
 .tier-note { font-size: .875rem; color: var(--ink2); }
 .tier-desc { margin-top: 12px; max-width: 40ch; }
 .tier-pick { justify-self: start; margin-top: 18px; padding: 8px 0 3px; border-bottom: 1.5px solid var(--jade); color: var(--jade); font-weight: 600; }
@@ -181,7 +189,7 @@ label:has(> input:focus-visible) { outline: 3px solid var(--jade); outline-offse
 .imp-head p { margin-top: 14px; max-width: 42ch; color: var(--ink); }
 .imp-main { min-width: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px 26px; }
-.tabs span { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; font-weight: 500; }
+.tabs span { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-bottom: 2px solid transparent; font-weight: 500; }
 .tabs input:checked + span { border-color: var(--jade); color: var(--jade); font-weight: 600; }
 .form { display: grid; gap: 18px 28px; margin-top: 24px; align-items: start; }
 .form .btn { justify-self: start; }
@@ -243,7 +251,7 @@ details li + li { margin-top: 6px; }
 .prof { display: grid; gap: clamp(48px, 7vw, 88px); padding: clamp(40px, 7vw, 96px) var(--g) 0; }
 .prof > * { min-width: 0; }
 .cap-num { margin-top: 26px; font-family: var(--serif); font-size: 1.2rem; }
-.cap-num b { font-weight: 400; font-size: clamp(5rem, 15vw, 11rem); line-height: 1.02; letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; }
+.cap-num b { font-weight: 400; font-size: clamp(5rem, 15vw, 11rem); line-height: 1.02; letter-spacing: -.02em; margin-right: .1em; font-variant-numeric: tabular-nums lining-nums; }
 .rng { margin: 18px 0 20px; }
 .rng-label { display: block; font-weight: 600; margin-bottom: 6px; }
 .rng-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 14px; align-items: center; }
@@ -259,7 +267,7 @@ input[type="range"]::-moz-range-thumb { width: 31px; height: 31px; border-radius
 .rng-num { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: .9375rem; color: var(--ink2); }
 .rng-num input { width: 8.5em; min-height: 44px; color: var(--ink); }
 .seats { display: grid; gap: 12px; margin-top: 32px; }
-.seat { padding: 16px 18px; background: var(--paper); border: 1px solid var(--ctl); border-top: 5px solid var(--glaze-lo); }
+.seat { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 16px 18px; background: var(--paper); border: 1px solid var(--ctl); border-top: 5px solid var(--glaze-lo); }
 .seat b { display: block; font: 400 1.25rem/1.3 var(--serif); }
 .seat[aria-pressed="true"] { border-color: var(--jade); box-shadow: inset 0 0 0 1px var(--jade); }
 .seat[aria-pressed="true"] b { text-decoration: underline; text-underline-offset: .22em; }
@@ -362,7 +370,7 @@ input[type="range"]::-moz-range-thumb { width: 31px; height: 31px; border-radius
 .wi-table { position: sticky; top: calc(var(--mast) + 18px); z-index: 5; aspect-ratio: 3 / 2; overflow: hidden; }
 .wp { position: absolute; transform: translate(-50%, -50%); transition: opacity .5s var(--ease), transform .5s var(--ease); }
 .wp.off { opacity: 0; transform: translate(-50%, -44%); }
-.wp-n { position: absolute; right: -2%; top: -2%; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: .8125rem; line-height: 24px; text-align: center; }
+.wp-n { position: absolute; right: 7%; top: 7%; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; background: var(--on-table); color: #1b2a25; font-size: .875rem; font-weight: 600; line-height: 28px; text-align: center; }
 .wi-compare { display: grid; gap: 18px; padding: 24px var(--g) 8px; }
 .wi-v { font-size: 1rem; }
 .wi-label { font: 400 1.4rem/1.3 var(--serif); }
@@ -500,6 +508,7 @@ tbody td { font-family: var(--serif); font-size: 1.0625rem; }
 @media (min-width: 640px) and (max-width: 959px) { .hp { width: calc(var(--mw) * .78); } }
 
 /* ---- Máy tính ---- */
+@media (max-width: 959px) { .page-whatif .spread-head { padding-top: 24px; padding-bottom: 20px; } }
 @media (min-width: 960px) {
   .wide-only { display: block !important; }
   .mast { flex-wrap: nowrap; }
@@ -536,6 +545,7 @@ tbody td { font-family: var(--serif); font-size: 1.0625rem; }
   .feat-copy { max-width: 520px; }
   .card { padding: 0 var(--g) 0 clamp(32px, 4vw, 72px); }
   .prof { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); column-gap: 80px; }
+  /* Khung dính nằm trong .prof-side cao bằng hàng đầu, nên dừng lại ở cuối hàng. Khi chính nó là ô lưới, Chrome để nó trượt xuống đè lên "Xếp bữa theo cách nào" ở cùng cột */
   .prof-sum { position: sticky; top: calc(var(--mast) + 28px); margin-top: 12px; }
   .prof-al { grid-column: 1; }
   .prof-al .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
@@ -573,6 +583,7 @@ tbody td { font-family: var(--serif); font-size: 1.0625rem; }
 @media (min-width: 1280px) { .taste { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wi-ctrl .taste { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 960px) { .wi-ctrl .taste { grid-template-columns: minmax(0, 1fr); } }
 /* Tiêu đề neo ở đáy và cao dần khi màn hẹp lại: đĩa ốc hương thu nhỏ và lùi lên để không chạm dòng đầu */
+@media (min-width: 960px) and (max-width: 1279px) { .hero-card { left: 48.5%; width: 270px; } }
 @media (min-width: 960px) and (max-width: 1439px) { .hp[data-id="oc-huong"] { top: 2%; width: 16vw; } }
 /* Chiều cao trang bìa dừng ở 1000px nhưng bề rộng đĩa tính theo vw: thu đĩa lại ở màn rất rộng để chúng không đè nhau */
 @media (min-width: 1800px) { .hp { width: calc(var(--w) * .9); } } @media (min-width: 2200px) { .hp { width: calc(var(--w) * .75); } }

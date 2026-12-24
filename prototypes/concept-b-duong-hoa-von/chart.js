@@ -82,8 +82,8 @@
 
     function draw() {
       var W = plot.clientWidth; if (!W || !view) return;
-      var m = model, v = view, narrow = W < 600, H = narrow ? 330 : W < 860 ? 410 : 480;
-      var L = narrow ? 48 : 56, R = narrow ? 10 : 92, T = 18, B = 68, pw = W - L - R, ph = H - T - B, end = GMAX / STEP;
+      var m = model, v = view, narrow = W < 600, H = narrow ? 346 : W < 860 ? 426 : 496;
+      var L = narrow ? 48 : 56, R = narrow ? 10 : 92, T = 34 /* chừa một dòng cho "k = nghìn đồng" phía trên số cao nhất của trục */, B = 68, pw = W - L - R, ph = H - T - B, end = GMAX / STEP;
       var stage = m.stage == null ? 9 : m.stage, under = "", over = "", t, i;
       function x(g) { return L + (g / GMAX) * pw; }
       function y(d) { return T + ph - (d / v.top) * ph; }
@@ -91,6 +91,8 @@
       geo = { x: x, y: y, L: L, pw: pw, T: T, ph: ph, top: v.top };
       svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
       plot.style.height = H + "px";
+      /* Ghi chữ và cho hiện trước khi đo: đo khi nhãn còn chữ cũ thì nhãn không đổi bên và che mất điểm hòa vốn */
+      tag.hidden = stage < 4; tag.textContent = "Vé " + F.money(v.price);
       var cx = x(v.capacity), py = y(v.price), tagW = tag.offsetWidth || 110;
 
       /* Lưới và trục */
@@ -119,7 +121,7 @@
           var band = stepPath(v.high, x, y, 0, end) + backPath(v.low, x, y, 0, end) + "Z";
           lines += '<path class="g-band" d="' + band + '"/><path class="g-band-h" fill="url(#' + id + 'h)" d="' + band + '"/>';
         }
-        if (stage >= 2) lines += '<path class="g-glow" d="' + stepPath(v.base, x, y, 0, end) + '"/>';
+        if (stage >= 2 && m.stage !== 2) lines += '<path class="g-glow" d="' + stepPath(v.base, x, y, 0, end) + '"/>';
         KEYS.forEach(function (k, n) { if (stage >= n + 1) lines += '<path class="g-' + k + (m.stage === n + 1 ? " g-draw" : "") + '" pathLength="1" d="' + stepPath(v[k], x, y, 0, end) + '"/>'; });
       }
       if (stage >= 4) lines += '<path class="g-price" d="M' + L + " " + n1(py) + "H" + n1(x(GMAX)) + '"/>';
@@ -128,8 +130,8 @@
       if (m.known) {
         var hiOut = v.high[end] > v.top, nx = narrow ? x(GMAX) - 2 : x(GMAX) + 8, an = narrow ? "end" : "start";
         var yb = narrow ? y(v.base[end]) - 8 : y(v.base[end]) + 4, yl = narrow ? y(v.low[end]) + 16 : Math.max(y(v.low[end]) + 4, yb + 17);
-        if (stage >= 1) over += text("g-name", nx, yl, NAME.low, an);
-        if (stage >= 2) over += text("g-name b", nx, yb, NAME.base, an);
+        if (stage >= 1 && m.stage !== 1) over += text("g-name", nx, yl, NAME.low, an);
+        if (stage >= 2 && m.stage !== 2) over += text("g-name b", nx, yb, NAME.base, an);
         if (stage >= 3 && !hiOut) over += text("g-name", nx, narrow ? Math.max(T + 12, y(v.high[end]) - 8) : Math.min(y(v.high[end]) + 4, yb - 17), NAME.high, an);
         if (stage >= 3 && hiOut) {
           for (i = 0; i < end && v.high[i] <= v.top; i++) { /* tìm gram đầu tiên vượt khung */ }
@@ -163,7 +165,7 @@
       /* Nhãn vé đứng bên trái; nhường chỗ khi điểm hòa vốn nằm sát trái. Không đổi bên khi đang kéo. */
       if (v.done && (!drag || drag.kind !== "price")) tag.classList.toggle("right", be != null && x(be) < L + tagW + 12);
       var rightSide = tag.classList.contains("right");
-      tag.hidden = stage < 4; tag.textContent = "Vé " + F.money(v.price); tag.style.top = n1(py) + "px";
+      tag.style.top = n1(py) + "px";
       tag.style.left = rightSide ? "auto" : L + "px"; tag.style.right = rightSide ? R + "px" : "auto";
       if (line) { line.style.top = n1(py) + "px"; line.style.left = L + "px"; line.style.right = R + "px"; }
       empty.hidden = m.known; if (!m.known) empty.textContent = m.emptyText || "Chưa đủ dữ liệu để vẽ đường giá trị.";

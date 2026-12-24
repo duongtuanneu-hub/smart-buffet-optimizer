@@ -92,7 +92,7 @@
     var minor = "", mid = "", major = "", num = "";
     for (var i = 0; i < 100; i++) {
       var g = i * span / 100, kind = i % 10 === 0 ? 2 : i % 5 === 0 ? 1 : 0, a = pt(141, g, span), b = pt(kind === 2 ? 124 : kind === 1 ? 129 : 134, g, span), s = "M" + a.join(" ") + "L" + b.join(" ");
-      if (kind === 2) { major += s; var t = pt(107, g, span); num += '<text class="d-num" x="' + t[0] + '" y="' + (+t[1] + 9) + '" text-anchor="middle">' + g + "</text>"; }
+      if (kind === 2) { major += s; var t = pt(101, g, span); num += '<text class="d-num" x="' + t[0] + '" y="' + (+t[1] + 9) + '" text-anchor="middle">' + g + "</text>"; }
       else if (kind === 1) mid += s; else minor += s;
     }
     return '<path class="d-tick" stroke-width="1.4" d="' + minor + '"/><path class="d-tick" stroke-width="2.6" d="' + mid + '"/><path class="d-tick" stroke-width="4.6" d="' + major + '"/>' + num;
@@ -106,9 +106,8 @@
       '<rect class="d-steel" x="186" y="136" width="28" height="34"/><rect class="d-body-deep" x="158" y="152" width="84" height="20" rx="8"/>' +
       '<circle class="d-body-deep" cx="200" cy="324" r="166"/><circle class="d-body" cx="200" cy="320" r="164"/>' +
       '<path class="d-shine" d="' + arc(156, 800, 950) + '"/><path class="d-shine" d="' + arc(156, 965, 978) + '"/>' +
-      '<path class="d-chip" d="M322 424 l7 -5 l4 6 l-6 6z M78 214 l5 -7 l5 5 l-5 6z"/>' +
       '<circle class="d-rim" cx="200" cy="320" r="149"/><circle class="d-face" cx="200" cy="320" r="145"/>' +
-      '<path class="d-range" d="' + arc(84, 150, 800) + '"/><g class="d-marks"></g><g class="d-units"><text class="d-unit" x="200" y="370" text-anchor="middle">gram ăn được</text><text class="d-unit d-span" x="200" y="390" text-anchor="middle"></text></g>' +
+      '<path class="d-range" d="' + arc(78, 150, 800) + '"/><g class="d-marks"></g><g class="d-units"><text class="d-unit" x="200" y="370" text-anchor="middle">gram ăn được</text><text class="d-unit d-span" x="200" y="390" text-anchor="middle"></text></g>' +
       '<g class="d-pan"><path class="d-steel-deep" d="M62 102 C82 150 130 152 200 152 C270 152 318 150 338 102Z"/><path class="d-steel" d="M74 108 C94 142 140 144 200 144 C260 144 306 142 326 108Z"/><ellipse class="d-steel-deep" cx="200" cy="102" rx="140" ry="17"/><ellipse class="d-pan-in" cx="200" cy="103" rx="128" ry="12"/><g class="d-foods"></g><path class="d-pan-lip" d="M60 102 C62 124 338 124 340 102 C338 134 62 134 60 102Z"/></g>' +
       '<g class="d-gbe" visibility="hidden"><path class="d-gbe-line" d="M200 206 V174"/><path class="d-gbe-tag" d="M190 174 L200 162 L210 174 V146 H190Z"/></g>' +
       '<g class="d-be" visibility="hidden"><path class="d-be-line" d="M200 204 V164"/><circle class="d-be-pin" cx="200" cy="168" r="4"/><g class="d-be-tag"><rect x="-35" y="-18" width="70" height="36" rx="4"/><text class="d-be-num" x="0" y="8" text-anchor="middle"></text></g></g>' +
@@ -116,7 +115,7 @@
       '<g class="d-needle"><path class="d-needle-in" d="M193 350 L198.4 186 H201.6 L207 350 Q200 356 193 350Z"/><path class="d-needle-hit" d="M200 320 V186"/></g>' +
       '<circle class="d-hub" cx="200" cy="320" r="17"/><circle class="d-hub-in" cx="200" cy="320" r="7"/>' +
       '<g class="d-cover" visibility="hidden"><circle class="d-cover-paper" cx="200" cy="320" r="139"/><path class="d-cover-hatch" d="M92 270 L150 212 M80 330 L210 200 M88 380 L262 206 M112 418 L298 232 M146 444 L324 266 M196 456 L336 316 M258 446 L326 378"/><rect class="d-cover-plate" x="92" y="276" width="216" height="88" rx="6"/><text class="d-cover-t" x="200" y="313" text-anchor="middle">Chưa đủ dữ liệu</text><text class="d-cover-s" x="200" y="344" text-anchor="middle">Kim được che lại</text></g>' +
-      '<g class="d-price" visibility="hidden"><path class="d-string" d="M312 150 C330 176 326 200 326 222"/><path class="d-price-tag" d="M326 214 L346 234 H412 V304 H240 V234 H306Z"/><circle class="d-price-hole" cx="326" cy="230" r="5"/><text class="d-price-n" x="326" y="264" text-anchor="middle"></text><text class="d-price-v" x="326" y="293" text-anchor="middle"></text></g></svg>';
+      '<g class="d-price" visibility="hidden"><path class="d-string" d="M336 112 C408 190 398 384 326 428"/><g transform="translate(0 204)"><path class="d-price-tag" d="M326 214 L346 234 H412 V304 H240 V234 H306Z"/><circle class="d-price-hole" cx="326" cy="230" r="5"/><text class="d-price-n" x="326" y="264" text-anchor="middle"></text><text class="d-price-v" x="326" y="293" text-anchor="middle"></text></g></g></svg>';
   }
 
   /* Chiếc cân sống suốt phiên. set() chỉ nhận trạng thái đích, kim tự chạy tới bằng lò xo. */

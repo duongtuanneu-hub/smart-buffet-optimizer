@@ -215,6 +215,7 @@
   /* So sánh hai hạng vé cùng một hồ sơ. a = Standard, b = Premium */
   function compare(a, b) {
     var dPrice = b.price - a.price, dValue = b.ceiling.base - a.ceiling.base, r = { standard: a, premium: b, priceDiff: dPrice, valueDiff: dValue };
+    r.valueGap = SBO.fmt.gap(a.ceiling.base, b.ceiling.base); /* chỉ để hiển thị; kết luận dùng số chưa làm tròn */
     var ma = a.ceiling.base - a.price, mb = b.ceiling.base - b.price;
     r.margins = { standard: ma, premium: mb };
     /* Hạng còn món chờ xác minh mà chưa món nào tính được thì cũng chưa so được, dù kết luận về riêng giá vé đã rõ */
@@ -228,7 +229,7 @@
     } else {
       r.code = mb >= ma ? "premium" : "standard";
       r.title = mb >= ma ? "Nâng lên Premium hợp lý hơn với hồ sơ này" : "Standard hợp lý hơn với hồ sơ này";
-      r.text = "Premium " + (dPrice >= 0 ? "đắt hơn " : "rẻ hơn ") + SBO.fmt.money(Math.abs(dPrice)) + " và giá trị tham chiếu cơ sở " + (dValue >= 0 ? "cao hơn " : "thấp hơn ") + SBO.fmt.money(Math.abs(dValue)) + ". Đây chỉ là giá trị nguyên liệu, chưa tính phục vụ hay trải nghiệm.";
+      r.text = "Premium " + (dPrice >= 0 ? "đắt hơn " : "rẻ hơn ") + SBO.fmt.money(Math.abs(dPrice)) + " và giá trị tham chiếu cơ sở " + (dValue >= 0 ? "cao hơn " : "thấp hơn ") + SBO.fmt.money(Math.abs(r.valueGap)) + ". Đây chỉ là giá trị nguyên liệu, chưa tính phục vụ hay trải nghiệm.";
     }
     return r;
   }

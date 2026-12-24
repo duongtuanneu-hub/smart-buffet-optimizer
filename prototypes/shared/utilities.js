@@ -18,6 +18,8 @@
     /* Tiền ước tính làm tròn tới nghìn đồng; so sánh luôn dùng số chưa làm tròn */
     money: function (n) { return nf.format(Math.round(n / 1000) * 1000) + "đ"; },
     moneyK: function (n) { return nf.format(Math.round(n / 1000)) + "k"; },
+    /* Chênh lệch để hiển thị: trừ hai số đã làm tròn, để người đọc tự trừ cũng ra đúng số đó */
+    gap: function (from, to) { return (Math.round(to / 1000) - Math.round(from / 1000)) * 1000; },
     signed: function (n) { return (n >= 0 ? "+" : "−") + SBO.fmt.money(Math.abs(n)); },
     grams: function (n) { return nf.format(Math.round(n)) + " g"; },
     pct: function (n) { return (n >= 0 ? "+" : "−") + nf.format(Math.round(Math.abs(n))) + "%"; }
@@ -398,6 +400,18 @@
 
   /* checkVisibility loại phần nằm trong details đang đóng: Chrome vẫn trả về khung cho phần đó */
   function visible(el) { if (el.checkVisibility && !el.checkVisibility()) return false; var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; }
+  /* Chữ SVG trong một <g> bị display: none: Chrome vẫn trả về khung chữ cũ và checkVisibility() vẫn đúng, nên phải tự xét từng tầng cha */
+  SBO.svgShown = function (el) {
+    if (getComputedStyle(el).visibility === "hidden" || (el.checkVisibility && !el.checkVisibility())) return false;
+    for (var a = el; a && a.nodeType === 1; a = a.parentElement) if (getComputedStyle(a).display === "none") return false;
+    return true;
+  };
+  /* Vùng bấm thật có rộng tới n px quanh tâm không, kể cả phần mở rộng bằng ::after. Hỏi trình duyệt bốn điểm sát mép; chỉ dùng cho mục tiêu 44px, không thay phép đo 24px */
+  SBO.reach = function (el, n) {
+    var r = el.getBoundingClientRect(); if (r.top < n || r.bottom > innerHeight - n) { window.scrollTo({ top: Math.max(0, scrollY + r.top - innerHeight / 2), behavior: "instant" }); r = el.getBoundingClientRect(); }
+    var x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, d = n / 2 - 0.5;
+    return [[-d, 0], [d, 0], [0, -d], [0, d]].every(function (p) { var t = document.elementFromPoint(x + p[0], y + p[1]); return !!t && (t === el || el.contains(t)); });
+  };
   /* Khung 1×1px cắt phần tràn: cách ẩn chữ khỏi mắt nhìn mà vẫn để trình đọc màn hình đọc */
   function srOnly(el) { for (var a = el; a && a !== document.body; a = a.parentElement) if (a.offsetWidth <= 1 && a.offsetHeight <= 1 && /hidden|clip/.test(getComputedStyle(a).overflowX)) return true; return false; }
   function accName(el) { return (el.getAttribute("aria-label") || el.textContent || el.title || "").trim() || (el.getAttribute("aria-labelledby") ? "x" : "") || (el.labels && el.labels.length ? "x" : ""); }
@@ -422,7 +436,8 @@
     if (o.t < 0 || o.b > innerHeight) { window.scrollTo({ top: Math.max(0, scrollY + (o.t + o.b) / 2 - innerHeight / 2), behavior: "instant" }); o = box(); }
     for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
       var x = o.l + (o.r - o.l) * (i + 0.5) / N; if (x < 0 || x >= innerWidth) { seen++; continue; } /* ngoài mép trang thì không ai bấm được */
-      var s = document.elementsFromPoint(x, o.t + (o.b - o.t) * (j + 0.5) / N); if (!s.length) continue; seen++;
+      var y = o.t + (o.b - o.t) * (j + 0.5) / N; if (y + scrollY < 0) { seen++; continue; } /* phía trên đầu trang, ví dụ link bỏ qua đang ẩn: không cuộn tới được */
+      var s = document.elementsFromPoint(x, y); if (!s.length) continue; seen++;
       if (s.some(function (t) { return a.contains(t); }) && s.some(function (t) { return b.contains(t); })) both++;
     }
     return { both: both, seen: seen, total: N * N };
@@ -447,18 +462,19 @@
       off++; add("Vượt mép phải " + Math.round(r.right - doc.clientWidth) + "px", el);
     }
     var ids = {}; document.querySelectorAll("[id]").forEach(function (el) { if (ids[el.id]) add("Trùng id", el.id); ids[el.id] = 1; });
-    var targets = [];
+    var targets = [], small = [];
     document.querySelectorAll("button, a[href], input, select, textarea, summary, [role=button]").forEach(function (el) {
       if (!visible(el)) return;
       offscreen(el);
       if (!accName(el)) add("Thiếu tên truy cập", el);
       var s = SBO.targetSize(el); if (!s) return;
       if (!SBO.atLeast(s.w, 24) || !SBO.atLeast(s.h, 24)) add("Vùng chạm dưới 24px (" + px2(s.w) + "×" + px2(s.h) + ")", el);
-      else if (innerWidth < 1000 && (!SBO.atLeast(s.w, 44) || !SBO.atLeast(s.h, 44))) hint("Vùng chạm dưới 44px (" + px2(s.w) + "×" + px2(s.h) + ")", el);
+      else if (innerWidth < 1000 && (!SBO.atLeast(s.w, 44) || !SBO.atLeast(s.h, 44))) small.push([el, s]);
       for (var p = el; p && !/fixed|sticky/.test(getComputedStyle(p).position); p = p.parentElement) { /* phần dính nằm đè lên nội dung là bình thường */ }
       if (!p) targets.push({ el: el, r: el.getBoundingClientRect() });
     });
     var y0 = scrollY;
+    small.forEach(function (x) { if (!SBO.reach(x[0], 44)) hint("Vùng chạm dưới 44px (" + px2(x[1].w) + "×" + px2(x[1].h) + ")", x[0]); });
     targets.forEach(function (a, i) { for (var j = i + 1; j < targets.length; j++) { var b = targets[j], w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w <= 2 || h <= 2 || a.el.contains(b.el) || b.el.contains(a.el)) continue; var o = SBO.overlap(a.el, b.el); if (o.both) hint("Vùng chạm chồng thật lên " + brief(b.el), a.el); else if (o.seen < o.total) hint("Khung chồng lên " + brief(b.el) + ", chưa kiểm hết điểm bấm", a.el); } });
     if (scrollY !== y0) window.scrollTo({ top: y0, behavior: "instant" });
 
@@ -466,7 +482,7 @@
     var items = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
       var el = n.parentElement; if (!n.nodeValue.trim() || !el || el.closest("script, style, noscript, title, desc, defs, option, textarea, [disabled], [aria-disabled=true]")) continue;
-      if (el.ownerSVGElement ? getComputedStyle(el).visibility === "hidden" || (el.checkVisibility && !el.checkVisibility()) : !visible(el)) continue;
+      if (el.ownerSVGElement ? !SBO.svgShown(el) : !visible(el)) continue;
       if (srOnly(el)) { hint("Chữ chỉ dành cho trình đọc màn hình, không đo", el); continue; }
       if (fades(el).some(function (f) { return f.o < 0.05; })) { hint("Chữ đang ẩn bằng opacity, chưa đo", el); continue; }
       var it = textItem(n); if (!it.rects().length) continue;
