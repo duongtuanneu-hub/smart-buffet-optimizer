@@ -234,6 +234,7 @@
   /* ---- Nhập menu: bộ luật từ khóa, KHÔNG phải AI ---- */
   function plain(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
   var RULES = [
+    [/\bdua hau\b/, "trang_mieng", "melon", {}], /* xét trước "hau" (hàu) vì bỏ dấu thì trùng */
     [/\b(tom|cua|ghe|tep|be be)\b/, "giap_xac", "prawn", { giap_xac: "co" }],
     [/\b(muc|oc|ngao|ngheu|hau|bach tuoc|so diep)\b/, "nhuyen_the", "squid", { nhuyen_the: "co" }],
     [/\bca (hoi|ngu|trich|basa|qua|thu)\b/, "ca", "salmon", { ca: "co" }],
@@ -271,10 +272,10 @@
   }
   function parseCsv(text) {
     var rows = [], errors = [], ids = D.groups.map(function (g) { return g.id; });
-    var lines = String(text).slice(0, 20000).replace(/^\ufeff/, "").split(/\r?\n/).filter(function (l) { return l.trim(); });
-    if (!/^ten_mon\s*,\s*nhom\s*,\s*gia_kg\s*,\s*gram_phan\s*$/i.test(lines[0] || "")) return { rows: rows, skipped: [], errors: [{ line: 1, text: "Dòng đầu phải là: ten_mon,nhom,gia_kg,gram_phan" }] };
-    lines.slice(1).forEach(function (l, i) {
-      var c = l.split(",").map(function (x) { return x.trim(); }), n = i + 2, err = null;
+    var lines = String(text).slice(0, 20000).replace(/^\ufeff/, "").split(/\r?\n/).map(function (l, i) { return { t: l, n: i + 1 }; }).filter(function (l) { return l.t.trim(); });
+    if (!/^ten_mon\s*,\s*nhom\s*,\s*gia_kg\s*,\s*gram_phan\s*$/i.test(lines.length ? lines[0].t : "")) return { rows: rows, skipped: [], errors: [{ line: 1, text: "Dòng đầu phải là: ten_mon,nhom,gia_kg,gram_phan" }] };
+    lines.slice(1).forEach(function (l) {
+      var c = l.t.split(",").map(function (x) { return x.trim(); }), n = l.n, err = null;
       function num(v, max) { return v === "" || v == null ? null : /^\d+$/.test(v) && +v > 0 && +v <= max ? +v : NaN; }
       var price = num(c[2], 1e7), grams = num(c[3], 2000);
       if (c.length !== 4) err = "Cần đúng 4 cột, dòng này có " + c.length;

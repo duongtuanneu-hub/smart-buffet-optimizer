@@ -33,10 +33,11 @@ h1{font-size:clamp(2rem,5.2vw,4rem);line-height:1.12;font-weight:600;letter-spac
 .opts label+label{border-left:1px solid var(--ctl)}
 .opts input:checked+span{background:var(--on);color:var(--on-ink)}
 .opts input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-4px}
+.opts input:checked:focus-visible+span{outline-color:var(--on-ink)}
 select{font:inherit;font-size:.9375rem;font-weight:500;min-height:42px;padding:0 10px;border:1px solid var(--ctl);border-radius:7px;background:var(--bg);color:var(--ink);max-width:100%}
 .sync{display:flex;gap:8px;align-items:center;min-height:42px;font-size:.9375rem;cursor:pointer}
 .sync input{width:20px;height:20px;accent-color:var(--on)}
-@media(max-width:899px){.bar{position:static}.seg legend{display:none}.opts span{padding:0 10px}.wide-only{display:none!important}}
+@media(max-width:899px){.bar{position:static}.seg legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.opts span{padding:0 10px}.wide-only{display:none!important}}
 
 .stage{background:var(--stage);padding-block:26px 34px}
 .frames{display:grid;gap:26px}
@@ -108,7 +109,7 @@ td{width:27%}
 <main>
   <section class="stage" aria-label="Khung xem prototype"><div class="wrap">
     <div class="frames" id="frames"></div>
-    <p class="note">Dữ liệu mô phỏng, nhà hàng hư cấu. Không dùng để quyết định ăn uống khi bị dị ứng.</p>
+    <p class="note">Dữ liệu mô phỏng, nhà hàng hư cấu. Dị ứng, sở thích và thay đổi thực đơn bạn tự nhập chỉ nằm trong concept đang mở, không chuyển sang concept khác. Không dùng để quyết định ăn uống khi bị dị ứng.</p>
   </div></section>
 
   <section class="wrap trio" aria-label="Giới thiệu ba concept">
@@ -171,7 +172,7 @@ td{width:27%}
     var el = document.createElement("div"); el.className = "fr"; el.hidden = true;
     el.innerHTML = '<div class="fr-head"><div><h2>' + SBO.esc(c.name) + "</h2><p>" + BLURB[c.id] + '</p></div><a target="_blank" rel="noopener">Mở riêng ' + SBO.esc(c.name) + '</a></div><div class="view"></div>';
     $("frames").appendChild(el);
-    frames[c.id] = { el: el, view: el.querySelector(".view"), link: el.querySelector("a"), iframe: null, screen: null, pending: [] };
+    frames[c.id] = { el: el, view: el.querySelector(".view"), link: el.querySelector("a"), iframe: null, screen: null, theme: null, profile: null, pending: [] };
   });
 
   function ensure(id) {
@@ -179,8 +180,21 @@ td{width:27%}
     f.iframe = document.createElement("iframe"); f.iframe.title = "Prototype " + SBO.by(SBO.CONCEPTS, id).name;
     f.pending = [st.screen]; f.iframe.src = url(id); f.view.appendChild(f.iframe);
   }
-  function send(id, msg) { var f = frames[id]; if (f.iframe && f.iframe.contentWindow) { if (msg.screen) f.pending.push(msg.screen); f.iframe.contentWindow.postMessage(Object.assign({ type: "sbo:set" }, msg), "*"); } }
+  function send(id, msg) {
+    var f = frames[id]; if (!f.iframe || !f.iframe.contentWindow || !Object.keys(msg).length) return;
+    if (msg.screen && f.screen !== msg.screen) f.pending.push(msg.screen);
+    f.iframe.contentWindow.postMessage(Object.assign({ type: "sbo:set" }, msg), "*");
+  }
+  /* Khung đã mở trước đó có thể đang ở theme, hồ sơ hoặc trang khác với thanh điều khiển */
+  function syncFrames() {
+    SBO.CONCEPTS.forEach(function (c) {
+      var f = frames[c.id], msg = {}; if (f.el.hidden || f.screen === null) return;
+      ["theme", "profile", "screen"].forEach(function (k) { if (f[k] !== st[k]) msg[k] = st[k]; });
+      send(c.id, msg);
+    });
+  }
   function layout() {
+    if (narrow.matches && st.view === "all") { st.view = "a"; radio("view", "a"); }
     var all = st.view === "all", dev = narrow.matches ? "mobile" : st.device, W = DEVICE[dev];
     $("frames").dataset.view = st.view; $("syncWrap").hidden = !all;
     SBO.CONCEPTS.forEach(function (c) {
@@ -198,7 +212,7 @@ td{width:27%}
 
   $("controls").addEventListener("change", function (e) {
     var t = e.target, msg = {};
-    if (t.name === "view") { st.view = t.value; if (st.view === "all") { st.device = "mobile"; radio("device", "mobile"); } layout(); SBO.CONCEPTS.forEach(function (c) { var f = frames[c.id]; if (!f.el.hidden && f.screen && f.screen !== st.screen) send(c.id, { screen: st.screen }); }); return; }
+    if (t.name === "view") { st.view = t.value; if (st.view === "all") { st.device = "mobile"; radio("device", "mobile"); } layout(); syncFrames(); return; }
     if (t.name === "device") { st.device = t.value; layout(); return; }
     if (t.name === "theme") { st.theme = msg.theme = t.value; setTheme(); }
     if (t.id === "profile") st.profile = msg.profile = t.value;
@@ -208,13 +222,13 @@ td{width:27%}
   });
   document.querySelector(".trio").addEventListener("click", function (e) {
     var b = e.target.closest("[data-open]"); if (!b) return;
-    st.view = b.dataset.open; radio("view", st.view); layout();
+    st.view = b.dataset.open; radio("view", st.view); layout(); syncFrames();
     $("xem").scrollIntoView({ behavior: SBO.reducedMotion() ? "auto" : "smooth" });
   });
   window.addEventListener("message", function (e) {
     var id = Object.keys(frames).filter(function (k) { return frames[k].iframe && frames[k].iframe.contentWindow === e.source; })[0];
     if (!id || !e.data || e.data.type !== "sbo:state" || !SBO.by(SBO.SCREENS, e.data.screen)) return;
-    var f = frames[id], s = e.data.screen, changed = f.screen !== s, first = f.screen === null; f.screen = s;
+    var f = frames[id], s = e.data.screen, changed = f.screen !== s, first = f.screen === null; f.screen = s; f.theme = e.data.theme; f.profile = e.data.profile;
     /* Thay đổi do portal gửi xuống thì không phát lại, tránh vòng lặp */
     var i = f.pending.indexOf(s);
     if (changed && i >= 0) f.pending.splice(0, i + 1);

@@ -43,8 +43,8 @@
     var s = { restaurantId: "mau", tierId: "premium", theme: "light", maxPortions: D.settings.maxPortions, menus: freshMenus(), sim: null };
     return Object.assign(s, profileFields("p1"));
   }
-  var state = initial(), subs = [], cache = {}, version = 0;
-  function emit(keys) { version++; cache = {}; subs.slice().forEach(function (f) { f(state, keys); }); }
+  var state = initial(), subs = [], cache = {}, edited = false;
+  function emit(keys) { if (keys.indexOf("menus") >= 0) edited = true; cache = {}; subs.slice().forEach(function (f) { f(state, keys); }); }
   function memo(key, fn) { return key in cache ? cache[key] : (cache[key] = fn()); }
   function menuRec() { return state.menus[state.restaurantId]; }
 
@@ -103,7 +103,7 @@
     simResult: function () { return memo("sim", function () { return SBO.engine.evaluate(store.input(state.tierId, state.sim || {})); }); },
     /* Giá vé, loại hàng và số phần tối đa giả định không thuộc hồ sơ nên không được áp dụng */
     applySim: function () { var s = state.sim || {}, p = { sim: null }; ["capacity", "likes", "avoid", "mode"].forEach(function (k) { if (k in s) p[k] = s[k]; }); store.set(p); },
-    reset: function () { var t = state.theme; state = initial(); state.theme = t; emit(["reset"]); }
+    reset: function () { var t = state.theme; state = initial(); state.theme = t; edited = false; emit(["reset"]); }
   });
 
   /* ---- Điều hướng: #/home … #/compare ---- */
@@ -118,7 +118,7 @@
   SBO.go = function (id) { if (SBO.screen() === id && location.hash) render(id); else location.hash = "#/" + id; };
   SBO.next = function (step) { var i = SBO.SCREENS.map(function (s) { return s.id; }).indexOf(SBO.screen()) + step; return SBO.SCREENS[i] || null; };
 
-  var current = null, render = function () {};
+  var current = null, quiet = false, render = function () {}; /* quiet: lệnh đến từ portal thì không cướp focus */
   /* opts: { concept: "a", render: function (screenId) {}, onTheme?: function (theme) {} } */
   SBO.start = function (opts) {
     var q = new URLSearchParams(location.search), s = {}, has = function (list, v) { return !!SBO.by(list, v); };
@@ -138,17 +138,17 @@
       closeDialogs(); hideTip();
       document.title = SBO.by(SBO.SCREENS, id).name + " – " + SBO.by(SBO.CONCEPTS, current).name + " – Smart Buffet Optimizer";
       opts.render(id);
-      if (!first) { window.scrollTo(0, 0); var h = document.querySelector("main h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
-      first = false; report();
+      if (!first) { window.scrollTo(0, 0); var h = document.querySelector("main h1"); if (h && !quiet) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+      first = quiet = false; report();
     };
     store.subscribe(function (st, keys) { if (keys.indexOf("theme") >= 0) theme(); report(); });
     window.addEventListener("hashchange", function () { render(SBO.screen()); });
     theme(); render(SBO.screen());
-    if (q.get("lost") === "1") SBO.toast("Dị ứng và sở thích bạn tự khai không được chuyển giữa các concept để bảo vệ riêng tư. Hãy khai lại nếu cần.", { sticky: true });
+    if (q.get("lost") === "1") SBO.toast("Dị ứng, sở thích và thay đổi thực đơn bạn tự nhập không được chuyển giữa các concept. Hãy khai lại nếu cần.", { sticky: true });
   };
   SBO.conceptUrl = function (id, screen) {
     var c = SBO.by(SBO.CONCEPTS, id), p = store.profile(), q = new URLSearchParams({ profile: state.profileId, restaurant: state.restaurantId, tier: state.tierId, mode: state.mode, cap: state.capacity, theme: state.theme });
-    if (String(state.allergies.slice().sort()) !== String(p.allergies.slice().sort()) || state.avoid.length + state.diets.length + state.likes.length) q.set("lost", "1");
+    if (String(state.allergies.slice().sort()) !== String(p.allergies.slice().sort()) || state.avoid.length + state.diets.length + state.likes.length || edited) q.set("lost", "1");
     return "../" + c.dir + "/index.html?" + q + "#/" + (screen || SBO.screen());
   };
 
@@ -212,7 +212,9 @@
       var data = p.restaurantId || p.tierId || m.profile;
       if (Object.keys(p).length) store.set(p);
       if (m.profile && m.profile !== state.profileId) store.setProfile(m.profile);
-      if (SBO.by(SBO.SCREENS, m.screen) && m.screen !== SBO.screen()) SBO.go(m.screen); else if (data) render(SBO.screen());
+      var move = SBO.by(SBO.SCREENS, m.screen) && m.screen !== SBO.screen();
+      quiet = !!(move || data);
+      if (move) SBO.go(m.screen); else if (data) render(SBO.screen());
     }
     if (m.type === "sbo:audit") e.source.postMessage({ type: "sbo:audit-result", concept: current, screen: SBO.screen(), report: SBO.audit() }, "*");
   });
@@ -224,22 +226,32 @@
   function accName(el) { return (el.getAttribute("aria-label") || el.textContent || el.title || "").trim() || (el.getAttribute("aria-labelledby") ? "x" : "") || (el.labels && el.labels.length ? "x" : ""); }
   function brief(el) { return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : "") + " “" + (el.textContent || "").trim().slice(0, 28) + "”"; }
   SBO.audit = function () {
-    var out = { errors: SBO.errors.slice(), problems: [] }, doc = document.documentElement, add = function (k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); };
+    /* Kết thúc animation đang chạy để đo trạng thái cuối, không đo khung mờ giữa chừng */
+    if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { /* animation vô hạn */ } });
+    var out = { errors: SBO.errors.slice(), problems: [], skipped: 0 }, doc = document.documentElement, add = function (k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); };
     if (doc.scrollWidth > doc.clientWidth + 1) add("Tràn ngang", doc.scrollWidth + "px trên " + doc.clientWidth + "px");
     if (document.querySelectorAll("main h1").length !== 1) add("Số h1 trong main", String(document.querySelectorAll("main h1").length));
+    /* Phần tử vượt mép phải, kể cả khi main dùng overflow clip; bỏ qua vùng cuộn ngang có chủ đích */
+    var off = 0;
+    function offscreen(el) {
+      var r = el.getBoundingClientRect(); if (off > 5 || r.right <= doc.clientWidth + 1 || r.left >= doc.clientWidth) return;
+      for (var p = el.parentElement; p; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll") return; }
+      off++; add("Vượt mép phải " + Math.round(r.right - doc.clientWidth) + "px", el);
+    }
     var ids = {}; document.querySelectorAll("[id]").forEach(function (el) { if (ids[el.id]) add("Trùng id", el.id); ids[el.id] = 1; });
     document.querySelectorAll("button, a[href], input, select, textarea, [role=button]").forEach(function (el) {
       if (!visible(el)) return;
+      offscreen(el);
       if (!accName(el)) add("Thiếu tên truy cập", el);
       var r = el.getBoundingClientRect(), inline = getComputedStyle(el).display === "inline";
       if (!inline && (r.width < 24 || r.height < 24) && !(el.labels && el.labels.length)) add("Vùng chạm dưới 24px", el);
     });
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, seen = 0;
     while ((n = w.nextNode()) && seen < 1500) {
-      if (!n.nodeValue.trim()) continue; var el = n.parentElement; if (!el || el.closest("svg, script, style, [aria-hidden=true], [disabled], [aria-disabled=true]") || !visible(el)) continue; seen++;
+      if (!n.nodeValue.trim()) continue; var el = n.parentElement; if (!el || el.closest("svg, script, style, [aria-hidden=true], [disabled], [aria-disabled=true]") || !visible(el)) continue; seen++; offscreen(el);
       var cs = getComputedStyle(el), fg = rgb(cs.color), bg = null, unknown = false;
       for (var a = el; a; a = a.parentElement) { var s = getComputedStyle(a); if (s.backgroundImage !== "none" || +s.opacity < 1) { unknown = true; break; } var b = rgb(s.backgroundColor); if (b && b.a === 1) { bg = b; break; } if (b && b.a > 0) { unknown = true; break; } }
-      if (unknown || !bg || !fg || fg.a < 1) continue;
+      if (unknown || !bg || !fg || fg.a < 1) { out.skipped++; continue; }
       var l1 = lum(fg), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
       if (ratio < (large ? 3 : 4.5) - 0.01) add("Contrast " + ratio.toFixed(2), el);
     }

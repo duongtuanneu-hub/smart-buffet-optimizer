@@ -17,7 +17,7 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
 <body>
 <main>
 <h1>Tự kiểm tra prototype</h1>
-<p>Phần một kiểm tra phép tính. Phần hai mở thật 24 màn hình ở 5 độ rộng và 2 theme (240 lượt), tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. Giữ tab này hiển thị trong lúc chạy. Kết quả không thay cho việc nhìn và dùng thử.</p>
+<p>Phần một kiểm tra phép tính. Phần hai mở thật 24 màn hình ở 5 độ rộng và 2 theme, rồi lặp lại ở trạng thái chưa đủ dữ liệu (288 lượt). Tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. Giữ tab này hiển thị trong lúc chạy. Kết quả không thay cho việc nhìn và dùng thử.</p>
 <p><button id="run">Chạy phần hai</button><button id="copy">Chọn toàn bộ báo cáo</button></p>
 <p id="sum" role="status"></p>
 <h2>Phép tính</h2><ul id="unit"></ul>
@@ -96,7 +96,7 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function runConcept(c, tick) {
     var cell = document.createElement("div"), f = document.createElement("iframe"); cell.className = "cell"; f.title = c.name; cell.appendChild(f); $("stage").appendChild(cell);
-    var w = (waiters[c.id] = { win: function () { return f.contentWindow; }, fn: null }), found = {}, count = 0;
+    var w = (waiters[c.id] = { win: function () { return f.contentWindow; }, fn: null }), found = {}, count = 0, seen = 0, skipped = 0;
     function ask(msg, type, ms) { return new Promise(function (res) { var t = setTimeout(function () { w.fn = null; res(null); }, ms); w.fn = function (d) { if (d && d.type === type) { clearTimeout(t); w.fn = null; res(d); } }; if (msg) f.contentWindow.postMessage(msg, "*"); }); }
     function note(k, where) { (found[k] = found[k] || []).push(where); }
     return (async function () {
@@ -105,22 +105,28 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
       if (!(await loaded)) { log("ui", false, c.name + ": không khởi động được (xem Console)"); return; }
       for (var i = 0; i < WIDTHS.length; i++) for (var t = 0; t < 2; t++) {
         f.style.width = WIDTHS[i] + "px"; f.contentWindow.postMessage({ type: "sbo:set", theme: THEMES[t] }, "*"); await wait(350);
-        for (var s = 0; s < SBO.SCREENS.length; s++) {
-          var id = SBO.SCREENS[s].id, where = id + " " + WIDTHS[i] + " " + THEMES[t];
+        await sweep(WIDTHS[i] + " " + THEMES[t]);
+      }
+      f.contentWindow.postMessage({ type: "sbo:set", restaurant: "chua-hoi", profile: "p2" }, "*");
+      for (var j = 0; j < 2; j++) { f.style.width = [390, 1440][j] + "px"; await wait(200); await sweep([390, 1440][j] + " dark, chưa đủ dữ liệu"); }
+      var keys = Object.keys(found); log("ui", !keys.length, c.name + ": " + count + " lượt, " + keys.length + " loại vấn đề; đo contrast được " + (seen - skipped) + "/" + seen + " đoạn chữ");
+      keys.forEach(function (k) { log("ui", false, c.name + " | " + k + " | " + found[k].length + " lượt, ví dụ " + found[k].slice(0, 3).join("; ")); });
+    })();
+    async function sweep(label) {
+      for (var s = 0; s < SBO.SCREENS.length; s++) {
+          var id = SBO.SCREENS[s].id, where = id + " " + label;
           f.contentWindow.postMessage({ type: "sbo:set", screen: id }, "*"); await wait(420);
           var a = await ask({ type: "sbo:audit" }, "sbo:audit-result", 2500); count++; tick();
           if (!a) { note("Không phản hồi", where); continue; }
           if (a.screen !== id) note("Sai màn hình (" + a.screen + ")", where);
+          seen += a.report.checkedText; skipped += a.report.skipped;
           a.report.errors.forEach(function (x) { note("Lỗi JS: " + x, where); }); a.report.problems.forEach(function (x) { note(x, where); });
         }
       }
-      var keys = Object.keys(found); log("ui", !keys.length, c.name + ": " + count + " lượt, " + keys.length + " loại vấn đề");
-      keys.forEach(function (k) { log("ui", false, c.name + " | " + k + " | " + found[k].length + " lượt, ví dụ " + found[k].slice(0, 3).join("; ")); });
-    })();
   }
   $("run").onclick = function () {
     $("run").disabled = true; $("stage").textContent = ""; $("ui").textContent = ""; var n = 0;
-    var tick = function () { n++; sum("Phần hai: " + n + "/240"); };
+    var tick = function () { n++; sum("Phần hai: " + n + "/288"); };
     Promise.all(SBO.CONCEPTS.map(function (c) { return runConcept(c, tick); })).then(function () { sum("Đã xong cả hai phần"); $("run").disabled = false; });
   };
   $("copy").onclick = function () { $("out").focus(); $("out").select(); };

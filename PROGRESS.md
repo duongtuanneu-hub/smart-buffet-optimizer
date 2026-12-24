@@ -23,7 +23,7 @@ Cập nhật: 2026-12-24
 | Phần | Trạng thái |
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
-| Portal và trang selftest | Đã viết |
+| Portal và trang selftest | Đã viết, đã sửa theo review vòng 1 |
 | Concept A, Men Ngọc | Đã viết đủ 8 màn hình, chưa chạy trong trình duyệt |
 | Concept B, Đường Hòa Vốn | Đang làm |
 | Concept C, Cân Đồng Hồ | Đã viết đủ 8 màn hình, chưa chạy trong trình duyệt |
