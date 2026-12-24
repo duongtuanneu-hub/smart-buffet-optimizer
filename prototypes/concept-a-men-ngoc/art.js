@@ -113,11 +113,11 @@
 
   function onePrawn() {
     var s = "", d = "", a0 = -2.5, a1 = 1.05, n = 7, RAD = 50;
-    s += L("M-62-52C-100-60-104-8-84 40M-60-56C-74-92-20-104 24-92", "#C6522A", 2) ;
+    s += L("M-56 30C-74 58-102 40-98 2M-60 34C-78 78-52 96-24 92", "#C6522A", 2) ;
     var ta = a1 + 0.36, tail = [-34, 34, 0].map(function (r) { return at(0, 0, r, 1, O(0, 14, 7, 17, u("prawn"), 0, 'stroke="#8E2A10" stroke-width="1"')); }).join("");
     s += at(Math.cos(ta) * RAD, Math.sin(ta) * RAD, (ta * 180) / Math.PI, 1, tail);
     for (var i = n - 1; i >= 0; i--) {
-      var t = i / (n - 1), a = a0 + (a1 - a0) * t, w = 21 - 11 * t, l = 20 - 6 * t, deg = (a * 180) / Math.PI;
+      var t = i / (n - 1), a = a0 + (a1 - a0) * t, w = 21 - 11 * t, l = 25 - 5 * t, deg = (a * 180) / Math.PI;
       d += O(Math.cos(a) * RAD + 5, Math.sin(a) * RAD + 8, w, l, SH, deg);
       s += at(Math.cos(a) * RAD, Math.sin(a) * RAD, deg, 1,
         L("M" + f(-w + 2) + " 2q-8 3-13 " + f(R(4, 9)), "#D9683B", 3) +

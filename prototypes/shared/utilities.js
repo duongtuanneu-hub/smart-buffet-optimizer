@@ -87,7 +87,7 @@
         x.label = { origin: "user", status: "confirmed" };
         if (patch.name != null && patch.name !== x.name) x.tagsKnown = false;
       }
-      if ("pricePerKg" in patch && patch.pricePerKg !== x.pricePerKg) { x.priceKind = patch.pricePerKg ? "user" : "missing"; x.source = null; x.altPricePerKg = null; }
+      if ("pricePerKg" in patch && patch.pricePerKg !== x.pricePerKg) { x.priceKind = patch.pricePerKg ? "user" : "missing"; x.source = null; x.altPricePerKg = x.altNote = null; }
       Object.assign(x, patch); emit(["menus"]); return cleared;
     },
     confirmLabel: function (id) { var x = store.dish(id); if (x) { x.label = { origin: x.label.origin, status: "confirmed" }; emit(["menus"]); } },
