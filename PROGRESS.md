@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-24
 
 **Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, PO cho phép ngày 2026-12-24).
-**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO trải nghiệm và nghiệm thu. **Chưa trang nào được mở trong trình duyệt**, nên giao diện là NOT VERIFIED. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy lại selftest và nghiệm thu. PO đã chạy selftest bản 1 trên Chrome: phép tính 30/30 PASS, giao diện có lỗi ở cả ba concept. **Lỗi đã sửa trong mã nhưng chưa chạy lại**, nên giao diện vẫn là NOT VERIFIED. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -23,11 +23,11 @@ Cập nhật: 2026-12-24
 | Phần | Trạng thái |
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
-| Portal và trang selftest | Đã viết |
-| Concept A, Men Ngọc | Đã viết đủ 8 màn hình, chưa chạy trong trình duyệt |
-| Concept B, Đường Hòa Vốn | Đã viết đủ 8 màn hình, chưa chạy trong trình duyệt |
-| Concept C, Cân Đồng Hồ | Đã viết đủ 8 màn hình, chưa chạy trong trình duyệt |
-| Independent review, sửa lỗi | Xong hai vòng, đọc mã. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md) |
+| Portal và trang selftest | Đã viết; selftest lên bản 2, 322 lượt |
+| Concept A, Men Ngọc | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
+| Concept B, Đường Hòa Vốn | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
+| Concept C, Cân Đồng Hồ | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
+| Independent review, sửa lỗi | Xong ba vòng, đọc mã. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md) |
 | Pull Request | Liên kết với Issue #13 |
 
 ## Đã có sẵn
@@ -59,7 +59,7 @@ Cập nhật: 2026-12-24
 
 ## Việc tiếp theo
 
-1. PO mở `prototypes/index.html`, chạy `prototypes/qa/selftest.html`, gửi lại dòng FAIL nếu có. Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
+1. PO mở `prototypes/index.html`, chạy lại `prototypes/qa/selftest.html` bản 2, gửi lại toàn bộ báo cáo. Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
 2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1) và license (P-36); chi tiết ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép phần tiếp theo của Phase 2 không, gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6.
 4. PO nêu định hướng cho P-29. Chưa thấy backend host miễn phí nào chắc chắn dùng được cho thương mại. AI trong trình duyệt khả thi về lý thuyết nhưng chưa đo; muốn benchmark thì PO chốt ngưỡng trước (P-11, D-23).

@@ -36,7 +36,26 @@ Vòng 2 đọc lại bản cuối bằng ba subagent mới. Không ai tìm thấ
 - A và C: bấm hồ sơ mẫu làm mất dị ứng tự khai mà không báo. Lớp shared giờ báo rõ và có nút Khôi phục.
 - B: trang chủ kẹt ở bề rộng cũ khi thu hẹp cửa sổ.
 
-**Các sửa sau vòng 2 do người viết tự kiểm tra, chưa có reviewer độc lập đọc lại.**
+Các sửa sau vòng 2 do người viết tự kiểm tra.
+
+## Vòng 3: sau lần chạy thật trên Chrome
+
+Product Owner chạy selftest trên Chrome và gửi các lỗi FAIL. Một subagent rà CSS và sửa; hai subagent khác review độc lập bản đã sửa, chỉ đọc mã, sau đó một reviewer đọc lại bản cuối. **Vẫn là review của AI, chưa chạy lại trên trình duyệt.**
+
+| Finding của reviewer | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Selftest bản 2: dòng tổng tính concept NOT VERIFIED là PASS | High | Đã sửa: chỉ PASS khi không còn mục nào chưa đo |
+| Một mẫu thử vùng chạm luôn báo FAIL sai vì trang có `min-height` cho mọi nút | High | Đã sửa mẫu, giữ đáp án |
+| Chữ không chạm tới được bị đo trên nền đoán | Medium | Cuộn tới rồi đo; vẫn không thấy thì ghi NOT VERIFIED |
+| Placeholder và ô chọn rỗng có thể bị bỏ qua mà không báo | Medium | Ô chọn luôn được đo; trình duyệt không cho đọc placeholder thì ghi NOT VERIFIED |
+| Chế độ xem ba concept cạnh nhau của portal không được đo | Medium | Đo từ màn rộng xuống hẹp |
+| Portal không thấy lỗi JS trong khung con | Medium | Khung con báo lỗi lên, portal ghi lại |
+| Tab ẩn hoặc cuộn đi khi đang chạy làm kết quả sai mà không báo | Low | Theo dõi và hạ PASS thành NOT VERIFIED |
+| Lỗi trong chính bộ kiểm tra làm mất báo cáo | Low | Ghi thành FAIL, luôn xuất báo cáo |
+
+Lượt đọc bản cuối còn một finding Medium (chữ chỉ dành cho trình đọc màn hình ở trang chủ của B luôn bị ghi NOT VERIFIED) và bốn Low về độ bền của selftest. Đã sửa cả năm; **phần sửa này do người viết tự kiểm tra**.
+
+Reviewer xác nhận nguyên nhân ResizeObserver, không thấy chỗ nào che lỗi, không thấy test nào bị xóa hoặc nới ngưỡng.
 
 ## Còn mở
 
@@ -47,3 +66,5 @@ Vòng 2 đọc lại bản cuối bằng ba subagent mới. Không ai tìm thấ
 | Low | A ở 375px: dòng ghi chú đầu trang có thể xuống hai dòng và che mép bàn |
 | Low | Khối lượng món nhập từ CSV ghi là giả định ở C, dù file có ghi số gram |
 | Low | Khi chưa khai dị ứng, bộ lọc "Chưa xác minh" trả về gần hết thực đơn |
+| Low | A: hình đĩa trang trí ở mục lục gần như không hiện từ 640 đến 1023px, đổi lại chữ không còn nằm trên đĩa |
+| Low | A, trang chủ quanh 1024px: đĩa ốc hương có thể chạm dòng đầu của tiêu đề. Cần nhìn bằng mắt |
