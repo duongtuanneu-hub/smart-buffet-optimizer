@@ -118,7 +118,7 @@
     l.textContent = ""; setTimeout(() => { l.textContent = text; }, 60);
   }
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function watch(el, fn) { let w = 0; const o = new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== w) { w = el.clientWidth; fn(); } }); o.observe(el); observers.push(o); }
+  function watch(el, fn) { observers.push(Chart.onWidth(el, fn)); }
 
   /* ================= Biểu đồ dùng chung ================= */
   const chartBlock = (id) => `<div id="${id}"></div><p class="chnote" id="${id}-n"></p><div id="${id}-t"></div>`;
@@ -707,7 +707,7 @@
     ui.live = false;
   }
   function render(id) {
-    timers.forEach(clearTimeout); timers = []; observers.forEach((o) => o.disconnect()); observers = [];
+    timers.forEach(clearTimeout); timers = []; observers.forEach((stop) => stop()); observers = [];
     Object.keys(charts).forEach((k) => charts[k].destroy()); charts = {};
     cancelAnimationFrame(frame); frame = 0; pend = null; baseRes = null;
     ui.screen = id; ui.live = false; ui.say = false; ui.computing = false;

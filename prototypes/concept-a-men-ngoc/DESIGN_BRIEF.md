@@ -14,7 +14,7 @@ Một bàn ăn nhìn từ trên xuống. Gốm men ngọc Việt làm nền cho 
 | Chữ chính, phụ | `#1B2A25`, `#4F5F57` | `#F0E8D5`, `#B3BDB0` |
 | Ngọc (hành động, giá trị) | `#17594A` | `#8FCDB5` |
 | Đất nung (dị ứng, lỗi, thiếu) | `#8C3B1F` | `#F0A283` |
-| Vàng trầm, chỉ ở đĩa hoặc dòng đang chọn | `#C9A45A` | `#DDB66C` |
+| Vàng trầm, chỉ ở viền đĩa đang chọn | `#D6B36C` | `#DDB66C` |
 | Mặt bàn | vải ngọc `#14473B` | gỗ óc chó `#2A1D15`, đèn ấm |
 
 - Chữ: Palatino cho tiêu đề, tên món và giá; Avenir Next cho nội dung và điều khiển. Tiêu đề line-height từ 1.12.

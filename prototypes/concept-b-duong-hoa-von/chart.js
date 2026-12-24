@@ -27,9 +27,20 @@
     return d;
   }
 
+  /* Gọi fn khi bề rộng của el đổi. Quan sát một phần tử dò cao 0px chứ không quan sát el: fn thường làm el cao lên hoặc thấp đi,
+     và nếu đổi cỡ chính phần tử đang được quan sát thì trình duyệt báo "ResizeObserver loop completed with undelivered notifications". */
+  function onWidth(el, fn, inside) {
+    var probe = document.createElement("div"), w = inside ? el.clientWidth : 0; /* ngoài biểu đồ thì vẽ cả ở lần gọi đầu, như bản cũ */
+    probe.className = "ch-probe"; probe.setAttribute("aria-hidden", "true"); probe.style.height = "0";
+    if (inside) el.appendChild(probe); else el.parentNode.insertBefore(probe, el);
+    var ro = new ResizeObserver(function () { var n = el.clientWidth; if (n && n !== w) { w = n; fn(); } });
+    ro.observe(probe);
+    return function () { ro.disconnect(); };
+  }
+
   function create(host, opts) {
     opts = opts || {};
-    var id = "bc" + ++uid, model = null, view = null, geo = null, hover = null, drag = null, raf = 0, touchTimer = 0, last = 0;
+    var id = "bc" + ++uid, model = null, view = null, geo = null, hover = null, drag = null, raf = 0, touchTimer = 0;
     host.classList.add("ch");
     host.innerHTML =
       '<div class="ch-read" aria-hidden="true"></div>' +
@@ -207,12 +218,11 @@
     plot.addEventListener("pointercancel", up);
     plot.addEventListener("pointerleave", function (e) { if (!drag && e.pointerType === "mouse" && hover != null) { hover = null; paintHover(); } });
 
-    var ro = new ResizeObserver(function () { var w = plot.clientWidth; if (w && w !== last) { last = w; draw(); } });
-    ro.observe(plot);
+    var stop = onWidth(plot, draw, true);
     return {
       update: update,
       dragging: function () { return !!drag; },
-      destroy: function () { cancelAnimationFrame(raf); clearTimeout(touchTimer); ro.disconnect(); }
+      destroy: function () { cancelAnimationFrame(raf); clearTimeout(touchTimer); stop(); }
     };
   }
 
@@ -252,5 +262,5 @@
     };
   }
 
-  window.BChart = { create: create, regions: regions, clamp: clamp };
+  window.BChart = { create: create, onWidth: onWidth, regions: regions, clamp: clamp };
 })();
