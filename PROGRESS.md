@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-24
 
 **Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, PO cho phép ngày 2026-12-24).
-**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy lại selftest và nghiệm thu. PO đã chạy selftest bản 1 trên Chrome: phép tính 30/30 PASS, giao diện có lỗi ở cả ba concept. **Lỗi đã sửa trong mã nhưng chưa chạy lại**, nên giao diện vẫn là NOT VERIFIED. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy QA lần 3 và nghiệm thu. PO đã chạy selftest bản 2 trên Chrome: phép tính 30/30 PASS, contrast 28.318 đạt và 0 trượt, ResizeObserver PASS, còn 2 FAIL và 71 chỗ chưa đo được. **Cả hai FAIL đều do selftest; điều tra thêm thấy một lỗi bấm nhầm đĩa thật ở concept A. Đã xử lý trong mã, chưa chạy lại.** Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -23,11 +23,11 @@ Cập nhật: 2026-12-24
 | Phần | Trạng thái |
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
-| Portal và trang selftest | Đã viết; selftest lên bản 2, 322 lượt |
+| Portal và trang selftest | Đã viết; selftest lên bản 3, 325 lượt. Thêm runner một lệnh `prototypes/qa/run_qa.py`, chưa chạy lần nào |
 | Concept A, Men Ngọc | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
 | Concept B, Đường Hòa Vốn | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
 | Concept C, Cân Đồng Hồ | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
-| Independent review, sửa lỗi | Xong ba vòng, đọc mã. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md) |
+| Independent review, sửa lỗi | Xong bốn vòng, đọc mã. Bảy mục Low đã sửa. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md) |
 | Pull Request | Liên kết với Issue #13 |
 
 ## Đã có sẵn
@@ -44,7 +44,7 @@ Cập nhật: 2026-12-24
 | :--- | :--- | :--- |
 | B-01 | Sandbox không cho Claude ghi vào `.git` | Phần lớn đã hết: tạo nhánh, commit và push chạy được (evidence: PR #6). Còn `.git/config` bị chặn, nên Claude không đặt được upstream cho nhánh. Không ảnh hưởng tới push |
 | B-02, B-03 | Xác nhận và biểu mẫu từ bên ngoài | Obsolete (D-26, D-27) |
-| B-04 | Claude không cài được dependency, không gọi được localhost, không chạy được trình duyệt headless (sandbox chặn Chrome, Firefox crash) hay Node | Still pending (P-14). Chặn việc chạy ứng dụng, benchmark AI, screenshot review và accessibility testing. Ở Phase 2B, PO tự mở prototype và trang selftest |
+| B-04 | Claude không cài được dependency, không gọi được localhost, không chạy được trình duyệt headless (sandbox chặn Chrome, Firefox crash) hay Node | Still pending (P-14). Chặn việc chạy ứng dụng, benchmark AI, screenshot review và accessibility testing. Ở Phase 2B, PO chạy một lệnh runner, Claude đọc kết quả trong workspace |
 | B-05 | Chưa đọc hết mã nguồn `ui-ux-pro-max` và `impeccable` | Không còn là blocker: PO quyết định không cài hai skill này (D-40). Audit giữ PARTIAL, không làm tiếp |
 
 ## Rủi ro lớn nhất
@@ -59,7 +59,7 @@ Cập nhật: 2026-12-24
 
 ## Việc tiếp theo
 
-1. PO mở `prototypes/index.html`, chạy lại `prototypes/qa/selftest.html` bản 2, gửi lại toàn bộ báo cáo. Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
+1. PO chạy `python3 prototypes/qa/run_qa.py`. Phiên sau Claude đọc báo cáo và ảnh trong `prototypes/qa/out/`. Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
 2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1) và license (P-36); chi tiết ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép phần tiếp theo của Phase 2 không, gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6.
 4. PO nêu định hướng cho P-29. Chưa thấy backend host miễn phí nào chắc chắn dùng được cho thương mại. AI trong trình duyệt khả thi về lý thuyết nhưng chưa đo; muốn benchmark thì PO chốt ngưỡng trước (P-11, D-23).

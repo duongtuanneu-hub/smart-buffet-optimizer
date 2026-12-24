@@ -17,6 +17,7 @@ Không cần cài đặt, server hay mạng. Portal cho phép mở từng concep
 | [concept-b-duong-hoa-von](concept-b-duong-hoa-von/) | Đường Hòa Vốn |
 | [concept-c-can-dong-ho](concept-c-can-dong-ho/) | Cân Đồng Hồ |
 | [qa](qa/TEST_RESULTS.md) | Kết quả kiểm tra, review, so sánh |
+| [qa/run_qa.py](qa/run_qa.py) | Chạy toàn bộ QA bằng một lệnh, xuất báo cáo và ảnh vào `qa/out/` |
 | [qa/selftest.html](qa/selftest.html) | Tự kiểm tra engine và 24 màn hình ngay trong trình duyệt |
 | [shared](shared/) | Dữ liệu, engine mô phỏng, trạng thái phiên |
 

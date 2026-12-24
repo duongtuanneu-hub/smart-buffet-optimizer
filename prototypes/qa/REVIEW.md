@@ -57,14 +57,34 @@ Lượt đọc bản cuối còn một finding Medium (chữ chỉ dành cho tr�
 
 Reviewer xác nhận nguyên nhân ResizeObserver, không thấy chỗ nào che lỗi, không thấy test nào bị xóa hoặc nới ngưỡng.
 
-## Còn mở
+## Vòng 4: sau khi PO chạy selftest bản 2
 
-| Mức | Nội dung |
-| :--- | :--- |
-| Low | B, màn So sánh từ 600px: nhãn ba kịch bản có thể chồng nhau khi các giá trị rất gần |
-| Low | A, màn Thử thay đổi: bàn chỉ vẽ tối đa 17 món; danh sách chữ vẫn đủ |
-| Low | A ở 375px: dòng ghi chú đầu trang có thể xuống hai dòng và che mép bàn |
-| Low | Khối lượng món nhập từ CSV ghi là giả định ở C, dù file có ghi số gram |
-| Low | Khi chưa khai dị ứng, bộ lọc "Chưa xác minh" trả về gần hết thực đơn |
-| Low | A: hình đĩa trang trí ở mục lục gần như không hiện từ 640 đến 1023px, đổi lại chữ không còn nằm trên đĩa |
-| Low | A, trang chủ quanh 1024px: đĩa ốc hương có thể chạm dòng đầu của tiêu đề. Cần nhìn bằng mắt |
+Ba subagent mới review song song, chỉ đọc: JavaScript và selftest, accessibility và CSS, độ tin cậy của runner. Sau khi sửa, một subagent khác đọc lại bản cuối. **Vẫn là review của AI bằng cách đọc mã.**
+
+| Finding của reviewer | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Một phép thử mới không bao giờ đạt được vì kết quả "trượt" thiếu hai trường | High | Bổ sung hai trường |
+| Runner tính lỗi ResizeObserver cài sẵn thành FAIL | High | Chỉ bỏ qua lỗi này trên chính trang selftest; ở trang khác vẫn ghi nhận |
+| Runner đo placeholder của A khi trang còn đang hiện dần | High | Kết thúc animation trước khi đo |
+| Runner không bao giờ ra PASS vì selftest luôn chưa đo được placeholder | High | Chỉ trừ đúng các mục đó, và chỉ khi DevTools đã đo đủ mọi ô ở hai theme |
+| Chữ SVG có thể đạt sai khi có tấm HTML phủ lên | Medium | Chỉ lấy lớp nằm dưới SVG, tấm phủ được báo là che. Có phép thử |
+| Chạy lại riêng lượt lỗi có thể báo FAIL sai ở B | Medium | Luôn đi qua trang khác trước khi mở lại |
+| Phép thử tự chuyển trang đạt dù màn Tính toán chưa mở; lỗi JS lúc đó có thể mất | Medium | Chưa mở được là FAIL; lấy lỗi JS ngay sau phép thử, giữ cả lỗi trong trả lời trễ |
+| Runner lỗi ở bước sau làm mất báo cáo selftest | Medium | Lưu ngay sau selftest; bước sau hỏng thì ghi chưa xác minh |
+| C ghi "Bạn nhập" cho 60 g điền sẵn khi thêm món | Medium | Ô để trống, ghi rõ 60 g là giả định |
+
+Lượt đọc bản cuối không thấy đường nào báo PASS sai hay phép thử nào bị nới. Còn một finding High: runner so sai chuỗi nên luôn kết luận NOT VERIFIED. Đã sửa; **sửa cuối này do người viết tự kiểm tra**.
+
+## Bảy mục Low từng để mở
+
+| Mục | Nguyên nhân | Xử lý |
+| :--- | :--- | :--- |
+| B: nhãn ba kịch bản chồng nhau | Nhãn đặt theo giá trị, không xét khoảng cách | Gần nhau dưới 10% bề rộng thì chuyển thành một dòng bên dưới |
+| A ở 375px: ghi chú che mép bàn | Câu dài hơn một dòng | Rút gọn câu, giữ đủ ba ý |
+| A: đĩa ở mục lục không hiện từ 640 đến 1023px | Vị trí tính theo danh sách rộng 940px | Danh sách nhường một dải bên phải cho đĩa |
+| A quanh 1024px: đĩa ốc hương chạm tiêu đề | Tiêu đề neo ở đáy, cao dần khi màn hẹp | Đĩa nhỏ hơn và lùi lên từ 960 đến 1439px |
+| C: khối lượng từ CSV ghi là giả định | Bộ đọc CSV không ghi nguồn của khối lượng | Có số trong file thì ghi "Bạn nhập", để trống thì ghi giả định |
+| Bộ lọc "Chưa xác minh" gần như trả về cả thực đơn | Chưa khai dị ứng thì xét mọi nhóm dị ứng. Đây là cách hiểu thận trọng, giữ nguyên | A và B nói rõ lý do ngay cạnh số món; C đã có sẵn |
+| A: bàn vẽ tối đa 17 món | Bàn chỉ có 17 vị trí | Ghi rõ còn bao nhiêu món chỉ có trong danh sách chữ |
+
+Cả bảy mục đã sửa trong mã. Các mục về bố cục cần nhìn ảnh mới kết luận được, nên trạng thái là **đã sửa, NOT VERIFIED**.

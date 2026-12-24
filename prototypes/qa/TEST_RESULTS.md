@@ -2,9 +2,44 @@
 
 Ngày 2026-12-24. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái:** Product Owner đã chạy [selftest.html](selftest.html) bản 1 trên Google Chrome 159, macOS, và nhận được các lỗi dưới đây. Mã đã sửa. **Bản sau khi sửa chưa chạy lại trên trình duyệt nào, nên mọi kết quả sau sửa là NOT VERIFIED.**
+**Trạng thái:** Product Owner đã chạy selftest bản 1 rồi bản 2 trên Google Chrome 159, macOS. Các lỗi của bản 2 đã được xử lý trong mã. **Selftest bản 3 và runner tự động chưa chạy lần nào, nên mọi kết quả sau lần sửa này là NOT VERIFIED.**
 
-## Lần chạy thật trên Chrome, TRƯỚC khi sửa
+## Vòng 2: selftest bản 2 chạy thật trên Chrome
+
+Commit `b17b0bd`, tỉ lệ điểm ảnh 1,8. Số liệu lấy từ tin nhắn của PO; file báo cáo đầy đủ không tới được phiên làm việc.
+
+| Hạng mục | Kết quả thật |
+| :--- | :--- |
+| Phép tính | 30/30 PASS |
+| ResizeObserver | PASS. Lỗi ở bản 1 đã hết |
+| Contrast | 28.318 đạt, 0 trượt, 71 chưa đo được |
+| Phép thử của bộ đo | 1 FAIL (kích thước 24px và 44px) |
+| Màn hình | 1 FAIL (B, mong `optimize`, thực tế `results`, 1440 sáng, sau khi đổi cỡ) |
+| Cảnh báo | `button.hp` chồng lấn 36 lần; cả bốn phần báo tab bị ẩn |
+
+| Vấn đề | Kết luận sau điều tra | Cách xử lý | Chạy lại |
+| :--- | :--- | :--- | :--- |
+| 23,993px thay vì 24px | **Phép thử sai.** Chrome lưu kích thước theo bước 1/64 điểm ảnh thiết bị và làm tròn xuống: 24 × 1,8 = 43,2 thành 43,1875, chia lại 1,8 được 23,99306. 44px cũng vậy. 20px không lệch vì 20 × 1,8 = 36 chẵn | Dung sai đúng một bước lưu (0,0087px ở tỉ lệ 1,8). Ngưỡng vẫn 24 và 44. Có phép thử cho 20; 23; 23,5; 23,99; 24; 43,99; 44; 48px | NOT VERIFIED |
+| B ở `results` thay vì `optimize` | **Selftest sai.** B chủ ý tự chuyển sau 3,3 giây; vòng đổi cỡ của selftest đo sau mốc đó | Đo trễ thì mở lại màn hình và đo lại, tối đa 3 lần. Chuyển sớm hơn 3,3 giây, sang màn khác, hoặc A và C tự chuyển vẫn là FAIL. Thêm phép thử riêng cho việc tự chuyển. Không đổi concept B | NOT VERIFIED |
+| `button.hp` chồng lấn | **Có lỗi thật ở ứng dụng.** Phần lớn cảnh báo là hai khung chữ nhật giao nhau trong khi hai đĩa tròn cách nhau. Nhưng hình đĩa là khung vuông và cũng nhận bấm, nên bấm gần mép đĩa này có thể chọn nhầm đĩa bên cạnh | Hình bên trong không nhận bấm, nút tròn tự bắt đúng hình tròn. Dời ba đĩa 2 đến 6% để hai cặp còn chạm mép tách ra. Selftest hỏi trình duyệt từng điểm thay vì so khung | NOT VERIFIED |
+| 39 placeholder | **Trình duyệt giới hạn.** Chrome không cho JavaScript đọc màu placeholder. Tính tay từ mã màu: thấp nhất 6,22 (B sáng), ngưỡng 4,5 | Selftest giữ NOT VERIFIED. Runner đọc màu đã tính bằng DevTools rồi đo | NOT VERIFIED |
+| 32 chữ SVG ở C (`d-unit`, `d-be-num`) | **Chưa xác định được nguyên nhân chắc chắn.** Cả hai loại nằm trong nhóm có `transform`; giả thuyết là điểm hỏi không trúng chữ. Không thấy lỗi hiển thị khi đọc mã | Khi hỏi điểm không trúng, đo theo thứ tự vẽ của SVG, chỉ khi điểm đo nằm trong khung chữ. Bị cắt hoặc có hình ghép phủ lên thì vẫn NOT VERIFIED kèm tọa độ. Chữ đơn vị được ẩn khi mặt cân đã bị che kín | NOT VERIFIED |
+| Cảnh báo tab bị ẩn ở cả bốn phần | **Selftest sai ở cách ghi.** Chỉ một lần mất hiển thị là cả bốn phần bị đánh dấu. Không thấy chỗ nào selftest tự cuộn sau khi bắt đầu; nguyên nhân có thể là cửa sổ khác che kín Chrome hoặc trang bị cuộn | Khung xem thử được ghim khi chạy. Tab ẩn thì tạm dừng, chỉ làm lại đúng lượt bị ảnh hưởng, ghi thời điểm và lý do, có nút chạy lại riêng các lượt đó | NOT VERIFIED |
+
+### Selftest bản 3
+
+- 325 lượt: ba concept mỗi concept 105, trang so sánh 10. Một phần chỉ PASS khi đủ số lượt, không lỗi và không còn gì chưa đo.
+- Không xóa phép thử nào. Ngưỡng contrast vẫn 4,5 và 3. Ba chỗ đổi cách đo: dung sai một bước lưu, chồng lấn theo điểm bấm thật, và đánh dấu mất hiển thị theo từng lượt.
+- Thêm mẫu tái hiện từng lỗi ở trên, gồm cả mẫu phải trượt.
+- Thêm nút tải báo cáo JSON.
+
+### Runner tự động
+
+[run_qa.py](run_qa.py) dùng thư viện chuẩn của Python và Chrome có sẵn, không cần cài gì. Nó chạy Chrome ẩn với hồ sơ tạm, chạy toàn bộ selftest, đo placeholder bằng DevTools, gom lỗi console và exception, chụp 105 ảnh, rồi ghi `report.json` và `report.md` vào `prototypes/qa/out/` (không commit). Claude không chạy được Python hay Chrome trong phiên này, nên **runner mới chỉ được đọc và kiểm tra cú pháp bằng trình soạn thảo**. Playwright không có trên máy và không cần tới.
+
+## Vòng 1: selftest bản 1
+
+### Lần chạy thật trên Chrome, TRƯỚC khi sửa
 
 Phép tính: **30/30 PASS**. Đây là lần đầu `simulation.js` chạy thật. Giao diện: cả ba concept FAIL, mỗi concept 96 lượt.
 
@@ -17,16 +52,18 @@ Phép tính: **30/30 PASS**. Đây là lần đầu `simulation.js` chạy thậ
 | C | Contrast 1.35, "Giá trị cao nhất" | 5 | **Selftest đo sai.** Nền thật là cần gạt màu men, một phần tử anh em mà selftest không xét. Tính lại: 7,92 nền sáng, 5,59 nền tối |
 | A | 394 đoạn chữ không đo được | – | Chữ trên nền gradient, trong suốt hoặc nhóm có opacity. Bản 2 tính được các trường hợp này |
 
-## Sau khi sửa
+### Sau khi sửa
+
+Cột "Chạy thật" ghi theo lần chạy bản 2 ở trên.
 
 | Lỗi | Cách sửa | Kiểm tra tĩnh | Chạy thật |
 | :--- | :--- | :--- | :--- |
-| ResizeObserver, B | Quan sát phần tử dò cao 0px, callback không còn đổi cỡ thứ đang được quan sát. Sửa cả chỗ cùng kiểu ở bản đồ của màn Thử thay đổi | Reviewer độc lập lần theo mô hình xử lý của đặc tả: không còn vòng lặp | NOT VERIFIED |
-| Nút "Món", "Sửa" | `min-width: 44px` | Không có rule nào ghi đè | NOT VERIFIED |
+| ResizeObserver, B | Quan sát phần tử dò cao 0px, callback không còn đổi cỡ thứ đang được quan sát. Sửa cả chỗ cùng kiểu ở bản đồ của màn Thử thay đổi | Reviewer độc lập lần theo mô hình xử lý của đặc tả: không còn vòng lặp | PASS ở bản 2 |
+| Nút "Món", "Sửa" | `min-width: 44px` | Không có rule nào ghi đè | PASS ở bản 2, không còn FAIL dưới 24px |
 | Vùng chạm khác | Các điều khiển chính lên 44px ở màn hẹp hoặc thiết bị cảm ứng | Đọc CSS | NOT VERIFIED |
-| Contrast thật, tìm thêm khi rà | A: bước đang chờ ở màn Tính toán (khoảng 2,0 lên 4,6) và chữ phụ trên mặt bàn (4,34 lên 4,62); viền điều khiển ở A và C lên trên 3 | Reviewer tính lại khoảng 110 cặp, thấp nhất 4,61 | NOT VERIFIED |
+| Contrast thật, tìm thêm khi rà | A: bước đang chờ ở màn Tính toán (khoảng 2,0 lên 4,6) và chữ phụ trên mặt bàn (4,34 lên 4,62); viền điều khiển ở A và C lên trên 3 | Reviewer tính lại khoảng 110 cặp, thấp nhất 4,61 | Chữ: PASS ở bản 2, 0 trượt. Viền: selftest không đo |
 
-## Selftest bản 2
+### Selftest bản 2
 
 - Không xóa test nào, ngưỡng contrast giữ 4,5 và 3. Mục tiêu 24px chặt hơn trước.
 - Contrast đo theo thứ thật sự nằm dưới chữ, tính cả lớp trong suốt, gradient và opacity. Đo thêm chữ SVG, giá trị trong ô nhập và placeholder.
@@ -66,20 +103,22 @@ Premium trên menu 27 món, tính bằng chương trình awk riêng, khớp số
 
 | Hạng mục | Trạng thái |
 | :--- | :--- |
-| JavaScript chạy không lỗi trên Chrome sau khi sửa | NOT VERIFIED, chờ PO chạy lại |
+| Selftest bản 3 và runner trên Chrome | NOT VERIFIED, chờ PO chạy |
 | Safari | NOT VERIFIED |
 | Giao diện ở 375, 390, 768, 1024, 1440px, hai theme | NOT VERIFIED |
 | Hình món có nhận ra được và đẹp không | NOT VERIFIED |
 | Kéo thả bằng chuột, cảm ứng; độ mượt | NOT VERIFIED |
-| Bàn phím, trình đọc màn hình, contrast đo thật sau khi sửa | NOT VERIFIED. Contrast mới tính tay |
+| Bàn phím, trình đọc màn hình | NOT VERIFIED |
 | Portal: đồng bộ ba khung, đổi cỡ màn hình | NOT VERIFIED |
 
 ## Cách kiểm tra
 
 ```bash
-open prototypes/qa/selftest.html
+python3 prototypes/qa/run_qa.py
 ```
 
-1. Phần phép tính và phần tự kiểm tra bộ đo chạy ngay khi mở trang. Mẫu tái hiện lỗi cũ cố ý sinh một dòng "ResizeObserver loop" trong Console của trang này.
-2. Bấm "Chạy phần hai", mất vài phút. Giữ tab hiển thị và đừng cuộn khỏi các khung xem thử.
-3. Bấm "Chép báo cáo" rồi gửi lại, kể cả khi không có dòng FAIL.
+Runner in ra đường dẫn báo cáo khi xong. Claude đọc được báo cáo và ảnh trong `prototypes/qa/out/` ở phiên sau, không cần chép tay. Mặc định chạy ở tỉ lệ điểm ảnh 1,8, đúng tỉ lệ đã gây lỗi; đổi bằng `--dpr`.
+
+Chưa rõ Chrome mô tả lỗi ResizeObserver cài sẵn ra sao qua DevTools. Nếu báo cáo có một dòng chỉ ghi "Uncaught" ở `qa/selftest.html`, đó nhiều khả năng là lỗi cài sẵn này, cần xem lại bộ lọc của runner chứ không phải prototype.
+
+Nếu runner báo BLOCKED, mở `prototypes/qa/selftest.html` bằng Chrome, bấm "Chạy phần hai", rồi bấm "Tải báo cáo JSON". Mẫu tái hiện lỗi cũ cố ý sinh dòng "ResizeObserver loop" trong Console của trang này.
