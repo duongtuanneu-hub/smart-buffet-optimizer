@@ -25,6 +25,7 @@ import sys
 import tempfile
 import threading
 import time
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -35,10 +36,16 @@ BROWSERS = [
     str(Path.home() / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
 ]
-CONCEPTS = [("a", "Men Ngọc", "concept-a-men-ngoc"), ("b", "Đường Hòa Vốn", "concept-b-duong-hoa-von"), ("c", "Cân Đồng Hồ", "concept-c-can-dong-ho")]
+CONCEPTS = [("a", "Men Ngọc", "concept-a-men-ngoc"), ("b", "Đường Hòa Vốn", "concept-b-duong-hoa-von"), ("c", "Cân Đồng Hồ", "concept-c-can-dong-ho"), ("d", "Concept D", "concept-d-culinary")]
 SCREENS = ["home", "restaurant", "menu", "profile", "optimize", "results", "whatif", "compare"]
+ONLY = {"d": ["results"]}  # concept chỉ có một phần màn hình
+D_RUNS = 78  # Concept D: 3 cỡ × 2 nền × (7 trạng thái + 2 hộp thoại mở + 2 hộp thoại đóng + 1 thanh kéo + 1 lượt ghi câu trả lời)
 # Những chỗ đã sửa bố cục mà máy không tự kết luận được, cần nhìn ảnh: (concept, màn hình, rộng, cao, mở mục lục)
 EXTRA = [("c", "compare", 390, 844, False), ("c", "compare", 768, 1024, False), ("a", "home", 1024, 768, False), ("a", "home", 1280, 800, False), ("a", "home", 768, 1024, True), ("a", "home", 640, 900, True), ("b", "compare", 768, 1024, False)]
+
+
+def screens_of(key, wanted=None):
+    return [s for s in wanted or SCREENS if s in ONLY.get(key, SCREENS)]
 
 
 class Blocked(Exception):
@@ -260,8 +267,8 @@ def fonts(page, rows, checked):
 
     Chỉ xét đoạn gồm chữ, số và dấu câu thường, vì ký hiệu đặc biệt mượn font khác là bình thường. Đoạn chữ nằm xen giữa các thẻ
     được bọc bằng thẻ lạ x-f để đo riêng; trang này mở lại từ đầu ở lần đo sau nên việc bọc không ảnh hưởng phép đo khác."""
-    for _, name, folder in CONCEPTS:
-        for screen, query in [(s, "?profile=p1") for s in SCREENS] + [(s, "?profile=p2&restaurant=chua-hoi") for s in ("menu", "results", "compare")]:
+    for key, name, folder in CONCEPTS:  # mo=1: Concept D mở sẵn các phần giải thích, concept khác bỏ qua tham số này
+        for screen, query in [(s, "?profile=p1&mo=1") for s in screens_of(key)] + [(s, "?profile=p2&restaurant=chua-hoi&mo=1") for s in screens_of(key, ["menu", "results", "compare"])]:
             page.size(1440, 900, 1)
             page.open(folder + "/index.html", query + "&theme=light#/%s" % screen, "window.SBO && SBO.screen() === '%s' && document.querySelector('main h1')" % screen)
             page.js("document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))")
@@ -281,10 +288,60 @@ def fonts(page, rows, checked):
             raise RuntimeError("Không đọc được font của " + name)
 
 
+def concept_d(page, folder, out):
+    """Concept D ở đủ các mức kết luận, hai hộp thoại và thanh kéo, trên trang mở trực tiếp. Phép đo là SBO.audit(), cùng bộ với selftest.
+
+    Ghi thẳng vào out để phần đã đo không mất nếu bước sau lỗi; thiếu lượt thì verdict() không cho PASS."""
+    folder.mkdir(parents=True, exist_ok=True)
+    out.update(checks=[], problems=[], unknown=[], text={"pass": 0, "fail": 0, "unknown": 0}, runs=0, images=[])
+    code = (QA / "concept-d.js").read_text(encoding="utf-8")
+
+    def keep(answer, where):
+        report = answer["audit"]
+        out["runs"] += 1
+        out["checks"] += [{"ok": ok, "what": what, "where": where} for ok, what in answer["checks"]]
+        out["problems"] += [{"what": p, "where": where} for p in report["problems"] + ["Lỗi JS: " + e["text"] for e in report["errors"]]]
+        out["unknown"] += [{"what": u, "where": where} for u in report["unknown"]]
+        for k in out["text"]:
+            out["text"][k] += report["text"][k]
+
+    def shot(name):
+        page.shoot(folder / (name + ".jpg"))
+        out["images"].append(name)
+
+    def key(name, number):
+        for kind in ("keyDown", "keyUp"):
+            page.call("Input.dispatchKeyEvent", {"type": kind, "key": name, "code": name, "windowsVirtualKeyCode": number})
+
+    for width, height in ((375, 812), (768, 1024), (1440, 900)):
+        for theme in ("light", "dark"):
+            where = "%d %s" % (width, theme)
+            page.size(width, height, 2 if width < 1000 else 1)
+            page.open("concept-d-culinary/index.html", "?mo=1&profile=p1&theme=%s#/results" % theme, "window.SBO && document.querySelector('main h1')")
+            page.js(code + "; true")
+            for number, name in enumerate(page.js("SBO_D.names"), 1):
+                keep(page.js("SBO_D.state(%s)" % json.dumps(name)), where)
+                page.js("window.scrollTo({top: 0, behavior: 'instant'})")
+                time.sleep(0.2)  # chỉ để ảnh rõ
+                shot("d-trang-thai-%d-%d-%s" % (number, width, theme))
+            for act in ("setup", "dish"):
+                keep(page.js("SBO_D.dialog('%s')" % act), where)
+                shot("d-hop-thoai-%s-%d-%s" % (act, width, theme))
+                key("Escape", 27)
+                time.sleep(0.2)
+                keep(page.js("SBO_D.closed('%s')" % act), where)
+            start = page.js("SBO_D.ready()")
+            for _ in range(20):
+                key("ArrowLeft", 37)
+            keep(page.js("SBO_D.slid(%d, %d)" % (start, start - 100)), where)
+            keep(page.js("SBO_D.answers()"), where)  # đổi dữ liệu dị ứng của trang nên phải chạy cuối
+
+
 def reconcile(result):
     """Đối chiếu từng chỗ selftest không đọc được placeholder với số đo DevTools của đúng ô, màn hình, bề rộng và trạng thái đó.
 
-    Chỉ khớp hoàn toàn mới được coi là đã có phép đo độc lập. Trả về (số chỗ đã đo bù, các mục còn lại chưa xác minh, số lượt chuyển từ
+    Chỉ khớp hoàn toàn mới được coi là đã có phép đo độc lập. Dòng ghi chung của selftest (trình duyệt không cho đọc màu placeholder)
+    được coi là đã trả lời khi mọi chỗ đều khớp, nhưng không phải một chỗ đo nên không cộng vào số chỗ. Trả về (số chỗ đã đo bù, các mục còn lại chưa xác minh, số lượt chuyển từ
     chưa xác minh sang đã đo bù). Số liệu gốc của selftest không bị sửa."""
     measured = {(p["concept"], p["field"], p["screen"], p["width"], p["at"]) for p in result["placeholders"] if p["state"] == "pass"}
     solved, open_items, runs = 0, [], 0
@@ -300,9 +357,7 @@ def reconcile(result):
         runs += sum(1 for r in part["runs"] if r["result"] == "NOT VERIFIED" and not r.get("cut") and (r["screen"], r["width"], r["state"]) not in blocked)
     for line in result["selftest"]["calculations"]:
         if line.startswith("NOT VERIFIED"):
-            if "placeholder" in line and solved and not any("(màu chữ placeholder" in i["what"] for i in open_items):
-                solved += 1
-            else:
+            if not ("placeholder" in line and solved and not any("(màu chữ placeholder" in i["what"] for i in open_items)):
                 open_items.append({"part": "Phép tính và bộ đo", "what": line[len("NOT VERIFIED "):], "where": []})
     return solved, open_items, runs
 
@@ -312,9 +367,12 @@ def git_state():
     def git(*args):
         return subprocess.run(["git", "-C", str(ROOT)] + list(args), capture_output=True, text=True, timeout=20, check=True).stdout.strip()
     try:
-        return {"commit": git("rev-parse", "HEAD"), "changed": git("status", "--porcelain", "--", ".").splitlines()}
+        changed = git("status", "--porcelain", "-uall", "--", ".").splitlines()
+        # File đã sửa sẵn trước khi chạy mà bị sửa tiếp thì git status không đổi, nên giữ thêm giờ sửa cuối của mọi file nguồn
+        stamp = max(p.stat().st_mtime_ns for p in ROOT.rglob("*") if p.is_file() and QA / "out" not in p.parents and "__pycache__" not in p.parts and p.name != ".DS_Store")
+        return {"commit": git("rev-parse", "HEAD"), "changed": changed, "stamp": stamp}
     except (OSError, subprocess.SubprocessError):
-        return {"commit": "không xác định", "changed": []}
+        return {"commit": "không xác định", "changed": [], "stamp": 0}
 
 
 def screenshots(page, folder, shots):
@@ -354,15 +412,16 @@ def screenshots(page, folder, shots):
     for width, height in ((375, 812), (1440, 900)):
         for theme in ("light", "dark"):
             for key, _, folder_name in CONCEPTS:
-                for screen in SCREENS:
+                for screen in screens_of(key):
                     concept(key, folder_name, screen, width, height, theme)
             take("portal-%d-%s" % (width, theme), "index.html", "?theme=" + theme, "document.querySelector('iframe')", width, height, theme, "portal", most=4)
+    take("portal-so-ket-qua", "index.html", "?theme=light&screen=results", "document.querySelectorAll('iframe').length === %d" % len(CONCEPTS), 1440, 1000, "light", "portal", most=2)
     where = {key: folder_name for key, _, folder_name in CONCEPTS}
     for key, screen, width, height, toc in EXTRA:
         concept(key, where[key], screen, width, height, "light", toc)
     # Hồ sơ dị ứng và nhà hàng chưa trả lời: nơi giao diện phải giải thích món bị loại và lý do chưa kết luận
     for key, _, folder_name in CONCEPTS:
-        for screen in ("menu", "results"):
+        for screen in screens_of(key, ["menu", "results"]):
             for width, height in ((375, 812), (1440, 900)):
                 take("%s-%s-%d-light-di-ung" % (key, screen, width), folder_name + "/index.html", "?profile=p2&restaurant=chua-hoi&theme=light#/" + screen, "window.SBO && SBO.screen() === '%s' && document.querySelector('main h1')" % screen, width, height, "light", screen, most=3)
     print()
@@ -396,9 +455,11 @@ def console(events):
 def verdict(result):
     test = result["selftest"]
     bad_shots = [s for s in result["screenshots"] if not s["ok"]]
+    d = result["conceptD"]
     fails = test["totals"]["failKinds"] + len(result["console"]) + len(result["fonts"]) + sum(1 for p in result["placeholders"] if p["state"] == "fail")
-    unsure = len(reconcile(result)[1]) + len(bad_shots) + sum(1 for p in result["placeholders"] if p["state"] == "unknown") + len(result["skipped"])
-    if not test["complete"] or any(p["runsDone"] != p["runsExpected"] for p in test["parts"]) or len(test["parts"]) != 4:
+    fails += len(d.get("problems", [])) + sum(1 for c in d.get("checks", []) if not c["ok"])
+    unsure = len(d.get("unknown", [])) + len(reconcile(result)[1]) + len(bad_shots) + sum(1 for p in result["placeholders"] if p["state"] == "unknown") + len(result["skipped"])
+    if not test["complete"] or any(p["runsDone"] != p["runsExpected"] for p in test["parts"]) or len(test["parts"]) != len(CONCEPTS) + 1 or d.get("runs") != D_RUNS:
         unsure += 1
     return "FAIL" if fails else "NOT VERIFIED" if unsure else "PASS"
 
@@ -413,7 +474,10 @@ def markdown(r):
            "| Chưa đo được bằng máy | %d |" % (runs["notVerified"] - solved_runs), "", "Mọi ảnh chụp đều cần người xem. Máy không chấm thẩm mỹ.", "",
            "| Nhóm, số liệu gốc | PASS | FAIL | NOT VERIFIED |", "| :--- | ---: | ---: | ---: |", "| Phép tính và bộ đo | %(pass)d | %(fail)d | %(notVerified)d |" % c, "| Lượt màn hình | %(pass)d | %(fail)d | %(notVerified)d |" % runs]
     ph = [p["state"] for p in r["placeholders"]]
-    out += ["| Placeholder, đo bằng DevTools | %d | %d | %d |" % (ph.count("pass"), ph.count("fail"), ph.count("unknown")), "",
+    d = r["conceptD"]
+    good, bad = [c for c in d.get("checks", []) if c["ok"]], [c for c in d.get("checks", []) if not c["ok"]] + d.get("problems", [])
+    out += ["| Placeholder, đo bằng DevTools | %d | %d | %d |" % (ph.count("pass"), ph.count("fail"), ph.count("unknown")),
+            "| Concept D, trạng thái và thao tác | %d | %d | %d |" % (len(good), len(bad), len(d.get("unknown", []))), "",
             "| Phần | Kết quả | Lượt | Contrast đạt | Trượt | Chưa đo được |", "| :--- | :--- | ---: | ---: | ---: | ---: |"]
     for p in t["parts"]:
         out.append("| %s | %s | %d/%d | %d | %d | %d |" % (p["name"], p["state"], p["runsDone"], p["runsExpected"], p["contrast"]["pass"], p["contrast"]["fail"], p["contrast"]["unknown"]))
@@ -428,11 +492,12 @@ def markdown(r):
 
     section("FAIL", ["- " + x for x in t["calculations"] if x.startswith("FAIL")] + ["- %s, mức %s: %s, %d lần (%s)" % (p["name"], f["severity"], f["what"], len(f["where"]), places(f["where"])) for p in t["parts"] for f in p["found"]] +
             ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(ratio)s" % p for p in r["placeholders"] if p["state"] == "fail"] +
-            ["- Chữ bị vá bằng font khác: %s, %s, “%s” dùng %s" % (f["concept"], f["screen"], f["text"], " và ".join(f["fonts"])) for f in r["fonts"]])
-    section("Font tiếng Việt", ["- %s: đã kiểm %d đoạn chữ" % item for item in r["fontsChecked"].items()] + ["", "Phạm vi: 8 màn hình với hồ sơ mẫu và 3 màn hình với hồ sơ dị ứng, 1440px, nền sáng. Chưa gồm hộp thoại. Dấu đặt lệch trong cùng một font phải nhìn ảnh."])
+            ["- Concept D, %(where)s: %(what)s" % x for x in bad] + ["- Chữ bị vá bằng font khác: %s, %s, “%s” dùng %s" % (f["concept"], f["screen"], f["text"], " và ".join(f["fonts"])) for f in r["fonts"]])
+    section("Font tiếng Việt", ["- %s: đã kiểm %d đoạn chữ" % item for item in r["fontsChecked"].items()] + ["", "Phạm vi: mọi màn hình với hồ sơ mẫu, thêm thực đơn, kết quả và so sánh với hồ sơ dị ứng, 1440px, nền sáng. Chưa gồm hộp thoại. Dấu đặt lệch trong cùng một font phải nhìn ảnh."])
+    section("Concept D", ["- %d/%d lượt ở 3 cỡ màn hình và 2 nền: 7 trạng thái kết luận, 2 hộp thoại, thanh kéo bằng phím, ghi câu trả lời dị ứng và đổi vé" % (d["runs"], D_RUNS), "- Contrast đạt %(pass)d, trượt %(fail)d, chưa đo được %(unknown)d" % d["text"], "- %d ảnh trong thư mục `concept-d/`, cần nhìn bằng mắt" % len(d["images"])] if d.get("text") else [])
     section("Lỗi console và exception", ["- %(kind)s ở %(page)s, %(times)d lần: %(text)s" % x for x in r["console"]])
     section("Chưa đo được bằng máy", ["- %s: %s%s" % (i["part"], i["what"], ", %d lần (%s)" % (len(i["where"]), places(i["where"])) if i["where"] else "") for i in open_items] +
-            ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(why)s" % p for p in r["placeholders"] if p["state"] == "unknown"] + ["- Không chụp được %(file)s: %(why)s" % s for s in r["screenshots"] if not s["ok"]] + ["- " + s for s in r["skipped"]])
+            ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(why)s" % p for p in r["placeholders"] if p["state"] == "unknown"] + ["- Concept D, %(where)s: %(what)s" % x for x in d.get("unknown", [])] + ["- Không chụp được %(file)s: %(why)s" % s for s in r["screenshots"] if not s["ok"]] + ["- " + s for s in r["skipped"]])
     section("Đã giải quyết bằng phép đo độc lập", ["- %d chỗ selftest không đọc được placeholder khớp với số đo DevTools của đúng ô, màn hình, bề rộng và trạng thái." % solved] if solved else [])
     section("Lượt phải làm lại", ["- %s: %s %s %s, %s" % (p["name"], x["screen"], x["width"], x["state"], x["why"]) for p in t["parts"] for x in p["retries"]])
     section("Ghi chú, không tính là lỗi", ["- %s: %s, %d lần" % (p["name"], f["what"], len(f["where"])) for p in t["parts"] for f in p["notes"]])
@@ -442,7 +507,8 @@ def markdown(r):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="QA tự động cho ba prototype và trang so sánh")
+    parser = argparse.ArgumentParser(description="QA tự động cho bốn prototype và trang so sánh")
+    parser.add_argument("--open", action="store_true", help="chạy xong thì mở trang so sánh ở màn Kết quả bằng trình duyệt mặc định")
     parser.add_argument("--dpr", type=float, default=1.8, help="tỉ lệ điểm ảnh khi chạy selftest; mặc định 1.8 là tỉ lệ từng làm lộ sai số làm tròn")
     parser.add_argument("--minutes", type=float, default=25, help="thời gian tối đa cho selftest")
     parser.add_argument("--no-screenshots", action="store_true", help="bỏ phần chụp ảnh")
@@ -453,7 +519,7 @@ def main():
         return 2
 
     began, profile = time.monotonic(), tempfile.mkdtemp(prefix="sbo-qa-")
-    result = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "placeholders": [], "screenshots": [], "skipped": [], "console": [], "planted": 0, "fonts": [], "fontsChecked": {}, "git": git_state()}
+    result = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "placeholders": [], "screenshots": [], "skipped": [], "console": [], "planted": 0, "fonts": [], "fontsChecked": {}, "conceptD": {}, "git": git_state()}
     chrome = None
 
     def save():
@@ -488,6 +554,7 @@ def main():
         save()
         later_step("Đo placeholder bằng DevTools", lambda: placeholders(page, result["placeholders"]))
         later_step("Kiểm tra font", lambda: fonts(page, result["fonts"], result["fontsChecked"]))
+        later_step("Thử Concept D", lambda: concept_d(page, out / "concept-d", result["conceptD"]))
         if options.no_screenshots:
             result["skipped"].append("Không chụp ảnh theo yêu cầu")
         else:
@@ -511,6 +578,10 @@ def main():
             print("Chưa xóa hết hồ sơ Chrome tạm ở %s, bạn có thể xóa thư mục này." % profile)
 
     print("\nKết luận: %s\nBáo cáo: %s" % (result["verdict"], (out / "report.md").relative_to(ROOT.parent)))
+    if options.open:
+        preview = (ROOT / "index.html").as_uri() + "?theme=light&screen=results"
+        print("Bản xem thử (nếu trình duyệt không tự mở, dán dòng này vào thanh địa chỉ):\n" + preview)
+        webbrowser.open(preview)
     return {"PASS": 0, "FAIL": 1}.get(result["verdict"], 3)
 
 

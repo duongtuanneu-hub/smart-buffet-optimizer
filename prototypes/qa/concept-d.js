@@ -1,0 +1,99 @@
+/* Phép thử riêng cho Concept D. Runner QA nạp file này vào trang concept-d-culinary (mở với ?mo=1) và chạy trong Chrome thật.
+   Selftest chỉ đi qua ba hồ sơ mẫu; ở đây đi thêm đủ năm mức kết luận, ca không còn món nào, hộp thoại và thanh kéo.
+   Mỗi hàm trả về { checks: [[đạt?, mô tả]], audit } */
+(function () {
+  "use strict";
+  var S = SBO.store, D = SBO.data, $ = function (id) { return document.getElementById(id); };
+  var price = D.tiers.map(function (t) { return t.price; });
+  /* want là mức kết luận phải có; null là ca không còn món nào tính được */
+  var STATES = {
+    "nghiêng về đáng": { want: "lean_worth", profile: "p1", tier: "premium" },
+    "nghiêng về không đáng": { want: "lean_not", profile: "p3", tier: "premium" },
+    "không đáng": { want: "not_worth", profile: "p3", tier: "standard" },
+    "đáng, giá vé giả định 420.000đ": { want: "worth", profile: "p1", tier: "premium", price: 420000 },
+    "dị ứng giáp xác, đã hỏi": { want: "lean_not", profile: "p2", tier: "premium" },
+    "chưa đủ dữ liệu": { want: "insufficient", profile: "p2", tier: "premium", restaurant: "chua-hoi" },
+    "không còn món nào": { want: null, profile: "p1", tier: "premium", avoidAll: true }
+  };
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function to(name) {
+    var x = STATES[name]; D.tiers.forEach(function (t, i) { t.price = price[i]; }); if (x.price) SBO.by(D.tiers, x.tier).price = x.price;
+    S.setProfile(x.profile, { confirmed: true }); S.set({ restaurantId: x.restaurant || "mau", tierId: x.tier, precooked: false, maxPortions: D.settings.maxPortions, mode: "max_value" });
+    S.set({ avoid: x.avoidAll ? S.dishes(x.tier).map(function (d) { return d.id; }) : [] });
+    window.scrollTo({ top: 0, behavior: "instant" }); await wait(80);
+  }
+  function shownDishes() { return [].map.call(document.querySelectorAll("#scene img, #dishes img"), function (i) { return i.getAttribute("src").replace(/^art\/|\.jpg$/g, ""); }); }
+  function dong(text) { return Number(text.replace(/[^\d−-]/g, "").replace("−", "-")); }
+  function middle(el) { var b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
+  async function state(name) {
+    await to(name);
+    var x = STATES[name], r = S.result(), c = [], ok = r.known && r.counts.eligible > 0;
+    function is(good, what) { c.push([!!good, name + ": " + what]); }
+    is(x.want === null ? !r.counts.eligible : r.verdict.code === x.want, "đúng mức kết luận, nhận được " + r.verdict.code);
+    is($("verdict").textContent === (ok || !r.known ? r.verdict.label : "Chưa có món nào tính được"), "tiêu đề khớp engine: " + $("verdict").textContent);
+    is(ok === !!$("gap").textContent && ok === !!document.querySelector("#cases small"), ok ? "có số chênh lệch" : "không đưa ra con số khi chưa tính được");
+    if (ok) {
+      var gap = $("gap").querySelector("b"), base = document.querySelector("#cases .c-base dd"), ticket = document.querySelector(".bm-price"), n = gap && base && ticket ? [dong(gap.textContent), dong(base.firstChild.textContent), dong(ticket.textContent)] : [NaN, 0, 0];
+      is(n[0] === n[1] - n[2], "số chênh lệch bằng hiệu hai số đang hiện: " + n.join(", "));
+      await wait(1100); /* đợi cân dừng */
+      var dot = middle(document.querySelector(".bm-base")), foot = middle(document.querySelector(".bm-foot")), side = dot.x - foot.x;
+      is(Math.abs(n[0]) < 5000 || side > 0 === n[0] > 0, "điểm cơ sở nằm đúng phía của giá vé");
+      is(r.verdict.level >= 3 ? side > 0 && getComputedStyle(document.querySelector(".bm-arm")).transform.split(",")[1] > 0 : getComputedStyle(document.querySelector(".bm-arm")).transform.split(",")[1] < 0, "cân nghiêng đúng phía kết luận");
+      var tags = [].filter.call(document.querySelectorAll(".beam text"), function (t) { return t.getBoundingClientRect().width > 0; }).map(function (t) { return t.getBoundingClientRect(); });
+      is(!tags.some(function (a, i) { return tags.some(function (b, j) { return j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 4 && b.top < a.bottom - 4; }); }), "chữ trên cân không đè nhau");
+    }
+    is(document.querySelectorAll("#acts button").length > 0 && $("next").textContent, "có việc nên làm tiếp");
+    is(shownDishes().every(function (id) { return id === "trong" || r.eligible.some(function (d) { return d.id === id; }); }), "chỉ hiện hình món được tính");
+    is(!/an toàn cho bạn|chắc chắn đáng/i.test($("main").innerText), "không hứa món an toàn hay vé chắc chắn đáng");
+    await Promise.all([].map.call(document.images, function (i) { i.loading = "eager"; return i.decode().catch(function () {}); }));
+    is(document.images.length > 0 && [].every.call(document.images, function (i) { return i.naturalWidth === 600; }), "mọi ảnh món tải được");
+    return { checks: c, audit: SBO.audit() };
+  }
+  async function dialog(act) {
+    await to("dị ứng giáp xác, đã hỏi");
+    var c = [], b = document.querySelector('[data-act="' + act + '"]'); b.focus(); b.click(); await wait(500);
+    var el = document.querySelector("dialog[open]"); c.push([!!el, "Hộp thoại " + act + " mở được"]);
+    if (el) c.push([el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1, "Hộp thoại " + act + " vừa bề ngang"]);
+    return { checks: c, audit: SBO.audit() };
+  }
+  function closed(act) {
+    var f = document.activeElement;
+    return { checks: [[!document.querySelector("dialog[open]"), "Esc đóng hộp thoại " + act], [!!f && f.dataset.act === act, "Đóng xong, focus về đúng nút " + act]], audit: SBO.audit() };
+  }
+  async function ready() { await to("nghiêng về đáng"); await wait(300); $("live").textContent = ""; $("cap").focus(); return S.get().capacity; }
+  /* Ghi câu trả lời dị ứng: "có, hoặc chế biến chung" phải loại món; đổi cách xếp bữa không được đổi kết luận; đổi vé phải đổi giá */
+  async function answers() {
+    var c = [], a; await to("dị ứng giáp xác, đã hỏi");
+    a = S.get().allergies[0]; var b = document.querySelector('#qs [data-act="dish"]') || document.querySelector('#dishes [data-act="dish"]'), id = b.dataset.id;
+    function counted() { return S.result().eligible.some(function (d) { return d.id === id; }); }
+    async function say(v) {
+      var x = [].filter.call(document.querySelectorAll('[data-act="dish"]'), function (n) { return n.dataset.id === id && n.checkVisibility(); })[0];
+      if (!x) { c.push([false, "Không tìm thấy nút mở lại món đã ghi " + id]); return; }
+      x.focus(); x.click(); await wait(400); var s = $("al-" + a); c.push([!!s, "Ghi lại được câu trả lời đang có " + S.dish(id).allergens[a]]);
+      if (s) { s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); } await wait(100);
+      document.querySelector("dialog[open]").close(); await wait(300); c.push([document.activeElement !== document.body, "Đóng hộp thoại sau khi ghi " + v + ", focus không bị mất"]);
+    }
+    await say("khong_ghi_nhan"); c.push([counted(), "Nhà hàng nói không dùng: món được tính"]);
+    await say("co"); c.push([!counted() && shownDishes().indexOf(id) < 0, "Có dùng hoặc chế biến chung: món bị loại và không còn hình"]);
+    await say("khong_biet"); c.push([!counted(), "Không trả lời được: món vẫn bị loại"]);
+    await to("nghiêng về đáng"); var v = $("verdict").textContent, g = $("gap").textContent;
+    document.querySelector('[name="mode"][value="balanced"]').click(); await wait(80); c.push([S.get().mode === "balanced" && $("verdict").textContent === v && $("gap").textContent === g, "Đổi cách xếp bữa giữ nguyên kết luận"]);
+    var one = document.querySelector('[name="k-limit"][value="1"]'); one.scrollIntoView({ block: "center", behavior: "instant" }); await wait(80); var y = one.getBoundingClientRect().top; one.click(); await wait(80);
+    c.push([S.get().maxPortions === 1 && Math.abs(one.getBoundingClientRect().top - y) < 2, "Chọn một phần mỗi món, trang không nhảy khỏi nút vừa bấm"]);
+    $("d-cmp").open = true; document.querySelector('#cmp-b [data-act="tier"]').click(); await wait(80); c.push([S.get().tierId === "standard" && dong(document.querySelector(".bm-price").textContent) === S.tier().price, "Đổi hạng vé, giá trên cân đổi theo"]);
+    return { checks: c, audit: SBO.audit() };
+  }
+  /* Gọi sau khi runner bấm phím thật trên thanh kéo */
+  async function slid(from, want) {
+    await wait(400);
+    var now = S.get().capacity, r = S.result();
+    return { checks: [
+      [now === want, "Phím mũi tên đổi sức ăn từ " + from + " sang " + want + ", nhận được " + now],
+      [$("cap-out").textContent === SBO.fmt.grams(now), "Số gram đổi theo"],
+      [$("verdict").textContent === r.verdict.label && $("eat-now").textContent.indexOf(r.verdict.label) === 0, "Kết luận đổi theo ở cả hai chỗ"],
+      [$("live").textContent === r.verdict.label + ", " + SBO.fmt.signed(SBO.fmt.gap(r.price, r.ceiling.base)) + " so với giá vé", "Trình đọc màn hình được báo đúng kết luận mới: " + $("live").textContent],
+      [!$("cap-back").hidden, "Có nút quay về mức của hồ sơ"]
+    ], audit: SBO.audit() };
+  }
+  window.SBO_D = { names: Object.keys(STATES), state: state, dialog: dialog, closed: closed, ready: ready, slid: slid, answers: answers };
+})();
