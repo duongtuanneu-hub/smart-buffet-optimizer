@@ -6,8 +6,8 @@
 <title>Ba hướng thiết kế – Smart Buffet Optimizer</title>
 <meta name="description" content="Trải nghiệm và so sánh ba concept giao diện của Smart Buffet Optimizer.">
 <style>
-:root{--bg:#dfe5e6;--stage:#c9d2d4;--ink:#13211f;--soft:#465754;--line:#9fadaf;--ctl:#5d6f70;--panel:#f6f8f8;--on:#13211f;--on-ink:#fff;--focus:#0a4fd0;--a:#1c5a4b;--b:#1f56c4;--c:#c0271d}
-html[data-theme=dark]{--bg:#121a1c;--stage:#0a1011;--ink:#e6eeec;--soft:#a5b6b3;--line:#3c4c4e;--ctl:#7f9293;--panel:#1b2628;--on:#e6eeec;--on-ink:#121a1c;--focus:#9cc0ff;--a:#8ccdb6;--b:#86abff;--c:#ff8274}
+:root{--bg:#dfe5e6;--stage:#c9d2d4;--ink:#13211f;--soft:#465754;--line:#9fadaf;--ctl:#5d6f70;--panel:#f6f8f8;--on:#13211f;--on-ink:#fff;--focus:#0a4fd0;--a:#1c5a4b;--b:#1f56c4;--b2:#a12a4e;--c:#c0271d}
+html[data-theme=dark]{--bg:#121a1c;--stage:#0a1011;--ink:#e6eeec;--soft:#a5b6b3;--line:#3c4c4e;--ctl:#7f9293;--panel:#1b2628;--on:#e6eeec;--on-ink:#121a1c;--focus:#9cc0ff;--a:#8ccdb6;--b:#86abff;--b2:#ff8ea8;--c:#ff8274}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 "Avenir Next",system-ui,"Segoe UI",Roboto,Arial,sans-serif}
@@ -32,6 +32,7 @@ h1{font-size:clamp(2rem,5.2vw,4rem);line-height:1.12;font-weight:600;letter-spac
 .opts span{display:flex;align-items:center;min-height:40px;padding:0 13px;font-size:.9375rem;font-weight:500;white-space:nowrap}
 .opts label+label{border-left:1px solid var(--ctl)}
 .opts input:checked+span{background:var(--on);color:var(--on-ink)}
+.opts input:disabled+span{color:var(--soft);text-decoration:line-through;cursor:not-allowed}
 .opts input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-4px}
 .opts input:checked:focus-visible+span{outline-color:var(--on-ink)}
 select{font:inherit;font-size:.9375rem;font-weight:500;min-height:42px;padding:0 10px;border:1px solid var(--ctl);border-radius:7px;background:var(--bg);color:var(--ink);max-width:100%}
@@ -54,9 +55,8 @@ select{font:inherit;font-size:.9375rem;font-weight:500;min-height:42px;padding:0
 .note{margin-top:14px;font-size:.875rem;color:var(--soft);text-align:center}
 
 .trio{display:grid;gap:44px;padding-block:64px}
-@media(min-width:900px){.trio{grid-template-columns:1.25fr 1fr 1fr;gap:56px}.trio article:nth-child(2){margin-top:72px}.trio article:nth-child(3){margin-top:24px}}
+@media(min-width:900px){.trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:56px}.trio article{display:flex;flex-direction:column;align-items:flex-start}.trio svg{height:190px;object-fit:contain}}
 .trio svg{width:100%;max-width:270px;height:auto;display:block;margin-bottom:18px}
-.trio article:first-child svg{max-width:340px}
 .trio h3{font-size:1.75rem;line-height:1.2;letter-spacing:-.015em}
 .trio p{margin-top:8px;max-width:42ch;color:var(--soft)}
 .trio button,.plain{font:inherit;font-weight:600;min-height:44px;margin-top:14px;padding:0 18px;border:1.5px solid var(--ink);border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}
@@ -118,7 +118,7 @@ td{width:27%}
       <h3>Men Ngọc</h3><p>Một cuốn thực đơn được viết riêng cho bạn. Món ăn là nhân vật chính, con số đứng sau như lời chú thích.</p><button type="button" data-open="a">Xem Men Ngọc</button>
     </article>
     <article>
-      <svg viewBox="0 0 270 190" aria-hidden="true"><path d="M8 178C70 120 110 84 262 62v70C150 138 90 150 8 178z" fill="var(--b)" opacity=".22"/><path d="M8 178C74 136 120 104 262 92" fill="none" stroke="var(--b)" stroke-width="4"/><path d="M8 116h254" stroke="var(--c)" stroke-width="3"/><circle cx="135" cy="116" r="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><path d="M8 6v172h254" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>
+      <svg viewBox="0 0 270 190" aria-hidden="true"><path d="M8 178C70 120 110 84 262 62v70C150 138 90 150 8 178z" fill="var(--b)" opacity=".22"/><path d="M8 178C74 136 120 104 262 92" fill="none" stroke="var(--b)" stroke-width="4"/><path d="M8 116h254" stroke="var(--b2)" stroke-width="3"/><circle cx="135" cy="116" r="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><path d="M8 6v172h254" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>
       <h3>Đường Hòa Vốn</h3><p>Một biểu đồ làm xương sống. Bạn kéo sức ăn và giá vé ngay trên đó, câu trả lời đổi theo.</p><button type="button" data-open="b">Xem Đường Hòa Vốn</button>
     </article>
     <article>
@@ -196,6 +196,8 @@ td{width:27%}
   function layout() {
     if (narrow.matches && st.view === "all") { st.view = "a"; radio("view", "a"); }
     var all = st.view === "all", dev = narrow.matches ? "mobile" : st.device, W = DEVICE[dev];
+    /* Ba khung cạnh nhau chỉ đọc được ở cỡ mobile */
+    document.querySelectorAll('input[name="device"]').forEach(function (r) { r.disabled = all && r.value !== "mobile"; });
     $("frames").dataset.view = st.view; $("syncWrap").hidden = !all;
     SBO.CONCEPTS.forEach(function (c) {
       var f = frames[c.id], show = all || st.view === c.id; f.el.hidden = !show; f.link.href = url(c.id); if (!show) return;
@@ -251,6 +253,8 @@ td{width:27%}
   }).join("") + "</tbody>";
 
   if (matchMedia("(prefers-color-scheme: dark)").matches) { st.theme = "dark"; radio("theme", "dark"); }
+  /* Màn rộng mở cả ba cùng lúc để không concept nào được xem trước */
+  if (innerWidth >= 1200) { st.view = "all"; st.device = "mobile"; radio("view", "all"); radio("device", "mobile"); }
   setTheme(); layout();
   window.addEventListener("resize", layout);
 })();
