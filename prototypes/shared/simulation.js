@@ -217,9 +217,11 @@
     var dPrice = b.price - a.price, dValue = b.ceiling.base - a.ceiling.base, r = { standard: a, premium: b, priceDiff: dPrice, valueDiff: dValue };
     var ma = a.ceiling.base - a.price, mb = b.ceiling.base - b.price;
     r.margins = { standard: ma, premium: mb };
-    if (!a.known || !b.known) {
+    /* Hạng còn món chờ xác minh mà chưa món nào tính được thì cũng chưa so được, dù kết luận về riêng giá vé đã rõ */
+    function ready(x) { return x.known && (x.counts.eligible > 0 || x.counts.unverified + x.counts.missing === 0); }
+    if (!ready(a) || !ready(b)) {
       r.code = "insufficient"; r.title = "Chưa đủ dữ liệu để so sánh";
-      r.text = "Hạng " + [a.known ? null : "Standard", b.known ? null : "Premium"].filter(Boolean).join(" và ") + " còn thiếu thông tin có thể làm đổi kết luận. Hỏi nhà hàng trước khi so hai hạng.";
+      r.text = "Hạng " + [ready(a) ? null : "Standard", ready(b) ? null : "Premium"].filter(Boolean).join(" và ") + " còn thiếu thông tin có thể làm đổi kết luận. Hỏi nhà hàng trước khi so hai hạng.";
     } else if (a.verdict.level <= 2 && b.verdict.level <= 2) {
       r.code = "none"; r.title = "Cả hai hạng đều không đáng với hồ sơ này";
       r.text = "Xét riêng giá trị nguyên liệu, không hạng nào đạt giá vé ở kịch bản cơ sở. Bạn có thể cân nhắc gọi món lẻ hoặc chọn nơi khác. Ăn nhiều hơn bình thường không phải là lời giải.";
