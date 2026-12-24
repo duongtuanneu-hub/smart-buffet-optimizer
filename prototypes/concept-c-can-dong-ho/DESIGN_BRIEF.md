@@ -26,7 +26,7 @@ Vàng chỉ dùng cho giá vé và hòa vốn (cùng một ý: số tiền phả
 
 ## Vai của cân
 
-Trang chủ: cân thử. Nhà hàng: treo thẻ giá. Thực đơn: đặt món lên đĩa. Hồ sơ: chỉnh sức ăn. Tính toán: kim quét theo bước. Kết quả: kim ở sức ăn và vạch hòa vốn. Thử thay đổi: kim mờ (trước) và kim đỏ (sau). So sánh: hai mặt cân cùng thang 1.000 g.
+Trang chủ: cân thử sức ăn, và đặt một món lên để xem kim lùi khi bỏ vỏ. Nhà hàng: treo thẻ giá. Thực đơn: đặt món lên đĩa, thang riêng 200 g vì một phần chỉ vài chục gram (mặt cân ghi rõ thang). Hồ sơ: chỉnh sức ăn. Tính toán: kim quét theo bước. Kết quả: kim ở sức ăn và vạch hòa vốn. Thử thay đổi: kim mờ (trước) và kim đỏ (sau). So sánh: hai mặt cân cùng thang 1.000 g.
 
 ## Tương tác và motion
 

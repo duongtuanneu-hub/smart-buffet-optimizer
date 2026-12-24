@@ -13,7 +13,7 @@
   /* Trạng thái giao diện, không phải dữ liệu nghiệp vụ */
   var ui = {
     imp: "manual", impText: { csv: "", text: "", url: "" }, preview: null, manual: {}, manualErr: {},
-    q: "", group: "", flag: "", panDish: null, step: 0, urlErr: ""
+    q: "", group: "", flag: "", panDish: null, step: 0, urlErr: "", heap: null, peeled: false
   };
 
   /* ---------- Tiện ích ---------- */
@@ -31,7 +31,7 @@
   function clampPrice(v) { return Math.max(SET.minPrice, Math.min(SET.maxPrice, Math.round(v / 1000) * 1000)); }
   function btn(act, label, cls, attrs) { return '<button type="button" class="btn ' + (cls || "") + '" data-act="' + act + '" data-k="' + act + (attrs && attrs.k ? "-" + h(attrs.k) : "") + '"' + (attrs && attrs.html ? " " + attrs.html : "") + ">" + label + "</button>"; }
   function tip(text, label) { return '<button type="button" class="tip" data-tip="' + h(text) + '" aria-label="Giải thích: ' + h(label) + '">?</button>'; }
-  function food(dish, cls) { return '<span class="cut cut-' + h(dish.group) + " " + (cls || "") + '">' + CDH.food(dish.art) + "</span>"; }
+  function food(dish, cls) { return '<span class="cut cut-' + h(dish.group) + " " + (cls || "") + '">' + CDH.food(CDH.artOf(dish)) + "</span>"; }
 
   /* Bốn loại dữ kiện có hình khối riêng, không chỉ khác màu */
   var KINDS = { sourced: ["src", "Có nguồn"], assumption: ["asm", "Giả định"], user: ["usr", "Bạn nhập"], missing: ["mis", "Chưa có giá"], unverified: ["unv", "Chưa xác minh"] };
@@ -79,7 +79,7 @@
       '<span class="num num-wide"><input type="number" id="price-num" inputmode="numeric" min="' + SET.minPrice + '" max="' + SET.maxPrice + '" step="1000" value="' + v + '" data-change="price-num" data-k="price-num" aria-label="Giá vé, đồng"><span aria-hidden="true">đ</span></span></div>' +
       '<div class="range-ends" aria-hidden="true"><span>' + F.moneyK(SET.minPrice) + "</span><span>" + F.moneyK(SET.maxPrice) + "</span></div></div>";
   }
-  function writeCap(scope, v) { v = clampCap(v); if (scope === "sim") S.setSim({ capacity: v }); else S.set({ capacity: v }); syncInputs(); }
+  function writeCap(scope, v) { ui.heap = null; v = clampCap(v); if (scope === "sim") S.setSim({ capacity: v }); else S.set({ capacity: v }); syncInputs(); }
   function writePrice(v) { S.setSim({ price: clampPrice(v) }); syncInputs(); }
   /* Chỉ chỉnh value, không dựng lại input đang kéo */
   function syncInputs() {
@@ -136,21 +136,29 @@
   }
 
   /* ---------- Cân: mỗi màn hình một vai ---------- */
-  var arts = function (r) { return solid(r) ? r.menu.items.slice(0, 5).map(function (x) { return x.dish.art; }) : []; };
+  var arts = function (r) { return solid(r) ? r.menu.items.slice(0, 5).map(function (x) { return CDH.artOf(x.dish); }) : []; };
   function passNote(r) {
     if (r.breakEven.base == null) return "Không hòa vốn trong khoảng đang xét.";
     return r.capacity >= r.breakEven.base ? "Qua điểm hòa vốn ở kịch bản cơ sở, chưa phải kết luận." : "Điểm hòa vốn cơ sở: " + r.breakEven.base + " g.";
   }
   function read(big, small, note) { setHtml("#readout", '<p class="read-big">' + big + '</p><p class="read-small">' + small + "</p>" + (note ? '<p class="read-note">' + note + "</p>" : "")); }
   function scaleLabel(r) { return solid(r) ? "Mặt cân: sức ăn " + r.capacity + " gam. Hòa vốn cơ sở: " + beText(r.breakEven.base) + "." : "Mặt cân được che vì chưa đủ dữ liệu."; }
+  /* Một phần ăn chỉ vài chục gram: cân từng món dùng thang nhỏ để kim đọc được */
+  var DISH_SPAN = 200;
+  function syncHeap(x) {
+    var g = portionGrams(x), peeled = ui.peeled;
+    scale1.set({ span: DISH_SPAN, needle: peeled ? g : x.portionG, ghost: peeled && g !== x.portionG ? x.portionG : null, foods: [CDH.artOf(x)], label: "Cân thử " + x.name + ": một phần " + x.portionG + " gam, ăn được " + g + " gam. Thang " + DISH_SPAN + " gam." });
+    read((peeled ? g : x.portionG) + " g", peeled ? "ăn được trong một phần " + h(x.name) : "cả phần " + h(x.name) + " vừa đặt lên", "Thang " + DISH_SPAN + " g. " + (peeled && g !== x.portionG ? "Kim mờ là cả phần, kim đỏ là phần ăn được." : "Khối lượng phần là giả định.")); setBeams([]);
+  }
   function syncStage(instant) {
     var st = S.get(), r, cur, two = screen === "compare";
     $("#fig2").hidden = !two; setText("#cap1", two ? "Standard" : ""); setText("#cap2", two ? "Premium" : "");
     stage.dataset.screen = screen;
+    if (screen === "home" && ui.heap && S.dish(ui.heap)) { syncHeap(S.dish(ui.heap)); return; }
     if (screen === "home" || screen === "profile") {
       r = S.result();
       scale1.set({ needle: r.capacity, be: solid(r) ? r.breakEven.base : null, foods: arts(r), drag: true, instant: instant, label: "Mặt cân: sức ăn " + r.capacity + " gam. " + (solid(r) ? "Hòa vốn cơ sở: " + beText(r.breakEven.base) : "Chưa đủ dữ liệu để ghim điểm hòa vốn") + "." });
-      read(r.capacity + " g", "sức ăn của bạn, vé " + h(S.tier().name), solid(r) ? passNote(r) : "Chưa đủ dữ liệu để ghim điểm hòa vốn.");
+      read(r.capacity + " g", "<b>" + h(verdictLabel(r)) + "</b> với vé " + h(S.tier().name) + " " + F.money(r.price), solid(r) ? passNote(r) : "Chưa đủ dữ liệu để ghim điểm hòa vốn.");
       setBeams(screen === "profile" ? [{ name: "Giá trị nguyên liệu tham chiếu", r: r }] : []);
     } else if (screen === "restaurant") {
       cur = S.tier();
@@ -158,8 +166,8 @@
       read(F.money(cur.price), "giá thực trả, hạng " + h(cur.name), "Cân đang trống. Chọn vé trước, đặt món sau."); setBeams([]);
     } else if (screen === "menu") {
       var list = S.dishes(), dish = SBO.by(list, ui.panDish) || list[0], g = dish ? portionGrams(dish) : null;
-      var over = g > 1000; scale1.set({ needle: Math.min(1000, g || 0), foods: dish ? [dish.art] : [], instant: instant, label: dish ? "Trên đĩa cân: " + dish.name + ", " + (g ? g + " gam ăn được mỗi phần" + (over ? ", vượt thang cân" : "") : "chưa có khối lượng") : "Đĩa cân trống" });
-      read(g ? g + " g" : dish ? "Chưa cân được" : "Đĩa trống", dish ? "ăn được trong một phần " + h(dish.name) : "thực đơn chưa có món", dish ? (over ? "Vượt thang cân 1.000 g, kim dừng ở cuối vòng." : g ? "Khối lượng phần " + F.grams(dish.portionG) + " là giả định. Kim chỉ phần còn lại sau khi bỏ vỏ và xương." : "Món này chưa có khối lượng.") : ""); setBeams([]);
+      var over = g > DISH_SPAN; scale1.set({ span: DISH_SPAN, needle: g || 0, foods: dish ? [CDH.artOf(dish)] : [], instant: instant, label: dish ? "Trên đĩa cân: " + dish.name + ", " + (g ? g + " gam ăn được mỗi phần" + (over ? ", vượt thang cân" : "") : "chưa có khối lượng") : "Đĩa cân trống" });
+      read(g ? g + " g" : dish ? "Chưa cân được" : "Đĩa trống", dish ? "ăn được trong một phần " + h(dish.name) : "thực đơn chưa có món", dish ? (over ? "Vượt thang cân " + DISH_SPAN + " g, kim dừng ở cuối vòng." : g ? "Khối lượng phần " + F.grams(dish.portionG) + " là giả định. Kim chỉ phần còn lại sau khi bỏ vỏ và xương, trên thang " + DISH_SPAN + " g." : "Món này chưa có khối lượng.") : ""); setBeams([]);
     } else if (screen === "optimize") {
       r = S.result(); var n = optSteps(r).length, done = ui.step >= n;
       scale1.set({ needle: done && !solid(r) ? 0 : r.capacity * Math.min(1, ui.step / n), be: done && solid(r) ? r.breakEven.base : null, cover: done && !solid(r) ? "x" : null, foods: done ? arts(r) : [], instant: instant, label: done ? scaleLabel(r) : "Kim đang quét qua các bước tính" });
@@ -231,24 +239,39 @@
 
   /* ================= 1. Trang chủ ================= */
   VIEWS.home = function () {
-    return '<section class="hero"><h1>Cân sức ăn trước, mua vé buffet sau</h1><p class="lead">Cùng một tấm vé, người này đáng tiền, người kia thì không. Kéo kim tới mức bạn thường ăn. Thẻ vàng trên vành cân là điểm hòa vốn ước tính của vé.</p>' +
+    return '<section class="hero"><h1>Cân sức ăn trước, mua vé buffet sau</h1><p class="lead">Cùng một tấm vé, người này đáng tiền, người kia thì không. Kéo kim tới mức bạn thường ăn. Thẻ vàng trên vành cân là điểm hòa vốn ước tính của vé. Cân chỉ so giá trị nguyên liệu, không chấm phục vụ hay không khí.</p>' +
       capCtl("store", "Bạn thường ăn được bao nhiêu?", "Mức mẫu là giả định. Hãy chọn theo bữa ăn bình thường, không phải bữa cố ăn.") +
       '<div id="home-out" class="home-out"></div><div class="row">' + btn("go", "Chọn vé để bắt đầu", "btn-main", { k: "start", html: 'data-to="restaurant"' }) + btn("go", "Xem kết quả mẫu", "btn-quiet", { k: "sample", html: 'data-to="results"' }) + "</div></section>" +
-      '<section class="band"><h2>Cùng tấm vé, ba người lên cân</h2><p>Tính ngay trên trang từ dữ liệu mẫu, với vé ' + h(S.tier().name) + " " + F.money(S.tier().price) + ".</p><div class=\"three\" id=\"home-three\">" + homeThree() + "</div></section>" +
-      '<section class="plain"><h2>Cân này đo gì</h2><dl class="facts"><div><dt>Đo phần ăn được</dt><dd>Vỏ ghẹ, xương sườn không tính vào sức ăn. Mỗi món được quy về gram thật sự vào bụng.</dd></div><div><dt>Đưa ra khoảng, không đưa một con số</dt><dd>Giá và khối lượng đều có sai số, nên kết quả luôn gồm mức thận trọng, cơ sở và lạc quan.</dd></div><div><dt>Biết lúc nào nên che kim</dt><dd>Khi thông tin còn thiếu có thể làm đổi kết luận, cân dừng lại và đưa bạn câu hỏi để hỏi nhà hàng.</dd></div></dl>' +
-      '<p class="help">Cân chỉ so giá trị nguyên liệu tham chiếu với giá vé. Không khí, phục vụ và niềm vui bữa ăn nằm ngoài mặt cân.</p></section>';
+      '<section class="band"><h2>Một phần ghẹ còn bao nhiêu khi bỏ vỏ?</h2><p>Bấm vào một món. Cân nhận cả phần, rồi kim lùi về đúng phần ăn được. Khối lượng mỗi phần là giả định.</p><ul class="heap">' + heapDishes().map(function (x) {
+        return '<li><button type="button" class="heap-item" data-act="heap" data-id="' + h(x.id) + '" data-k="heap-' + h(x.id) + '" aria-pressed="false">' + CDH.food(CDH.artOf(x)) + "<span>" + h(x.name) + "</span></button></li>";
+      }).join("") + '</ul><div id="heap-out" class="heap-out"></div></section>' +
+      '<section class="band"><h2>Đổi người, giữ nguyên tấm vé</h2><p>Bấm một hồ sơ mẫu để đặt lên cân, với vé ' + h(S.tier().name) + " " + F.money(S.tier().price) + '.</p><ul class="people">' + homePeople() + "</ul></section>";
   };
-  function homeThree() {
+  function heapDishes() { return ["ghe", "tom-su", "hau", "ngao", "suon-heo", "ca-hoi"].map(function (id) { return S.dish(id); }).filter(function (x) { return x && x.portionG && x.portionG <= DISH_SPAN; }); }
+  function homePeople() {
     return D.profiles.map(function (p) {
       var r = E.evaluate(S.input(null, { capacity: p.capacity, allergies: p.allergies, avoid: [], likes: [], diets: [], mode: "max_value" }));
-      return '<button type="button" class="person" data-act="home-profile" data-id="' + p.id + '" data-k="hp-' + p.id + '">' + CDH.mini(r.capacity, r.breakEven.base, !solid(r), scaleLabel(r)) + "<span><b>" + h(p.name) + "</b><span>" + h(p.desc) + '</span><strong>' + h(verdictLabel(r)) + "</strong><small>" + (solid(r) ? "Hòa vốn cơ sở: " + beText(r.breakEven.base) : h(verdictText(r))) + "</small></span></button>";
+      return '<li><button type="button" class="person" data-act="home-profile" data-id="' + p.id + '" data-k="hp-' + p.id + '"><b>' + h(p.name) + "</b><span>" + h(p.desc) + "</span><strong>" + h(verdictLabel(r)) + "</strong></button></li>";
     }).join("");
   }
+  function paintHeap() {
+    var x = ui.heap && S.dish(ui.heap);
+    $$(".heap-item", main).forEach(function (b) { b.setAttribute("aria-pressed", String(!!x && b.dataset.id === x.id)); });
+    setHtml("#heap-out", x ? "<p><b>" + h(x.name) + "</b>: một phần " + x.portionG + " g" + (ui.peeled ? ", ăn được " + portionGrams(x) + " g" : "") + ".</p>" + btn("heap-off", "Trả kim về sức ăn", "btn-quiet") : "");
+  }
+  ACTS.heap = function (b) {
+    clearTimeout(ACTS.heap.t); ui.heap = b.dataset.id; ui.peeled = SBO.reducedMotion();
+    var x = S.dish(ui.heap), done = function () { ui.peeled = true; syncStage(); paintHeap(); announce(x.name + ": một phần " + x.portionG + " gam, ăn được " + portionGrams(x) + " gam."); };
+    if (ui.peeled) { done(); return; }
+    syncStage(); paintHeap(); ACTS.heap.t = setTimeout(done, 1100); timers.push(ACTS.heap.t);
+  };
+  ACTS["heap-off"] = function () { var id = ui.heap; clearTimeout(ACTS.heap.t); ui.heap = null; syncStage(); paintHeap(); focusKey(main, "heap-" + id); announce(verdictLine()); };
   OUT.home = function () {
+    if (!ui.heap) clearTimeout(ACTS.heap.t); paintHeap();
     var r = S.result(), t = S.tier();
     setHtml("#home-out", "<p><b>" + h(verdictLabel(r)) + "</b> với vé " + h(t.name) + " " + F.money(r.price) + ". " + h(verdictText(r)) + (solid(r) ? " Giá trị nguyên liệu tham chiếu từ " + F.money(r.ceiling.low) + " đến " + F.money(r.ceiling.high) + "." : "") + "</p>" + (solid(r) ? "" : btn("verify", verifyLabel(r), "btn-quiet")));
   };
-  ACTS["home-profile"] = function (b) { S.setProfile(b.dataset.id); syncInputs(); announce("Đã đặt hồ sơ lên cân. " + verdictLine()); SBO.toast("Đã đặt hồ sơ “" + S.profile().name + "” lên cân."); };
+  ACTS["home-profile"] = function (b) { ui.heap = null; S.setProfile(b.dataset.id); syncInputs(); announce("Đã đặt hồ sơ lên cân. " + verdictLine()); SBO.toast("Đã đặt hồ sơ “" + S.profile().name + "” lên cân."); };
 
   /* ================= 2. Nhà hàng và vé ================= */
   VIEWS.restaurant = function () {
@@ -674,7 +697,7 @@
   SBO.start({
     concept: "c", onTheme: onTheme,
     render: function (id) {
-      cleanup(); openDlg = null; screen = id; document.documentElement.dataset.screen = id; if (id === "optimize") ui.step = 0;
+      cleanup(); openDlg = null; screen = id; ui.heap = null; document.documentElement.dataset.screen = id; if (id === "optimize") ui.step = 0;
       draw(); if (OUT[id]) OUT[id](); paintNav(); paintShell(); syncStage(!booted && id !== "home"); booted = true;
       if (id === "optimize") runSteps();
       checkMini();
