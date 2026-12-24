@@ -29,7 +29,7 @@
 
   function create(host, opts) {
     opts = opts || {};
-    var id = "bc" + ++uid, model = null, view = null, geo = null, hover = null, drag = null, raf = 0, last = STEP;
+    var id = "bc" + ++uid, model = null, view = null, geo = null, hover = null, drag = null, raf = 0, touchTimer = 0, last = 0;
     host.classList.add("ch");
     host.innerHTML =
       '<div class="ch-read" aria-hidden="true"></div>' +
@@ -41,10 +41,12 @@
     var plot = host.querySelector(".ch-plot"), svg = host.querySelector("svg"), read = host.querySelector(".ch-read"), cross = host.querySelector(".ch-x");
     var cap = host.querySelector(".ch-cap"), pill = host.querySelector(".ch-pill"), tag = host.querySelector(".ch-price"), line = host.querySelector(".ch-line"), empty = host.querySelector(".ch-empty");
 
+    /* Đỉnh trục theo đường cơ sở để vùng giao với giá vé nằm giữa khung. Không phụ thuộc giá vé, nên kéo giá vé trục đứng yên;
+       1,3 triệu luôn chứa được giá vé tối đa. Đường lạc quan có thể vượt khung và khi đó được ghi rõ. */
     function topOf(m) {
-      var top = S.maxPrice * 1.08;
-      if (m.known) top = Math.max(top, m.curve.high[m.curve.high.length - 1] * 1.05);
-      if (m.ghost && m.ghost.known) top = Math.max(top, m.ghost.curve.high[m.ghost.curve.high.length - 1] * 1.05);
+      var top = S.maxPrice + 100000, last = function (c) { return c.base[c.base.length - 1] * 1.35; };
+      if (m.known) top = Math.max(top, last(m.curve));
+      if (m.ghost && m.ghost.known) top = Math.max(top, last(m.ghost.curve));
       return Math.ceil(top / 100000) * 100000;
     }
     function target(m) { return { low: m.curve.low, base: m.curve.base, high: m.curve.high, price: m.price, capacity: m.capacity, top: topOf(m), done: true }; }
@@ -69,72 +71,90 @@
 
     function draw() {
       var W = plot.clientWidth; if (!W || !view) return;
-      var m = model, v = view, narrow = W < 600, H = narrow ? 330 : W < 860 ? 400 : 452;
+      var m = model, v = view, narrow = W < 600, H = narrow ? 330 : W < 860 ? 410 : 480;
       var L = narrow ? 48 : 56, R = narrow ? 10 : 92, T = 18, B = 68, pw = W - L - R, ph = H - T - B, end = GMAX / STEP;
-      var stage = m.stage == null ? 9 : m.stage;
+      var stage = m.stage == null ? 9 : m.stage, under = "", over = "", t, i;
       function x(g) { return L + (g / GMAX) * pw; }
       function y(d) { return T + ph - (d / v.top) * ph; }
+      function text(cls, tx, ty, str, anchor) { return '<text class="' + cls + '" x="' + n1(tx) + '" y="' + n1(ty) + '"' + (anchor ? ' text-anchor="' + anchor + '"' : "") + ">" + SBO.esc(str) + "</text>"; }
       geo = { x: x, y: y, L: L, pw: pw, T: T, ph: ph, top: v.top };
       svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
       plot.style.height = H + "px";
-      var s = "", t, step = 500000;
-      function text(cls, tx, ty, str, anchor) { return '<text class="' + cls + '" x="' + n1(tx) + '" y="' + n1(ty) + '"' + (anchor ? ' text-anchor="' + anchor + '"' : "") + ">" + SBO.esc(str) + "</text>"; }
-      for (t = 0; t <= v.top; t += step) s += '<path class="' + (t ? "g-grid" : "g-axis") + '" d="M' + L + " " + n1(y(t)) + "H" + n1(x(GMAX)) + '"/>' + text("g-tick", L - 7, y(t) + 4, kLabel(t), "end");
-      for (t = 0; t <= GMAX; t += narrow ? 300 : 150) s += '<path class="g-axis" d="M' + n1(x(t)) + " " + n1(y(0)) + 'v5"/>' + (Math.abs(x(t) - x(v.capacity)) < 18 ? "" : text("g-tick", x(t), y(0) + 19, F.num(t) + (t === GMAX ? " g" : ""), t === GMAX && narrow ? "end" : "middle"));
+      var cx = x(v.capacity), py = y(v.price), tagW = tag.offsetWidth || 110;
 
-      s += text("g-tick", 0, 11, "k = nghìn đồng");
-      var gh = m.ghost;
+      /* Lưới và trục */
+      for (t = 0; t <= v.top; t += 500000) under += '<path class="' + (t ? "g-grid" : "g-axis") + '" d="M' + L + " " + n1(y(t)) + "H" + n1(x(GMAX)) + '"/>' + text("g-tick", L - 7, y(t) + 4, kLabel(t), "end");
+      for (t = 0; t <= GMAX; t += narrow ? 300 : 150) {
+        under += '<path class="g-axis" d="M' + n1(x(t)) + " " + n1(y(0)) + 'v5"/>';
+        if (Math.abs(x(t) - cx) >= 18) under += text("g-tick", x(t), y(0) + 19, F.num(t) + (t === GMAX ? " g" : ""), t === GMAX && narrow ? "end" : "middle");
+      }
+      under += text("g-tick", 0, 11, "k = nghìn đồng");
+
+      /* Bản hiện tại, vẽ mờ phía sau bản thử. Nhãn chỉ hiện khi đủ chỗ */
+      var gh = m.ghost, lines = "";
       if (gh) {
-        if (gh.known) s += '<path class="g-ghost" d="' + stepPath(gh.curve.base, x, y, 0, end) + '"/>';
-        if (gh.price !== m.price) s += '<path class="g-ghost-price" d="M' + L + " " + n1(y(gh.price)) + "H" + n1(x(GMAX)) + '"/>' + text("g-ghost-t", x(GMAX) - 4, y(gh.price) - 5, "vé trước", "end");
-        if (gh.capacity !== m.capacity) s += '<path class="g-ghost-cap" d="M' + n1(x(gh.capacity)) + " " + T + "V" + n1(y(0)) + '"/>' + text("g-ghost-t", x(gh.capacity), T - 5, "trước " + F.grams(gh.capacity), "middle");
+        if (gh.known) lines += '<path class="g-ghost" d="' + stepPath(gh.curve.base, x, y, 0, end) + '"/>';
+        if (gh.price !== m.price) {
+          var gy = y(gh.price); lines += '<path class="g-ghost-price" d="M' + L + " " + n1(gy) + "H" + n1(x(GMAX)) + '"/>';
+          var clear = Math.abs(gy - py) > 22 && (!narrow || !m.known || KEYS.every(function (k) { return Math.abs(y(v[k][end]) - gy) > 26; }));
+          if (clear) over += text("g-ghost-t", x(GMAX) - 4, gy - 5, "vé hiện tại", "end");
+        }
+        if (gh.capacity !== m.capacity) { lines += '<path class="g-ghost-cap" d="M' + n1(x(gh.capacity)) + " " + T + "V" + n1(y(0)) + '"/>'; over += text("g-ghost-t", clamp(x(gh.capacity), 142, W - 50), T - 6, "hiện tại " + F.grams(gh.capacity), "middle"); }
       }
-      if (m.known) {
-        if (stage >= 3) s += '<path class="g-band" d="' + stepPath(v.high, x, y, 0, end) + backPath(v.low, x, y, 0, end) + 'Z"/>';
-        KEYS.forEach(function (k, i) {
-          if (stage >= i + 1) s += '<path class="g-' + k + (m.stage === i + 1 ? " g-draw" : "") + '" pathLength="1" d="' + stepPath(v[k], x, y, 0, end) + '"/>';
-        });
-      }
-      if (stage >= 4) s += '<path class="g-price" d="M' + L + " " + n1(y(v.price)) + "H" + n1(x(GMAX)) + '"/>';
 
-      /* Tên đường ghi trực tiếp ở đầu phải */
+      /* Dải ước tính và ba đường, cắt theo khung */
       if (m.known) {
-        if (narrow) {
-          if (stage >= 3) s += text("g-name", x(GMAX) - 2, Math.max(T + 10, y(v.high[end]) - 7), NAME.high, "end");
-          if (stage >= 2) s += text("g-name b", x(GMAX) - 2, y(v.base[end]) - 7, NAME.base, "end");
-          if (stage >= 1) s += text("g-name", x(GMAX) - 2, y(v.low[end]) + 15, NAME.low, "end");
-        } else {
-          var ys = [y(v.high[end]) + 4, y(v.base[end]) + 4, y(v.low[end]) + 4];
-          ys[1] = Math.max(ys[1], ys[0] + 17); ys[2] = Math.max(ys[2], ys[1] + 17);
-          if (stage >= 3) s += text("g-name", x(GMAX) + 8, ys[0], NAME.high);
-          if (stage >= 2) s += text("g-name b", x(GMAX) + 8, ys[1], NAME.base);
-          if (stage >= 1) s += text("g-name", x(GMAX) + 8, ys[2], NAME.low);
+        if (stage >= 3) {
+          var band = stepPath(v.high, x, y, 0, end) + backPath(v.low, x, y, 0, end) + "Z";
+          lines += '<path class="g-band" d="' + band + '"/><path class="g-band-h" fill="url(#' + id + 'h)" d="' + band + '"/>';
+        }
+        if (stage >= 2) lines += '<path class="g-glow" d="' + stepPath(v.base, x, y, 0, end) + '"/>';
+        KEYS.forEach(function (k, n) { if (stage >= n + 1) lines += '<path class="g-' + k + (m.stage === n + 1 ? " g-draw" : "") + '" pathLength="1" d="' + stepPath(v[k], x, y, 0, end) + '"/>'; });
+      }
+      if (stage >= 4) lines += '<path class="g-price" d="M' + L + " " + n1(py) + "H" + n1(x(GMAX)) + '"/>';
+
+      /* Tên đường ghi trực tiếp */
+      if (m.known) {
+        var hiOut = v.high[end] > v.top, nx = narrow ? x(GMAX) - 2 : x(GMAX) + 8, an = narrow ? "end" : "start";
+        var yb = narrow ? y(v.base[end]) - 8 : y(v.base[end]) + 4, yl = narrow ? y(v.low[end]) + 16 : Math.max(y(v.low[end]) + 4, yb + 17);
+        if (stage >= 1) over += text("g-name", nx, yl, NAME.low, an);
+        if (stage >= 2) over += text("g-name b", nx, yb, NAME.base, an);
+        if (stage >= 3 && !hiOut) over += text("g-name", nx, narrow ? Math.max(T + 12, y(v.high[end]) - 8) : Math.min(y(v.high[end]) + 4, yb - 17), NAME.high, an);
+        if (stage >= 3 && hiOut) {
+          for (i = 0; i < end && v.high[i] <= v.top; i++) { /* tìm gram đầu tiên vượt khung */ }
+          var hx = x(i * STEP) + 8; if (cx > hx - 8 && cx < hx + 142) hx = cx + 8;
+          if (hx + 136 > W) over += text("g-name", W - 2, T + 14, NAME.high + ", vượt khung", "end"); else over += text("g-name", hx, T + 14, NAME.high + ", vượt khung", "start");
         }
       }
 
-      /* Điểm hòa vốn: chỉ của đường cơ sở, là chú thích chứ không phải mục tiêu */
-      var be = m.known && v.done && stage >= 5 ? m.breakEven.base : null, tagW = tag.offsetWidth || 110;
-      if (be != null) {
-        var bx = x(be), by = y(v.price), flip = bx + 150 > x(GMAX);
-        s += '<path class="g-drop" d="M' + n1(bx) + " " + n1(by) + "V" + n1(y(0)) + '"/><circle class="g-be" cx="' + n1(bx) + '" cy="' + n1(by) + '" r="6"/>' +
-          text("g-note", bx + (flip ? -11 : 11), by + (flip ? -12 : 20), "Hòa vốn cơ sở: " + F.grams(be), flip ? "end" : "start");
-      }
-      /* Vạch sức ăn và ba giá trị tại đó */
-      var cx = x(v.capacity);
-      s += '<path class="g-cap" d="M' + n1(cx) + " " + T + "V" + n1(y(0) + 26) + '"/>';
+      /* Vạch sức ăn và các giá trị nằm trong khung tại đó */
+      lines += '<path class="g-cap" d="M' + n1(cx) + " " + T + "V" + n1(y(0) + 26) + '"/>';
       if (m.known && stage >= 5) {
-        KEYS.forEach(function (k) { s += '<circle class="g-dot ' + k + '" cx="' + n1(cx) + '" cy="' + n1(y(at(v[k], v.capacity))) + '" r="' + (k === "base" ? 5.5 : 3.5) + '"/>'; });
-        var left = cx - L > 96;
-        if (v.done) s += text("g-val", cx + (left ? -11 : 11), y(at(v.base, v.capacity)) - 9, F.money(at(v.base, v.capacity)), left ? "end" : "start");
+        KEYS.forEach(function (k) { var d = at(v[k], v.capacity); if (d <= v.top) lines += '<circle class="g-dot ' + k + '" cx="' + n1(cx) + '" cy="' + n1(y(d)) + '" r="' + (k === "base" ? 5.5 : 3.5) + '"/>'; });
+        /* Màn hẹp đã có số ở dòng đọc phía trên; màn rộng ghi cạnh chấm, tránh nhãn vé */
+        if (!narrow && v.done) {
+          var bv = at(v.base, v.capacity), left = cx - L > 96 && !(cx - 100 < L + tagW + 8 && Math.abs(y(bv) - 14 - py) < 30);
+          over += text("g-val", cx + (left ? -11 : 11), y(bv) - 10, F.money(bv), left ? "end" : "start");
+        }
       }
-      svg.innerHTML = s;
+
+      /* Điểm hòa vốn: chỉ của đường cơ sở, là chú thích chứ không phải mục tiêu. Chữ nằm sát trục, phía không có vạch sức ăn */
+      var be = m.known && v.done && stage >= 5 ? m.breakEven.base : null;
+      if (be != null) {
+        var bx = x(be), room = narrow ? 104 : 164, flip = (cx >= bx - 4 && cx < bx + room) || bx + room > x(GMAX);
+        lines += '<path class="g-drop" d="M' + n1(bx) + " " + n1(py) + "V" + n1(y(0)) + '"/><circle class="g-be" cx="' + n1(bx) + '" cy="' + n1(py) + '" r="6"/>';
+        if (!flip || bx - room > L) over += text("g-note", bx + (flip ? -9 : 9), y(0) - 9, (narrow ? "hòa vốn " : "Hòa vốn cơ sở: ") + F.grams(be), flip ? "end" : "start");
+      }
+      svg.innerHTML = '<defs><clipPath id="' + id + 'c"><rect x="' + L + '" y="' + T + '" width="' + (pw + 1) + '" height="' + (ph + 60) + '"/></clipPath><pattern id="' + id + 'h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="g-hatch" d="M0 0V6"/></pattern></defs>' +
+        under + '<g clip-path="url(#' + id + 'c)">' + lines + "</g>" + over;
 
       cap.style.left = n1(cx) + "px"; pill.textContent = F.grams(v.capacity); pill.style.top = n1(y(0) + 26) + "px";
       /* Nhãn vé đứng bên trái; nhường chỗ khi điểm hòa vốn nằm sát trái. Không đổi bên khi đang kéo. */
-      if (!drag || drag.kind !== "price") tag.classList.toggle("right", be != null && x(be) < L + tagW + 14);
-      tag.hidden = stage < 4; tag.textContent = "Vé " + F.money(v.price); tag.style.top = n1(y(v.price)) + "px";
-      tag.style.left = tag.classList.contains("right") ? "auto" : L + "px"; tag.style.right = tag.classList.contains("right") ? R + "px" : "auto";
-      if (line) { line.style.top = n1(y(v.price)) + "px"; line.style.left = L + "px"; line.style.right = R + "px"; }
+      if (v.done && (!drag || drag.kind !== "price")) tag.classList.toggle("right", be != null && x(be) < L + tagW + 12);
+      var rightSide = tag.classList.contains("right");
+      tag.hidden = stage < 4; tag.textContent = "Vé " + F.money(v.price); tag.style.top = n1(py) + "px";
+      tag.style.left = rightSide ? "auto" : L + "px"; tag.style.right = rightSide ? R + "px" : "auto";
+      if (line) { line.style.top = n1(py) + "px"; line.style.left = L + "px"; line.style.right = R + "px"; }
       empty.hidden = m.known; if (!m.known) empty.textContent = m.emptyText || "Chưa đủ dữ liệu để vẽ đường giá trị.";
       paintHover();
     }
@@ -153,6 +173,7 @@
     function priceAt(py) { return ((geo.T + geo.ph - py) / geo.ph) * geo.top; }
 
     function down(e) {
+      clearTimeout(touchTimer);
       if (!geo || (e.pointerType === "mouse" && e.button !== 0)) return;
       var h = e.target.closest("[data-h]"), kind = h && h.dataset.h, p = local(e);
       if (kind === "cap" && opts.onCapacity || kind === "price" && opts.onPrice) {
@@ -174,6 +195,8 @@
       if (g !== hover) { hover = g; paintHover(); }
     }
     function up(e) {
+      /* Chạm xong thì số đọc tự trở về sức ăn đang chọn */
+      if (!drag && e.pointerType !== "mouse" && hover != null) touchTimer = setTimeout(function () { hover = null; paintHover(); }, 3000);
       if (!drag || e.pointerId !== drag.pid) return;
       var d = drag; drag = null; host.classList.remove("dragging");
       if (d.v != null) (d.kind === "cap" ? opts.onCapacity : opts.onPrice)(d.v, true);
@@ -189,7 +212,7 @@
     return {
       update: update,
       dragging: function () { return !!drag; },
-      destroy: function () { cancelAnimationFrame(raf); ro.disconnect(); }
+      destroy: function () { cancelAnimationFrame(raf); clearTimeout(touchTimer); ro.disconnect(); }
     };
   }
 

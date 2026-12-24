@@ -6,19 +6,22 @@
 
 | Vai trò | Light | Dark |
 | :--- | :--- | :--- |
-| Nền, bề mặt | `#F5F7FA`, `#FFFFFF` | `#101828`, `#1A2438` |
+| Nền, bề mặt | `#F5F7FA`, `#FFFFFF` | `#08101C`, `#121C2E` |
 | Chữ chính, chữ phụ | `#17223B`, `#55617A` | `#E6EBF5`, `#A0ADC4` |
-| Giá trị tham chiếu (chỉ nghĩa này) | `#1F56C4` | `#86ABFF` |
-| Tiền vé (chỉ nghĩa này, và chữ lỗi form) | `#A12A4E` | `#FF8EA8` |
+| Giá trị tham chiếu (chỉ nghĩa này) | `#1F56C4` | `#9CC0FF` |
+| Tiền vé (chỉ nghĩa này, và chữ lỗi form) | `#A12A4E` | `#E8839B` |
 | Cần kiểm tra | `#8A5A00` | `#F2BE5C` |
+
+Nền tối là bản thiết kế riêng: nền gần đen, đường cơ sở có quầng sáng nhẹ, dải ước tính là nét gạch thay cho mảng tô.
 
 Nút, trạng thái chọn và focus dùng màu mực, để xanh và đỏ mận không mất nghĩa. Font: Helvetica Neue, phân cấp bằng cỡ và độ đậm, `tabular-nums` ở bảng và trục.
 
 ## Layout
 
 - Desktop: rail trái 212 px và thanh câu trả lời luôn hiện (kết luận, vé, sức ăn, nơi ăn).
-- Mobile: thanh câu trả lời thu gọn, tab bar dưới gồm Vé, Thực đơn, Hồ sơ, Kết quả, Thêm.
+- Mobile: thanh câu trả lời thu gọn, tab bar dưới gồm Vé, Thực đơn, Hồ sơ, Kết quả, Thử. Nút Thêm ở góc trên chứa các màn còn lại.
 - Nội dung là bảng, thước và trục số; không dùng dãy card hay stat tile.
+- Biểu đồ nằm thẳng trên nền trang, không đóng khung. Trục tiền không đổi khi kéo giá vé; đường lạc quan vượt khung thì bị cắt và ghi rõ.
 
 ## Tương tác đặc trưng
 
@@ -44,9 +47,9 @@ A là trang thực đơn editorial với hình lớn; C là chiếc cân vật l
 
 | Cặp | Light | Dark |
 | :--- | ---: | ---: |
-| Chữ phụ trên nền, trên bề mặt | 5,8 (nền) | 6,9 (bề mặt) |
-| Giá trị trên bề mặt | 6,6 | 6,9 |
-| Tiền vé trên nền, trên bề mặt | 6,6 (nền) | 7,2 (bề mặt) |
-| Chữ trên nhãn vé | 7,1 | 8,2 |
-| Chữ trên đoạn xanh nhạt hơn | 4,7 | 6,2 |
-| Viền control trên bề mặt | 3,9 | khoảng 4 |
+| Chữ phụ trên nền | 5,8 | 8,4 |
+| Giá trị trên nền | 6,1 | 10,4 |
+| Tiền vé trên nền | 6,6 | 7,4 |
+| Chữ trên nhãn vé | 7,1 | 7,4 |
+| Chữ trên đoạn xanh nhạt hơn | 4,7 | 8,0 |
+| Viền control trên bề mặt | 3,9 | 4,5 |

@@ -6,20 +6,29 @@
   const st = () => store.get();
   const main = $("#main");
 
-  const ui = {
-    screen: null, live: false, say: false, computing: false, people: null, qs: [], own: {},
+  const freshInput = () => ({
     menu: { q: "", group: "", flag: "all", sort: "v100", dir: -1, sel: "ghe", dlg: null },
-    imp: { tab: "hand", text: { csv: "", text: "", url: "" }, res: null, vals: null, errs: {} }
-  };
+    imp: { tab: "hand", text: { csv: "", text: "", url: "" }, res: null, vals: null, own: false, errs: {} }
+  });
+  const ui = Object.assign({
+    screen: null, live: false, say: false, computing: false, people: null, qs: [], own: {}
+  }, freshInput());
   let charts = {}, timers = [], observers = [], baseRes = null, pend = null, frame = 0;
 
   /* ================= Dữ liệu hiện hành ================= */
   const base = () => baseRes || (baseRes = store.result());
+  /* Phần của bản thử thuộc hồ sơ, tức là áp dụng được */
+  function profileChanges() {
+    const s = st().sim || {}, list = (a) => a.slice().sort().join(), out = [];
+    if ("capacity" in s && s.capacity !== st().capacity) out.push("sức ăn");
+    if ("mode" in s && s.mode !== st().mode) out.push("kiểu thực đơn");
+    if ("likes" in s && list(s.likes) !== list(st().likes)) out.push("món thích");
+    if ("avoid" in s && list(s.avoid) !== list(st().avoid)) out.push("món không ăn");
+    return out;
+  }
   function simChanged() {
     const s = st().sim; if (!s) return false;
-    const list = (a) => a.slice().sort().join();
-    return ("capacity" in s && s.capacity !== st().capacity) || ("price" in s && s.price !== store.tier().price) || ("mode" in s && s.mode !== st().mode) ||
-      !!s.precooked || ("maxPortions" in s && s.maxPortions !== st().maxPortions) || ["likes", "avoid"].some((k) => k in s && list(s[k]) !== list(st()[k]));
+    return profileChanges().length > 0 || ("price" in s && s.price !== store.tier().price) || !!s.precooked || ("maxPortions" in s && s.maxPortions !== st().maxPortions);
   }
   /* Có số để hiện: engine kết luận được và có ít nhất một món được tính */
   const ok = (r) => r.known && r.counts.eligible > 0;
@@ -29,6 +38,10 @@
     const n = r.counts, other = n.total - n.unverified - n.missing;
     return "Mọi món đều đang bị loại: " + [n.unverified ? n.unverified + " món chưa xác minh dị ứng" : "", n.missing ? n.missing + " món thiếu giá hoặc nhãn" : "", other ? other + " món theo lựa chọn của bạn" : ""].filter(Boolean).join(", ") + ".";
   }
+  const isProfile = (id) => st().profileId === id && !store.customized();
+  /* Việc nên làm tiếp khi chưa có số */
+  const advice = (r) => (!r.counts.total ? "Thêm món vào thực đơn để bắt đầu." : r.counts.unverified + r.counts.missing ? "Hỏi nhà hàng rồi cập nhật thực đơn để có kết luận." : "Xem lại dị ứng, chế độ ăn và món không ăn trong hồ sơ.");
+  const allergyNames = (list) => list.map((a) => engine.allergenName(a).toLowerCase()).join(", ");
   const onSim = () => ui.screen === "home" || ui.screen === "whatif";
   const trial = () => (simChanged() ? store.simResult() : base());
   const shown = () => (onSim() ? trial() : base());
@@ -52,7 +65,7 @@
   const value = (n) => `<span class="v nw">${F.money(n)}</span>`;
   const headHtml = (title, text) => `<header class="head"><h1>${title}</h1>${text ? `<p>${text}</p>` : ""}</header>`;
   function sentence(r) {
-    if (!ok(r)) return esc(why(r)) + " Hỏi nhà hàng rồi cập nhật thực đơn để có kết luận.";
+    if (!ok(r)) return esc(why(r) + " " + advice(r));
     return `Với ${F.grams(r.capacity)} và vé ${price(r.price)}, nguyên liệu bạn ăn có giá trị tham chiếu khoảng ${value(r.ceiling.base)}. Ước tính thận trọng là ${F.money(r.ceiling.low)}, lạc quan là ${F.money(r.ceiling.high)}.`;
   }
   const strip = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent; };
@@ -98,7 +111,12 @@
     $$("details[data-k]", el).forEach((d) => { if (d.dataset.k in open) d.open = open[d.dataset.k]; });
     if (inside) { let n = (k && $(`[data-k="${CSS.escape(k)}"]`, el)) || $("[data-fb]", el); if (!n) { n = el; el.tabIndex = -1; } n.focus({ preventScroll: true }); }
   }
-  function say(text) { const l = $("#live"); l.textContent = ""; setTimeout(() => { l.textContent = text; }, 60); }
+  /* Dialog đang mở làm phần còn lại của trang không đọc được, nên vùng thông báo phải nằm trong dialog đó */
+  function say(text) {
+    const open = $$("dialog[open]"), host = open[open.length - 1]; let l = $("#live");
+    if (host) { l = $(".say", host); if (!l) { l = document.createElement("div"); l.className = "say vh"; l.setAttribute("aria-live", "polite"); host.appendChild(l); } }
+    l.textContent = ""; setTimeout(() => { l.textContent = text; }, 60);
+  }
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function watch(el, fn) { let w = 0; const o = new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== w) { w = el.clientWidth; fn(); } }); o.observe(el); observers.push(o); }
 
@@ -135,7 +153,7 @@
   /* ================= Khung: rail, tab, thanh câu trả lời ================= */
   const ICON = {
     restaurant: '<path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 6v12"/>', menu: '<path d="M5 6h14M5 12h14M5 18h9"/>',
-    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', results: '<path d="M3 20C9 19 12 14 13 10s4-6 8-6M3 11h18"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', results: '<path d="M3 20C9 19 12 14 13 10s4-6 8-6M3 11h18"/>', whatif: '<path d="M4 8h9M19 8h1M4 16h2M12 16h8"/><circle cx="16" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'
   };
   const nameOf = (id) => SBO.by(SBO.SCREENS, id).name;
   const cur = (on) => (on ? ' aria-current="page"' : "");
@@ -144,16 +162,16 @@
   function paintNav() {
     const li = (id) => `<li><button type="button" data-go="${id}" data-k="nav-${id}"${cur(ui.screen === id)}>${nameOf(id)}</button></li>`;
     put($("#rail"), `<div class="brand">${mark(2, true, 36)}<span>Đường Hòa Vốn</span></div><ul>${li("home")}</ul><p class="gt">Khai báo</p><ul>${["restaurant", "menu", "profile"].map(li).join("")}</ul><p class="gt">Câu trả lời</p><ul>${["optimize", "results", "whatif", "compare"].map(li).join("")}</ul><div class="foot">${themeBtn()}${conceptLinks()}</div>`);
-    const tab = (id, label, on, act) => `<button type="button" ${act || `data-go="${id}"`} data-k="tab-${id}"${cur(on)}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>${label}</button>`;
-    put($("#tabs"), tab("restaurant", "Vé", ui.screen === "restaurant") + tab("menu", "Thực đơn", ui.screen === "menu") + tab("profile", "Hồ sơ", ui.screen === "profile") + tab("results", "Kết quả", ui.screen === "results" || ui.screen === "optimize") + tab("more", "Thêm", ["home", "whatif", "compare"].indexOf(ui.screen) >= 0, 'data-act="more" aria-haspopup="dialog"'));
+    const tab = (id, label, on) => `<button type="button" data-go="${id}" data-k="tab-${id}"${cur(on)}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>${label}</button>`;
+    put($("#tabs"), tab("restaurant", "Vé", ui.screen === "restaurant") + tab("menu", "Thực đơn", ui.screen === "menu") + tab("profile", "Hồ sơ", ui.screen === "profile") + tab("results", "Kết quả", ui.screen === "results" || ui.screen === "optimize") + tab("whatif", "Thử", ui.screen === "whatif"));
     links();
   }
   function links() { $$("[data-concept]").forEach((a) => { a.href = SBO.conceptUrl(a.dataset.concept); }); }
   function paintBar() {
     const r = shown(), t = simChanged(), busy = ui.computing;
-    const act = !t ? "" : onSim() ? '<button type="button" class="btn s" data-act="simreset" data-k="bar-t">Bỏ bản thử</button>' : '<button type="button" class="btn s" data-go="whatif" data-k="bar-t">Có bản thử</button>';
+    const act = !t ? "" : onSim() ? '<button type="button" class="btn s" data-act="simreset" data-k="bar-t">Bỏ thử</button>' : '<button type="button" class="btn s" data-go="whatif" data-k="bar-t">Có bản thử</button>';
     put($("#bar"), `${mark(r.passed, ok(r) && !busy)}<div class="bv"><span class="lbl">Kết luận${t && onSim() ? " của bản thử" : ""}</span>${busy ? "Đang tính" : lab(r) + near(r)}</div>
-      <div class="bf"><div class="fld"><span class="lbl">Giá vé</span><b class="t">${F.money(r.price)}</b></div><div class="fld"><span class="lbl">Sức ăn</span><b>${F.grams(r.capacity)}</b></div><div class="fld bplace"><span class="lbl">Nơi ăn</span>${esc(store.restaurant().name)}, ${store.tier().name}</div></div><div class="bt">${act}</div>`);
+      <div class="bf">${t && onSim() ? '<b class="trial">Bản thử: </b>' : ""}<div class="fld"><span class="lbl">Giá vé</span><b class="t">${F.money(r.price)}</b></div><div class="fld"><span class="lbl">Sức ăn</span><b>${F.grams(r.capacity)}</b></div><div class="fld bplace"><span class="lbl">Nơi ăn</span>${esc(store.restaurant().name)}, ${store.tier().name}</div></div><div class="bt">${act}<button type="button" class="bm" data-act="more" data-k="bar-m" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.more}</svg><span class="vh">Thêm màn hình và tùy chọn</span></button></div>`);
   }
 
   /* ================= 1. Trang chủ ================= */
@@ -176,7 +194,7 @@
       paintChart("h-chart", r); syncCtl("cap", r.capacity); syncCtl("price", r.price);
       if (ui.live) return;
       const s = st();
-      put($("#h-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="hp-${p.id}" aria-pressed="${s.profileId === p.id}">${esc(p.name)}</button>`).join("")}</div>
+      put($("#h-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="hp-${p.id}" aria-pressed="${isProfile(p.id)}">${esc(p.name)}</button>`).join("")}</div>
         <div class="pick" role="group" aria-label="Hạng vé">${D.tiers.map((t) => `<button type="button" data-act="tier" data-id="${t.id}" data-k="ht-${t.id}" aria-pressed="${s.tierId === t.id}">Vé ${t.name}</button>`).join("")}</div>`);
       if (!ui.people && keys.length) { ui.people = peopleTable(); put($("#h-people"), ui.people); }
     }
@@ -240,7 +258,7 @@
     const r = ui.imp.res, box = $("#imp-prev"); if (!box) return; if (!r) { put(box, ""); return; }
     const have = store.dishes().map((x) => engine.plain(x.name)), n = r.rows.length;
     const guess = (l) => (l.status !== "suggested" ? "" : l.matched ? ", gợi ý mô phỏng, cần xác nhận" : ", không nhận ra nhóm, cần sửa");
-    const rows = r.rows.map((x, i) => `<tr><th scope="row">${esc(x.dish.name)}${have.indexOf(engine.plain(x.dish.name)) >= 0 ? ' <span class="tag w">Trùng tên món đã có</span>' : ""}<br><span class="small sub">${groupName(x.dish.group)}${guess(x.dish.label)}</span></th><td class="n">${x.dish.pricePerKg ? F.money(x.dish.pricePerKg) + "/kg" : "Chưa có giá"}</td><td class="n">${F.grams(x.dish.portionG)}${x.dish.portionG === 60 ? "<br><span class=\"small sub\">giả định</span>" : ""}</td><td class="n"><button type="button" class="link" data-act="impdrop" data-i="${i}" aria-label="Bỏ ${esc(x.dish.name)} khỏi bản xem trước">Bỏ</button></td></tr>`).join("");
+    const rows = r.rows.map((x, i) => `<tr><th scope="row">${esc(x.dish.name)}${have.indexOf(engine.plain(x.dish.name)) >= 0 ? ' <span class="tag w">Trùng tên món đã có</span>' : ""}<br><span class="small sub">${groupName(x.dish.group)}${guess(x.dish.label)}</span></th><td class="n">${x.dish.pricePerKg ? F.money(x.dish.pricePerKg) + "/kg" : "Chưa có giá"}</td><td class="n">${F.grams(x.dish.portionG)}${!x.own ? "<br><span class=\"small sub\">giả định</span>" : ""}</td><td class="n"><button type="button" class="link" data-act="impdrop" data-i="${i}" aria-label="Bỏ ${esc(x.dish.name)} khỏi bản xem trước">Bỏ</button></td></tr>`).join("");
     put(box, `<div class="prev"><h3 tabindex="-1" id="imp-h">Xem trước: ${n} món đọc được${r.errors.length ? `, ${r.errors.length} dòng lỗi` : ""}${r.skipped.length ? `, ${r.skipped.length} dòng bỏ qua` : ""}</h3>
       ${n ? `<div class="scroll"><table class="ledger"><thead><tr><th scope="col">Món</th><th scope="col" class="n">Giá nguyên liệu</th><th scope="col" class="n">Một phần</th><th scope="col"><span class="vh">Thao tác</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : "<p>Không có món nào để thêm. Sửa nội dung rồi xem trước lại.</p>"}
       ${r.errors.length ? `<ul class="errs small">${r.errors.map((e) => `<li><b class="err">Dòng ${e.line}</b> ${esc(e.text)}</li>`).join("")}</ul>` : ""}
@@ -255,11 +273,11 @@
   const kindTag = (x) => `<span class="tag${x.priceKind === "missing" ? " w" : x.priceKind === "assumption" ? " dash" : ""}">${KIND[x.priceKind]}</span>`;
   const isOpen = (x) => { const l = st().allergies.length ? st().allergies : D.allergens.map((a) => a.id); return l.some((a) => x.allergens[a] === "chua_ro" || x.allergens[a] === "khong_biet"); };
   const isGap = (x) => x.pricePerKg == null || !x.portionG || x.label.status === "suggested";
-  const wide = () => window.matchMedia("(min-width: 1180px)").matches;
+  const wide = () => window.matchMedia("(min-width: 1320px)").matches;
   const FLAGS = [["all", "Mọi món", () => true], ["open", "Chưa xác minh dị ứng", isOpen], ["gap", "Thiếu dữ liệu", isGap]];
   const COLS = [["name", "Món", "c-n"], ["group", "Nhóm", "c-g"], ["price", "Giá mỗi kg", "c-p n"], ["portion", "Một phần", "c-w n"], ["v100", "Giá trị mỗi 100 g ăn được", "c-v"]];
   const SORTV = { name: (x) => engine.plain(x.name), group: (x) => D.groups.map((g) => g.id).indexOf(x.group), price: (x) => x.pricePerKg, portion: (x) => x.portionG, v100: v100 };
-  const allergic = (x) => engine.classify(x, base().input).code === "allergen";
+  const allergic = (x) => st().allergies.some((a) => x.allergens[a] === "co");
   function statusText(x) { const c = engine.classify(x, base().input); return c.cls === "A" ? "Được tính" : "Không tính: " + c.reason.charAt(0).toLowerCase() + c.reason.slice(1); }
 
   VIEWS.menu = {
@@ -271,25 +289,26 @@
     mount() { this.refresh([]); },
     refresh() {
       const m = ui.menu, all = store.dishes(), r = base(), q = engine.plain(m.q.trim());
-      put($("#m-sum"), `${all.length} món, trong đó ${r.counts.eligible} món đang được tính. Bảng xếp theo giá trị nguyên liệu tham chiếu, không theo độ ngon. Hình chỉ để minh họa.`);
+      put($("#m-sum"), `${all.length} món, trong đó ${r.counts.eligible} món đang được tính. Thứ tự và thanh xanh không nói lên độ ngon. Hình chỉ để minh họa.`);
       put($("#m-flags"), `<div class="pick" role="group" aria-label="Lọc theo tình trạng">${FLAGS.map((f) => `<button type="button" data-act="flag" data-id="${f[0]}" data-k="fl-${f[0]}" aria-pressed="${m.flag === f[0]}">${f[1]} (${all.filter(f[2]).length})</button>`).join("")}</div>`);
       const flag = FLAGS.filter((f) => f[0] === m.flag)[0][2], val = SORTV[m.sort];
       const list = all.filter((x) => (!q || engine.plain(x.name).indexOf(q) >= 0) && (!m.group || x.group === m.group) && flag(x)).sort((a, b) => {
         const x = val(a), y = val(b); if (x == null || y == null) return x == null && y == null ? 0 : x == null ? 1 : -1;
         return (x < y ? -1 : x > y ? 1 : 0) * m.dir;
       });
-      if (m.sel && !store.dish(m.sel)) m.sel = null;
+      if (m.sel && !all.some((x) => x.id === m.sel)) m.sel = null;
       const max = Math.max(1, ...all.map((x) => v100(x) || 0));
       let html;
       if (!all.length) html = '<div class="empty"><h2>Thực đơn chưa có món nào</h2><p>Thêm từng món, hoặc nhập cả danh sách ở màn hình Nhà hàng và vé.</p><div class="row"><button type="button" class="btn p" data-act="add">Thêm món</button><button type="button" class="btn" data-go="restaurant">Nhập danh sách</button></div></div>';
       else if (!list.length) html = `<div class="empty"><h2>Không có món nào khớp</h2><p>${m.q.trim() ? `Không tìm thấy “${esc(m.q.trim())}” với bộ lọc đang chọn.` : "Không món nào thuộc bộ lọc đang chọn."}</p><button type="button" class="btn" data-act="clearq">Bỏ tìm kiếm và bộ lọc</button></div>`;
-      else html = `<table class="mt" role="table"><caption class="vh">Các món của vé ${store.tier().name}, bấm tiêu đề cột để sắp xếp</caption><thead role="rowgroup"><tr role="row">${COLS.map((c) => `<th scope="col" role="columnheader" class="${c[2]}"${m.sort === c[0] ? ` aria-sort="${m.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-id="${c[0]}" data-k="so-${c[0]}">${c[1]}</button></th>`).join("")}<th scope="col" role="columnheader" class="c-s">Tình trạng</th></tr></thead><tbody role="rowgroup">${list.map((x) => {
+      else html = `<table class="mt" role="table"><caption class="vh">Các món của vé ${store.tier().name}, đang xếp theo ${COLS.filter((c) => c[0] === m.sort)[0][1].toLowerCase()}, ${m.dir > 0 ? "tăng dần" : "giảm dần"}. Bấm tiêu đề cột để đổi.</caption><thead role="rowgroup"><tr role="row">${COLS.map((c) => `<th scope="col" role="columnheader" class="${c[2]}"${m.sort === c[0] ? ` aria-sort="${m.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-id="${c[0]}" data-k="so-${c[0]}">${c[1]}</button></th>`).join("")}<th scope="col" role="columnheader" class="c-s">Tình trạng</th></tr></thead><tbody role="rowgroup">${list.map((x) => {
         const v = v100(x);
         return `<tr role="row" data-act="pickdish" data-id="${esc(x.id)}" class="${m.sel === x.id ? "on" : ""}"><td role="cell" class="c-n"><button type="button" class="dish" data-act="pickdish" data-id="${esc(x.id)}" data-k="d-${esc(x.id)}">${Art.glyph(x.art, 30)}<span>${esc(x.name)}</span></button></td><td role="cell" class="c-g">${groupName(x.group)}</td><td role="cell" class="c-p n">${x.pricePerKg ? F.money(x.pricePerKg) : "Chưa có"}</td><td role="cell" class="c-w n">${F.grams(x.portionG)}</td><td role="cell" class="c-v">${v == null ? '<span class="st">Chưa có giá</span>' : `<span class="vbar"><i style="width:${Math.max(1, (v / max) * 100).toFixed(1)}%"></i><b class="n">${F.money(v)}</b></span>`}</td><td role="cell" class="c-s st">${allergic(x) ? '<span class="tag strong">Có chất bạn khai dị ứng</span> ' : ""}${esc(statusText(x))}${x.label.status === "suggested" ? ' <span class="tag w">AI gợi ý (mô phỏng)</span>' : ""}</td></tr>`;
       }).join("")}</tbody></table>`;
+      m.found = list.length;
       put($("#m-list"), html);
       put($("#m-panel"), m.sel && store.dish(m.sel) ? dishBody(store.dish(m.sel), "p") : '<p class="sub">Chọn một món trong bảng để xem nguồn giá, khối lượng và thông tin dị ứng.</p>');
-      if (m.dlg) { const x = store.dish(m.sel); if (x) put(m.dlg, dishBody(x, "s", true)); }
+      if (m.dlg) { const x = store.dish(m.sel); if (x) { put(m.dlg, dishBody(x, "s", true)); $(".sbo-dialog-head h2", m.dlg.closest("dialog")).textContent = x.name; } }
     }
   };
   function dishBody(x, p, noTitle) {
@@ -298,7 +317,7 @@
     const row = (a, b, more) => `<div><dt>${a}</dt><dd>${b}</dd>${more ? `<dd class="w">${more}</dd>` : ""}</div>`;
     return `<div class="dd"><div class="dd-h">${Art.glyph(x.art, 76)}<div>${noTitle ? "" : `<h2>${esc(x.name)}</h2>`}${allergic(x) ? '<p><span class="tag strong">Có chất bạn khai dị ứng</span></p>' : ""}<p class="small sub">${groupName(x.group)}. ${esc(x.desc)} Hình minh họa.</p></div></div>
       ${x.label.status === "suggested" ? `<div class="note"><b>Nhãn do AI gợi ý (mô phỏng)</b><p class="small">Đang xếp vào nhóm ${groupName(x.group)}. Món chưa được tính cho tới khi bạn xác nhận hoặc sửa.</p><div class="row gapt"><button type="button" class="btn s" data-act="confirm" data-k="confirm" data-id="${esc(x.id)}">Nhãn này đúng</button><button type="button" class="btn s" data-act="edit" data-id="${esc(x.id)}">Sửa nhãn</button></div></div>` : ""}
-      <dl class="dl">${row("Giá nguyên liệu", (x.pricePerKg ? F.money(x.pricePerKg) + "/kg " : "") + kindTag(x), src + (x.altNote ? ` ${esc(x.altNote)}: ${F.money(x.altPricePerKg)}/kg.` : ""))}
+      <dl class="dl">${row("Giá nguyên liệu", (x.pricePerKg ? F.money(x.pricePerKg) + "/kg " : "") + kindTag(x), src + (x.altPricePerKg ? ` ${esc(x.altNote || "Giá hàng hấp sẵn")}: ${F.money(x.altPricePerKg)}/kg.` : ""))}
         ${row("Độ tin cậy của giá", esc(x.confidence))}${row("Khối lượng mua, một phần", F.grams(x.portionG) + ' <span class="tag dash">' + (ui.own[x.id] ? "Bạn nhập" : "Giả định") + "</span>")}${row("Phần ăn được", Math.round(x.edibleRatio * 100) + "%", x.ratioAssumed ? "Tỷ lệ ăn được là giả định." : "")}
         ${s.base ? row("Giá trị tham chiếu một phần", value(s.base.value), `${F.grams(s.base.grams)} ăn được. Khoảng ước tính: ${F.money(s.low.value)} đến ${F.money(s.high.value)}.`) : ""}${row("Trong hồ sơ của bạn", "", esc(statusText(x)) + ".")}</dl>
       <fieldset class="alg"><legend><h3>Thông tin dị ứng</h3></legend>${D.allergens.map((a) => `<label for="${p}-al-${a.id}"><span>${a.name}</span><select id="${p}-al-${a.id}" data-al="${a.id}" data-id="${esc(x.id)}" data-k="al-${a.id}">${Object.keys(D.allergenStates).map((k) => `<option value="${k}"${x.allergens[a.id] === k ? " selected" : ""}>${D.allergenStates[k]}</option>`).join("")}</select></label>`).join("")}<p class="small sub">Đổi trạng thái để giả lập câu trả lời của nhà hàng. Món vẫn có thể nhiễm chéo, nên luôn hỏi lại tại chỗ.</p></fieldset>
@@ -326,7 +345,7 @@
       SBO.toast(cleared ? "Đã lưu. Xác nhận dị ứng cũ đã bị xóa vì tên hoặc nhóm món thay đổi, hãy hỏi lại nhà hàng." : "Đã lưu thay đổi.");
     } else {
       const x = engine.newDish({ name: v.name, group: v.group, pricePerKg: v.price, portionG: v.portion, edibleRatio: v.ratio / 100 });
-      if (v.portion !== 60) ui.own[x.id] = true;
+      if (form.dataset.own) ui.own[x.id] = true;
       store.addDish(x); ui.menu.sel = x.id; dlg.close();
       SBO.toast(`Đã thêm ${x.name} vào vé ${store.tier().name}.` + (isGap(x) ? " Món còn thiếu dữ liệu nên chưa được tính." : ""));
     }
@@ -345,9 +364,9 @@
       const s = st(), r = base();
       syncCtl("cap", s.capacity);
       if (!(keys.length && keys.every((k) => k === "capacity"))) {
-        put($("#p-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="pp-${p.id}" aria-pressed="${s.profileId === p.id}">${esc(p.name)}</button>`).join("")}</div>`);
+        put($("#p-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="pp-${p.id}" aria-pressed="${isProfile(p.id)}">${esc(p.name)}</button>`).join("")}</div>`);
         const check = (key, id, label, small) => `<label class="opt"><input type="checkbox" data-tog="${key}" value="${id}" data-k="${key}-${id}"${s[key].indexOf(id) >= 0 ? " checked" : ""}><b>${label}</b>${small ? `<small>${small}</small>` : ""}</label>`;
-        put($("#p-rest"), `<section><h2>Dị ứng</h2><div class="note"><b>Món chưa xác minh sẽ bị loại.</b> <span>Khai báo ở đây không được lưu. Luôn hỏi lại nhà hàng trước khi ăn, vì món vẫn có thể nhiễm chéo.</span></div><fieldset class="gapt"><legend class="vh">Bạn dị ứng với</legend>${D.allergens.map((a) => check("allergies", a.id, a.name, a.hint)).join("")}</fieldset></section>
+        put($("#p-rest"), `<section><h2>Dị ứng</h2><div class="note"><b>Món chưa xác minh sẽ bị loại.</b> <span>Khai báo ở đây không được lưu. Luôn hỏi lại nhà hàng trước khi ăn, vì món vẫn có thể nhiễm chéo.</span></div><fieldset class="gapt"><legend class="vh">Bạn dị ứng với</legend>${D.allergens.map((a) => check("allergies", a.id, a.name, a.hint)).join("")}</fieldset><p class="gapt" id="p-cnt"><b>${r.counts.eligible} trên ${r.counts.total} món được tính</b> với khai báo này.</p></section>
           <section><h2>Chế độ ăn</h2><fieldset><legend class="vh">Chế độ ăn</legend>${D.diets.map((d) => check("diets", d.id, d.name)).join("")}</fieldset></section>
           <section><h2>Bạn muốn thực đơn theo hướng nào?</h2><fieldset><legend class="vh">Cách tối ưu</legend>${D.modes.map((m) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" data-k="mode-${m.id}"${s.mode === m.id ? " checked" : ""}><b>${m.name}</b><small>${m.desc}</small></label>`).join("")}</fieldset></section>
           <section><h2>Khẩu vị</h2><details data-k="taste"><summary>Món thích và món không ăn <span class="sub">(${s.likes.length} thích, ${s.avoid.length} không ăn)</span></summary><div class="in"><p class="small sub">Món thích chỉ ảnh hưởng tới cách “Theo sở thích”. Món không ăn bị loại ở mọi cách.</p><ul class="taste c2 gapt">${tasteList(s.likes, s.avoid, "pt")}</ul></div></details></section>`);
@@ -377,13 +396,17 @@
       const paint = (n) => charts["o-chart"].update(model(r, null, { stage: n, emptyText: n >= 5 ? "Chưa đủ dữ liệu để vẽ đường giá trị." : " " }));
       const done = () => {
         li.forEach((x) => x.classList.add("done")); paint(5); ui.computing = false; paintBar();
-        $("#o-h").textContent = "Đã có câu trả lời"; const b = $('[data-k="o-go"]'); if (b) b.textContent = "Xem kết quả";
+        $("#o-h").textContent = ok(r) ? "Đã có câu trả lời" : lab(r); const b = $('[data-k="o-go"]'); if (b) b.textContent = "Xem kết quả";
         say("Đã tính xong. " + lab(r) + ".");
       };
       if (still) { done(); return; }
       ui.computing = true; paintBar(); paint(0);
       [250, 650, 1080, 1510, 1940].forEach((ms, i) => later(() => { li[i].classList.add("done"); if (i) paint(i); }, ms));
-      later(done, 2350); later(() => { if (ui.screen === "optimize" && !(document.activeElement && document.activeElement.closest("#o-act"))) SBO.go("results"); }, 3300);
+      later(done, 2350); later(() => {
+        /* Chỉ tự chuyển khi người dùng chưa làm gì khác; replace để nút Back không quay lại màn này */
+        const a = document.activeElement, idle = !a || a === document.body || a === main || a.id === "o-h";
+        if (ui.screen === "optimize" && idle && !$("dialog[open]")) location.replace("#/results");
+      }, 3300);
     }
   };
 
@@ -399,17 +422,18 @@
     const n = { sourced: 0, assumption: 0, user: 0, missing: 0 }; r.input.dishes.forEach((x) => { n[x.priceKind]++; });
     return `<p>Giá nguyên liệu trong thực đơn này: ${n.sourced} món có nguồn, ${n.assumption} món theo giá giả định, ${n.user} món do bạn nhập, ${n.missing} món chưa có giá. Độ tin cậy của các mức giá mẫu đều thấp. Nguồn và ngày ghi nhận của từng món nằm trong trang Thực đơn.</p><div class="gapt">${assumptionsHtml()}</div>`;
   }
+  const allergyNote = () => (st().allergies.length ? `<p class="note gapt"><b>Bạn khai dị ứng ${allergyNames(st().allergies)}.</b> Trang này chỉ xét giá trị, không xác nhận món nào phù hợp với người dị ứng. Món được tính vẫn có thể nhiễm chéo, nên hãy hỏi lại nhà hàng trước khi ăn.</p>` : "");
   const excludedSum = (r) => `Món bị loại <span class="sub">(${r.excluded.length} món)</span>`;
 
   VIEWS.results = {
     html() {
       const r = base(), nav = stepnav();
-      if (!ok(r)) return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${r.known ? "Không món nào đủ điều kiện để tính với hồ sơ này" : "Thông tin còn thiếu có thể làm đổi kết luận"}, nên trang này không đưa ra con số giá trị hay điểm hòa vốn.</p></div></div>
+      if (!ok(r)) return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${r.known ? "Không món nào đủ điều kiện để tính với hồ sơ này" : "Thông tin còn thiếu có thể làm đổi kết luận"}, nên trang này không đưa ra con số giá trị hay điểm hòa vốn.</p>${allergyNote()}</div></div>
         <section class="note"><h2>Vì sao</h2><p class="gapt">${esc(why(r))}</p><div class="row gapt"><button type="button" class="btn p" data-act="toverify">Mở thực đơn để cập nhật</button><button type="button" class="btn" data-go="profile">Xem lại hồ sơ</button></div></section>
         <section class="sec"><h2>Hỏi nhà hàng trước khi mua</h2>${questionsHtml()}</section>
         <section class="sec"><details><summary>${excludedSum(r)}</summary><div class="in">${excludedList(r)}</div></details><details><summary>Nguồn và giả định</summary><div class="in">${sourcesHtml(r)}</div></details></section>${nav}`;
-      return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${near(r)} ${esc(r.verdict.text)}</p><p>${sentence(r)}</p></div></div>
-        ${chartBlock("r-chart")}<div class="row gapt"><button type="button" class="btn" data-go="whatif">Thử sức ăn hoặc giá vé khác</button></div>
+      return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${near(r)} ${esc(r.verdict.text)}</p><p>${sentence(r)}</p>${allergyNote()}</div></div>
+        ${chartBlock("r-chart")}<div class="row gapt"><button type="button" class="btn" data-go="whatif">Thử sức ăn hoặc giá vé khác</button><button type="button" class="btn" data-go="compare">So với hạng vé kia</button></div>
         <section class="sec"><h2>Vì sao: từng món góp bao nhiêu</h2><p>Thực đơn đề xuất ở ước tính cơ sở, trong ${F.grams(r.capacity)}. Đây là một cách ăn để so với giá vé, không phải mức cần đạt.</p><div class="modes" id="r-modes" role="group" aria-label="Kiểu thực đơn"></div><div id="r-sum"></div></section>
         <section class="sec"><details open><summary>Giá nguyên liệu lệch bao nhiêu thì kết luận đổi</summary><div class="in" id="r-sens"></div></details>
         <details open><summary>Câu hỏi cho nhà hàng</summary><div class="in">${questionsHtml()}</div></details>
@@ -433,7 +457,7 @@
     const r = base(), m = r.menu, box = $("#r-sum"); if (!box || !ok(r)) return;
     if (!m.items.length) { put(box, "<p>Không có món nào đủ dữ liệu để xếp thực đơn.</p>"); return; }
     const scale = Math.max(m.value, r.price) * 1.05, w = box.clientWidth || 600, pos = (r.price / scale) * 100;
-    const seg = m.items.map((x) => { const sh = x.value / scale, id = esc(x.dish.id); return `<button type="button" data-act="hot" data-hot="${id}" data-k="hot-${id}" style="flex:0 0 ${(sh * 100).toFixed(2)}%" aria-label="${esc(x.dish.name)}: ${F.money(x.value)}">${sh * w > 82 ? `<span>${esc(x.dish.name.split(" ").slice(0, 2).join(" "))}<br>${F.moneyK(x.value)}</span>` : ""}</button>`; }).join("");
+    const seg = m.items.map((x) => { const sh = x.value / scale, id = esc(x.dish.id); if (sh * w < 25) return `<i aria-hidden="true" data-hot="${id}" style="flex:0 0 ${(sh * 100).toFixed(2)}%"></i>`; return `<button type="button" data-act="hot" data-hot="${id}" data-k="hot-${id}" style="flex:0 0 ${(sh * 100).toFixed(2)}%" aria-label="${esc(x.dish.name)}: ${F.money(x.value)}">${sh * w > 82 ? `<span>${esc(x.dish.name.split(" ").slice(0, 2).join(" "))}<br>${F.moneyK(x.value)}</span>` : ""}</button>`; }).join("");
     put(box, `<div class="sum"><div class="sum-row">${seg}</div><div class="sum-t${pos > 70 ? " r" : ""}" style="left:${pos.toFixed(2)}%"><b>Vé ${F.money(r.price)}</b></div></div><p class="sum-c" id="sum-c">${sumText(r)}</p>
       <table class="ledger mm gapt"><caption class="vh">Thực đơn đề xuất</caption><thead><tr><th scope="col">Món</th><th scope="col" class="n">Số phần</th><th scope="col" class="n">Ăn được</th><th scope="col" class="n">Giá trị</th><th scope="col" class="hide-m">Căn cứ giá</th></tr></thead><tbody>${m.items.map((x) => `<tr data-hot="${esc(x.dish.id)}"><td><span class="nm">${Art.glyph(x.dish.art, 28)}<span>${esc(x.dish.name)}</span></span></td><td class="n">${x.portions}</td><td class="n">${F.grams(x.grams)}</td><td class="n">${F.money(x.value)}</td><td class="hide-m">${kindTag(x.dish)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Tổng</td><td class="n">${m.portions}</td><td class="n">${F.grams(m.grams)}</td><td class="n">${F.money(m.value)}</td><td class="hide-m"></td></tr></tfoot></table>`);
   }
@@ -478,8 +502,8 @@
       put($("#w-opt"), `<div><h3>Kiểu thực đơn</h3><div class="pick gapt" role="group" aria-label="Kiểu thực đơn">${D.modes.map((m) => `<button type="button" data-act="simmode" data-id="${m.id}" data-k="sm-${m.id}" aria-pressed="${mode === m.id}">${m.name}</button>`).join("")}</div></div>
         <div><h3>Số phần tối đa mỗi món</h3><div class="pick gapt" role="group" aria-label="Số phần tối đa mỗi món">${[1, 2, 3].map((n) => `<button type="button" data-act="simmax" data-id="${n}" data-k="sx-${n}" aria-pressed="${max === n}">${n} phần</button>`).join("")}</div></div>
         <label class="sw-row"><b>Ghẹ, cua là hàng hấp sẵn</b><input type="checkbox" role="switch" data-sim="precooked" data-k="pre"${simVal("precooked") ? " checked" : ""}><small>${pre ? "Giá tham chiếu của hàng hấp sẵn thấp hơn nhiều so với hàng sống." : "Thực đơn này không có ghẹ hoặc cua, nên công tắc không làm đổi kết quả."}</small></label>
-        ${al.length ? `<p class="small sub">Dị ứng đã khai (${al.map((a) => engine.allergenName(a).toLowerCase()).join(", ")}) vẫn áp dụng trong bản thử.</p>` : ""}
-        <div class="wi-act"><button type="button" class="btn p" data-act="simapply"${on ? "" : " disabled"}>Áp dụng vào hồ sơ</button><button type="button" class="btn" data-act="simreset"${on ? "" : " disabled"}>Đặt lại</button><p class="small sub">Áp dụng sức ăn, sở thích và kiểu thực đơn. Giá vé, số phần tối đa và loại hàng chỉ để thử, không được áp dụng.</p></div>`);
+        ${al.length ? `<p class="small sub">Dị ứng đã khai (${allergyNames(al)}) vẫn áp dụng trong bản thử.</p>` : ""}
+        <div class="wi-act"><button type="button" class="btn p" data-act="simapply"${profileChanges().length ? "" : " disabled"}>Áp dụng vào hồ sơ</button><button type="button" class="btn" data-act="simreset"${on ? "" : " disabled"}>Đặt lại</button><p class="small sub">Áp dụng sức ăn, sở thích và kiểu thực đơn. Giá vé, số phần tối đa và loại hàng chỉ để thử, không được áp dụng.</p></div>`);
       put($("#w-taste"), tasteList(simVal("likes"), simVal("avoid"), "wt"));
     }
   };
@@ -506,12 +530,12 @@
     mount() { this.refresh(); },
     refresh() {
       const s = st(), c = store.compare(), T = { standard: c.standard, premium: c.premium }, ids = ["standard", "premium"], menu = { standard: store.dishes("standard"), premium: store.dishes("premium") };
-      put($("#c-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="cp-${p.id}" aria-pressed="${s.profileId === p.id}">${esc(p.name)}</button>`).join("")}</div><div class="pick" role="group" aria-label="Nhà hàng">${D.restaurants.map((r) => `<button type="button" data-act="rest" data-id="${r.id}" data-k="cr-${r.id}" aria-pressed="${s.restaurantId === r.id}">${esc(r.name)}</button>`).join("")}</div>`);
-      const known = c.code !== "insufficient";
+      put($("#c-pre"), `<div class="pick" role="group" aria-label="Hồ sơ mẫu">${D.profiles.map((p) => `<button type="button" data-act="profile" data-id="${p.id}" data-k="cp-${p.id}" aria-pressed="${isProfile(p.id)}">${esc(p.name)}</button>`).join("")}</div><div class="pick" role="group" aria-label="Nhà hàng">${D.restaurants.map((r) => `<button type="button" data-act="rest" data-id="${r.id}" data-k="cr-${r.id}" aria-pressed="${s.restaurantId === r.id}">${esc(r.name)}</button>`).join("")}</div>`);
+      const known = c.code !== "insufficient" && ids.every((k) => ok(T[k])), own = c.code !== "insufficient" && !known;
       const top = Math.max(...ids.map((k) => Math.max(T[k].price, ok(T[k]) ? T[k].ceiling.high : 0))) * 1.03, at = (v) => ((v / top) * 100).toFixed(2) + "%";
       const lane = (k) => {
         const r = T[k], n = store.tier(k).name, x = r.ceiling, on = ok(r);
-        return `<div class="lane"><h3>${rmark(r, 30)}<span>${n}: ${lab(r)}</span>${near(r)}</h3><div class="trk" role="img" aria-label="${n}, vé ${F.money(r.price)}. ${on ? `Giá trị tham chiếu từ ${F.money(x.low)} đến ${F.money(x.high)}, cơ sở ${F.money(x.base)}.` : "Chưa đủ dữ liệu để vẽ khoảng giá trị."}">${on ? `<div class="rng" style="left:${at(x.low)};width:${(((x.high - x.low) / top) * 100).toFixed(2)}%"></div>` : ""}<div class="p" style="left:${at(r.price)}"><b>Vé ${F.moneyK(r.price)}</b></div>${on ? `<div class="dot" style="left:${at(x.base)}"></div>${["low", "base", "high"].map((q) => `<span class="lb" style="left:${at(x[q])}"><b>${F.moneyK(x[q])}</b></span>`).join("")}` : ""}</div>${on ? "" : `<div class="lack"><p class="small">Chưa vẽ khoảng giá trị. ${esc(why(r))}</p><button type="button" class="btn s" data-act="toverify" data-tier="${k}">Xác minh món của vé ${n}</button></div>`}</div>`;
+        return `<div class="lane"><h3>${rmark(r, 30)}<span>${n}: ${lab(r)}</span>${near(r)}</h3><div class="trk" role="img" aria-label="${n}, vé ${F.money(r.price)}. ${on ? `Giá trị tham chiếu từ ${F.money(x.low)} đến ${F.money(x.high)}, cơ sở ${F.money(x.base)}.` : "Chưa đủ dữ liệu để vẽ khoảng giá trị."}">${on ? `<div class="rng" style="left:${at(x.low)};width:${(((x.high - x.low) / top) * 100).toFixed(2)}%"></div>` : ""}<div class="p" style="left:${at(r.price)}"><b>Vé ${F.moneyK(r.price)}</b></div>${on ? `<div class="dot" style="left:${at(x.base)}"></div>${["low", "base", "high"].map((q) => `<span class="lb" style="left:${at(x[q])}"><b>${F.moneyK(x[q])}</b></span>`).join("")}` : ""}</div>${on ? `<p class="lbrow small"><span>Thận trọng <b>${F.moneyK(x.low)}</b></span><span>Cơ sở <b>${F.moneyK(x.base)}</b></span><span>Lạc quan <b>${F.moneyK(x.high)}</b></span></p>` : `<div class="lack"><p class="small">Chưa vẽ khoảng giá trị. ${esc(why(r))}</p>${r.counts.unverified + r.counts.missing || !r.counts.total ? `<button type="button" class="btn s" data-act="toverify" data-tier="${k}">Xác minh món của vé ${n}</button>` : '<button type="button" class="btn s" data-go="profile">Xem lại hồ sơ</button>'}</div>`}</div>`;
       };
       const step = top > 1300000 ? 500000 : 250000, ticks = []; for (let t = 0; t <= top; t += step) ticks.push(`<span style="left:${at(t)}">${t ? F.moneyK(t) : "0"}</span>`);
       const dmax = Math.max(Math.abs(c.priceDiff), Math.abs(c.valueDiff), 1), bar = (v) => ((Math.abs(v) / dmax) * 100).toFixed(2) + "%", dir = (v) => (v >= 0 ? "cao hơn" : "thấp hơn");
@@ -519,9 +543,9 @@
         const l = menu[a].filter((x) => !menu[b].some((y) => y.id === x.id));
         return `<div><h3>Chỉ có ở ${store.tier(a).name} (${l.length} món)</h3>${l.length ? `<ul class="only gapt">${l.map((x) => { const k = engine.classify(x, T[a].input); return `<li>${Art.glyph(x.art, 28)}<span>${esc(x.name)}<br><span class="small sub">${k.cls === "A" ? `${F.money(v100(x))} mỗi 100 g ăn được` : esc(k.reason)}</span></span></li>`; }).join("")}</ul>` : '<p class="sub">Không có món riêng.</p>'}</div>`;
       };
-      put($("#c-body"), `<div class="cmpv"><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div><div class="lanes">${ids.map(lane).join("")}<div class="axis" aria-hidden="true">${ticks.join("")}</div><p class="small sub">Thanh xanh: ước tính thận trọng đến lạc quan. Chấm: cơ sở. Vạch đứt đỏ mận: giá vé. Chữ k là nghìn đồng.</p></div>
+      put($("#c-body"), `<div class="cmpv"><h2>${own ? "Chưa có món nào để so sánh" : esc(c.title)}</h2><p>${own ? "Ít nhất một hạng không còn món nào sau khi xét lựa chọn của bạn, nên trang này không so giá trị. Xem lại dị ứng, chế độ ăn và món không ăn trong hồ sơ." : esc(c.text)}</p></div><div class="lanes">${ids.map(lane).join("")}<div class="axis" aria-hidden="true">${ticks.join("")}</div><p class="small sub">Thanh xanh: ước tính thận trọng đến lạc quan. Chấm: cơ sở. Vạch đứt đỏ mận: giá vé. Chữ k là nghìn đồng.</p></div>
         <section class="sec"><h2>${known ? "Trả thêm bao nhiêu, nhận thêm bao nhiêu" : "Chênh lệch giá vé"}</h2><div class="delta gapt"><div><span>Vé Premium ${dir(c.priceDiff)}</span><b class="t">${F.money(Math.abs(c.priceDiff))}</b><i class="dt" style="width:${known ? bar(c.priceDiff) : "100%"}"></i></div>${known ? `<div><span>Giá trị tham chiếu cơ sở của Premium ${dir(c.valueDiff)}</span><b class="v">${F.money(Math.abs(c.valueDiff))}</b><i class="dv" style="width:${bar(c.valueDiff)}"></i></div>` : ""}</div>
-        <p class="gapt">${known ? `Ở ước tính cơ sở, giá trị nguyên liệu so với giá vé: Standard <b>${F.signed(c.margins.standard)}</b>, Premium <b>${F.signed(c.margins.premium)}</b>.` : "Chưa so được giá trị, vì ít nhất một hạng còn thiếu dữ liệu."}</p></section>
+        <p class="gapt">${known ? `Ở ước tính cơ sở, giá trị nguyên liệu so với giá vé: Standard <b>${F.signed(c.margins.standard)}</b>, Premium <b>${F.signed(c.margins.premium)}</b>.` : own ? "Chưa so được giá trị, vì ít nhất một hạng không có món nào được tính." : "Chưa so được giá trị, vì ít nhất một hạng còn thiếu dữ liệu."}</p></section>
         <section class="sec"><h2>Thực đơn khác nhau ở đâu</h2><div class="two gapt">${only("premium", "standard")}${only("standard", "premium")}</div></section>`);
     }
   };
@@ -532,18 +556,25 @@
     if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
     navigator.clipboard.writeText(text).then(() => SBO.toast("Đã sao chép."), fallback);
   }
-  const listMenu = () => VIEWS.menu.refresh();
+  let countTimer = 0;
+  function listMenu(count) { VIEWS.menu.refresh(); if (count) { clearTimeout(countTimer); countTimer = setTimeout(() => { if (ui.screen === "menu") say(ui.menu.found ? ui.menu.found + " món khớp." : "Không có món nào khớp."); }, 500); } }
   const ACT = {
     skip(el, e) { e.preventDefault(); main.focus(); },
     theme() { store.set({ theme: st().theme === "dark" ? "light" : "dark" }); },
-    more() { SBO.dialog({ title: "Thêm", className: "sheet", body: `<div class="more">${["home", "optimize", "whatif", "compare"].map((id) => `<button type="button" data-go="${id}"${cur(ui.screen === id)}>${nameOf(id)}</button>`).join("")}${themeBtn()}<h3 class="xlink">Chuyển concept</h3>${conceptLinks()}</div>` }); links(); },
+    more() { SBO.dialog({ title: "Thêm", className: "sheet", body: `<div class="more">${["home", "optimize", "compare"].map((id) => `<button type="button" data-go="${id}"${cur(ui.screen === id)}>${nameOf(id)}</button>`).join("")}${themeBtn()}<h3 class="xlink">Chuyển concept</h3>${conceptLinks()}</div>` }); links(); },
     step(el) { const c = el.closest("[data-ctl]").dataset.ctl, now = c === "cap" ? shown().capacity : shown().price; setCtl(c, now + +el.dataset.d * CTL[c].big, true); },
     begin() {
       const s = st().sim, g = s && "capacity" in s && s.capacity !== st().capacity ? s.capacity : null;
       if (g) { store.set({ capacity: g, sim: null }); SBO.toast(`Đã dùng sức ăn ${F.grams(g)} cho hồ sơ. Giá vé lấy theo hạng bạn chọn.`); } else store.resetSim();
       SBO.go("restaurant");
     },
-    profile(el) { ui.say = true; store.setProfile(el.dataset.id); },
+    /* Hồ sơ mẫu thay cả phần dị ứng, nên hỏi lại nếu người dùng đã tự khai */
+    profile(el) {
+      const p = SBO.by(D.profiles, el.dataset.id), lost = store.customized() ? st().allergies.filter((a) => p.allergies.indexOf(a) < 0) : [];
+      if (!lost.length) { ACT.profileok(el); return; }
+      SBO.dialog({ title: "Bỏ khai báo dị ứng?", body: `<p>Hồ sơ mẫu “${esc(p.name)}” sẽ thay khai báo của bạn. Dị ứng ${allergyNames(lost)} sẽ không còn được xét.</p><div class="row gapt"><button type="button" class="btn p" data-close>Giữ khai báo của tôi</button><button type="button" class="btn" data-close data-act="profileok" data-id="${p.id}">Dùng hồ sơ mẫu</button></div>` });
+    },
+    profileok(el) { ui.say = true; store.setProfile(el.dataset.id); },
     tier(el) { ui.say = true; store.set({ tierId: el.dataset.id }); },
     rest(el) { ui.say = true; store.set({ restaurantId: el.dataset.id }); },
     imptab(el) { ui.imp.tab = el.dataset.id; ui.imp.res = null; ui.imp.errs = {}; paintImport(); },
@@ -553,13 +584,13 @@
     impclear() { ui.imp.res = null; paintPreview(); const b = $("#imp button[type=submit]"); if (b) b.focus(); },
     impadd() {
       const rows = ui.imp.res.rows, wait = rows.filter((x) => isGap(x.dish)).length;
-      rows.forEach((x) => { if (x.dish.portionG !== 60) ui.own[x.dish.id] = true; store.addDish(x.dish); });
-      if (ui.imp.tab === "hand") ui.imp.vals = null; else ui.imp.text[ui.imp.tab] = "";
+      rows.forEach((x) => { if (x.own) ui.own[x.dish.id] = true; store.addDish(x.dish); });
+      if (ui.imp.tab === "hand") { ui.imp.vals = null; ui.imp.own = false; } else ui.imp.text[ui.imp.tab] = "";
       ui.imp.res = null; paintImport();
       const b = $('[data-act="imptab"][aria-pressed="true"]'); if (b) b.focus();
       SBO.toast(`Đã thêm ${rows.length} món vào vé ${store.tier().name}.` + (wait ? ` ${wait} món còn thiếu giá hoặc chưa xác nhận nhãn nên chưa được tính.` : ""), { action: "Mở thực đơn", onAction: () => SBO.go("menu") });
     },
-    flag(el) { ui.menu.flag = el.dataset.id; listMenu(); },
+    flag(el) { ui.menu.flag = el.dataset.id; listMenu(true); },
     clearq() { ui.menu.q = ""; ui.menu.group = ""; ui.menu.flag = "all"; $("#m-q").value = ""; $("#m-g").value = ""; listMenu(); $("#m-q").focus(); },
     sort(el) { const m = ui.menu, id = el.dataset.id; if (m.sort === id) m.dir = -m.dir; else { m.sort = id; m.dir = id === "name" || id === "group" ? 1 : -1; } listMenu(); },
     pickdish(el) { ui.menu.sel = el.dataset.id; listMenu(); if (!wide()) openDish(el.dataset.id); },
@@ -572,6 +603,7 @@
     },
     del(el) {
       const id = el.dataset.id, x = store.dish(id), dlg = el.closest("dialog"), tier = store.tier(); if (dlg) dlg.close();
+      if (!x || !store.dishes().some((y) => y.id === id)) return;
       const undo = store.removeDish(id); ui.menu.sel = null;
       SBO.toast(`Đã xóa ${x.name} khỏi vé ${tier.name}.`, { action: "Hoàn tác", onAction: () => { ui.menu.sel = id; undo(); } });
       if (ui.screen === "menu") $("#m-q").focus({ preventScroll: true });
@@ -595,8 +627,12 @@
     simmode(el) { ui.say = true; store.setSim({ mode: el.dataset.id }); },
     simmax(el) { ui.say = true; store.setSim({ maxPortions: +el.dataset.id }); },
     simreset() { ui.say = true; store.resetSim(); const r = $("#cap-r"); if (r) r.focus({ preventScroll: true }); },
-    simapply() { store.applySim(); $("#cap-r").focus({ preventScroll: true }); SBO.toast("Đã áp dụng sức ăn, sở thích và kiểu thực đơn vào hồ sơ. Giá vé trở về giá của hạng đang chọn."); },
-    restart() { ui.people = null; ui.menu.sel = "ghe"; ui.imp.res = null; store.reset(); SBO.go("home"); }
+    simapply() {
+      const what = profileChanges(); if (!what.length) return;
+      store.applySim(); $("#cap-r").focus({ preventScroll: true });
+      SBO.toast(`Đã áp dụng vào hồ sơ: ${what.join(", ")}. Giá vé và các giả định khác trở về như cũ.`);
+    },
+    restart() { Object.assign(ui, freshInput(), { people: null, own: {} }); store.reset(); SBO.go("home"); }
   };
 
   /* ================= Sự kiện: gắn một lần ================= */
@@ -608,7 +644,8 @@
   document.addEventListener("input", (e) => {
     const t = e.target, c = t.closest("[data-ctl]"), f = t.closest('[data-form="import"]');
     if (c && t.type === "range") { setCtl(c.dataset.ctl, +t.value, false); return; }
-    if (t.id === "m-q") { ui.menu.q = t.value; listMenu(); return; }
+    if (t.id === "m-q") { ui.menu.q = t.value; listMenu(true); return; }
+    if (t.name === "portion") { if (f) ui.imp.own = true; else if (t.form) t.form.dataset.own = "1"; }
     if (!f || t.type === "file") return;
     /* Giữ chữ đang nhập dở để đổi cách nhập không bị mất */
     if (t.dataset.imp) ui.imp.text[t.dataset.imp] = t.value; else ui.imp.vals = readDish(f).raw;
@@ -617,7 +654,7 @@
   document.addEventListener("change", (e) => {
     const t = e.target, c = t.closest("[data-ctl]");
     if (c) { setCtl(c.dataset.ctl, t.value === "" ? NaN : +t.value, true); return; }
-    if (t.id === "m-g") { ui.menu.group = t.value; listMenu(); }
+    if (t.id === "m-g") { ui.menu.group = t.value; listMenu(true); }
     else if (t.id === "m-s") { const p = t.value.split(":"); ui.menu.sort = p[0]; ui.menu.dir = +p[1]; listMenu(); }
     else if (t.id === "imp-file") { const f = t.files[0]; if (f) f.text().then((x) => { ui.imp.text.csv = x.slice(0, 20000); ui.imp.res = null; if (ui.screen === "restaurant") paintImport(); }, () => SBO.toast("Không đọc được tệp này. Hãy mở tệp rồi dán nội dung vào ô.")); }
     else if (t.name === "rest") { ui.say = true; store.set({ restaurantId: t.value }); }
@@ -633,8 +670,12 @@
     const m = ui.imp; m.errs = {};
     if (m.tab === "hand") {
       const d = readDish(f); m.vals = d.raw; m.errs = d.errs;
-      m.res = d.ok ? { rows: [{ line: 1, dish: engine.newDish({ name: d.val.name, group: d.val.group, pricePerKg: d.val.price, portionG: d.val.portion }) }], skipped: [], errors: [] } : null;
-    } else if (m.tab === "csv") m.res = engine.parseCsv(m.text.csv);
+      m.res = d.ok ? { rows: [{ line: 1, own: m.own, dish: engine.newDish({ name: d.val.name, group: d.val.group, pricePerKg: d.val.price, portionG: d.val.portion }) }], skipped: [], errors: [] } : null;
+    } else if (m.tab === "csv") {
+      m.res = engine.parseCsv(m.text.csv);
+      const lines = m.text.csv.split(/\r?\n/);
+      m.res.rows.forEach((x) => { x.own = !!((lines[x.line - 1] || "").split(",")[3] || "").trim(); });
+    }
     else if (m.tab === "text") m.res = engine.parseText(m.text.text);
     else if (/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(m.text.url.trim())) m.res = engine.parseText(D.sampleMenuText);
     else { m.errs = { url: "Nhập địa chỉ đầy đủ, bắt đầu bằng https://" }; m.res = null; }
