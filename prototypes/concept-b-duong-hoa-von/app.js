@@ -574,7 +574,7 @@
       if (!lost.length) { ACT.profileok(el); return; }
       SBO.dialog({ title: "Bỏ khai báo dị ứng?", body: `<p>Hồ sơ mẫu “${esc(p.name)}” sẽ thay khai báo của bạn. Dị ứng ${allergyNames(lost)} sẽ không còn được xét.</p><div class="row gapt"><button type="button" class="btn p" data-close>Giữ khai báo của tôi</button><button type="button" class="btn" data-close data-act="profileok" data-id="${p.id}">Dùng hồ sơ mẫu</button></div>` });
     },
-    profileok(el) { ui.say = true; store.setProfile(el.dataset.id); },
+    profileok(el) { ui.say = true; store.setProfile(el.dataset.id, { confirmed: true }); },
     tier(el) { ui.say = true; store.set({ tierId: el.dataset.id }); },
     rest(el) { ui.say = true; store.set({ restaurantId: el.dataset.id }); },
     imptab(el) { ui.imp.tab = el.dataset.id; ui.imp.res = null; ui.imp.errs = {}; paintImport(); },

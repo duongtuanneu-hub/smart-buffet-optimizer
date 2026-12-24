@@ -585,8 +585,8 @@ tbody td { font-family: var(--serif); font-size: 1.0625rem; }
   /* Thực đơn: đĩa đang xem chỉ là hình tràn mép cạnh tiêu đề; bấm một món sẽ mở hộp chi tiết có đủ nút */
   .page-menu { position: relative; }
   .page-menu .spread-head { padding-right: 40vw; padding-bottom: 12px; }
-  .page-menu .feat { position: absolute; top: 24px; right: 0; padding: 0; }
-  .page-menu .feat-plate { width: 54vw; margin: 0 -19vw 0 0; }
+  .page-menu .feat { pointer-events: none; position: absolute; top: 24px; right: 0; padding: 0; }
+  .page-menu .feat-plate { width: min(54vw, 220px); margin: 0 -19vw 0 0; }
   .page-menu .feat-copy { display: none; }
   .page-menu .card { padding-top: 12px; }
 }

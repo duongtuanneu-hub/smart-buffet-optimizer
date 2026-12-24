@@ -153,7 +153,7 @@
   ];
   function heroCard(id) {
     var d = SBO.by(D.dishes, id), p = portion(d);
-    return "<b>" + E(d.name) + "</b>" + (p ? "<strong>Tham chiếu " + F.money(p.value) + " mỗi phần</strong>" : "<strong>Chưa có giá</strong>") + "<span>" + (p ? "Một phần khoảng " + F.grams(p.grams) + " ăn được, giá trị nguyên liệu tham chiếu " + F.money(p.value) + "." : "Chưa có giá tham chiếu.") + "</span><small>" + (d.priceKind === "missing" ? "Món thiếu giá nên không được tính." : (d.source ? "Giá từ " + E(d.source.label) : "Giá giả định") + ", khối lượng là giả định.") + "</small>";
+    return "<b>" + E(d.name) + "</b>" + (p ? "<strong>Tham chiếu " + F.money(p.value) + " mỗi phần, khối lượng giả định</strong>" : "<strong>Chưa có giá</strong>") + "<span>" + (p ? "Một phần khoảng " + F.grams(p.grams) + " ăn được, giá trị nguyên liệu tham chiếu " + F.money(p.value) + "." : "Chưa có giá tham chiếu.") + "</span><small>" + (d.priceKind === "missing" ? "Món thiếu giá nên không được tính." : (d.source ? "Giá từ " + E(d.source.label) : "Giá giả định") + ", khối lượng là giả định.") + "</small>";
   }
   var sampleCache = null;
   function samples() {
@@ -163,7 +163,7 @@
   }
   SCREEN.home = function () {
     var ss = samples();
-    return '<section class="hero"><div class="hero-stage" role="group" aria-label="Bàn tiệc nhìn từ trên. Chọn một đĩa để xem giá trị tham chiếu">' + HERO.map(function (h, i) {
+    return '<section class="hero"><div class="hero-stage" data-bleed role="group" aria-label="Bàn tiệc nhìn từ trên. Chọn một đĩa để xem giá trị tham chiếu">' + HERO.map(function (h, i) {
       var d = SBO.by(D.dishes, h[0]);
       return '<button type="button" class="hp' + (h[6] ? "" : " wide-only") + '" data-act="hero" data-id="' + h[0] + '" aria-pressed="' + (h[0] === ui.heroDish) + '" aria-label="' + E(d.name) + '" style="--x:' + h[1] + "%;--y:" + h[2] + "%;--w:" + h[3] + "vw;--mx:" + h[4] + "%;--my:" + h[5] + "%;--mw:" + h[6] + "vw;--i:" + i + '">' + SBO.plate(d) + "</button>";
     }).join("") + '</div><p class="hero-card" id="hero-card" aria-live="polite">' + heroCard(ui.heroDish) + "</p>" +
@@ -554,8 +554,8 @@
   }
   function sensText(r) {
     var s = r.sensitivity, h = "";
-    if (s.downTo) h += "<li>Nếu mọi giá nguyên liệu thấp hơn " + F.pct(Math.abs(s.downPct)).slice(1) + ", kết luận đổi thành “" + s.downTo.label + "”.</li>";
-    if (s.upTo && s.upPct != null) h += "<li>Nếu mọi giá nguyên liệu cao hơn " + F.pct(Math.abs(s.upPct)).slice(1) + ", kết luận đổi thành “" + s.upTo.label + "”.</li>";
+    if (s.downTo) h += "<li>Nếu mọi giá nguyên liệu thấp hơn " + pctAbs(s.downPct) + ", kết luận đổi thành “" + s.downTo.label + "”.</li>";
+    if (s.upTo && s.upPct != null) h += "<li>Nếu mọi giá nguyên liệu cao hơn " + pctAbs(s.upPct) + ", kết luận đổi thành “" + s.upTo.label + "”.</li>";
     return h ? '<ul class="plain">' + h + "</ul>" : "<p>Không tính được độ nhạy vì chưa có món nào dùng được.</p>";
   }
   SCREEN.results = function () {
@@ -584,7 +584,8 @@
   RANGE.wcap = { min: D.settings.minCapacity, max: D.settings.maxCapacity, step: 5, jump: 10, unit: "gram", stepText: "10 gram", text: function (v) { return v + " gram"; }, apply: function (v, done) { S.setSim({ capacity: v }); wiSoon(done); } };
   RANGE.wprice = { min: D.settings.minPrice, max: D.settings.maxPrice, step: 1000, jump: 10000, unit: "đồng", stepText: "10.000 đồng", text: function (v) { return F.num(v) + " đồng"; }, apply: function (v, done) { S.setSim({ price: v }); wiSoon(done); } };
   function simVal(k, base) { var s = S.sim(); return k in s ? s[k] : base; }
-  function wiMax() { var b = S.result(); return scale([b.curve.high[b.curve.high.length - 1], D.settings.maxPrice]); }
+  function pctAbs(n) { n = Math.abs(n); return n < 1 ? "dưới 1%" : F.pct(n).slice(1); }
+  function wiMax() { var b = S.result(), n = S.simResult(); return scale([n.curve.high[n.curve.high.length - 1], b.curve.high[b.curve.high.length - 1], D.settings.maxPrice]); }
   function wiSide(id, title, r, max) {
     return '<div class="wi-side" id="' + id + '"><p class="wi-v">' + title + ': <b class="wi-label">' + vLabel(r) + '</b></p><div class="wi-nums"' + (usable(r) ? "" : " hidden") + ">" + strip(r.ceiling, r.price, max) + '<p class="small wi-t">' + wiNums(r) + '</p></div><div class="small wi-none"' + (usable(r) ? " hidden" : "") + ">" + wiNone(r) + "</div></div>";
   }

@@ -238,6 +238,8 @@ td{width:27%}
       st.screen = s; $("screen").value = s;
       if (st.view === "all" && $("sync").checked) SBO.CONCEPTS.forEach(function (c) { if (c.id !== id && frames[c.id].screen !== s) send(c.id, { screen: s }); });
     }
+    /* Điều khiển có thể đã đổi trong lúc khung đang tải */
+    if (first) { f.pending = []; syncFrames(); }
     if (st.view === id) {
       if (e.data.theme !== st.theme && !first) { st.theme = e.data.theme === "dark" ? "dark" : "light"; radio("theme", st.theme); setTheme(); }
       if (SBO.by(D.profiles, e.data.profile) && !first) { st.profile = e.data.profile; $("profile").value = st.profile; }

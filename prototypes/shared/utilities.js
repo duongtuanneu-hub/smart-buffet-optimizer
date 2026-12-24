@@ -70,7 +70,15 @@
     },
     dishes: function (tierId) { var m = menuRec(), ids = m[tierId || state.tierId]; return m.dishes.filter(function (x) { return ids.indexOf(x.id) >= 0; }); },
     dish: function (id) { return SBO.by(menuRec().dishes, id); },
-    setProfile: function (id) { if (SBO.by(D.profiles, id)) { state.sim = null; store.set(profileFields(id)); } },
+    /* Hồ sơ mẫu thay toàn bộ hồ sơ. Nếu vì thế mất dị ứng người dùng tự khai thì phải nói rõ và cho hoàn tác */
+    setProfile: function (id, opt) {
+      var next = SBO.by(D.profiles, id); if (!next) return;
+      var old = {}, preset = store.profile().allergies;
+      ["profileId", "capacity", "allergies", "avoid", "likes", "diets", "mode"].forEach(function (k) { old[k] = state[k]; });
+      var lost = state.allergies.filter(function (a) { return preset.indexOf(a) < 0 && next.allergies.indexOf(a) < 0; });
+      state.sim = null; store.set(profileFields(id));
+      if (lost.length && !(opt && opt.confirmed)) SBO.toast("Hồ sơ mẫu đã thay phần bạn khai dị ứng " + lost.map(SBO.engine.allergenName).join(", ").toLowerCase() + ".", { action: "Khôi phục", sticky: true, onAction: function () { store.set(old); render(SBO.screen()); } });
+    },
     toggle: function (key, id) { /* key: allergies | avoid | likes | diets */
       var has = state[key].indexOf(id) >= 0, p = {};
       p[key] = has ? state[key].filter(function (x) { return x !== id; }) : state[key].concat(id);
@@ -244,6 +252,7 @@
     /* Phần tử vượt mép phải, kể cả khi main dùng overflow clip; bỏ qua vùng cuộn ngang có chủ đích */
     var off = 0;
     function offscreen(el) {
+      if (el.closest("[data-bleed]")) return; /* hình cố ý tràn mép */
       var r = el.getBoundingClientRect(); if (off > 5 || r.right <= doc.clientWidth + 1 || r.left >= doc.clientWidth) return;
       for (var p = el.parentElement; p; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll") return; }
       off++; add("Vượt mép phải " + Math.round(r.right - doc.clientWidth) + "px", el);
