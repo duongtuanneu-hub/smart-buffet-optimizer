@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-12-24
 
-**Giai đoạn hiện tại:** Phase 2A, nghiên cứu công nghệ UI/UX (PO cho phép ngày 2026-12-24, chỉ trong phạm vi nghiên cứu và đề xuất).
-**Trạng thái:** PO đã chốt governance (D-26 đến D-29), scope (D-30 đến D-35), repository public (D-36), làm sạch tài liệu (D-37), định hướng Premium UI/UX (D-38), điều kiện chọn công nghệ (D-39) và Custom Design System (D-40). Chưa có source code ứng dụng. **Phần còn lại của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, PO cho phép ngày 2026-12-24).
+**Trạng thái:** Đang dựng ba concept trên nhánh `feature/13-interactive-prototypes`, [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13). Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -14,8 +14,21 @@ Cập nhật: 2026-12-24
 | Governance, scope và repo public | Đã merge; Issue #5 đã đóng | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6), merge `1fe0210` |
 | Làm sạch tài liệu công khai, phần 1 (S2, S3) | Đã merge; Issue #7 đã đóng | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7), [PR #8](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/8), merge `56bd5ce` |
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
-| 2A. Nghiên cứu công nghệ UI/UX | Nghiên cứu xong. Audit hai design skill giữ PARTIAL, không còn chặn (D-40). Chờ PO nghiệm thu; trạng thái merge xem trên PR liên kết với Issue | [Issue #11](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/11), [Executive Summary](docs/design-research/10_EXECUTIVE_SUMMARY.md) |
+| 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
+| 2B. Interactive prototypes | Đang làm, xem checkpoint bên dưới | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
+
+## Checkpoint Phase 2B
+
+| Phần | Trạng thái |
+| :--- | :--- |
+| Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
+| Portal và trang selftest | Đã viết |
+| Concept A, Men Ngọc | Đang làm |
+| Concept B, Đường Hòa Vốn | Đang làm |
+| Concept C, Cân Đồng Hồ | Đang làm |
+| Independent review, sửa lỗi | Chưa làm |
+| Pull Request | Chưa tạo |
 
 ## Đã có sẵn
 

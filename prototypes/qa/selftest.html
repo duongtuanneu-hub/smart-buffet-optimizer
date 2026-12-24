@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tự kiểm tra – Smart Buffet Optimizer</title>
+<style>
+body{margin:0;padding:28px max(20px,4vw);font:1rem/1.5 "Avenir Next",system-ui,Arial,sans-serif;color:#13211f;background:#f2f5f5}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px}h2{margin:28px 0 8px;font-size:1.25rem}
+p{max-width:72ch}.stage{display:flex;gap:16px;height:210px;overflow:hidden}.cell{flex:1;position:relative;overflow:hidden;border:1px solid #6b7b7a;background:#fff}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;height:900px}
+li{margin:3px 0;overflow-wrap:anywhere}.fail{color:#a11616;font-weight:600}.pass{color:#1d4b86}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:0;border-radius:7px;background:#13211f;color:#fff;cursor:pointer;margin-right:8px}button:disabled{background:#5a6968}
+textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-sizing:border-box}
+#sum{font-size:1.125rem;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Tự kiểm tra prototype</h1>
+<p>Phần một kiểm tra phép tính. Phần hai mở thật 24 màn hình ở 5 độ rộng và 2 theme (240 lượt), tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. Giữ tab này hiển thị trong lúc chạy. Kết quả không thay cho việc nhìn và dùng thử.</p>
+<p><button id="run">Chạy phần hai</button><button id="copy">Chọn toàn bộ báo cáo</button></p>
+<p id="sum" role="status"></p>
+<h2>Phép tính</h2><ul id="unit"></ul>
+<h2>Giao diện</h2><div class="stage" id="stage"></div><ul id="ui"></ul>
+<h2>Báo cáo dạng chữ</h2><label for="out">Chép phần này gửi lại nếu có lỗi</label><textarea id="out" readonly></textarea>
+</main>
+<script src="../shared/data.js"></script><script src="../shared/simulation.js"></script><script src="../shared/utilities.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, E = SBO.engine, D = SBO.data, S = SBO.store, lines = [], nPass = 0, nFail = 0;
+  function log(list, ok, text) { ok ? nPass++ : nFail++; lines.push((ok ? "PASS " : "FAIL ") + text); var li = document.createElement("li"); li.className = ok ? "pass" : "fail"; li.textContent = (ok ? "PASS " : "FAIL ") + text; $(list).appendChild(li); $("out").value = navigator.userAgent + "\n" + lines.join("\n"); }
+  function eq(name, got, want) { log("unit", JSON.stringify(got) === JSON.stringify(want), name + ": " + JSON.stringify(got) + (JSON.stringify(got) === JSON.stringify(want) ? "" : ", cần " + JSON.stringify(want))); }
+  function test(name, fn) { try { fn(); } catch (err) { log("unit", false, name + ": lỗi " + err.message); } }
+  var r0 = function (c) { return [c.low, c.base, c.high].map(Math.round); };
+  /* Bộ 9 nguyên liệu của docs/sprint/data/optimization_test_vectors.json */
+  var nine = ["tom-su", "ghe", "cua", "hau", "oc-huong", "ngao", "muc", "ca-hoi", "suon-heo"].map(function (id) { return SBO.by(D.dishes, id); });
+  function ev(o) { return E.evaluate(Object.assign({ dishes: nine, price: 675000, capacity: 450 }, o)); }
+
+  test("vector", function () {
+    eq("Giá trần 450 g", r0(ev({}).ceiling), [426099, 793275, 1487391]);
+    eq("Giá trần 300 g", r0(ev({ capacity: 300 }).ceiling), [311195, 580299, 1088061]);
+    eq("Dị ứng giáp xác", r0(ev({ allergies: ["giap_xac"] }).ceiling), [229749, 451869, 847254]);
+    eq("Dị ứng hai nhóm", r0(ev({ allergies: ["giap_xac", "nhuyen_the"] }).ceiling), [110666, 227007, 425638]);
+    eq("TV-45 tối đa 2 phần", r0(ev({ maxPortions: 2 }).ceiling), [347640, 672758, 1261421]);
+    eq("TV-45 sát ngưỡng", [ev({ maxPortions: 2 }).verdict.code, ev({ maxPortions: 2 }).near], ["lean_not", true]);
+    eq("TV-46 hòa vốn cơ sở, lạc quan", [ev({}).breakEven.base, ev({}).breakEven.high], [360, 180]);
+    eq("TV-47 không hòa vốn", ev({ allergies: ["giap_xac"] }).breakEven.base, null);
+    var s = ev({}).sensitivity; eq("TV-48 độ nhạy", [s.downPct.toFixed(1), s.upPct.toFixed(1)], ["-14.9", "58.4"]);
+    eq("TV-30 vé 420.000đ", ev({ price: 420000 }).verdict.label, "Đáng");
+    var veg = nine.concat(["rau-muong", "rau-cu"].map(function (id) { return SBO.by(D.dishes, id); })), b = E.evaluate({ dishes: veg, price: 675000, capacity: 450 });
+    eq("TV-50 Max Value, Balanced", [b.modes.max_value.value, b.modes.balanced.value].map(Math.round), [793275, 635104]);
+    eq("Tổng gram khớp thực đơn", b.modes.balanced.items.reduce(function (n, x) { return n + x.grams; }, 0), b.modes.balanced.grams);
+  });
+  test("hồ sơ", function () {
+    var got = {};
+    D.profiles.forEach(function (p) { D.tiers.forEach(function (t) { got[p.id + " " + t.id] = E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: p.capacity, allergies: p.allergies }).verdict.code; }); });
+    eq("Kết luận sáu tổ hợp", got, { "p1 standard": "lean_not", "p1 premium": "lean_worth", "p2 standard": "not_worth", "p2 premium": "lean_not", "p3 standard": "not_worth", "p3 premium": "lean_not" });
+    S.setProfile("p2"); eq("So sánh p2: cả hai không đáng", S.compare().code, "none");
+    S.set({ restaurantId: "chua-hoi" }); eq("Nhà hàng chưa hỏi, p2: thiếu dữ liệu", [S.result().verdict.code, S.compare().code], ["insufficient", "insufficient"]);
+    log("unit", S.questions().some(function (q) { return q.type === "allergen" && q.priority === "Cao"; }), "Có câu hỏi dị ứng ưu tiên cao");
+    S.reset(); eq("So sánh p1", S.compare().code, "premium");
+  });
+  test("an toàn dữ liệu dị ứng", function () {
+    var bad = [];
+    D.allergens.forEach(function (a) { D.modes.forEach(function (m) { D.tiers.forEach(function (t) {
+      E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: 450, allergies: [a.id], mode: m.id }).menu.items.forEach(function (x) { if (x.dish.allergens[a.id] !== "khong_ghi_nhan") bad.push(x.dish.id); });
+    }); }); });
+    eq("D-16: món chưa xác minh lọt vào thực đơn", bad, []);
+    S.setAllergen("suon-heo", "giap_xac", "khong_ghi_nhan");
+    eq("Đổi tên món thì xác nhận cũ bị xóa", [S.updateDish("suon-heo", { name: "Sườn sốt" }), S.dish("suon-heo").allergens.giap_xac], [true, "chua_ro"]);
+    S.reset();
+    S.toggle("allergies", "sua"); var u = SBO.conceptUrl("b"); eq("URL không chứa dị ứng tự khai", [/sua|allerg/i.test(u), /lost=1/.test(u)], [false, true]); S.reset();
+    eq("Không ghi localStorage, sessionStorage", (function () { try { return [localStorage.length, sessionStorage.length]; } catch (x) { return [0, 0]; } })(), [0, 0]);
+  });
+  test("biên", function () {
+    eq("Menu rỗng", E.evaluate({ dishes: [], price: 1e5, capacity: 450 }).verdict.code, "insufficient");
+    eq("Né hết món", E.evaluate({ dishes: nine, price: 675000, capacity: 450, avoid: nine.map(function (x) { return x.id; }) }).verdict.code, "not_worth");
+    var t = E.parseText(D.sampleMenuText), c = E.parseCsv(D.sampleCsv);
+    eq("Dán văn bản: món, dòng bỏ qua", [t.rows.length, t.skipped.length], [5, 4]);
+    eq("CSV: món đúng, dòng lỗi", [c.rows.length, c.errors.map(function (x) { return x.line; })], [2, [4, 5]]);
+    eq("CSV sai tiêu đề", E.parseCsv("a,b\n1,2").errors.length, 1);
+    eq("Escape HTML", SBO.esc('<img src=x onerror="1">'), "&lt;img src=x onerror=&quot;1&quot;&gt;");
+    S.setSim({ capacity: 300, price: 500000 }); eq("What-if không đổi hồ sơ", [S.get().capacity, S.simResult().capacity], [450, 300]);
+    S.applySim(); eq("Áp dụng: đổi sức ăn, giữ giá vé", [S.get().capacity, S.result().price], [300, 675000]); S.reset();
+    var undo = S.removeDish("ghe"), n = S.dishes().length; undo(); eq("Xóa món rồi hoàn tác", S.dishes().length - n, 1);
+  });
+  function sum(extra) { $("sum").textContent = nPass + " đạt, " + nFail + " lỗi" + (extra ? ". " + extra : ""); }
+  sum("Phần hai chưa chạy");
+
+  var WIDTHS = [375, 390, 768, 1024, 1440], THEMES = ["light", "dark"], waiters = {};
+  window.addEventListener("message", function (e) { Object.keys(waiters).forEach(function (k) { if (waiters[k].win() === e.source && waiters[k].fn) waiters[k].fn(e.data); }); });
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function runConcept(c, tick) {
+    var cell = document.createElement("div"), f = document.createElement("iframe"); cell.className = "cell"; f.title = c.name; cell.appendChild(f); $("stage").appendChild(cell);
+    var w = (waiters[c.id] = { win: function () { return f.contentWindow; }, fn: null }), found = {}, count = 0;
+    function ask(msg, type, ms) { return new Promise(function (res) { var t = setTimeout(function () { w.fn = null; res(null); }, ms); w.fn = function (d) { if (d && d.type === type) { clearTimeout(t); w.fn = null; res(d); } }; if (msg) f.contentWindow.postMessage(msg, "*"); }); }
+    function note(k, where) { (found[k] = found[k] || []).push(where); }
+    return (async function () {
+      f.style.width = "1440px"; f.style.transform = "scale(.22)";
+      var loaded = ask(null, "sbo:state", 6000); f.src = "../" + c.dir + "/index.html?theme=light&profile=p1#/home";
+      if (!(await loaded)) { log("ui", false, c.name + ": không khởi động được (xem Console)"); return; }
+      for (var i = 0; i < WIDTHS.length; i++) for (var t = 0; t < 2; t++) {
+        f.style.width = WIDTHS[i] + "px"; f.contentWindow.postMessage({ type: "sbo:set", theme: THEMES[t] }, "*"); await wait(350);
+        for (var s = 0; s < SBO.SCREENS.length; s++) {
+          var id = SBO.SCREENS[s].id, where = id + " " + WIDTHS[i] + " " + THEMES[t];
+          f.contentWindow.postMessage({ type: "sbo:set", screen: id }, "*"); await wait(420);
+          var a = await ask({ type: "sbo:audit" }, "sbo:audit-result", 2500); count++; tick();
+          if (!a) { note("Không phản hồi", where); continue; }
+          if (a.screen !== id) note("Sai màn hình (" + a.screen + ")", where);
+          a.report.errors.forEach(function (x) { note("Lỗi JS: " + x, where); }); a.report.problems.forEach(function (x) { note(x, where); });
+        }
+      }
+      var keys = Object.keys(found); log("ui", !keys.length, c.name + ": " + count + " lượt, " + keys.length + " loại vấn đề");
+      keys.forEach(function (k) { log("ui", false, c.name + " | " + k + " | " + found[k].length + " lượt, ví dụ " + found[k].slice(0, 3).join("; ")); });
+    })();
+  }
+  $("run").onclick = function () {
+    $("run").disabled = true; $("stage").textContent = ""; $("ui").textContent = ""; var n = 0;
+    var tick = function () { n++; sum("Phần hai: " + n + "/240"); };
+    Promise.all(SBO.CONCEPTS.map(function (c) { return runConcept(c, tick); })).then(function () { sum("Đã xong cả hai phần"); $("run").disabled = false; });
+  };
+  $("copy").onclick = function () { $("out").focus(); $("out").select(); };
+})();
+</script>
+</body>
+</html>
