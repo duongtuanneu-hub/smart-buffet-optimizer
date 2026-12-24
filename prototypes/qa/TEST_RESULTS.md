@@ -2,9 +2,35 @@
 
 Ngày 2026-12-24. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái:** Product Owner đã chạy runner tự động trên Google Chrome 159, macOS, ở commit `325e084`: không có lỗi console, còn 4 lượt FAIL. Các lỗi đã được xử lý trong mã. **Bản sau khi sửa chưa chạy lần nào, nên mọi kết quả của bản đó là NOT VERIFIED.**
+**Trạng thái:** ba concept và trang so sánh ở commit `a0140b8` đạt **PASS** khi Product Owner chạy runner trên Google Chrome 159, macOS. **Concept D và các thay đổi sau commit đó chưa chạy lần nào, nên là NOT VERIFIED.**
 
-## Vòng 3: runner tự động chạy thật trên Chrome
+## Vòng 4: chạy lại sau khi sửa, PASS
+
+Commit `a0140b83eb7a9865a941f27ef19f9b821a457bf6`, lần chạy `20261224-193704`, 408 giây, Chrome 159.0.8154.113, tỉ lệ điểm ảnh 1,8. Không có file nào chưa commit lúc chạy. Số liệu đối chiếu trực tiếp với `report.json`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 325 | 286 | 0 | 39 | 0 |
+| Placeholder | 39 | 0 | – | 0 |
+
+Phép tính và bộ đo: 77 đạt, 0 trượt, 1 dòng NOT VERIFIED (giải thích ngay dưới).
+
+| Phần | Contrast đạt | Trượt | Đoạn chữ đã kiểm font |
+| :--- | ---: | ---: | ---: |
+| Men Ngọc | 7.669 | 0 | 893 |
+| Đường Hòa Vốn | 9.755 | 0 | 1.270 |
+| Cân Đồng Hồ | 10.147 | 0 | 1.254 |
+| Trang so sánh | 814 | 0 | – |
+
+Không có lỗi console, không có lượt phải làm lại, không có chữ bị vá bằng font khác. 399 ảnh.
+
+**Vì sao báo cáo ghi 40 chỗ placeholder mà chỉ có 39 phép đo?** Số đo thật là 39, khớp đủ 39 chỗ. Chỗ thứ 40 là một dòng ghi chung của selftest ("trình duyệt không cho đọc màu placeholder"), không phải một ô nhập. Runner cộng nhầm dòng này vào số chỗ. Kết luận PASS không bị ảnh hưởng. Runner đã sửa để chỉ đếm chỗ đo thật.
+
+**Những sửa đổi của vòng 3 đã được xác nhận khi chạy:** 7 đoạn chữ ở hồ sơ A, chữ ẩn trên mặt cân C, đủ 39 placeholder, vùng chạm 44px, chữ vá font ở C. Dấu tiếng Việt với font mới: đã xem hai ảnh (`a-results-1440-light`, `c-results-1440-light`), dấu nằm đúng chỗ. Phần còn lại của 399 ảnh chưa được xem lại.
+
+## Vòng 3: runner tự động chạy thật trên Chrome, TRƯỚC khi sửa
+
+Cột "Chạy lại" ghi trạng thái lúc đó. Kết quả chạy lại nằm ở vòng 4.
 
 Commit `325e0840361382064f290166d368c7191328ef6a`, lần chạy `20261224-185831`, tỉ lệ điểm ảnh 1,8. Số liệu đối chiếu trực tiếp với `report.json`.
 
@@ -137,10 +163,11 @@ Premium trên menu 27 món, tính bằng chương trình awk riêng, khớp số
 
 | Hạng mục | Trạng thái |
 | :--- | :--- |
-| Bản sau khi sửa ở vòng 3, trên Chrome | NOT VERIFIED, chờ PO chạy lại runner |
+| Concept D, trang so sánh bốn concept, runner bản mới | NOT VERIFIED, chờ PO chạy runner |
 | Safari | NOT VERIFIED |
-| Giao diện dưới màn hình đầu, hộp thoại, trường hợp khai dị ứng | NOT VERIFIED; lần chạy tới có ảnh, trừ hộp thoại |
-| Dấu tiếng Việt với font mới ở A và C | NOT VERIFIED, cần nhìn ảnh mới |
+| Giao diện dưới màn hình đầu và trường hợp khai dị ứng của A, B, C | Máy đo PASS ở vòng 4; ảnh đã có, chưa xem hết |
+| Hộp thoại của A, B, C | NOT VERIFIED |
+| Dấu tiếng Việt với font mới ở A và C | Đã xem hai ảnh, đúng chỗ; các màn khác chưa xem |
 | Kéo thả bằng chuột, cảm ứng; độ mượt | NOT VERIFIED |
 | Bàn phím, trình đọc màn hình | NOT VERIFIED |
 | Portal: đồng bộ ba khung, đổi cỡ màn hình | NOT VERIFIED |
@@ -148,8 +175,10 @@ Premium trên menu 27 món, tính bằng chương trình awk riêng, khớp số
 ## Cách kiểm tra
 
 ```bash
-python3 prototypes/qa/run_qa.py
+python3 prototypes/qa/run_qa.py --open
 ```
+
+`--open` mở trang so sánh ở màn Kết quả sau khi chạy xong.
 
 Runner in ra đường dẫn báo cáo khi xong. Claude đọc được báo cáo và ảnh trong `prototypes/qa/out/` ở phiên sau, không cần chép tay. Mặc định chạy ở tỉ lệ điểm ảnh 1,8, đúng tỉ lệ đã gây lỗi; đổi bằng `--dpr`.
 

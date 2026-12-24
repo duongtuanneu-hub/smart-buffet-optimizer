@@ -1,4 +1,4 @@
-# So sánh ba concept
+# So sánh các concept
 
 Nhận định của AI từ mã nguồn, **chưa kiểm chứng bằng mắt hay với người dùng**. Không xếp hạng và không đề xuất concept thắng: Product Owner trải nghiệm rồi quyết định (P-37).
 
@@ -15,7 +15,21 @@ Nhận định của AI từ mã nguồn, **chưa kiểm chứng bằng mắt ha
 | Tương tác chính | Đĩa hiện và rút khi đổi sức ăn | Kéo vạch sức ăn và đường giá trên biểu đồ | Kéo kim, vặn núm |
 | Chuyển động | Chậm, chuyển mờ | Nhanh, chỉ khi dữ liệu đổi | Lò xo có quán tính |
 
-## Cùng một thứ ở cả ba
+## Concept D, thử nghiệm một màn Kết quả (D-42)
+
+Không đặt chung bảng trên vì D chưa có điều hướng và bảy màn còn lại. Chỉ so với màn Kết quả của A, B, C.
+
+| Khía cạnh | Cách làm của D | Lấy từ |
+| :--- | :--- | :--- |
+| Mở đầu | Câu kết luận cạnh đĩa món của chính bữa gợi ý | A |
+| Giải thích | Vì sao, khi nào kết luận đổi, nên làm gì tiếp; biểu đồ và nguồn giá mở ra khi cần | B |
+| Cán cân | Giá vé là điểm tựa, ba ước tính nằm đúng tỷ lệ tiền ở hai phía | C, vẽ lại |
+| Chữ | Cochin, Avenir Next | Mới |
+| Hình món | 29 ảnh dựng 3D bằng mã của dự án, không phải ảnh chụp | Mới |
+
+Điểm yếu đã biết: mới có một màn, món nhà hàng tự thêm chưa có hình, ảnh nặng hơn hình vẽ (tổng 1,8 MB, tải theo món cần hiện).
+
+## Cùng một thứ ở mọi concept
 
 Dữ liệu, engine, câu hỏi cho nhà hàng, quy tắc dị ứng và mức kết luận. Khác biệt bạn thấy là khác biệt thiết kế, không phải khác biệt số liệu.
 

@@ -107,3 +107,34 @@ Năm subagent mở trực tiếp 105/105 ảnh của commit `325e084`; kết qu�
 | Đo 44px rộng hơn khoảng 1px so với con số ghi | Low | Giữ nguyên: chỉ ảnh hưởng ghi chú, mức FAIL 24px không đổi |
 
 Các sửa sau lượt đọc này do **người viết tự kiểm tra**.
+
+## Vòng 6: Concept D
+
+Bốn subagent (Creative Direction, UX, Frontend, QA) đọc bản đầu; hai subagent khác đọc bản đã sửa mà không được cho biết kết luận trước đó. **Tất cả là review của AI, đọc mã và xem ảnh món; chưa ai thấy trang chạy trong trình duyệt.** Reviewer mã ở lượt hai không đọc được `run_qa.py` vì quy tắc quyền, nên phần runner chỉ có lượt một xem và người viết tự kiểm tra.
+
+Điểm thị giác: 67/100 ở bản đầu, 66/100 ở bản sửa lần một, do hai người chấm khác nhau. **Chưa đạt mục tiêu 90** (chi tiết ở [VISUAL_AUDIT](VISUAL_AUDIT.md)).
+
+| Finding | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Câu trả lời dị ứng thiếu trường hợp chế biến chung | Critical | "Có dùng, hoặc có chế biến chung" cùng một lựa chọn, món bị loại |
+| Nhãn "không chế biến chung" nói quá điều dữ liệu biết | Critical | Đổi thành "Nhà hàng nói không dùng, vẫn có thể nhiễm chéo" |
+| "Đáng" dễ hiểu là chỉ vì đạt giá vé | Critical | Ghi ngay cạnh con số: chỉ xét giá trị món, chưa xét phục vụ hay sở thích. Tên năm mức là của engine dùng chung và còn chờ P-17, nên không tự đổi |
+| Selftest và phép đo báo sai khi hộp thoại đang mở | Critical | Chỉ đo trong hộp thoại đang mở |
+| Mất focus sau khi đóng hộp thoại hoặc ghi câu trả lời | High | Trả về nút tương đương trong cùng phần |
+| Thông báo "món được đưa vào phép tính" sai khi món còn thiếu giá | High | Lấy lời theo kết quả thật của engine |
+| Trang nhảy khi chọn "Một phần" | High | Giữ nút vừa bấm đứng yên; thêm phép thử |
+| Bữa cân bằng khó hiểu; mốc sức ăn dễ thành chỉ tiêu ăn | High | Viết lại câu, thêm "Đừng xem đây là mức cần ăn cho đủ" |
+| Cán cân khó hiểu: nhãn hai bên, độ nghiêng | High | Nhãn "Thấp hơn giá vé", "Cao hơn giá vé"; nói rõ cân nghiêng theo mức kết luận |
+| Hình món chưa đạt mức ảnh thương mại | High | Dựng lại phần lớn món. **Chưa giải quyết hết**: tôm, ghẹ, thịt bò, há cảo vẫn thấy rõ là đồ họa |
+| Phần trăm làm tròn xuống nên chưa đủ để đổi kết luận | Medium | Làm tròn lên |
+| Kết luận đổi trong hộp thoại không được đọc | Medium | Đọc khi đóng hộp thoại |
+| Câu hỏi sao chép liệt kê trùng món | Medium | Bỏ món đã có câu hỏi riêng |
+| Hai nhãn dưới thanh cân có thể đè nhau | Medium, người viết tự thấy | Dời nhãn, kẻ nét nối; thêm phép thử |
+| Bốn khung trên portal quá nhỏ dưới 1600px | Medium | Xếp hai hàng |
+| Năm mức kết luận trông giống nhau | Medium | Giữ: phân biệt bằng chữ, dấu cộng trừ và hướng nghiêng, không tô màu khen chê |
+| Mobile: cán cân đứng sau phần chữ | Medium | Giữ: hai lượt review trái ngược nhau, chờ ảnh thật |
+| Chữ đẹp phụ thuộc font máy Apple | Medium | Chờ PO, trùng đề xuất nhúng font mở |
+
+Các sửa sau lượt đọc thứ hai do **người viết tự kiểm tra**.
+
+Bốn điểm thuộc phần dùng chung, để PO quyết định, không tự đổi vì ảnh hưởng A, B, C: thứ tự ưu tiên câu hỏi trong engine; câu hỏi gram xuất hiện cả khi món thiếu giá; tiêu đề so sánh "đều không đáng" khác mức "Nghiêng về không đáng"; dữ liệu dị ứng chưa có giá trị riêng cho nhiễm chéo.

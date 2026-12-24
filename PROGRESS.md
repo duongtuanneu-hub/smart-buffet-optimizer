@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-24
 
 **Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, PO cho phép ngày 2026-12-24).
-**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy lại QA và nghiệm thu. PO đã chạy runner ở commit `325e084`: 276 lượt PASS, 4 FAIL, 45 chưa xác minh trên 325 lượt, 105 ảnh. Claude đã xem đủ 105 ảnh. **Các lỗi tìm được, gồm chữ tiếng Việt vỡ ở A và C, đã sửa trong mã, chưa chạy lại.** Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Trạng thái:** Ba concept A, B, C và portal ở commit `a0140b8` đã **PASS** khi PO chạy runner (325 lượt, 0 FAIL). Concept D (D-42), một màn Kết quả thử nghiệm, **đã viết xong nhưng chưa chạy trong trình duyệt lần nào (NOT VERIFIED)**; chờ PO chạy runner. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -15,7 +15,7 @@ Cập nhật: 2026-12-24
 | Làm sạch tài liệu công khai, phần 1 (S2, S3) | Đã merge; Issue #7 đã đóng | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7), [PR #8](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/8), merge `56bd5ce` |
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
-| 2B. Interactive prototypes | Đã viết xong, chờ PO xem; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
+| 2B. Interactive prototypes | A, B, C đã PASS phần máy đo; Concept D chờ PO chạy và xem; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
 ## Checkpoint Phase 2B
@@ -23,11 +23,10 @@ Cập nhật: 2026-12-24
 | Phần | Trạng thái |
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
-| Portal và trang selftest | Đã viết; selftest bản 3, 325 lượt. Runner một lệnh `prototypes/qa/run_qa.py` đã chạy thật một lần, sau đó được mở rộng: chụp cả phần cuộn, kiểm tra font, ghi commit |
-| Concept A, Men Ngọc | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
-| Concept B, Đường Hòa Vốn | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
-| Concept C, Cân Đồng Hồ | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
-| Independent review, sửa lỗi | Xong năm vòng, vòng 5 có xem ảnh thật. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
+| Portal và trang selftest | Portal thêm Concept D, chế độ xem cả bốn. Selftest 338 lượt. Runner `prototypes/qa/run_qa.py` thêm 78 lượt riêng cho D và tùy chọn `--open`; bản mới chưa chạy |
+| Concept A, B, C | Đủ 8 màn hình mỗi concept; PASS ở commit `a0140b8` |
+| Concept D | Một màn Kết quả, 29 ảnh món tự dựng; NOT VERIFIED |
+| Independent review, sửa lỗi | Xong sáu vòng; vòng 5 có xem ảnh thật, vòng 6 cho Concept D chỉ đọc mã và ảnh món. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
 | Pull Request | Liên kết với Issue #13 |
 
 ## Đã có sẵn
@@ -59,7 +58,7 @@ Cập nhật: 2026-12-24
 
 ## Việc tiếp theo
 
-1. PO chạy `python3 prototypes/qa/run_qa.py`. Phiên sau Claude đọc báo cáo và ảnh trong `prototypes/qa/out/`, trước hết là dấu tiếng Việt ở A và C. PO xem bảy đề xuất lớn ở [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md). Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
+1. PO chạy `python3 prototypes/qa/run_qa.py --open`. Phiên sau Claude đọc báo cáo và ảnh trong `prototypes/qa/out/`, trước hết là thư mục `concept-d/`, rồi chấm lại Concept D trên ảnh thật (mục tiêu 90/100). PO xem bảy đề xuất lớn ở [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md). Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
 2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1) và license (P-36); chi tiết ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép phần tiếp theo của Phase 2 không, gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6.
 4. PO nêu định hướng cho P-29. Chưa thấy backend host miễn phí nào chắc chắn dùng được cho thương mại. AI trong trình duyệt khả thi về lý thuyết nhưng chưa đo; muốn benchmark thì PO chốt ngưỡng trước (P-11, D-23).

@@ -1,6 +1,6 @@
 # Prototype Phase 2B
 
-Ba concept giao diện để Product Owner trải nghiệm và chọn hướng thiết kế (P-37). Đây là prototype: không phải mã production, không chốt framework, kiến trúc hay business rule nào.
+Ba concept giao diện và một thử nghiệm một màn hình (Concept D, D-42) để Product Owner trải nghiệm và chọn hướng thiết kế (P-37). Đây là prototype: không phải mã production, không chốt framework, kiến trúc hay business rule nào.
 
 ## Mở
 
@@ -16,15 +16,16 @@ Không cần cài đặt, server hay mạng. Portal cho phép mở từng concep
 | [concept-a-men-ngoc](concept-a-men-ngoc/) | Men Ngọc |
 | [concept-b-duong-hoa-von](concept-b-duong-hoa-von/) | Đường Hòa Vốn |
 | [concept-c-can-dong-ho](concept-c-can-dong-ho/) | Cân Đồng Hồ |
+| [concept-d-culinary](concept-d-culinary/) | Concept D, chỉ có màn Kết quả. Cách dựng ảnh món: [art-src](concept-d-culinary/art-src/README.md) |
 | [qa](qa/TEST_RESULTS.md) | Kết quả kiểm tra, review, so sánh |
 | [qa/VISUAL_AUDIT.md](qa/VISUAL_AUDIT.md) | Đánh giá thị giác trên ảnh chụp thật, điểm và đề xuất chờ PO |
 | [qa/run_qa.py](qa/run_qa.py) | Chạy toàn bộ QA bằng một lệnh, xuất báo cáo và ảnh vào `qa/out/` |
-| [qa/selftest.html](qa/selftest.html) | Tự kiểm tra engine và 24 màn hình ngay trong trình duyệt |
+| [qa/selftest.html](qa/selftest.html) | Tự kiểm tra engine và 25 màn hình ngay trong trình duyệt |
 | [shared](shared/) | Dữ liệu, engine mô phỏng, trạng thái phiên |
 
 ## Kiến trúc nhỏ gọn
 
-`data.js` → `simulation.js` → `utilities.js` → `app.js` của từng concept. Tất cả là classic script trên một object `window.SBO`, để chạy được bằng `file://`. Concept chỉ lo giao diện; mọi con số lấy từ `SBO.store`, nên ba concept luôn cho cùng kết quả với cùng đầu vào.
+`data.js` → `simulation.js` → `utilities.js` → `app.js` của từng concept. Tất cả là classic script trên một object `window.SBO`, để chạy được bằng `file://`. Concept chỉ lo giao diện; mọi con số lấy từ `SBO.store`, nên các concept luôn cho cùng kết quả với cùng đầu vào.
 
 ## Giới hạn
 

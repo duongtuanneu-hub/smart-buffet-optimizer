@@ -7,7 +7,7 @@ Ngày 2026-12-24. Dành cho Product Owner khi so sánh ba concept. **Đây là �
 - Ảnh: 105 ảnh do runner chụp ở commit `325e0840361382064f290166d368c7191328ef6a`, lần chạy `20261224-185831`. Ảnh không được commit.
 - Năm subagent mở trực tiếp ảnh gốc: Men Ngọc 36, Đường Hòa Vốn 33, Cân Đồng Hồ 32, trang so sánh 4. Tổng 105/105. Một reviewer liên concept và một Creative Director độc lập xem lại 22 và 24 ảnh trong số đó.
 - **Mỗi ảnh chỉ có màn hình đầu.** Phần phải cuộn, hộp thoại, trạng thái dị ứng, thao tác kéo và chuyển động chưa được đánh giá.
-- **Mọi ảnh và điểm số bên dưới là của bản trước khi sửa.** Không dùng để nghiệm thu bản mới.
+- **Mọi ảnh và điểm số bên dưới là của bản trước khi sửa.** Không dùng để nghiệm thu bản mới. Bản sau khi sửa (`a0140b8`) đã PASS phần máy đo, nhưng chưa được chấm điểm lại.
 
 ## Điểm
 
@@ -29,6 +29,27 @@ Mỗi ô ghi điểm của reviewer riêng từng concept, rồi điểm của C
 | **Tổng** | **100** | **68 / 72** | **61 / 63** | **66 / 66** |
 
 Chênh vài điểm giữa các concept nằm trong độ lệch giữa hai người chấm, nên không đủ để xếp hạng.
+
+### Concept D, chấm riêng và chưa so được với bảng trên
+
+Điểm của Concept D **suy ra từ mã**, chỉ riêng món ăn là xem 16/29 ảnh. Người chấm không thấy trang thật, và chấm trước lượt sửa cuối. Mục tiêu 90 của D-42 **chưa đạt**; bản hiện tại là NOT VERIFIED cho tới khi có ảnh từ runner.
+
+| Tiêu chí | Tối đa | Điểm | Lý do |
+| :--- | ---: | ---: | :--- |
+| Nhận diện | 15 | 11 | Đĩa ngọc, nền kem, vàng ăn khớp, không giống dashboard |
+| Typography | 10 | 7 | Đủ dấu tiếng Việt, nhưng chỉ đẹp trên máy Apple |
+| Màu và contrast | 10 | 8 | Chữ từ 5,7:1 ở nền sáng (tính từ mã màu); các mức kết luận trông như nhau |
+| Bố cục, khoảng cách | 10 | 7 | Desktop chắc, mobile dài |
+| Thứ bậc thông tin | 10 | 6 | Kết luận và chênh lệch rõ, lời dặn đến muộn |
+| Mobile | 10 | 6 | Cột chữ hẹp, cán cân và nút hành động nằm thấp |
+| Biểu đồ, số liệu | 10 | 6 | Đúng tỷ lệ tiền, ẩn dụ cân chưa rõ |
+| Thể hiện món ăn | 10 | 5 | Đồng bộ, nhưng thấy rõ là đồ họa máy tính |
+| Độc đáo | 5 | 4 | Cán cân lấy giá vé làm điểm tựa |
+| Rõ sản phẩm | 5 | 3 | "Đáng" dễ hiểu nhầm |
+| Nhất quán | 5 | 3 | Cách gọi kịch bản và lời về dị ứng chưa khớp |
+| **Tổng** | **100** | **66** | |
+
+Lời dặn, nhãn cân, cách gọi kịch bản và lời về dị ứng đã sửa sau khi chấm. Khoảng cách lớn nhất còn lại là hình món.
 
 ### Lý do và ảnh minh chứng
 
