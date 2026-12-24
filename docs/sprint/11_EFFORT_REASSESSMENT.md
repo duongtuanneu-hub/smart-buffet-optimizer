@@ -1,8 +1,8 @@
 # 11 — Đánh giá lại effort
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Trạng thái: đề xuất, chưa duyệt. Ngày 2026-12-23. Không phải WBS. Nền: [planning/06](../planning/06_EFFORT_ESTIMATION.md). Người đánh giá là AI, vai Senior Project Manager. **Độ tin cậy: Thấp – Trung bình**, vì dự án chưa có giờ thực tế nào để đối chiếu.
+Trạng thái: đề xuất, chưa duyệt. Ngày 2026-12-23. Không phải lịch cam kết. Nền: [planning/06](../planning/06_EFFORT_ESTIMATION.md). Người đánh giá là AI, vai Senior Project Manager. **Độ tin cậy: Thấp – Trung bình**, vì dự án chưa có giờ thực tế nào để đối chiếu.
 
 ## 1. Kết luận
 
@@ -19,7 +19,7 @@ Trạng thái: đề xuất, chưa duyệt. Ngày 2026-12-23. Không phải WBS.
 | :--- | :--- |
 | Cộng lại các dòng | Đúng: phần cam kết 145,1; toàn bộ 164,4 |
 | Cộng ba kịch bản của phần cam kết | Lạc quan 86,5 · thường gặp 139,5 · bi quan 226 |
-| Tính năng nào mới lộ ra trong sprint | Khoảng 6 giờ việc nhỏ từ [góc nhìn giảng viên](10_TEACHER_REVIEW.md); I2 thêm 0,3 giờ cho bộ luật ([02](02_LOCAL_AI_DEEP_DIVE.md)) |
+| Tính năng nào mới lộ ra trong sprint | Khoảng 6 giờ việc nhỏ lộ ra khi rà kế hoạch (ước lượng, cộng đủ là 5,75): chọn endpoint chính 1; tách giao diện AI thật và bản giả 1; tách tầng API và nghiệp vụ 0,5; sắp xếp schema 0,5; checklist trước PR 1; chạy không cần Ollama và thử README 1; đổi tên nếu AI không đạt 0,25; hai việc quản trị cũ không còn cần 0,5; I2 thêm 0,3 giờ cho bộ luật ([02](02_LOCAL_AI_DEEP_DIVE.md)) |
 | URL (I3) | Tính lại từng việc con: 7,7 giờ, gần như không đổi ([01](01_WEBSITE_EXTRACTION_DEEP_DIVE.md)) |
 
 Cộng 6,3 giờ vừa lộ ra, phần cam kết thành khoảng **151 giờ** kỳ vọng. Một phần của 6 giờ này có thể đã nằm trong giờ tích hợp (G6), nên đây là cách tính thận trọng.
@@ -49,17 +49,17 @@ Phần trăm đã làm tròn 5%. Nếu **không** cộng 6,3 giờ thì phần c
 | Loại | Giờ của bạn (tuần 1–3) | Ghi chú |
 | :--- | :--- | :--- |
 | Học | 16 | Đúng bằng G1; việc học khi làm tính năng nằm ở các dòng dưới |
-| Tự viết code và sửa nháp của Claude | 45 | Gồm ba phần tự viết |
+| Viết code và sửa nháp của Claude | 45 | – |
 | Đọc hiểu, review, PR | 31 | Phần dễ bị đánh giá thấp nhất |
 | Kiểm thử, thử trên `/docs` | 25 | – |
 | Dữ liệu và spike | 13 | Cân nhắc, đọc nguồn, chạy model |
-| Tài liệu, API Spec, WBS, báo cáo | 15 | G2 và G3 |
+| Tài liệu, API Spec, kế hoạch, báo cáo | 15 | G2 và G3 |
 | **Tổng** | **145** | |
 | Buffer | 23 | 168 − 145 |
 
 **Phần Claude làm** (viết nháp, chạy script, review) không cộng vào 145 giờ. Nó chạy trong lúc bạn làm việc khác, và mỗi tính năng chỉ tốn vài phút. Nút thắt là bạn đọc, hiểu và kiểm tra. Vì vậy chạy nhiều agent song song **không** làm 145 giờ giảm theo.
 
-**Thời gian trôi qua (elapsed):** 3 tuần dù chỉ cần 145 giờ công. Hai việc có thể chờ người khác: giảng viên duyệt API Spec và lấy template. Trong lúc chờ có thể làm dữ liệu, spike AI, học, tức khoảng 33 giờ (G1, G4, G5). Chờ quá khoảng 4 ngày làm việc là hết việc không phụ thuộc.
+**Thời gian trôi qua (elapsed):** 3 tuần dù chỉ cần 145 giờ công. Trong lúc chờ duyệt API Spec có thể làm dữ liệu, spike AI, học, tức khoảng 33 giờ (G1, G4, G5). Chờ quá khoảng 4 ngày làm việc là hết việc không phụ thuộc.
 
 ## 4. Giữ được bao nhiêu thứ cùng lúc?
 
@@ -104,7 +104,7 @@ Nếu phần 5–8 giờ này nằm **ngoài** 6,3 giờ đã tính thì khả n
 
 5 giờ ở phương án A là ước lượng mới, chưa phân tích chi tiết.
 
-**Vì sao chọn B:** đạt Decision 02, còn chỗ cho trễ, và **hạ xuống A được bất kỳ lúc nào** mà không bỏ phí việc đã làm, vì bộ luật cũng là phương án dự phòng của AI. C chỉ nên là kết quả của việc đi nhanh hơn dự kiến.
+**Vì sao chọn B:** đạt D-12, còn chỗ cho trễ, và **hạ xuống A được bất kỳ lúc nào** mà không bỏ phí việc đã làm, vì bộ luật cũng là phương án dự phòng của AI. C chỉ nên là kết quả của việc đi nhanh hơn dự kiến.
 
 **So với lịch đóng băng (hết ngày 5 tuần 3):** kế hoạch cũ còn khoảng 8 giờ trống trước mốc này. Trừ 6 giờ việc mới lộ ra thì còn khoảng 2 giờ. Vì vậy ở kế hoạch chuẩn, **không mục có điều kiện nào vừa**, kể cả Excel.
 
@@ -125,9 +125,9 @@ Tuần 1 chủ yếu là học và viết Spec, nên tỷ lệ giờ tuần 1 ch
 | Đã chuẩn bị | Việc sẽ bớt | Có thể giảm (chưa chứng minh) | Vẫn phải làm |
 | :--- | :--- | :--- | :--- |
 | Bộ dữ liệu AI, protocol | Một phần G5, I0 | 1–2 giờ | Rà nhãn; gán nhãn ba trang thật |
-| Test vectors | Một phần C7, C8 | 1–2 giờ | Hiểu từng đáp án để trả lời vấn đáp |
+| Test vectors | Một phần C7, C8 | 1–2 giờ | Hiểu từng đáp án |
 | Bảng giá có nguồn | Một phần G5 | 1–3 giờ | Mở lại từng link, cân phần ăn |
-| Nháp API, business rules, QA | Một phần G2 | 1–3 giờ | Chuyển sang template, vòng duyệt |
+| Nháp API, business rules, QA | Một phần G2 | 1–3 giờ | Viết lại thành API Spec, PO review |
 | Kịch bản demo | Tuần 4 | 1 giờ | Tập nói |
 
 Cách kiểm chứng: ghi giờ thật của G2 và G5, so với 10,3 và 12,2 giờ. Đồng thời, đọc hết `docs/sprint/` cũng tốn giờ: chỉ nên đọc [bản tóm tắt](13_SPRINT_EXECUTIVE_SUMMARY.md) trước, các file khác mở khi cần.
@@ -136,4 +136,4 @@ Cách kiểm chứng: ghi giờ thật của G2 và G5, so với 10,3 và 12,2 g
 
 1. **56 giờ mỗi tuần, không ngày nghỉ, trong ba tuần.** Mất một ngày là mất 8 giờ, hơn một phần ba buffer.
 2. **Chờ duyệt API Spec.** Không có giờ công nhưng đẩy lùi lịch.
-3. **Quá nhiều tài liệu so với code.** Đã có hơn 30 file tài liệu và chưa có dòng code nào. Từ Phase 2 nên ngừng viết thêm tài liệu, trừ thứ đề bài yêu cầu.
+3. **Quá nhiều tài liệu so với code.** Đã có hơn 30 file tài liệu và chưa có dòng code nào. Từ Phase 2 nên ngừng viết thêm tài liệu, trừ thứ thật sự cần.

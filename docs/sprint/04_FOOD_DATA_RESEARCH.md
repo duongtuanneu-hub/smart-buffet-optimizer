@@ -1,6 +1,6 @@
 # 04 — Food Data Research
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Ngày quan sát: 2026-12-23. Dữ liệu: [food_reference.csv](data/food_reference.csv), giải thích cột: [dictionary](data/food_reference_dictionary.md). Tài liệu này nối tiếp [05_DATA_STRATEGY](../research/05_DATA_STRATEGY.md), không lặp lại. Mọi thứ là **đề xuất**, chưa được duyệt.
 
@@ -107,7 +107,7 @@ Tính thử bằng script tạm, cùng thiết lập với [04, mục 5](../rese
 - **Ở H**, mực, sườn và các món khác cũng lấy giá thấp nhất trong CSV; ngao giữ 269.000.
 - **Người dị ứng giáp xác:** cơ sở từ 367 đến 471, vẫn không đạt ở mọi phương án đã tính. Lạc quan vẫn đạt nên giữ "nghiêng về không đáng", nhưng ở E chỉ còn 687, sát ngưỡng.
 - **Mức 650 g:** cơ sở ở C là 992; ở D là 687, đạt nhưng sát ngưỡng; ở E là 583, không đạt.
-- Cua 25% làm giá trị **tăng**, vì mỗi gam ăn được cần mua nhiều cua hơn. Đây là hệ quả của cách đo theo khối lượng mua, nên giải thích rõ khi vấn đáp.
+- Cua 25% làm giá trị **tăng**, vì mỗi gam ăn được cần mua nhiều cua hơn. Đây là hệ quả của cách đo theo khối lượng mua, nên phải giải thích rõ cho người dùng.
 - Không biết Cửu Vân Long dùng dạng hàng nào. Menu ghi "hấp" không cho biết nguyên liệu ban đầu là sống hay đông lạnh. **Không được suy đoán thành sự thật.**
 
 ## 6. Đủ và chưa đủ evidence

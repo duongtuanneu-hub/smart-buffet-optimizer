@@ -1,8 +1,8 @@
 # 06 — Effort Estimation
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Trạng thái: đề xuất. **Không phải WBS chính thức**, vì chưa có template và ngày bắt đầu.
+Trạng thái: đề xuất, không phải lịch cam kết. G2, G3 và một phần tuần 4 gồm việc quản trị cũ không còn cần; giữ nguyên số để tổng khớp với các tài liệu dẫn tới đây.
 
 ## 1. Cách tính
 
@@ -16,7 +16,7 @@ Trạng thái: đề xuất. **Không phải WBS chính thức**, vì chưa có 
 | | Giờ |
 | :--- | :--- |
 | Tuần 1–3 | 168 |
-| Tuần 4 (kiểm thử, vấn đáp) | 56 |
+| Tuần 4 (kiểm thử, hoàn thiện) | 56 |
 
 56 giờ/tuần tương đương 8 giờ mỗi ngày, **không có ngày nghỉ**. Đây là giả định rủi ro nhất trong kế hoạch, xem mục 6.
 
@@ -25,8 +25,8 @@ Trạng thái: đề xuất. **Không phải WBS chính thức**, vì chưa có 
 | ID | Việc | O | M | P | E |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | G1 | Cài môi trường; học FastAPI, Pydantic, SQL, pytest, luồng Git | 10 | 15 | 24 | 15,7 |
-| G2 | API Spec, WBS, bảng phân công và vòng duyệt | 6 | 10 | 16 | 10,3 |
-| G3 | Ba báo cáo tuần | 3 | 4,5 | 7 | 4,7 |
+| G2 | API Spec, kế hoạch và PO review; gồm việc quản trị cũ | 6 | 10 | 16 | 10,3 |
+| G3 | Việc quản trị cũ, không còn cần | 3 | 4,5 | 7 | 4,7 |
 | G4 | Spike: thư viện trên 3.14, Ollama, HTML gốc | 3 | 5 | 8 | 5,2 |
 | G5 | Dữ liệu: giá có nguồn, Nhà hàng Mẫu, nhãn văn bản menu | 7 | 12 | 18 | 12,2 |
 | G6 | Tích hợp, dọn code | 4 | 7 | 11 | 7,2 |
@@ -67,7 +67,7 @@ Giờ của từng tính năng đã gồm đọc hiểu, test, thử trên `/doc
 | Buffer nếu làm hết phần có điều kiện | 4 |
 | Phần cam kết nếu mọi việc đều bi quan | 226 (vượt 58) |
 
-**Đọc bảng:** phần cam kết là khả thi nhưng không dư dả. Làm hết phần có điều kiện thì gần như không còn buffer, nên **không nên hứa** với giảng viên. Stretch không có giờ.
+**Đọc bảng:** phần cam kết là khả thi nhưng không dư dả. Làm hết phần có điều kiện thì gần như không còn buffer, nên **không nên hứa trước**. Stretch không có giờ.
 
 ## 5. Phân bổ theo tuần (gợi ý)
 
@@ -87,7 +87,7 @@ Giờ của từng tính năng đã gồm đọc hiểu, test, thử trên `/doc
 | Kiểm thử toàn bộ API trên `/docs` | 8 |
 | Sửa lỗi | 10 |
 | Hoàn thiện README và tài liệu | 6 |
-| Ôn code và luyện vấn đáp | 16 |
+| Rà lại code và viết giải thích; gồm việc quản trị cũ | 16 |
 | Tập demo, có một lần tắt mạng | 5 |
 | Buffer | 11 |
 | **Tổng** | **56** |
@@ -119,14 +119,6 @@ Giờ của từng tính năng đã gồm đọc hiểu, test, thử trên `/doc
 | 1,05–1,15 | Bỏ các mục có điều kiện và cắt nhỏ ngay |
 | Trên 1,15 | Hỏi chủ dự án về việc cắt AI hoặc C10, kèm hậu quả ở [03](03_MVP_PRIORITIZATION.md), mục 5 |
 
-## 7. Phần chủ dự án tự viết
+## 7. Điều kiện merge (đề xuất)
 
-Đề bài kiểm tra phần code "mình trực tiếp thực hiện". Vì vậy đề xuất chủ dự án **tự viết, không dùng bản nháp của Claude**:
-
-1. Một endpoint đơn giản ở C2, đi hết `main.py` → `schema.py` → `service/`.
-2. Cái túi cơ bản ở C7 (chưa có trần nhóm), theo bài tính tay.
-3. Hàm đếm kịch bản và trả kết luận ở C8.
-
-Thời gian này đã nằm trong giờ của C2, C7, C8.
-
-**Điều kiện merge mọi tính năng:** chủ dự án tự sửa một thay đổi nhỏ (ví dụ thêm một trường, đổi một ngưỡng) mà không nhờ Claude, và test vẫn đạt.
+Trước khi merge một tính năng, thử một thay đổi nhỏ (ví dụ thêm một trường, đổi một ngưỡng) và test vẫn đạt. Cách này kiểm tra code có dễ hiểu và dễ sửa không.

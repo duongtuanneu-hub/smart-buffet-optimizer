@@ -1,16 +1,16 @@
 # 06 — API Candidates (DRAFT)
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-> **BẢN NHÁP. Chưa được giảng viên duyệt (P-07, cổng G-1), chưa được chủ dự án duyệt.** Đây không phải API Spec chính thức. Dùng lại cho Phase 2 khi có template. Ngày: 2026-12-23.
+> **BẢN NHÁP, chưa được chủ dự án duyệt.** Đây không phải API Spec chính thức. Phải cập nhật theo D-30 đến D-35 trước khi dùng cho Phase 2. Ngày: 2026-12-23.
 
 Quy tắc nghiệp vụ (BR), validation (VR), điểm hở (GAP): [07](07_BUSINESS_RULES_DRAFT.md). Test (IT, ER, AL): [08](08_QA_TEST_CATALOG.md). Story (C, I): [planning/04](../planning/04_USER_STORIES_ACCEPTANCE_CRITERIA.md). Lỗ hổng L1–L4 và test thuật toán TV: [05](05_ALGORITHM_VALIDATION.md).
 
 ## 1. Tóm tắt
 
 - **18 endpoint ứng viên, 11 trong tập tối thiểu.** Hai endpoint có điều kiện (E10, E17). Năm endpoint có thể gộp hoặc bỏ (E05, E06, E15, E16, E18).
-- **Đề xuất khi gửi giảng viên:** chỉ gửi 11 endpoint tối thiểu, đánh dấu **6 endpoint chính**: tạo nhà hàng (E02), tạo hạng vé (E04), lưu món (E11), xem menu (E07), đánh giá vé (E13), ba thực đơn (E14). Phần còn lại ghi "mở rộng nếu kịp".
-- Tất cả khai báo trong `main.py`, vì đề bài yêu cầu như vậy. Chưa dùng `APIRouter` khi chưa hỏi giảng viên (Q-07).
+- **Đề xuất:** bắt đầu từ 11 endpoint tối thiểu, đánh dấu **6 endpoint chính**: tạo nhà hàng (E02), tạo hạng vé (E04), lưu món (E11), xem menu (E07), đánh giá vé (E13), ba thực đơn (E14). Phần còn lại ghi "mở rộng nếu kịp".
+- Bản nháp đặt tất cả endpoint trong `main.py`. Có tách `APIRouter` hay không thuộc P-09.
 - Hồ sơ người ăn, gồm dị ứng, **chỉ nằm trong thân request**. Vì thế các endpoint tính toán dùng `POST` dù không lưu gì.
 - Độ nhạy (I4) và câu nên hỏi (I5) nằm trong kết quả của E13, không tách endpoint. Chúng dùng cùng đầu vào, và cùng một lần gọi thì các con số không lệch nhau.
 
@@ -79,7 +79,7 @@ Nếu I2 không đạt ở cổng G2b, E09 vẫn chạy bằng cách tách mỗi
 
 ## 5. Schema Pydantic ứng viên
 
-Chỉ là bảng trường, chưa phải code. Kiểu danh sách là `typing.List`. Tiền trả về là số nguyên đồng, chỉ làm tròn **khi hiển thị**; so sánh dùng số chưa làm tròn.
+Chỉ là bảng trường, chưa phải code. Tiền trả về là số nguyên đồng, chỉ làm tròn **khi hiển thị**; so sánh dùng số chưa làm tròn.
 
 ### Danh sách giá trị cho trước
 
@@ -543,7 +543,7 @@ Response 200:
 - `loss_if_forced` là số tiền giảm nếu bắt buộc có ít nhất một phần món đó.
 - `total_retail_value` là giá trị bán lẻ. Điểm tối ưu nội bộ là con số khác và không được trộn vào.
 - Balanced có hai nghiệm bằng điểm vì hai món rau giống nhau. Mẫu chọn món đứng trước trong menu, theo đề xuất L3.
-- Tôm sú (khoảng 1515đ/gram) không được chọn dù cao hơn ốc và cá hồi. Bốn món kia lấp vừa đúng 450 g; thêm một phần tôm 15 g phải bỏ phần khác đáng hơn. Đây là câu vấn đáp hay.
+- Tôm sú (khoảng 1515đ/gram) không được chọn dù cao hơn ốc và cá hồi. Bốn món kia lấp vừa đúng 450 g; thêm một phần tôm 15 g phải bỏ phần khác đáng hơn. Trường hợp này nên có trong phần giải thích kết quả.
 
 ### E15 — So sánh hai hạng vé
 
@@ -614,15 +614,39 @@ FastAPI mặc định trả kèm trường `input` chứa giá trị người d�
 
 Các điểm về hành vi mặc định dựa trên hiểu biết chung về FastAPI và Pydantic, **chưa chạy thử**. Test: ER-01, ER-02, AL-14.
 
-## 8. Câu hỏi cho giảng viên
+## 8. Câu hỏi thiết kế cần chốt
 
-| ID | Câu hỏi | Nếu câu trả lời khác bản nháp |
+PO quyết định khi duyệt API Spec. Cột cuối là hướng nếu chọn khác bản nháp.
+
+| ID | Câu hỏi | Nếu chọn khác bản nháp |
 | :--- | :--- | :--- |
-| AQ-01 | 18 endpoint (11 tối thiểu) có phù hợp với MVP không? | Cắt theo mục 4 |
-| AQ-02 | Mọi endpoint có bắt buộc nằm trong `main.py` không? (Q-07) | Bản nháp đã theo hướng chặt nhất |
-| AQ-03 | Được dùng `PUT`, `PATCH`, `DELETE` không? Đề bài chỉ nêu `@app.get`, `@app.post` | E12 đổi sang `POST`; bỏ E05, E06 |
-| AQ-04 | URL có tham số như `/dishes/{dish_id}` có đúng quy ước không? Tên tham số dùng `_` vì là biến Python | Đưa ID vào thân request |
-| AQ-05 | Response Schema có bắt buộc cho mọi API không? (Q-11) | Bản nháp đã có đủ |
-| AQ-06 | Được dùng `python-multipart` để nhận file không? (Q-08) | E08 nhận nội dung CSV dạng chuỗi trong JSON |
-| AQ-07 | Endpoint tính toán dùng `POST` dù không lưu dữ liệu, để dị ứng không nằm trên URL. Có chấp nhận không? | Cần trao đổi thêm, vì đổi sang `GET` sẽ đưa thông tin sức khỏe lên URL |
-| AQ-08 | Template API Spec có cột nào khác bản nháp này? | Chuyển nội dung sang template |
+| AQ-01 | Giữ 18 endpoint hay bắt đầu từ 11 endpoint tối thiểu? Phải xét lại theo D-30 đến D-35 | Gộp hoặc bỏ theo mục 4 |
+| AQ-02 | Để mọi endpoint trong `main.py` hay tách router? (P-09) | Tách theo nhóm chức năng |
+| AQ-03 | Dùng `PUT`, `PATCH`, `DELETE` hay chỉ `GET`, `POST`? | E12 đổi sang `POST`; sửa và xóa món (D-33) dùng `POST` |
+| AQ-04 | Đặt ID trong URL như `/dishes/{dish_id}`? | Đưa ID vào thân request |
+| AQ-05 | Response Schema cho mọi endpoint? (P-15) | Bản nháp đã có đủ, trừ E06 không có thân |
+| AQ-06 | Dùng `python-multipart` để nhận file? | E08 nhận nội dung CSV dạng chuỗi trong JSON |
+| AQ-07 | Endpoint tính toán dùng `POST` dù không lưu dữ liệu, để dị ứng không nằm trên URL? | Không nên đổi sang `GET`, vì sẽ đưa thông tin sức khỏe lên URL và log |
+
+## 9. Ghi chú kỹ thuật khi viết code
+
+Các điểm về FastAPI và Pydantic là kiến thức chung, **chưa chạy thử trong dự án**.
+
+| Chủ đề | Ghi chú |
+| :--- | :--- |
+| Làm tròn | `round(52.5 / 5) * 5` cho 50, vì `round(10.5)` làm tròn về số chẵn; dự án cần 55. Dùng hàm riêng như ở [05](05_ALGORITHM_VALIDATION.md) và có test. Sai số số thực (187,5 × 0,28) vẫn còn mở, finding 11 |
+| Tiền | Lưu `int`, chỉ làm tròn khi hiển thị. Không làm tròn trước khi so với giá vé |
+| Ràng buộc số | Chỉ khai báo `float` thì số âm vẫn lọt; cần `Field(gt=0)`. `Optional[int]` không có mặc định vẫn là trường bắt buộc |
+| Không tìm thấy | Tầng nghiệp vụ trả `None` hoặc lỗi riêng, thống nhất một cách; tầng API đổi thành 404. Nhờ vậy phần tính toán không phụ thuộc HTTP |
+| Thiếu trường trong response | FastAPI báo lỗi phía server (500), không phải 422, vì đó là lỗi của hệ thống |
+| Giá trị mặc định | Không dùng `def f(items=[])`: list bị dùng chung giữa các lần gọi |
+| Lỗi khi gọi AI | Chỉ bắt lỗi kết nối, quá giờ và JSON sai; không dùng `except:` trống |
+| Lệnh chờ | Nếu thư viện gọi AI kiểu blocking thì dùng `def`, không dùng `async def`, để không chặn cả server |
+| Khóa cache AI | Gồm nội dung, model, câu lệnh và danh sách nhãn. Đổi một trong bốn thì không dùng lại kết quả cũ |
+| SQL | Dùng tham số `?` của `sqlite3`, không ghép chuỗi từ dữ liệu người dùng |
+| Chữ tiếng Việt | Chuẩn hóa `unicodedata.normalize("NFC", text)` trước khi so tên món (VR-03) |
+| Thay AI khi test | Bộ phân tích menu bằng AI và bản giả dùng cùng một giao diện, để test không cần Ollama |
+| Nhiều request cùng lúc | Hồ sơ người ăn nằm trong request nên không lẫn nhau. Phần ghi dữ liệu phụ thuộc cách lưu trữ (P-09) |
+| Thêm chế độ thứ tư | Thêm giá trị chế độ ở schema, thêm bộ tham số và ràng buộc ở phần nghiệp vụ, thêm test. Hàm tối ưu không cần chép lại |
+
+**Kiểm tra đề xuất trước mỗi PR có API** (chờ P-09, P-15): mọi route có response model, trừ E06; URL dùng `-`; có ca 404, 422, danh sách rỗng và AI tắt; ứng dụng chạy được khi không có Ollama; README đã thử trên thư mục mới. Ghi lại từng endpoint: ca đúng, ca lỗi, ngày và kết quả.

@@ -1,6 +1,6 @@
 # 10 — Demo Strategy
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Đây là nơi duy nhất chứa kịch bản demo. Các con số dưới đây lấy từ thử nghiệm nghiên cứu ([04](04_OPTIMIZATION_ALGORITHMS.md)); khi demo phải thay bằng kết quả chạy thật.
 
@@ -33,7 +33,7 @@ Kết quả của người 1 và 2 đã được thử với vé ngày lễ và 
 
 | Khoảnh khắc | Cách làm | Vì sao thuyết phục |
 | :--- | :--- | :--- |
-| **"Đoán trước"** | Cho cả lớp giơ tay "đáng" hay "không đáng" trước khi chạy | Người xem có phần trong câu trả lời |
+| **"Đoán trước"** | Cho người xem đoán "đáng" hay "không đáng" trước khi chạy | Người xem có phần trong câu trả lời |
 | **"Con số này từ đâu ra?"** | Mở nguồn, ngày và mức tin cậy của giá ghẹ | Thể hiện trung thực dữ liệu |
 | **"Menu thật viết sai chính tả"** | Với menu Cửu Vân Long thật, xem **lý do** loại món cho người dị ứng giáp xác: "Ghe hấp sả" ghi "có giáp xác, khớp không dấu với *ghẹ*", đặt cạnh "Bánh khọt" ghi "chưa rõ thành phần" | Lỗi có thật trên menu. Điểm chính là lý do, vì món chưa rõ nào cũng bị loại |
 
@@ -41,13 +41,13 @@ Khoảnh khắc thứ ba ngắn, dễ hiểu và cho thấy tư duy an toàn. N�
 
 ## 4. Kịch bản
 
-Đề bài chỉ nêu báo cáo khoảng 5 phút mỗi tuần và buổi vấn đáp, không nêu thời lượng demo. Vì vậy chuẩn bị hai bản.
+Chuẩn bị hai bản để hợp với thời lượng khác nhau.
 
 ### Bản ngắn, khoảng 3 phút
 
 | Bước | Thao tác | Lời dẫn |
 | :--- | :--- | :--- |
-| 1 | Cả lớp giơ tay đoán | "Vé buffet hải sản 675.000đ đã gồm thuế. Đáng hay không?" |
+| 1 | Người xem đoán | "Vé buffet hải sản 675.000đ đã gồm thuế. Đáng hay không?" |
 | 2 | Người 1 | "Nghiêng về đáng, hoà vốn ở khoảng 360 g. Giá chỉ cần thấp hơn 15% là kết luận đổi" |
 | 3 | Người 2: **chỉ thêm dị ứng giáp xác** | "Cùng vé, câu trả lời đổi" |
 | 4 | Người 3: chỉ giảm sức ăn | "Ăn ít cũng đổi" |
@@ -67,7 +67,7 @@ Khoảnh khắc thứ ba ngắn, dễ hiểu và cho thấy tư duy an toàn. N�
 
 ### Chuẩn bị trên `/docs`
 
-- Mỗi endpoint có sẵn **ví dụ request** để chỉ cần bấm "Execute", không gõ JSON trước lớp.
+- Mỗi endpoint có sẵn **ví dụ request** để chỉ cần bấm "Execute", không gõ JSON khi demo.
 - Đặt tên ví dụ theo người: "Người 1", "Người 2", "Người 3".
 - Response bắt đầu bằng câu kết luận dễ đọc, chi tiết để phía sau.
 
@@ -78,21 +78,10 @@ Khoảnh khắc thứ ba ngắn, dễ hiểu và cho thấy tư duy an toàn. N�
 | Server không chạy | Ảnh chụp và file JSON kết quả đã lưu |
 | Mất mạng | Tính toán vẫn chạy, nhưng trang `/docs` mặc định **tải giao diện từ CDN** nên có thể không hiện. Cách xử lý: phát mạng từ điện thoại, hoặc lưu sẵn file giao diện trong dự án theo [hướng dẫn của FastAPI](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/). Tập dượt một lần với Wi-Fi tắt |
 | Import lỗi ngoài dự kiến | Dùng dữ liệu mẫu đã nạp sẵn |
-| Giảng viên hỏi giữa chừng | Mỗi bước tự đứng được, có thể dừng và quay lại |
+| Có người hỏi giữa chừng | Mỗi bước tự đứng được, có thể dừng và quay lại |
 | Kết quả chạy thật khác thử nghiệm | Nói theo kết quả thật; không sửa dữ liệu cho khớp |
 
-## 6. Báo cáo hằng tuần 5 phút
-
-| Tuần | Nên cho xem |
-| :--- | :--- |
-| 1 | Bài toán, API Spec, một ví dụ tính tay |
-| 2 | Nhập dữ liệu và một kết quả tối ưu đầu tiên |
-| 3 | "Một vé, ba người" bản nháp |
-| 4 | Bản hoàn chỉnh và vấn đáp |
-
-Đây là gợi ý nội dung, không phải WBS.
-
-## 7. Câu không nên nói
+## 6. Câu không nên nói
 
 | Không nói | Nói thay |
 | :--- | :--- |

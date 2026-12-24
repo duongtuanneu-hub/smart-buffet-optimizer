@@ -1,6 +1,6 @@
 # 02 — Local AI Deep Dive
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Ngày kiểm tra: 2026-12-23. Trạng thái: **đề xuất**, chưa được duyệt (P-11). Chưa cài Ollama, chưa tải hay chạy model nào.
 Nền: [research/03](../research/03_AI_FEASIBILITY.md), [planning/05 mục 3](../planning/05_TECHNICAL_FEASIBILITY.md). Tài liệu này chỉ ghi phần mới hoặc phần cần sửa.
@@ -183,15 +183,15 @@ Chọn bge-m3 trước vì có license rõ, có trong thư viện Ollama và kh�
 
 | Công cụ | Đánh giá |
 | :--- | :--- |
-| **Ollama** | **Chọn.** Cần macOS 14 trở lên [14] (máy này 26.6.2, chưa cài Ollama). Có JSON schema, embedding và decision model trong một chỗ |
+| **Ollama** | **Chọn.** Cần macOS 14 trở lên [14] (chưa cài và chưa chạy trong nghiên cứu này). Có JSON schema, embedding và decision model trong một chỗ |
 | LM Studio | Dự phòng. Hỗ trợ JSON schema, nhưng tự cảnh báo model dưới 7B có thể không hỗ trợ [21] |
 | llama.cpp | Có JSON schema, nhưng bỏ qua âm thầm phần schema không hỗ trợ [22]. Khó hơn cho người mới |
 | mlx-lm 0.32.2 | MIT. Trang PyPI không nhắc JSON schema và chỉ khai báo tới Python 3.13 [23]. Bỏ qua |
 | [rapidfuzz](https://pypi.org/project/rapidfuzz/) 4.0.1 | MIT, có bản cài cho Python 3.14 trên Apple Silicon. Bản 4.x mới ra 18/12/2026, nên ghim phiên bản |
-| `difflib` | Có sẵn trong Python, dự phòng nếu giảng viên không cho thư viện ngoài (Q-08) |
+| `difflib` | Có sẵn trong Python, dự phòng khi không dùng thư viện ngoài |
 | [underthesea](https://pypi.org/project/underthesea/) 9.5.0, [pyvi](https://pypi.org/project/pyvi/) 0.1.1 | Bỏ qua: tên món ngắn không cần tách từ. pyvi không có bản mới từ 2021 |
 
-**RAM khi demo.** Lúc kiểm tra, máy còn khoảng 14,6 GB trống hẳn (`vm_stat`, một thời điểm). Model 4B cần khoảng 4,5–7,5 GB nên vừa. [Giả định] Đề xuất:
+**RAM khi demo.** Model 4B cần khoảng 4,5–7,5 GB [Giả định], nên vừa với máy 32 GB khi còn đủ RAM trống; kiểm tra trước khi nạp. Đề xuất:
 
 - Chỉ nạp một model LLM. Đặt `num_ctx` 4096.
 - Ollama giữ model trong bộ nhớ 5 phút theo mặc định [10]. Trước demo, nạp sẵn và đặt `keep_alive` dài hơn.

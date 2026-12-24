@@ -1,6 +1,6 @@
 # 05 — Data Strategy
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Ngày quan sát: 2026-12-23. Case study: buffet Cửu Vân Long. Thiết kế dữ liệu dùng được cho mọi nhà hàng.
 
@@ -200,7 +200,7 @@ Không tìm thấy nguồn cho quy định số khách tối thiểu, giờ gọ
 | B | **"Nhà hàng Mẫu"** hư cấu có 2 hạng vé: giá nguyên liệu thật, khối lượng phần và xác nhận dị ứng là dữ liệu mẫu, ghi rõ như vậy | Mọi phần có kết luận và dị ứng; so sánh hạng vé; chứng minh không gắn cứng một nhà hàng |
 | C | File CSV cố ý có lỗi (thêm bản Excel khi xong bậc 2) | Demo báo lỗi từng dòng |
 
-Việc kiểm tra tay 25–40 món (giá, nguồn, khối lượng, dị ứng) là **công sức thật** và phải có trong WBS. Không cần đủ 172 món. Dimsum, súp, bánh là món phức hợp, giá trị ước tính kém tin cậy; ghi "chưa có dữ liệu" là chấp nhận được.
+Việc kiểm tra tay 25–40 món (giá, nguồn, khối lượng, dị ứng) là **công sức thật** và phải được tính vào kế hoạch. Không cần đủ 172 món. Dimsum, súp, bánh là món phức hợp, giá trị ước tính kém tin cậy; ghi "chưa có dữ liệu" là chấp nhận được.
 
 ## 8. Dị ứng
 

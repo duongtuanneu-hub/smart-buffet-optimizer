@@ -12,12 +12,13 @@ Cập nhật: 2026-12-24
 | 0. Project Initialization | Đã nghiệm thu | [PR #2](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/2), merge `ef42d03` |
 | 1. Research, scope, sprint 1B+ | Đã merge; dùng làm dữ liệu nghiên cứu | [PR #4](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/4), merge `40e6d08` |
 | Governance, scope và repo public | Đã merge; Issue #5 đã đóng | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6), merge `1fe0210` |
-| Làm sạch tài liệu công khai | Tài liệu xong; trạng thái merge xem trên PR liên kết với Issue | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7) |
+| Làm sạch tài liệu công khai, phần 1 (S2, S3) | Đã merge; Issue #7 đã đóng | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7), [PR #8](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/8), merge `56bd5ce` |
+| Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Tài liệu xong; trạng thái merge xem trên PR liên kết với Issue | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
 ## Đã có sẵn
 
-- [Product Requirements](docs/00_REQUIREMENT_CHECKLIST.md) có dẫn Decision ID và [Developer Environment Guide](docs/02_ENVIRONMENT_AUDIT.md). S2, S3 đã xử lý ở bản hiện hành của hai file này; bản cũ vẫn còn trong lịch sử Git, và nội dung cùng nguồn với S2 còn ở vài tài liệu lịch sử (S4).
+- [Product Requirements](docs/00_PRODUCT_REQUIREMENTS.md) có dẫn Decision ID và [Developer Environment Guide](docs/02_DEVELOPER_ENVIRONMENT_GUIDE.md). S2 đến S6 đã xử lý ở bản hiện hành; bản cũ vẫn còn trong lịch sử Git.
 - 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo.
 - Nháp API, business rules và test catalog. Phải cập nhật theo D-30 đến D-35 trước khi dùng.
 
@@ -42,10 +43,10 @@ Cập nhật: 2026-12-24
 
 ## Việc tiếp theo
 
-1. PO review PR của Issue #7, nếu chưa merge.
-2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1), license (P-36) và cách xử lý S4, S5 ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
+1. PO review PR của Issue #9, nếu chưa merge.
+2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1) và license (P-36); chi tiết ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép bắt đầu Phase 2 không.
 4. PO nêu định hướng cho P-28 và P-29. Hai mục này còn cần kiểm chứng kỹ thuật, và chỉ thử nghiệm khi PO cho phép.
 5. Ước lượng lại, rồi PO mới chốt P-08 và P-30.
 
-Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation` và `docs/5-product-governance-scope` đã merge, có thể xóa.
+Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation`, `docs/5-product-governance-scope` và `docs/7-public-docs-cleanup` đã merge, có thể xóa.

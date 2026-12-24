@@ -1,6 +1,6 @@
 # 02 — Technology Research
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Ngày kiểm tra: 2026-12-23. Chưa cài hay chạy thử thư viện nào. Mọi lựa chọn ở đây là **đề xuất**, chưa chốt.
 
@@ -10,9 +10,9 @@ Nguồn: trang PyPI của từng thư viện (`https://pypi.org/project/<tên>/`
 
 | Thư viện | Phiên bản | License | Python 3.14 | Vai trò có thể |
 | :--- | :--- | :--- | :--- | :--- |
-| fastapi | 0.168.4 | MIT | Có | Bắt buộc theo đề bài |
-| pydantic | 2.14.4 | MIT | Có | Bắt buộc theo đề bài |
-| uvicorn | 0.58.0 | BSD-3 | Có | Bắt buộc theo đề bài |
+| fastapi | 0.168.4 | MIT | Có | Framework backend (D-28) |
+| pydantic | 2.14.4 | MIT | Có | Kiểm tra dữ liệu, đi cùng FastAPI |
+| uvicorn | 0.58.0 | BSD-3 | Có | Server chạy FastAPI |
 | python-multipart | 0.0.37 | Apache-2.0 | Có | Upload file |
 | openpyxl | 3.1.5 (06/2024) | MIT | **Không khai báo** | Đọc `.xlsx` |
 | rapidfuzz | 4.0.1 | MIT | Có, có wheel | So khớp tên món |
@@ -27,7 +27,7 @@ Nguồn: trang PyPI của từng thư viện (`https://pypi.org/project/<tên>/`
 
 - `openpyxl` không khai báo hỗ trợ 3.14. Điều này không có nghĩa là hỏng, nhưng phải thử ngay khi bắt đầu viết code. Dự phòng: CSV bằng thư viện chuẩn.
 - FastAPI có nhiều thay đổi phá vỡ tương thích trong tháng 10–11/2026 ([release notes](https://fastapi.tiangolo.com/release-notes/)). Cần ghim phiên bản.
-- Máy đang dùng Python 3.14.0, bản mới là 3.14.11 ([python.org](https://www.python.org/downloads/)). Nên cập nhật trước khi viết code, do chủ dự án quyết định.
+- Bản 3.14 mới nhất là 3.14.11 ([python.org](https://www.python.org/downloads/)). Nên dùng bản vá mới trước khi viết code, do chủ dự án quyết định.
 
 ## 2. FastAPI
 
@@ -38,7 +38,7 @@ Nguồn: trang PyPI của từng thư viện (`https://pypi.org/project/<tên>/`
 | Starlette ưu tiên `httpx2`, cảnh báo khi dùng `httpx` cũ | Cùng nguồn (nhánh main) | Trung bình |
 | `typing.List` là alias cũ nhưng chưa có kế hoạch gỡ bỏ | [Python 3.14](https://docs.python.org/3.14/library/typing.html) | Cao |
 
-`TestClient` giải quyết phần lớn rủi ro P-14: test tự động không cần truy cập localhost. Chủ dự án vẫn phải kiểm thử tay trên `/docs` theo đề bài.
+`TestClient` giải quyết phần lớn rủi ro P-14: test tự động không cần truy cập localhost. Vẫn cần kiểm thử tay trên `/docs`.
 
 ## 3. Quản lý và nhập liệu
 
@@ -96,9 +96,9 @@ Chi tiết và số đo ở [04](04_OPTIMIZATION_ALGORITHMS.md).
 | [frictionless-py](https://github.com/frictionlessdata/frictionless-py) | MIT | Học cách báo lỗi theo từng dòng |
 | [Vietnamese-Food-Nutrition-Analysis](https://github.com/nguyenkhangme/Vietnamese-Food-Nutrition-Analysis) | MIT (repo) | Có bảng số liệu 2007; license có thể không bao gồm dữ liệu gốc |
 
-Không tìm thấy thành phần sẵn có, đáng tin và đúng license cho: import có báo lỗi từng dòng bằng Pydantic, knapsack có giới hạn viết bằng Python thuần, hay trích menu từ JSON-LD. Ba phần này đủ nhỏ để tự viết, và tự viết thì dễ vấn đáp hơn.
+Không tìm thấy thành phần sẵn có, đáng tin và đúng license cho: import có báo lỗi từng dòng bằng Pydantic, knapsack có giới hạn viết bằng Python thuần, hay trích menu từ JSON-LD. Ba phần này đủ nhỏ để tự viết, và tự viết thì dễ giải thích hơn.
 
-## 8. Tác động tới đề bài
+## 8. Tác động tới tổ chức dự án
 
-- `main.py`, `schema.py`, `service/` vẫn đủ cho mọi tính năng đề xuất. Mỗi nhóm chức năng là một file trong `service/`.
-- Cần hỏi giảng viên về thư viện ngoài (Q-08). Upload file (cả CSV) cần `python-multipart`; đọc Excel cần `openpyxl` và nên có `defusedxml`; so khớp mờ cần `rapidfuzz`; test cần `pytest` và `httpx2` hoặc `httpx`; thêm `beautifulsoup4` nếu làm trích xuất website. Riêng lõi tối ưu **không cần** thư viện ngoài.
+- Cấu trúc `main.py`, `schema.py`, `service/` đủ cho mọi tính năng đề xuất; đây là đề xuất, chờ P-09.
+- Thư viện cần thêm: upload file (cả CSV) cần `python-multipart`; đọc Excel cần `openpyxl` và nên có `defusedxml`; so khớp mờ cần `rapidfuzz`; test cần `pytest` và `httpx2` hoặc `httpx`; thêm `beautifulsoup4` nếu làm trích xuất website. Riêng lõi tối ưu **không cần** thư viện ngoài.

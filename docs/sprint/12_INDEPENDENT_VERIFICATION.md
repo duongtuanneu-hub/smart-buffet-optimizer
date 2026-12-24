@@ -1,8 +1,10 @@
 # 12 — Kiểm chứng độc lập
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Ngày 2026-12-23. **Mọi reviewer dưới đây đều là AI**, không thay việc duyệt của chủ dự án hay giảng viên. Mỗi reviewer nhận file và tiêu chí, không nhận kết luận của người viết. Chưa có người nào kiểm bằng mắt.
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Mục 5 đã được rút gọn. Bản gốc còn trong lịch sử Git.
+
+Ngày 2026-12-23. **Mọi reviewer dưới đây đều là AI**, không thay việc duyệt của chủ dự án. Mỗi reviewer nhận file và tiêu chí, không nhận kết luận của người viết. Chưa có người nào kiểm bằng mắt.
 
 ## 1. Kết quả theo tiêu chí
 
@@ -16,7 +18,7 @@ Ngày 2026-12-23. **Mọi reviewer dưới đây đều là AI**, không thay vi
 | Nguồn của 01 và 02 | **PARTIAL** | Reviewer mở lại các nguồn chính, không thấy số nào sai; không mở lại toàn bộ |
 | Nguồn giá | **PARTIAL** | Reviewer mở lại 12 dòng quan trọng nhất, giá khớp. Không nguồn nào ghi ngày cập nhật giá, nên `source_date` trống ở cả 30 dòng |
 | Nhất quán giữa các tài liệu | **PARTIAL** | 20 phát hiện ở lượt review chéo, đã xử lý như mục 2. Lượt kiểm sau cùng tìm thêm 8 lỗi, chủ yếu là tên trường giữa demo và API; cả 8 đã xử lý |
-| Phù hợp đề bài | **PARTIAL** | Đúng cấu trúc `main.py`, `schema.py`, `service/`, quy tắc `-` và `_`. 18 endpoint là quá nhiều so với "MVP gọn"; đã đề xuất chỉ gửi 11 |
+| Tiêu chí quản trị cũ (hết áp dụng, D-26) | **PARTIAL** | Phần còn giá trị: 18 endpoint là nhiều cho MVP; đã đề xuất bắt đầu từ 11 |
 | Dữ liệu nhạy cảm | **PASS** | Quét email, số điện thoại, mẫu khóa bí mật trong `docs/sprint/`: không có kết quả |
 | Feasibility, scope creep | **PARTIAL** | Làm hết đề xuất của sprint thêm 14–25 giờ, không vừa. Xem [11](11_EFFORT_REASSESSMENT.md) mục 4b |
 
@@ -48,9 +50,8 @@ Ngày 2026-12-23. **Mọi reviewer dưới đây đều là AI**, không thay vi
 - Chưa thử hành vi thật của FastAPI và Swagger UI.
 - 37 kịch bản tích hợp và các ca khác ở [08](08_QA_TEST_CATALOG.md) đều **chưa chạy**, vì chưa có ứng dụng.
 
-## 5. Lệnh bị chặn và cách chạy script
+## 5. Giới hạn khi chạy script
 
-- Quy tắc của máy chặn lệnh có file `.py`. Một reviewer bị chặn, sau đó thử đưa gần cùng đoạn mã qua `python3 -` và lại bị chặn vì đó là cách đi vòng. Reviewer dừng và chuyển sang **tính tay**.
-- Agent soạn API bị chặn một lệnh chạy file `.py`; trước đó hai file `.py` tạm đã chạy được. Reviewer nhãn bị chặn lệnh kiểm cuối và dùng kết quả lần chạy trước.
-- Script tạm của phiên chính cũng chạy bằng `python3 -`, có nạp ba file tạm đuôi `.inc`. Các lệnh này không bị chặn, nhưng về bản chất gần với việc quy tắc `.py` muốn chặn. Chủ dự án nên quyết định có cho chạy Python tạm hay không (liên quan P-14).
+- Một số lệnh chạy script bị quy tắc quyền chặn. Một reviewer đã thử chạy gần cùng đoạn mã bằng cách khác, lại bị chặn vì đó là cách đi vòng, rồi dừng và chuyển sang **tính tay**. Reviewer khác dùng kết quả của lần chạy trước khi bị chặn.
+- Vài script tạm, gồm script của phiên chính, đã chạy được theo cách gần với việc quy tắc muốn chặn. Chủ dự án nên quyết định có cho chạy Python tạm hay không (P-14).
 - Script tạm nằm ngoài repo và không được giữ lại lâu dài.

@@ -1,6 +1,6 @@
 # 12 — Executive Summary
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Đọc trong khoảng 10 phút. Ngày 2026-12-23, kết quả Phase 1A. Mọi đề xuất đều **chờ bạn duyệt**.
 
@@ -65,9 +65,9 @@ Thử với giá bán lẻ thật và vé 675.000đ (vé tối Cửu Vân Long 6
 | 1 | Định vị sản phẩm | Tư vấn trước khi mua vé | Khác biệt rõ, đúng lúc người dùng cần | Ít hữu ích khi đã ngồi vào bàn |
 | 2 | **Đổi phạm vi đã chốt (D-02)** | Trích xuất website và LLM rời khỏi MVP | Đủ sức làm một mình | Có thể không kịp làm hai phần này |
 | 3 | Chia MVP hai bậc | Như mục 4 | Luôn có bản demo được | Balanced, Personalized làm sau |
-| 4 | Chữ "AI-powered" (**có thể đổi tên đề tài ở D-01**) | Chỉ dùng nếu có AI thật. Nếu theo mục 4 chọn website thay cho AI local thì bỏ chữ này | Không bị bắt lỗi | Tên kém hấp dẫn hơn |
+| 4 | Chữ "AI-powered" (**có thể đổi tên sản phẩm ở D-01**) | Chỉ dùng nếu có AI thật. Nếu theo mục 4 chọn website thay cho AI local thì bỏ chữ này | Mô tả đúng sự thật | Tên kém hấp dẫn hơn |
 | 5 | Thước đo giá trị | Giá bán lẻ nguyên liệu, ba kịch bản | Truy được nguồn | Không tính công chế biến, phục vụ |
-| 6 | Thuật toán | Quy hoạch động, Python thuần | Đúng tối ưu, có điểm hoà vốn | Khó hơn quy tắc chọn món đắt trước; phải luyện giải thích |
+| 6 | Thuật toán | Quy hoạch động, Python thuần | Đúng tối ưu, có điểm hoà vốn | Khó hơn quy tắc chọn món đắt trước; cần ví dụ để giải thích |
 | 7 | Món chưa rõ dị ứng | Loại mặc định | An toàn | Người dị ứng thấy ít món cho tới khi hỏi nhà hàng |
 | 8 | Nhà hàng trong demo | "Nhà hàng Mẫu" cho phần kết luận; Cửu Vân Long cho phần nhập liệu và nguồn giá | Không kết luận về nhà hàng thật trên số giả định | Bớt cảm giác "thật". Lựa chọn khác: dùng tên thật kèm ghi chú |
 | 9 | Sức ăn mặc định | 300 / 450 / 650 g, chỉnh được | Có số để chạy | Bằng chứng yếu, phải ghi là giả định |
@@ -79,23 +79,21 @@ Thử với giá bán lẻ thật và vé 675.000đ (vé tối Cửu Vân Long 6
 
 | Ưu tiên | Việc | Vì sao |
 | :--- | :--- | :--- |
-| 1 | Hỏi giảng viên: làm cá nhân, đề tài, mốc thời gian, dùng AI, thư viện ngoài | Có thể đổi hướng dự án |
-| 2 | Lấy template API Spec, WBS, bảng phân công | Bắt buộc theo đề bài |
-| 3 | Gọi Cửu Vân Long hỏi VAT, phụ thu, thời gian ăn | Xác nhận giá vé thực trả |
-| 4 | Mở lại [trang Divui](https://divui.com/cuu-van-long-premium) trong 26–30/12 | Nếu giá tối về 675.000đ thì xác nhận 10% là phụ thu lễ |
-| 5 | Mở PDF Bảng thực phẩm Việt Nam 2007, chép tỷ lệ thải bỏ của tôm, cua, ghẹ, hàu, ngao, mực | Thay số của Nhật bằng số Việt Nam |
-| 6 | Tùy chọn: khi có dịp đi buffet, cân khoảng 10 món | Cải thiện dữ liệu yếu nhất |
+| 1 | Gọi Cửu Vân Long hỏi VAT, phụ thu, thời gian ăn | Xác nhận giá vé thực trả |
+| 2 | Mở lại [trang Divui](https://divui.com/cuu-van-long-premium) trong 26–30/12 | Nếu giá tối về 675.000đ thì xác nhận 10% là phụ thu lễ |
+| 3 | Mở PDF Bảng thực phẩm Việt Nam 2007, chép tỷ lệ thải bỏ của tôm, cua, ghẹ, hàu, ngao, mực | Thay số của Nhật bằng số Việt Nam |
+| 4 | Tùy chọn: khi có dịp đi buffet, cân khoảng 10 món | Cải thiện dữ liệu yếu nhất |
 
 ## 7. Rủi ro lớn nhất
 
-1. **Giảng viên không chấp nhận làm cá nhân hoặc đề tài.** Dự phòng: cùng engine cho bài toán giỏ hàng theo ngân sách ([09](09_ALTERNATIVE_SOLUTIONS.md)).
+1. Rủi ro số 1 ban đầu là điều kiện quản trị, đã hết áp dụng (D-26). Phương án dự phòng của nó vẫn tham khảo được: cùng engine cho bài toán giỏ hàng theo ngân sách ([09](09_ALTERNATIVE_SOLUTIONS.md)).
 2. **Phạm vi quá sức.** Dự phòng: bậc 1 là sản phẩm hoàn chỉnh; có thứ tự cắt ([06](06_FEATURE_PRIORITIZATION.md)).
-3. **Không giải thích được thuật toán.** Dự phòng: bài tính tay và 28 câu hỏi ở [11](11_ORAL_EXAM_PREPARATION.md).
+3. **Không giải thích được thuật toán.** Dự phòng: ví dụ tính tay và câu hỏi thường gặp ở [04](04_OPTIMIZATION_ALGORITHMS.md), mục 8.
 
 ## 8. Đọc gì tiếp
 
 | Nếu bạn có | Đọc |
 | :--- | :--- |
 | 10 phút nữa | [07 — Đề xuất sản phẩm](07_PRODUCT_RECOMMENDATION.md) |
-| 20 phút | Thêm [10 — Demo](10_DEMO_STRATEGY.md) và mục 1 của [11 — Vấn đáp](11_ORAL_EXAM_PREPARATION.md) |
+| 20 phút | Thêm [10 — Demo](10_DEMO_STRATEGY.md) và mục 8 của [04 — Thuật toán](04_OPTIMIZATION_ALGORITHMS.md) |
 | Muốn kiểm tra độ tin cậy | [08 — Review độc lập](08_INDEPENDENT_REVIEW.md) |

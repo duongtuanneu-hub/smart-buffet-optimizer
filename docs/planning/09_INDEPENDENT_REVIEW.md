@@ -1,8 +1,10 @@
 # 09 — Independent Review
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Ngày: 2026-12-23. **Đây là review của AI** (subagent Claude), không thay thế việc duyệt của chủ dự án hoặc giảng viên.
+> **Ghi chú biên tập (2026-12-24, D-37):** tên vai reviewer, một số tiêu chí và câu gắn với bối cảnh quản trị cũ đã được diễn đạt lại hoặc lược bỏ; kết quả, mức độ và số liệu của phần còn lại giữ nguyên. Bản gốc còn trong lịch sử Git.
+
+Ngày: 2026-12-23. **Đây là review của AI** (subagent Claude), không thay thế việc duyệt của chủ dự án.
 
 ## 1. Cách làm
 
@@ -15,37 +17,38 @@ Sáu subagent đọc bản đầu, mỗi người một góc nhìn, không thấ
 | Python/FastAPI Architect | Engine khả thi, số học đúng; estimate lạc quan |
 | AI/ML Engineer | Phân vai AI hợp lý; bài kiểm tra AI chưa dùng được |
 | QA & Security | PARTIAL: 6 vấn đề mức cao, chủ yếu về dị ứng |
-| Giảng viên | Hợp đề bài về cấu trúc, nhưng quá rộng nếu coi tất cả là cam kết |
+| Phạm vi và độ dễ hiểu | Cấu trúc hợp lý, nhưng quá rộng nếu coi tất cả là cam kết |
 
 ## 2. Phát hiện và xử lý
 
+Phát hiện số 13 là góp ý quản trị đã hết áp dụng nên được lược bỏ.
+
 | # | Phát hiện | Ai nêu | Mức | Xử lý |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Estimate 147 giờ quá lạc quan; tuần 3 gần như không có khoảng trống trước khi đóng băng | Kiến trúc, PM, giảng viên, QA | **Cao** | Ước lượng lại 164 giờ; tách phần cam kết 145 giờ và phần có điều kiện 19 giờ |
-| 2 | Dừng ở mức hoà vốn làm Personalized trông "đáng tiền" hơn Max Value, và mâu thuẫn với phép so vét cạn | Kiến trúc, BA, QA, giảng viên | **Cao** | Tách "thực đơn tối đa" và "thực đơn vừa đủ" |
+| 1 | Estimate 147 giờ quá lạc quan; tuần 3 gần như không có khoảng trống trước khi đóng băng | Kiến trúc, PM, phạm vi, QA | **Cao** | Ước lượng lại 164 giờ; tách phần cam kết 145 giờ và phần có điều kiện 19 giờ |
+| 2 | Dừng ở mức hoà vốn làm Personalized trông "đáng tiền" hơn Max Value, và mâu thuẫn với phép so vét cạn | Kiến trúc, BA, QA, phạm vi | **Cao** | Tách "thực đơn tối đa" và "thực đơn vừa đủ" |
 | 3 | Món vừa chưa rõ dị ứng vừa thiếu giá trị lọt qua cả hai kiểm tra, có thể ra "Không đáng" tự tin | QA | **Cao** | Viết lại quy tắc theo từng bước, với các nhóm món rõ ràng |
 | 4 | Quy tắc 80% chặn cả người đã có đủ dữ liệu | BA | **Cao** | Chỉ áp dụng khi còn món thiếu giá trị |
 | 5 | Xác nhận dị ứng không có phạm vi và thời hạn | QA | **Cao, an toàn** | Gắn với nhà hàng, món, nhóm dị ứng; mất hiệu lực khi món thay đổi |
 | 6 | Lý do loại món có thể sai hoặc ngụ ý món dị ứng ăn được | BA, kiến trúc, QA | **Cao, an toàn** | Bảy lý do theo thứ tự ưu tiên, dị ứng đứng đầu |
-| 7 | "Hỏi 3 món là đủ" có thể bị hiểu là an toàn | QA, PM, giảng viên | **Cao, an toàn** | Ghi rõ "đủ về giá vé"; thêm trường hợp trả lời "có" và "không biết" |
+| 7 | "Hỏi 3 món là đủ" có thể bị hiểu là an toàn | QA, PM, phạm vi | **Cao, an toàn** | Ghi rõ "đủ về giá vé"; thêm trường hợp trả lời "có" và "không biết" |
 | 8 | I2 không có ngưỡng chất lượng; bước đối chiếu tên có thể làm mất món dị ứng | AI, kiến trúc, PM | **Cao** | AI trả số dòng; ngưỡng tìm đủ và tìm đúng 90% |
 | 9 | Bài kiểm tra AI bị rò dữ liệu, so sánh không công bằng, ngưỡng mâu thuẫn | AI | **Cao** | Tách phần chỉnh và phần chấm; một ngưỡng rõ ràng |
 | 10 | Kết luận ngầm giả định ăn theo Max Value | PM | **Cao** | Hiển thị chênh lệch cho cả ba chế độ |
 | 11 | Menu thật khó đi đến kết luận, tài liệu không nói rõ | PM | **Cao** | Nêu ở 01 và 10; thêm khối lượng mặc định và tỷ lệ phủ |
 | 12 | Cắt I2 trước I1 trái với điểm ưu tiên; trượt cổng G2 là mất cả AI lẫn website | PM | **Cao** | I2 thành cam kết; cắt AI phải hỏi chủ dự án |
-| 13 | Chưa rõ phần nào sinh viên tự viết | Giảng viên | **Cao** | Ba phần tự viết và điều kiện merge |
 | 14 | "Không ăn", sức ăn, sao chưa có tiêu chí; bước xác nhận import chưa được mô tả | BA, kiến trúc | **Cao** | Bổ sung ở C6, C3 |
-| 15 | Lời quảng bá quá mức: "copy trang nào cũng được", "mỗi con số có nguồn", biên 15% không nói là mọi giá | PM, giảng viên | Trung bình | Viết lại ở 08, 10 |
+| 15 | Lời quảng bá quá mức: "copy trang nào cũng được", "mỗi con số có nguồn", biên 15% không nói là mọi giá | PM, phạm vi | Trung bình | Viết lại ở 08, 10 |
 | 16 | Lỗi 422 lặp lại dữ liệu sức khỏe; file nén phình to; tên miền gần giống; chưa đọc điều khoản website | QA | Trung bình | Thêm tiêu chí ở C6, C3, C11, I3 |
 | 17 | Giá thực trả, sát ngưỡng, so sánh hạng vé, thiếu rau chưa định nghĩa | BA | Trung bình | Định nghĩa ở 03 |
-| 18 | Demo 8 phút quá dài, không cho xem code | Giảng viên | Trung bình | Bản 3 phút là chính; thêm bước xem code |
+| 18 | Demo 8 phút quá dài, không cho xem code | Phạm vi | Trung bình | Bản 3 phút là chính; thêm bước xem code |
 
 ## 3. Đề xuất không làm theo hoàn toàn
 
 | Đề xuất | Quyết định | Lý do |
 | :--- | :--- | :--- |
-| Giảng viên: chuyển toàn bộ AI, dán văn bản và URL thành tùy chọn | Giữ dán văn bản bằng AI trong phần cam kết | Decision 02 của chủ dự án. Đổi lại buffer nhỏ hơn, đã nói rõ ở 10 |
-| Giảng viên: chuyển URL sang Stretch | Để "có điều kiện" | Như trên |
+| Phạm vi: chuyển toàn bộ AI, dán văn bản và URL thành tùy chọn | Giữ dán văn bản bằng AI trong phần cam kết | D-12 của chủ dự án. Đổi lại buffer nhỏ hơn, đã nói rõ ở 10 |
+| Phạm vi: chuyển URL sang Stretch | Để "có điều kiện" | Như trên |
 | Kiến trúc: estimate tới 190 giờ | Dùng 164 giờ | Một phần sửa lỗi chuyển sang tuần 4. Rủi ro lạc quan vẫn ghi ở R11 |
 | AI: chạy bài kiểm tra ở tuần 2 | Chạy ngày 1–2 tuần 3, trước các tính năng khác; spike tuần 1 mở rộng thành 20 tên và một đoạn menu | Tuần 2 đã gần kín |
 
@@ -73,11 +76,11 @@ Các sửa đổi sau vòng này do người viết tự kiểm tra bằng phép
 ## 5. Chưa kiểm chứng
 
 - Mọi giờ công là phán đoán.
-- Chất lượng AI, Ollama trên máy này, thư viện trên Python 3.14.
+- Chất lượng AI, Ollama trên máy phát triển, thư viện trên Python 3.14.
 - Tên món có trong HTML gốc của các website hay không; điều khoản của họ.
 - Kết quả trên 200 menu giả lập do người viết tự chạy, chưa ai chạy lại.
 - Giá bán lẻ và các nguồn từ Phase 1A không được mở lại ở phase này.
 
 ## 6. Bảo mật và riêng tư
 
-Quét mẫu secret, email, số điện thoại, đường dẫn cá nhân trên `docs/` và các file `.md` ở thư mục gốc: không có kết quả. Không dùng connector công ty. `robots.txt` được đọc trước ở mọi website khảo sát; Poseidon chặn công cụ của Claude nên được bỏ qua. Một trang tài liệu Ollama có chỉ dẫn dành cho công cụ AI; đã bỏ qua.
+Quét mẫu secret, email, số điện thoại, đường dẫn cá nhân trên `docs/` và các file `.md` ở thư mục gốc: không có kết quả. `robots.txt` được đọc trước ở mọi website khảo sát; Poseidon chặn công cụ của Claude nên được bỏ qua. Một trang tài liệu Ollama có chỉ dẫn dành cho công cụ AI; đã bỏ qua.

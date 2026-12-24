@@ -1,8 +1,8 @@
 # 08 — QA Test Catalog (DRAFT)
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-> **BẢN NHÁP. Chưa được giảng viên duyệt, chưa được chủ dự án duyệt.** Ứng dụng chưa tồn tại. **Trạng thái của mọi test trong file này: chưa chạy.** Ngày: 2026-12-23.
+> **BẢN NHÁP, chưa được chủ dự án duyệt.** Ứng dụng chưa tồn tại. **Trạng thái của mọi test trong file này: chưa chạy.** Ngày: 2026-12-23.
 
 Endpoint (E): [06](06_API_CANDIDATES_DRAFT.md). Quy tắc (BR, VR, GAP): [07](07_BUSINESS_RULES_DRAFT.md). Story (C, I): [planning/04](../planning/04_USER_STORIES_ACCEPTANCE_CRITERIA.md). Lỗ hổng L1–L4: [05](05_ALGORITHM_VALIDATION.md).
 
@@ -125,42 +125,20 @@ Phải đạt **toàn bộ** mới qua cổng. Các test chưa có tính năng t
 
 Bộ này không chứng minh món nào phù hợp với người dị ứng. Nó chỉ kiểm tra hệ thống làm đúng quy tắc loại trừ.
 
-## 5. Truy vết: đề bài → story → endpoint → test
+## 5. Kiểm tra kỹ thuật chung
 
-### Yêu cầu kiểm tra được bằng API hoặc code
+Truy vết theo tính năng nằm ở mục 6; yêu cầu sản phẩm hiện hành ở [Product Requirements](../00_PRODUCT_REQUIREMENTS.md). Bảng này gom các kiểm tra áp dụng cho nhiều endpoint. Cách tổ chức file là đề xuất, chờ P-09.
 
-| Yêu cầu | Story | Endpoint | Test hoặc evidence |
-| :--- | :--- | :--- | :--- |
-| MR-01 MVP Backend hoàn chỉnh | C1–C10, I0, I2, I4, I5 | E01–E04, E07–E09, E11–E14 | Các IT, ER, AL của phần cam kết |
-| MR-02 FastAPI và `/docs` | C1 | Tất cả | Mục 7, kiểm thủ công |
-| MR-03 Gọn ở mức MVP | – | 11 endpoint tối thiểu | Giảng viên duyệt API Spec |
-| MR-05 Lập trình feature và **xử lý lỗi** | C3, C6, I0 | Tất cả | ER-01 đến ER-22 |
-| MR-06 Kiểm thử toàn bộ API ở tuần 4 | Tất cả | Tất cả | Mục 6 và mục 7 |
-| TC-01 `main.py` khai báo toàn bộ endpoint | C1 | Tất cả | Rà code: không có route ngoài `main.py` |
-| TC-02 Chạy `uvicorn` trong `if __name__` | C1 | – | Chạy theo README trên máy của chủ dự án |
-| TC-03 `schema.py` với `BaseModel` | Quy tắc chung | Tất cả | Rà code; `/docs` hiện schema |
-| TC-04, TC-05 Tách `service/` | Quy tắc chung | – | Rà code: unit test gọi được `service/` mà không cần FastAPI |
-| TC-06 URL dùng `-` | Quy tắc chung | Tất cả | Rà danh sách URL ở 06 mục 4 |
-| TC-07 Biến, hàm dùng `_` | Quy tắc chung | – | Rà code |
-| TC-08 `typing.List` | C3, C6, C10 | E01, E08, E11, E13, E14 | Rà code; IT-05, IT-20 |
-| TC-09 Ba thư viện trọng tâm | – | Tất cả | Rà code |
-| TC-10 Response Schema | Quy tắc chung | Tất cả, trừ E06 (không có thân) | Rà code: mọi route có response model; ER-07 cho dạng lỗi |
-
-### Yêu cầu về hồ sơ và quy trình (không kiểm tra bằng API)
-
-| Yêu cầu | Evidence cần có |
-| :--- | :--- |
-| MR-04 Bốn tuần | WBS và lịch thật |
-| MR-07, DL-07 Báo cáo tuần | Nội dung báo cáo từng tuần |
-| MR-08 Vấn đáp | Chủ dự án giải thích được code; [research/11](../research/11_ORAL_EXAM_PREPARATION.md) |
-| MR-09 Làm cá nhân | Chủ dự án báo đã được phép (Q-01) |
-| MR-10 Đề tài | Giảng viên xác nhận (Q-03) |
-| DL-01 API Spec | Bản chính thức chuyển từ 06 sang template, được duyệt |
-| DL-02, DL-02a, DL-02b WBS | Chưa có, chờ template |
-| DL-03 Bảng phân chia công việc | Chưa có, chờ biểu mẫu |
-| DL-04 Repo private | Kiểm tra bằng `gh` |
-| DL-05 Theo template | Chưa có template |
-| DL-06 Mã nguồn chạy được | IT-01, IT-02 và chạy theo README |
+| Kiểm tra | Phạm vi | Test hoặc evidence |
+| :--- | :--- | :--- |
+| Phần cam kết chạy đủ | E01–E04, E07–E09, E11–E14 | Các IT, ER, AL của phần cam kết |
+| Xử lý lỗi | Tất cả | ER-01 đến ER-22 |
+| Kiểm thử toàn bộ API | Tất cả | Mục 6 và mục 7 |
+| Chạy được theo README trên môi trường mới | – | IT-01, IT-02 |
+| Mọi route có response model | Tất cả, trừ E06 (không có thân) | Rà code; ER-07 cho dạng lỗi |
+| Phần nghiệp vụ tách khỏi HTTP | Engine, giá trị, kết luận | Rà code: unit test gọi được mà không cần FastAPI |
+| URL dùng `-` | Tất cả | Rà danh sách URL ở 06 mục 4 |
+| Danh sách trong request và response có kiểu rõ ràng | E01, E08, E11, E13, E14 | Rà code; IT-05, IT-20 |
 
 ## 6. Độ phủ theo story
 

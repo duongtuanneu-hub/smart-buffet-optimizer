@@ -1,6 +1,6 @@
 # 06 — Feature Prioritization
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Trạng thái: đề xuất, chờ duyệt (P-08).
 
@@ -106,6 +106,6 @@ Tối ưu nhóm có điểm cao hơn website và Ollama một chút, nhưng xế
 
 ## 6. Rủi ro phạm vi
 
-Hai bậc MVP gồm 12 mục, nhiều với một người mới học Python. Thời gian code thực tế ngắn hơn 4 tuần: tuần 4 dành cho đánh giá và phải chờ API Spec được duyệt (G-1). Còn phải kiểm tra tay dữ liệu 25–40 món. Đề bài cũng yêu cầu phạm vi gọn (MR-03). Vì vậy bậc 1 phải tự đứng được như một sản phẩm hoàn chỉnh.
+Hai bậc MVP gồm 12 mục, nhiều với một người làm. Còn phải chờ API Spec được duyệt và kiểm tra tay dữ liệu 25–40 món. Vì vậy bậc 1 phải tự đứng được như một sản phẩm hoàn chỉnh.
 
-Chưa biết số giờ làm mỗi tuần nên **chưa thể khẳng định là vừa sức**. Khi lập WBS ở Phase 1B cần ước lượng theo giờ. Nếu không đủ, cắt theo mục 5 trước khi bắt đầu code.
+Chưa biết số giờ làm mỗi tuần nên **chưa thể khẳng định là vừa sức**. Phase 1B cần ước lượng theo giờ. Nếu không đủ, cắt theo mục 5 trước khi bắt đầu code.

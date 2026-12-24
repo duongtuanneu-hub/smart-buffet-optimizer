@@ -1,6 +1,6 @@
 # 09 — Alternative Solutions
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](../planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
 Mục đích: phản biện chính đề xuất ở [07](07_PRODUCT_RECOMMENDATION.md) và chuẩn bị phương án dự phòng. Mọi lựa chọn đều chờ duyệt.
 
@@ -10,11 +10,11 @@ Mục đích: phản biện chính đề xuất ở [07](07_PRODUCT_RECOMMENDATI
 | :--- | :--- | :--- | :--- | :--- |
 | **A. Tư vấn vé trước khi mua, kèm thực đơn** | Cao | Vừa | Khối lượng phần là giả định | **Đề xuất** |
 | B. Máy tính lời lỗ sau khi ăn | Thấp: đã trả tiền rồi | Thấp | Giống các repo đã có | Dễ nhưng ít khác biệt |
-| C. Trợ lý chat về menu | Vừa | Cao | Phụ thuộc AI, khó vấn đáp | Không phù hợp |
+| C. Trợ lý chat về menu | Vừa | Cao | Phụ thuộc AI, khó giải thích kết quả | Không phù hợp |
 | D. Bộ lọc dị ứng cho menu | Cao với nhóm nhỏ | Vừa | Sai sót ảnh hưởng sức khỏe | Quá rủi ro nếu là chức năng chính |
-| E. Đổi đề tài: giỏ hàng theo ngân sách | Vừa | Thấp | Gần với ví dụ của đề bài, ít ấn tượng | **Dự phòng** nếu giảng viên không nhận đề tài |
+| E. Đổi hướng: giỏ hàng theo ngân sách | Vừa | Thấp | Ít ấn tượng | **Dự phòng** nếu hướng buffet không dùng được |
 
-Phương án E dùng lại được engine ("sức ăn" thành "ngân sách"), phần nghiên cứu công nghệ và chuẩn bị vấn đáp. Nghiên cứu về thị trường, giá món, khẩu phần và dị ứng thì phần lớn phải bỏ.
+Phương án E dùng lại được engine ("sức ăn" thành "ngân sách"), phần nghiên cứu công nghệ và giải thích thuật toán. Nghiên cứu về thị trường, giá món, khẩu phần và dị ứng thì phần lớn phải bỏ.
 
 ## 2. Phản biện đề xuất A
 
@@ -23,11 +23,11 @@ Phương án E dùng lại được engine ("sức ăn" thành "ngân sách"), p
 | "Quy tắc đơn giản đã đủ" | **Đúng một phần.** Trong case study, tham lam theo đ/gram kém DP 0–3,3% ở ba mức sức ăn mặc định. Giá trị của sản phẩm nằm ở kết luận, ràng buộc và giải thích, không nằm ở chênh lệch điểm số |
 | "Dữ liệu đầu vào là đoán" | **Đúng với khối lượng phần.** Vì thế có ba kịch bản, và kết luận không bao giờ chắc chắn hơn dữ liệu |
 | "Kết luận nghiêng về không đáng cho gần như mọi người" | Đúng với người ăn ít hoặc không ăn cua, ghẹ. Người dùng đi ăn buffet còn vì trải nghiệm; sản phẩm phải ghi rõ chỉ xét giá trị nguyên liệu |
-| "Ít người cần" | Có cơ sở: chỉ 4,07% người Nhật trong khảo sát luôn cố ăn vượt giá vé. Đây là sản phẩm học tập có bài toán rõ, không nên tuyên bố có thị trường lớn |
+| "Ít người cần" | Có cơ sở: chỉ 4,07% người Nhật trong khảo sát luôn cố ăn vượt giá vé. Đây là sản phẩm cá nhân có bài toán rõ, không nên tuyên bố có thị trường lớn |
 | "Đã có AYCE Damage Calculator" | Đúng. Khác ở thời điểm dùng, dị ứng, hạng vé và dữ liệu Việt Nam |
 | "Cổ vũ ăn quá mức" | Đã xử lý bằng quy tắc dừng và trần, nhưng tên "Optimizer" vẫn dễ gây hiểu lầm. Lời giới thiệu phải nói rõ |
 
-**Điều kiện khiến đề xuất A không còn đúng:** giảng viên không nhận đề tài, hoặc bạn không có đủ thời gian để kiểm tra dữ liệu 25–40 món. Khi đó chọn E.
+**Điều kiện khiến đề xuất A không còn đúng:** không có đủ thời gian để kiểm tra dữ liệu 25–40 món. Khi đó chọn E.
 
 ## 3. Phương án thuật toán
 

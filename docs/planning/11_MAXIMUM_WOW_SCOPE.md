@@ -1,10 +1,10 @@
 # 11 — Phạm vi Maximum WOW
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu nghiên cứu lịch sử. Ràng buộc quản trị, giới hạn phạm vi và deadline của giai đoạn đầu **hết hiệu lực** (D-26 đến D-29), phần không còn áp dụng đã được lược bỏ (D-37); xem [DECISIONS](../../DECISIONS.md). Phạm vi hiện hành: [Product Scope](12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
 
-Ngày 2026-12-23. **Các chức năng trong bảng ở mục 1 đã được chủ dự án chọn** (D-21 đến D-25 trong [DECISIONS](../../DECISIONS.md)). Phần diễn giải dưới bảng, giờ, thứ tự cắt và điều kiện là **đề xuất, chưa duyệt**. Phạm vi chỉ thành chính thức khi giảng viên duyệt API Spec (P-07).
+Ngày 2026-12-23. **Các chức năng trong bảng ở mục 1 đã được chủ dự án chọn** (D-21 đến D-25 trong [DECISIONS](../../DECISIONS.md)). Phần diễn giải dưới bảng, giờ, thứ tự cắt và điều kiện là **đề xuất, chưa duyệt**. Phạm vi hiện hành nằm ở [12](12_PRODUCT_SCOPE.md).
 
-Tài liệu này thay phần phạm vi và tổng giờ ở [03](03_MVP_PRIORITIZATION.md), [06](06_EFFORT_ESTIMATION.md), [10](10_PHASE_1B_EXECUTIVE_SUMMARY.md) và [sprint/11](../sprint/11_EFFORT_REASSESSMENT.md). Các tài liệu đó giữ nguyên làm lịch sử.
+Tài liệu này thay phần phạm vi và tổng giờ ở [03](03_MVP_PRIORITIZATION.md), [06](06_EFFORT_ESTIMATION.md), [10](10_PHASE_1B_EXECUTIVE_SUMMARY.md) và [sprint/11](../sprint/11_EFFORT_REASSESSMENT.md). Số liệu ở các tài liệu đó giữ làm lịch sử.
 
 ## 1. Phạm vi đã chọn
 
@@ -35,7 +35,7 @@ Từ điển món (C4), giá trị tham chiếu (C5) và dị ứng (C6) không 
 | :--- | :--- | :--- |
 | Phần cam kết Phase 1B | 145,1 | [06](06_EFFORT_ESTIMATION.md) |
 | Bộ luật tách dòng | 0,3 | [sprint/02](../sprint/02_LOCAL_AI_DEEP_DIVE.md) |
-| Việc nhỏ mới lộ ra | 6,0 | [sprint/10](../sprint/10_TEACHER_REVIEW.md) |
+| Việc nhỏ mới lộ ra | 6,0 | Rà kế hoạch; cơ sở ở [sprint/11](../sprint/11_EFFORT_REASSESSMENT.md), mục 2 |
 | URL, 2 website | 7,7 | [sprint/01](../sprint/01_WEBSITE_EXTRACTION_DEEP_DIVE.md), mục 6 |
 | Excel | 0 | Đã bỏ |
 | **Tổng tuần 1–3** | **159,1** | |
@@ -47,7 +47,7 @@ Từ điển món (C4), giá trị tham chiếu (C5) và dị ứng (C6) không 
 | Chỉ làm 1 website | Tổng 158,6; buffer 9,4 |
 | Khả năng vừa 168 giờ | Khoảng 65% |
 | Mức có 80% khả năng đủ | Khoảng 177 giờ |
-| Tuần 4 (kiểm thử, sửa lỗi, vấn đáp) | 56, tính riêng |
+| Tuần 4 (kiểm thử, sửa lỗi, hoàn thiện) | 56, tính riêng |
 
 Hai con số 65% và 177, cùng cột phần trăm ở mục 3, được **nội suy** từ mô phỏng ở sprint/11, chưa chạy lại cho đúng phạm vi này. Độ tin cậy của mọi giờ: **Thấp – Trung bình**, vì chưa có giờ thực tế.
 
@@ -120,9 +120,9 @@ Vì chỉ có một người làm, **mọi giờ đều nối tiếp nhau**: tr�
 | Nhập menu từ web | C1 → C2 → C3, C4 → bộ luật + I0 → I2 → I3 | 47,7 |
 
 - URL chỉ cần phần bộ luật và bước dán của I2, không cần AI đạt.
-- **Trước cả hai chuỗi:** giảng viên duyệt API Spec (G0). Chưa duyệt thì chỉ được học, thử công nghệ và chuẩn bị dữ liệu.
+- **Trước cả hai chuỗi:** API Spec được duyệt (G0). Chưa duyệt thì chỉ được học, thử công nghệ và chuẩn bị dữ liệu.
 - **C5 cần dữ liệu giá** (G5, 12,2 giờ); **I2 cần ba trang đã gán nhãn**. Nên làm cả hai trong lúc chờ duyệt.
-- C7 (14,5 giờ) là việc lớn nhất và phải tự hiểu được.
+- C7 (14,5 giờ) là việc lớn nhất; cần code dễ hiểu và có test.
 
 **Thứ tự tuần 3 (đề xuất):** I0, I2 → C9, C10, I4 → **URL** → I5. URL đứng trước I5 vì bạn ưu tiên URL. Nếu bạn coi I5 quan trọng hơn thì đổi chỗ.
 
@@ -130,7 +130,7 @@ Vì chỉ có một người làm, **mọi giờ đều nối tiếp nhau**: tr�
 
 | Thời điểm | Dấu hiệu | Hành động đề xuất |
 | :--- | :--- | :--- |
-| Quá ngày 3 tuần 1 | API Spec chưa gửi được | Gửi bản nháp 12 endpoint, không đợi template |
+| Quá ngày 3 tuần 1 | API Spec chưa có bản nháp | PO review bản nháp 12 endpoint |
 | Cuối tuần 1 | Giờ thực tế ÷ kỳ vọng từ 1,0 đến 1,05 | Cắt thanh trượt; chỉ làm 1 website |
 | Cuối tuần 1 | 1,05–1,10 | **Hỏi bạn**: cắt mục 3–5 ở bảng trên, còn 152,6 giờ |
 | Cuối tuần 1 | 1,10–1,15 | **Hỏi bạn**: bỏ URL và cắt mục 2–5, còn 145,4 giờ |
@@ -150,12 +150,12 @@ Vì chỉ có một người làm, **mọi giờ đều nối tiếp nhau**: tr�
 1. Tên món có trong View Source của website (bạn kiểm khoảng 5 phút). Hiện mới là suy ra.
 2. Đã đọc điều khoản của website, và bạn chấp nhận rủi ro khi họ không nói gì (P-12).
 3. `robots.txt` cho phép; chỉ URL trong danh sách; không theo chuyển hướng.
-4. Giảng viên cho dùng thư viện ngoài (Q-08). Nếu không, dùng thư viện chuẩn và phải tính lại giờ.
+4. Dùng được `httpx` và `beautifulsoup4`. Nếu không, dùng thư viện chuẩn và phải tính lại giờ.
 5. Bộ luật của I2 đã merge, vì URL dùng chung đường đó.
 
 ## 8. Khi các phase nói khác nhau, dùng bản nào?
 
-Tài liệu cũ được giữ nguyên. Bảng này cho biết bản đang dùng.
+Bảng này cho biết bản đang dùng.
 
 | Nội dung | Bản cũ | Đang dùng | Tình trạng |
 | :--- | :--- | :--- | :--- |
@@ -176,9 +176,9 @@ Tài liệu cũ được giữ nguyên. Bảng này cho biết bản đang dùng
 
 **Hai bộ giá không được trộn.** Demo và phần lớn test vector dùng bộ cũ (giá trần cơ sở 793 nghìn). [food_reference.csv](../sprint/data/food_reference.csv) là bộ mới (831 nghìn). Chọn một bộ trước khi viết code (P-27).
 
-**Tên dễ nhầm:** "phương án C" ở research/09, research/07 và sprint/11 là ba thứ khác nhau; hãy gọi phạm vi này là **Maximum WOW**. C1–C11 là mã tính năng. "Cổng G1" khác với việc G1 trong bảng giờ và khác G-1 (giảng viên duyệt API Spec).
+**Tên dễ nhầm:** "phương án C" ở research/09, research/07 và sprint/11 là ba thứ khác nhau; hãy gọi phạm vi này là **Maximum WOW**. C1–C11 là mã tính năng. "Cổng G1" khác với việc G1 trong bảng giờ.
 
 ## 9. Giới hạn của tài liệu
 
-- Đề bài yêu cầu MVP gọn (MR-03). Phạm vi này rộng, nên API Spec cần đánh dấu rõ 6 endpoint chính và phần mở rộng.
+- Phạm vi này rộng, nên API Spec cần đánh dấu rõ 6 endpoint chính và phần mở rộng.
 - 56 giờ/tuần là 8 giờ mỗi ngày, không nghỉ. Mất một ngày là gần hết buffer.
