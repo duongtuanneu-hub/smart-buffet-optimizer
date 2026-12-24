@@ -88,3 +88,22 @@ Lượt đọc bản cuối không thấy đường nào báo PASS sai hay phép
 | A: bàn vẽ tối đa 17 món | Bàn chỉ có 17 vị trí | Ghi rõ còn bao nhiêu món chỉ có trong danh sách chữ |
 
 Cả bảy mục đã sửa trong mã. Các mục về bố cục cần nhìn ảnh mới kết luận được, nên trạng thái là **đã sửa, NOT VERIFIED**.
+
+## Vòng 5: đánh giá trên ảnh chụp thật
+
+Năm subagent mở trực tiếp 105/105 ảnh của commit `325e084`; kết quả ở [VISUAL_AUDIT](VISUAL_AUDIT.md). Sau khi sửa, một subagent khác đọc bản sửa mà không được cho biết kết luận của người viết. Reviewer này không xem được diff của `run_qa.py`, chỉ đọc bản hiện tại của file. **Vẫn là review của AI; bản sửa chưa chạy trên trình duyệt.**
+
+| Finding của reviewer cuối | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Selftest còn mong chiều cao biểu đồ cũ, chắc chắn báo FAIL sai | High | Cập nhật theo chiều cao mới |
+| C: mặt cân đổi cỡ giữa lúc kéo vì câu chữ dài ngắn khác nhau | Medium | Giữ chỗ hai dòng |
+| Câu "hòa vốn chưa chắc đáng" mâu thuẫn khi kết luận là "Đáng" hoặc "Không đáng" | Medium | C nói đúng kịch bản nào đạt; A dùng câu đúng với mọi kết luận |
+| Kiểm tra font bỏ sót chữ xen giữa các thẻ và trạng thái thiếu dữ liệu, báo cáo không ghi phạm vi | Medium | Bổ sung cả hai và ghi phạm vi |
+| B: biểu đồ chạy khỏi con trỏ khi câu trả lời đổi số dòng | Medium | Giữ chỗ cho câu dài nhất |
+| B: hồ sơ đã khai bị ghi là "đang thử" | Low | Tách hai trường hợp |
+| C trên mobile: nội dung nhảy ở lần thử đầu | Low | Chỉ hiện thước "Đang thử", so sánh nằm ở bảng |
+| C: giá người dùng nhập bị ghi "giá tham chiếu" | Low | Chỉ ghi khi không phải giá người dùng nhập |
+| C: số trên mặt cân có thể chạm cung chấm đỏ | Low, nghi ngờ | Thu nhỏ cung; cần nhìn ảnh |
+| Đo 44px rộng hơn khoảng 1px so với con số ghi | Low | Giữ nguyên: chỉ ảnh hưởng ghi chú, mức FAIL 24px không đổi |
+
+Các sửa sau lượt đọc này do **người viết tự kiểm tra**.

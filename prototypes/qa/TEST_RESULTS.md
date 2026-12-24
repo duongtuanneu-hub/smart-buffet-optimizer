@@ -2,7 +2,41 @@
 
 Ngày 2026-12-24. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái:** Product Owner đã chạy selftest bản 1 rồi bản 2 trên Google Chrome 159, macOS. Các lỗi của bản 2 đã được xử lý trong mã. **Selftest bản 3 và runner tự động chưa chạy lần nào, nên mọi kết quả sau lần sửa này là NOT VERIFIED.**
+**Trạng thái:** Product Owner đã chạy runner tự động trên Google Chrome 159, macOS, ở commit `325e084`: không có lỗi console, còn 4 lượt FAIL. Các lỗi đã được xử lý trong mã. **Bản sau khi sửa chưa chạy lần nào, nên mọi kết quả của bản đó là NOT VERIFIED.**
+
+## Vòng 3: runner tự động chạy thật trên Chrome
+
+Commit `325e0840361382064f290166d368c7191328ef6a`, lần chạy `20261224-185831`, tỉ lệ điểm ảnh 1,8. Số liệu đối chiếu trực tiếp với `report.json`.
+
+| Hạng mục | PASS | FAIL | NOT VERIFIED |
+| :--- | ---: | ---: | ---: |
+| Phép tính và bộ đo | 74 | 0 | 1 |
+| Lượt màn hình, tổng 325 | 276 | 4 | 45 |
+| Men Ngọc, 105 lượt | 88 | 4 | 13 |
+| Đường Hòa Vốn, 105 lượt | 79 | 0 | 26 |
+| Cân Đồng Hồ, 105 lượt | 99 | 0 | 6 |
+| Trang so sánh, 10 lượt | 10 | 0 | 0 |
+| Placeholder đo bằng DevTools | 6 | 0 | 0 |
+
+Đoạn chữ đo contrast: 28.186 đạt, 7 trượt, 67 chưa đo được. Chụp được 105/105 ảnh.
+
+| Vấn đề | Loại | Nguyên nhân | Cách xử lý | Chạy lại |
+| :--- | :--- | :--- | :--- | :--- |
+| 7 đoạn chữ trượt ở hồ sơ A, 1440px | **Lỗi ứng dụng** (bố cục) | Màu chữ đúng. Khung tóm tắt bám màn hình trượt xuống đè lên lựa chọn "Cân bằng" và "Nhiều món khác nhau và có rau", nên chữ nằm trên nút màu ngọc. Hai ảnh hồ sơ chỉ chụp màn hình đầu nên không thấy chỗ này | Khung có vùng bao riêng, dừng trước phần lựa chọn | NOT VERIFIED |
+| 28 chữ trên mặt cân C ở trang So sánh | **Lỗi bộ kiểm thử** | Các chữ này được ẩn có chủ ý ở màn hẹp, giá trị có ở dòng chữ bên dưới. Chrome vẫn trả về khung chữ cũ của phần tử đã ẩn | Bỏ qua chữ có phần tử cha bị ẩn. Có phép thử riêng | NOT VERIFIED |
+| 39 placeholder | **Giới hạn đo của trình duyệt** | JavaScript không đọc được màu placeholder | Runner đo bằng DevTools ở đủ 39 tổ hợp ô, bề rộng, theme, trạng thái; chỉ khớp hoàn toàn mới ghi là đã có phép đo độc lập | NOT VERIFIED |
+| `input#fl-all` 41px, chip "Cá" 43px | Cải thiện nhỏ, trên mức tối thiểu 24px | Chữ ngắn | Rộng tối thiểu 44px | NOT VERIFIED |
+| `button.tip` 28px, skip link chồng lấn | Ghi chú sai của bộ kiểm thử | Vùng bấm thật của nút là 47px. Skip link chỉ chồng khi nằm ngoài mép trên của trang | Đo vùng bấm thật; bỏ điểm nằm ngoài trang. Mức FAIL 24px không đổi | NOT VERIFIED |
+| Chữ tiếng Việt vỡ ở A và C | **Lỗi ứng dụng**, máy không bắt được, người xem ảnh thấy | A: trong Palatino của macOS, dấu của "ế" thò ra ngoài ô chữ 0,19em, dấu của "ề" lùi trái 0,2em. C: Avenir Next Condensed Bold và Heavy không có ư, ơ, ế, ạ. Đã đo trong file font | A dùng Baskerville. C dùng Demi Bold cho mọi độ đậm | NOT VERIFIED |
+
+Các lỗi thị giác khác: [VISUAL_AUDIT](VISUAL_AUDIT.md).
+
+### Runner sau vòng 3
+
+- Vẫn một lệnh. Báo cáo ghi commit được kiểm tra và cảnh báo nếu có file chưa commit, để không dùng ảnh cũ nghiệm thu bản mới.
+- Tách năm loại: đạt, trượt, đã có phép đo độc lập, chưa đo được bằng máy, cần người xem.
+- Chụp cả phần phải cuộn, thêm C ở 390 và 768px, thêm trường hợp dị ứng và chưa đủ dữ liệu.
+- Kiểm tra font: chữ phải vẽ bằng hai font là FAIL. Phép này không phát hiện dấu đặt lệch trong một font, nên vẫn cần nhìn ảnh.
 
 ## Vòng 2: selftest bản 2 chạy thật trên Chrome
 
@@ -103,10 +137,10 @@ Premium trên menu 27 món, tính bằng chương trình awk riêng, khớp số
 
 | Hạng mục | Trạng thái |
 | :--- | :--- |
-| Selftest bản 3 và runner trên Chrome | NOT VERIFIED, chờ PO chạy |
+| Bản sau khi sửa ở vòng 3, trên Chrome | NOT VERIFIED, chờ PO chạy lại runner |
 | Safari | NOT VERIFIED |
-| Giao diện ở 375, 390, 768, 1024, 1440px, hai theme | NOT VERIFIED |
-| Hình món có nhận ra được và đẹp không | NOT VERIFIED |
+| Giao diện dưới màn hình đầu, hộp thoại, trường hợp khai dị ứng | NOT VERIFIED; lần chạy tới có ảnh, trừ hộp thoại |
+| Dấu tiếng Việt với font mới ở A và C | NOT VERIFIED, cần nhìn ảnh mới |
 | Kéo thả bằng chuột, cảm ứng; độ mượt | NOT VERIFIED |
 | Bàn phím, trình đọc màn hình | NOT VERIFIED |
 | Portal: đồng bộ ba khung, đổi cỡ màn hình | NOT VERIFIED |

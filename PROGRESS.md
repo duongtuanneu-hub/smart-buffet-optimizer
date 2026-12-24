@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-24
 
 **Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, PO cho phép ngày 2026-12-24).
-**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy QA lần 3 và nghiệm thu. PO đã chạy selftest bản 2 trên Chrome: phép tính 30/30 PASS, contrast 28.318 đạt và 0 trượt, ResizeObserver PASS, còn 2 FAIL và 71 chỗ chưa đo được. **Cả hai FAIL đều do selftest; điều tra thêm thấy một lỗi bấm nhầm đĩa thật ở concept A. Đã xử lý trong mã, chưa chạy lại.** Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Trạng thái:** Đã viết đủ ba concept, mỗi concept 8 màn hình, và portal; chờ PO chạy lại QA và nghiệm thu. PO đã chạy runner ở commit `325e084`: 276 lượt PASS, 4 FAIL, 45 chưa xác minh trên 325 lượt, 105 ảnh. Claude đã xem đủ 105 ảnh. **Các lỗi tìm được, gồm chữ tiếng Việt vỡ ở A và C, đã sửa trong mã, chưa chạy lại.** Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -23,11 +23,11 @@ Cập nhật: 2026-12-24
 | Phần | Trạng thái |
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết |
-| Portal và trang selftest | Đã viết; selftest lên bản 3, 325 lượt. Thêm runner một lệnh `prototypes/qa/run_qa.py`, chưa chạy lần nào |
+| Portal và trang selftest | Đã viết; selftest bản 3, 325 lượt. Runner một lệnh `prototypes/qa/run_qa.py` đã chạy thật một lần, sau đó được mở rộng: chụp cả phần cuộn, kiểm tra font, ghi commit |
 | Concept A, Men Ngọc | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
 | Concept B, Đường Hòa Vốn | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
 | Concept C, Cân Đồng Hồ | Đủ 8 màn hình; đã sửa lỗi từ lần chạy Chrome, chờ chạy lại |
-| Independent review, sửa lỗi | Xong bốn vòng, đọc mã. Bảy mục Low đã sửa. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md) |
+| Independent review, sửa lỗi | Xong năm vòng, vòng 5 có xem ảnh thật. Kết quả: [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
 | Pull Request | Liên kết với Issue #13 |
 
 ## Đã có sẵn
@@ -36,7 +36,7 @@ Cập nhật: 2026-12-24
 - 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo.
 - Nháp API, business rules và test catalog. Phải cập nhật theo D-30 đến D-35 trước khi dùng.
 
-**Chưa đo:** model AI, tải website bằng code, giao diện prototype trong trình duyệt, deployment, giờ làm thực tế.
+**Chưa đo:** model AI, tải website bằng code, bản prototype mới nhất trong trình duyệt, deployment, giờ làm thực tế.
 
 ## Blockers
 
@@ -59,7 +59,7 @@ Cập nhật: 2026-12-24
 
 ## Việc tiếp theo
 
-1. PO chạy `python3 prototypes/qa/run_qa.py`. Phiên sau Claude đọc báo cáo và ảnh trong `prototypes/qa/out/`. Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
+1. PO chạy `python3 prototypes/qa/run_qa.py`. Phiên sau Claude đọc báo cáo và ảnh trong `prototypes/qa/out/`, trước hết là dấu tiếng Việt ở A và C. PO xem bảy đề xuất lớn ở [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md). Sau đó chọn hướng thiết kế (P-37). Stack (P-28), ảnh và landing page (P-39) vẫn chờ PO. `DESIGN.md` và custom subagent (D-40) chỉ tạo khi PO cho phép.
 2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1) và license (P-36); chi tiết ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép phần tiếp theo của Phase 2 không, gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6.
 4. PO nêu định hướng cho P-29. Chưa thấy backend host miễn phí nào chắc chắn dùng được cho thương mại. AI trong trình duyệt khả thi về lý thuyết nhưng chưa đo; muốn benchmark thì PO chốt ngưỡng trước (P-11, D-23).
