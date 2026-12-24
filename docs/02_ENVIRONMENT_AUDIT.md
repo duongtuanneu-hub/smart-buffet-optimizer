@@ -1,64 +1,91 @@
-# 02 — Environment Audit
+# 02 — Developer Environment Guide
 
-> **SUPERSEDED MỘT PHẦN (2026-12-23).** Tài liệu lịch sử, nội dung bên dưới giữ nguyên. Dự án nay là sản phẩm cá nhân độc lập: các ràng buộc quản trị, yêu cầu phê duyệt bên ngoài, giới hạn chỉ làm Backend và deadline cũ **hết hiệu lực** (D-26 đến D-29 trong [DECISIONS](../DECISIONS.md)). Phạm vi hiện hành: [Product Scope](planning/12_PRODUCT_SCOPE.md). Số liệu và kết quả nghiên cứu vẫn tham khảo được, trong giới hạn tài liệu tự ghi.
+Cập nhật: 2026-12-24. Hướng dẫn chuẩn bị môi trường phát triển Smart Buffet Optimizer.
 
-Ngày kiểm tra: 2026-12-23. Kết quả lấy từ lệnh chạy thực tế, trừ khi ghi chú khác. Không cài thêm phần mềm nào.
+Repository **chưa có mã nguồn ứng dụng và chưa có file khai báo dependency**, nên chưa có lệnh cài đặt hay chạy ứng dụng. Phần đó sẽ được bổ sung cùng mã nguồn.
 
-## 1. Môi trường
+| Nhãn | Nghĩa là |
+| :--- | :--- |
+| **Đã kiểm chứng** | Lệnh đã chạy thành công trên một máy macOS arm64 ngày 2026-12-23 |
+| **Dự kiến** | Có trong định hướng hoặc nghiên cứu, chưa cài hay chạy thử |
 
-| Hạng mục | Kết quả | Đánh giá |
+## 1. Technology stack
+
+| Thành phần | Lựa chọn | Trạng thái |
 | :--- | :--- | :--- |
-| Workspace | `~/Projects/smart-buffet-optimizer` | Đúng |
-| Nội dung ban đầu | File đề bài và thư mục `.claude/`, chưa có Git repository | Đạt |
-| Hệ điều hành | macOS 26.6.2, Apple M1 Pro (arm64), RAM 32 GB, trống 557 GB | Đạt |
-| Python | 3.14.0, có sẵn `venv` và `sqlite3` | Đạt, xem R-03 |
-| Git | 2.50.1, nhánh mặc định `main` | Đạt |
-| GitHub CLI | 2.97.0 | Đạt |
-| GitHub account | `duongtuanneu-hub`, đang active, giao thức HTTPS | Đúng |
-| Quyền token GitHub | `repo`, `workflow`, `read:org`, `gist` | Đủ cho dự án |
-| Repo `smart-buffet-optimizer` | Chưa tồn tại tại thời điểm kiểm tra ban đầu; sau đó chủ dự án đã tạo ở chế độ private | Không có nguy cơ ghi đè |
+| Backend | Python và FastAPI | Đã chốt hướng (D-28), chưa cài FastAPI |
+| AI | Chạy local | Đã chốt hướng (D-28, D-30); model và runtime chờ P-11 |
+| Frontend | Được phép phát triển | Framework và mức độ chờ P-28 |
+| Database, kiến trúc | – | Chờ P-09 |
+| Deployment | Ưu tiên phương án miễn phí | Chờ P-29 |
 
-Chưa cài trên Python hệ thống: `fastapi`, `pydantic`, `uvicorn`, `pytest`, `httpx`, `openpyxl`, `pandas`, `beautifulsoup4`. Không tìm thấy lệnh `ollama`, `docker`, `uv`.
+Quyết định và mục đang chờ nằm ở [DECISIONS](../DECISIONS.md).
 
-## 2. Claude Code capabilities
+## 2. Prerequisites
 
-| Loại | Khả dụng | Dùng cho dự án |
+| Công cụ | Dùng để | Phiên bản đã kiểm chứng |
 | :--- | :--- | :--- |
-| Công cụ lõi | Đọc, ghi, sửa file; terminal trong sandbox | Mọi phase |
-| Research | WebSearch, WebFetch (có trong phiên, chưa chạy thử) | Tra cứu tài liệu, phương án AI miễn phí |
-| Subagent có sẵn | `general-purpose`, `Explore`, `Plan`, `claude-code-guide` | Review độc lập, khảo sát, lập kế hoạch |
-| Subagent riêng của dự án | Chưa có | Có thể tạo ở `.claude/agents/` nếu được duyệt |
-| Skill cho phát triển | `code-review`, `simplify`, `security-review`, `run` | Quality gates |
-| Skill cho tài liệu | `diagram-design`, `xlsx`, `pptx`, `docx`, `humanizer` | Sơ đồ, WBS, slide, tài liệu |
-| Skill cho phân tích | `grill-me`, `problem-framing-canvas` | Phản biện ý tưởng, luyện vấn đáp |
-| Plugin | Có plugin được cấp trong phiên, đều phục vụ công việc khác | Không dùng |
-| MCP | Có các connector công việc và Claude Artifacts | Không dùng connector công việc cho dự án |
+| Python 3, kèm `venv` và `sqlite3` | Backend, môi trường ảo | 3.14.0 (SQLite 3.50.4) |
+| Git | Quản lý phiên bản | 2.50.1 |
+| GitHub CLI (`gh`) | Issue và Pull Request; có thể dùng giao diện web thay thế | 2.97.0 |
 
-Skill và subagent ở trên được ghi nhận từ danh sách của phiên làm việc, chưa phải tất cả đều đã chạy thử.
+Đây là các phiên bản đã thử, **không phải** yêu cầu tối thiểu. Phiên bản Python chính thức của dự án chưa được chốt; theo [Technology Research](research/02_TECHNOLOGY_RESEARCH.md), 3.14 đã có bản vá mới hơn 3.14.0 và nên cập nhật trước khi viết code. Linux, Windows và macOS Intel chưa được kiểm tra.
 
-## 3. Giới hạn quyền thực thi
+## 3. Kiểm tra môi trường
 
-| Giới hạn | Ảnh hưởng | Hướng xử lý |
+Các lệnh dưới đây đã kiểm chứng, không cài thêm phần mềm:
+
+```bash
+python3 --version
+git --version
+gh --version
+python3 -c "import venv, sqlite3; print(sqlite3.sqlite_version)"
+```
+
+Kiểm tra việc tạo môi trường ảo trong một thư mục tạm:
+
+```bash
+check_dir="$(mktemp -d "${TMPDIR:-/tmp}/venv-check.XXXXXX")" &&
+python3 -m venv --without-pip "$check_dir/venv" &&
+"$check_dir/venv/bin/python" -c "import sys; print(sys.prefix != sys.base_prefix)"
+```
+
+Lệnh cuối in ra `True` nếu môi trường ảo hoạt động. Phép thử này không kiểm tra `pip` hay việc cài dependency. Có thể xóa thư mục tạm sau khi thử.
+
+## 4. Công cụ và thư viện dự kiến
+
+Chưa mục nào dưới đây được cài hay chạy thử trong dự án. Trừ FastAPI, đây là các ứng viên từ nghiên cứu, **chưa được PO chốt**.
+
+| Nhóm | Ứng viên | Ghi chú |
 | :--- | :--- | :--- |
-| Claude không được chạy `pip`, `npm`, `brew`, `curl`, `wget` | Không tự cài dependency | Chủ dự án tự chạy lệnh cài trong terminal |
-| Claude không được chạy một số lệnh có file `.py` hoặc `.sh` kèm tham số | Hạn chế chạy script trực tiếp | Chủ dự án chạy, hoặc điều chỉnh quyền nếu muốn |
-| Truy cập localhost và IP nội bộ bị chặn, trừ khi chủ dự án yêu cầu cụ thể | Không tự gọi API đang chạy hoặc Ollama local | Chủ dự án kiểm thử trên `/docs`; bàn cách test tự động ở phase sau |
-| Gửi dữ liệu ra dịch vụ ngoài bị chặn, trừ khi chủ dự án yêu cầu cụ thể | Push, tạo Issue và PR cần có yêu cầu rõ | Ghi rõ thao tác GitHub trong yêu cầu của từng phase |
-| Sandbox không cho ghi vào `.git` (đã thử `git init` và tạo nhánh, đều bị từ chối) | Claude đọc được trạng thái Git nhưng không tạo nhánh, commit được | Claude chuẩn bị lệnh, chủ dự án chạy trong terminal |
-| Gói GitHub hiện tại không hỗ trợ branch protection cho repo private (API trả về 403) | Không chặn được push thẳng lên `main` | Mọi thay đổi đi qua PR theo `CLAUDE.md` |
-| Không đọc được `.env`, khóa và credential | Đây là lớp bảo vệ mong muốn | Giữ nguyên |
-| Sandbox chỉ cho ghi trong workspace và thư mục tạm | Không thay đổi được dự án khác | Giữ nguyên |
+| Web API | `fastapi`, `pydantic`, `uvicorn` | FastAPI theo D-28 |
+| Upload CSV | `python-multipart` | FastAPI cần thư viện này để nhận file upload |
+| Đọc HTML | `beautifulsoup4` | Phụ thuộc P-12 |
+| So khớp tên món | `rapidfuzz` | Có thể thay bằng `difflib` của Python |
+| Test | `pytest`, `httpx` hoặc `httpx2` | `TestClient` của FastAPI không cần chạy server |
+| AI runtime | Ollama | Phụ thuộc P-11 |
 
-Không tìm cách lách các giới hạn này. Khi bị chặn thì báo cáo và để chủ dự án quyết định.
+Phiên bản, license và nguồn: [Technology Research](research/02_TECHNOLOGY_RESEARCH.md). Kiểm tra lại license và mức độ bảo trì trước khi thêm dependency.
 
-## 4. Rủi ro môi trường
+## 5. Compatibility considerations
 
-| ID | Rủi ro | Mức độ | Hướng xử lý |
-| :--- | :--- | :--- | :--- |
-| R-01 | Claude không tự cài dependency và không gọi được localhost | Cao | Thống nhất cách phối hợp trước phase viết code |
-| R-02 | Máy có connector công việc, có thể lẫn dữ liệu công ty | Trung bình | Cấm dùng cho dự án, đã ghi trong `CLAUDE.md` |
-| R-03 | Python 3.14 khá mới, một số thư viện có thể chưa hỗ trợ tốt | Trung bình | Kiểm tra tương thích trước khi chọn thư viện |
+- **Python 3.14:** theo khảo sát PyPI ngày 2026-12-23, `fastapi`, `pydantic`, `uvicorn`, `python-multipart`, `rapidfuzz` và `pytest` có khai báo hỗ trợ. Khai báo không thay cho việc chạy thử.
+- **FastAPI:** có thay đổi phá vỡ tương thích trong tháng 10–11/2026 theo [release notes](https://fastapi.tiangolo.com/release-notes/). Nên ghim phiên bản khi thêm dependency.
+- **AI local:** hai model 4B ứng viên chính được ước tính cần khoảng 4,5–7,5 GB RAM. Đây là ước tính, chưa đo; xem [Local AI Deep Dive](sprint/02_LOCAL_AI_DEEP_DIVE.md).
 
-## 5. Chi phí
+## 6. Known technical limitations
 
-Phase 0 không mua dịch vụ, không gọi API trả phí và không cài phần mềm.
+| Giới hạn | Ảnh hưởng |
+| :--- | :--- |
+| Chưa đo chất lượng và tốc độ của model AI nào | Chưa biết cấu hình máy tối thiểu |
+| Chưa xác nhận AI local chạy được trên free hosting | Chưa chọn được cách deploy (P-29) |
+| Chưa thử tải menu từ website bằng code | Chưa chọn được cách trích xuất (P-12) |
+| Chưa thử cài dependency và chạy ứng dụng | Cách chạy và kiểm thử chờ P-14 |
+
+## 7. An toàn khi thiết lập
+
+- Đặt secret trong file `.env` ở local. `.gitignore` đã loại trừ file này, nhưng không bảo vệ được file đã track.
+- Kiểm tra địa chỉ email của commit trước khi commit; nên dùng địa chỉ noreply của GitHub vì lịch sử Git là công khai.
+- Không đưa đường dẫn máy cá nhân, thông tin tài khoản hay kết quả lệnh có chứa chúng vào tài liệu, Issue và Pull Request.
+
+Quy trình đóng góp và các quy tắc khác nằm ở [CLAUDE.md](../CLAUDE.md).

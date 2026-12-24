@@ -11,6 +11,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-28 | 2026-12-23 | Backend tiếp tục theo hướng Python và FastAPI. Cho phép frontend hoàn chỉnh, framework chưa chốt. Cho phép thư viện open-source phù hợp. Ưu tiên local AI và free deployment khả thi |
 | D-29 | 2026-12-23 | PO quyết định deadline. Kế hoạch 4 tuần chỉ là baseline tham khảo cho tới khi PO xác nhận lại. Không tự động cắt tính năng vì deadline cũ |
 | D-36 | 2026-12-23 | Repository `duongtuanneu-hub/smart-buffet-optimizer` ở chế độ **PUBLIC lâu dài**. Đây là quyết định có chủ đích, thay D-06. Public **không** tự động cấp quyền sử dụng lại source code hay nội dung; license chờ P-36 |
+| D-37 | 2026-12-23 | **Làm sạch tài liệu công khai** của repository, đảm bảo phù hợp với một sản phẩm cá nhân độc lập và có thể sử dụng làm portfolio chuyên nghiệp. Bảo toàn toàn bộ quyết định sản phẩm đã chốt, kết quả nghiên cứu hợp lệ và Git history |
 
 ## 2. Scope MVP mới nhất
 
