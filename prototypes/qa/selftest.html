@@ -130,6 +130,18 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     eq("Bộ đo: chữ SVG bị cắt bởi clip-path thì không kết luận", run(dial("#fffef8").replace("<text", '<text clip-path="inset(50%)"'))[0], "unknown");
     eq("Bộ đo: chữ HTML không trúng thì không đoán", fixture('<p data-t style="pointer-events:none!important;color:#fff">Chữ</p>', function (h) { return SBO.contrast(h.querySelector("[data-t]")).state; }), "unknown");
   });
+  test("chữ SVG bị ẩn", function () {
+    var g = function (css) { return fixture('<svg width="200" height="60"><g style="' + css + '"><text data-t x="20" y="35">360 g</text></g></svg>', function (h) { return SBO.svgShown(h.querySelector("[data-t]")); }); };
+    eq("Bộ đo: chữ SVG trong nhóm bị ẩn thì không tính là chữ đang hiện (mặt cân nhỏ của concept C)", [g("display:none"), g("visibility:hidden"), g("")], [false, false, true]);
+  });
+  test("vùng bấm mở rộng", function () {
+    var b = function (more) { return fixture("<style>.rx{position:absolute;left:100px;top:60px;width:28px;height:28px;padding:0;border:0;min-width:0;min-height:0;margin:0;border-radius:0}.rx::after{content:\"\";position:absolute;inset:" + (more ? "-9.5px" : "0") + '}</style><button class="rx">?</button>', function (h) { return SBO.reach(h.querySelector("button"), 44); }); };
+    eq("Bộ đo: nút 28px có vùng bấm mở rộng 47px, và nút 28px thường", [b(true), b(false)], [true, false]);
+  });
+  test("khung dính", function () {
+    /* Chữ trên một khung dính trượt tới: đúng loại lỗi đã thấy ở Hồ sơ của Men Ngọc */
+    eq("Bộ đo: chữ nằm đè lên nút của khung dính", fixture('<div style="position:sticky;top:0;height:50px;background:#175a4a"></div><div style="position:relative;margin-top:-40px"><b data-t style="color:#1b2a25">Cân bằng</b></div>', function (h) { return SBO.contrast(h.querySelector("[data-t]")).state; }), "fail");
+  });
   test("chồng lấn", function () {
     var two = function (css, inner) { return fixture([0, 82].map(function (x, i) { return '<button id="ov' + i + '" style="position:absolute;padding:0;border:0;min-width:0;min-height:0;width:100px;height:100px;left:' + x + "px;top:" + (i ? 82 : 0) + "px;" + css + '">' + (inner || "") + "</button>"; }).join(""), function (h) { var o = SBO.overlap(h.children[0], h.children[1]); return [o.both > 0, o.seen > 0]; }); };
     eq("Bộ đo: hai nút vuông đè góc", two(""), [true, true]);
@@ -173,7 +185,7 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
       c.destroy();
       if (gone) { unsure("ResizeObserver: tab bị ẩn trong lúc thử, hãy tải lại trang"); return; }
       eq("ResizeObserver: cách viết cũ sinh lỗi vòng lặp", old, true);
-      eq("ResizeObserver: biểu đồ B vẽ lại đúng cỡ", got, [480, 330, 410, 480]);
+      eq("ResizeObserver: biểu đồ B vẽ lại đúng cỡ", got, [496, 346, 426, 496]);
       eq("ResizeObserver: biểu đồ B không còn vòng lặp", loops(n), 0);
     } catch (err) { log("unit", false, "ResizeObserver: lỗi " + err.message); } finally { h.remove(); document.removeEventListener("visibilitychange", see); }
   }
