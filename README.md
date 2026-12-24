@@ -49,6 +49,7 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 | [docs/planning/](docs/planning/) 01–11 | Phạm vi, tiêu chí, estimate của các vòng trước |
 | [docs/sprint/](docs/sprint/) | Nháp API, quy tắc nghiệp vụ, test, benchmark AI |
 | [docs/sprint/data/](docs/sprint/data/) | Dữ liệu mẫu và test fixtures; còn vài lỗi nhỏ phải sửa, xem findings 23 và 24 |
+| [docs/design-research/](docs/design-research/10_EXECUTIVE_SUMMARY.md) | Nghiên cứu công nghệ UI/UX của Phase 2A; đề xuất chờ PO duyệt |
 
 ## Cài đặt và chạy
 
