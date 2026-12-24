@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Men Ngọc – Smart Buffet Optimizer</title>
+  <meta name="description" content="Prototype concept Men Ngọc. Dữ liệu mô phỏng, nhà hàng hư cấu.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-act="skip">Tới nội dung chính</a>
+
+  <header class="mast">
+    <a class="mast-brand" href="#/home">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 14l5 2-2 6 5 1M27 4l-1 5 5 2-1 5M34 28l-5-1-2 4" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+      <span><b>Men Ngọc</b><small>Smart Buffet Optimizer</small></span>
+    </a>
+    <p class="mast-note">Dữ liệu mô phỏng, nhà hàng hư cấu<span>. Hình món là minh họa.</span></p>
+    <p class="mast-ctx" id="mast-ctx"></p>
+    <button type="button" class="mast-theme" id="theme-btn" data-act="theme"></button>
+    <button type="button" class="mast-toc" id="toc-btn" data-act="toc" aria-haspopup="dialog">Mục lục</button>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <dialog class="toc" id="toc" aria-labelledby="toc-title"></dialog>
+  <p class="vh" id="live" role="status" aria-live="polite"></p>
+
+  <noscript><p style="padding:2rem">Prototype này cần JavaScript để chạy.</p></noscript>
+  <script src="../shared/data.js"></script>
+  <script src="../shared/simulation.js"></script>
+  <script src="../shared/utilities.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
