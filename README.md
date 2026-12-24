@@ -33,7 +33,9 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 | File | Nội dung |
 | :--- | :--- |
 | [Product Vision](docs/01_PROJECT_VISION.md) | Vấn đề, giá trị, mục tiêu |
+| [Product Requirements](docs/00_REQUIREMENT_CHECKLIST.md) | Yêu cầu đã chốt và đang chờ, dẫn về Decision ID |
 | [Product Scope](docs/planning/12_PRODUCT_SCOPE.md) | Phạm vi hiện hành và lỗ hổng thiết kế cần xử lý |
+| [Developer Environment Guide](docs/02_ENVIRONMENT_AUDIT.md) | Công cụ cần có và cách kiểm tra môi trường |
 | [Open Findings](docs/planning/13_OPEN_FINDINGS.md) | Các vấn đề review còn mở |
 | [DECISIONS.md](DECISIONS.md) | Quyết định đã chốt và đang chờ |
 | [PROGRESS.md](PROGRESS.md) | Tiến độ và việc tiếp theo |
@@ -50,7 +52,7 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 
 ## Cài đặt và chạy
 
-Sẽ bổ sung khi có mã nguồn.
+Sẽ bổ sung khi có mã nguồn. Chuẩn bị môi trường: [Developer Environment Guide](docs/02_ENVIRONMENT_AUDIT.md).
 
 ## License
 

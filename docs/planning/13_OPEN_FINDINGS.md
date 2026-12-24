@@ -27,7 +27,7 @@ Ngày 2026-12-23. Gom 26 finding của review PR #4 (thực hiện trong phiên 
 | 14 | Shino Sushi yêu cầu xin phép khi sao chép nhưng vẫn là trang dự phòng | sprint/03 | Open, thay trước benchmark |
 | 15 | Câu hỏi luyện tập theo phạm vi cũ | research/11 | Obsolete (D-26) |
 | 16 | PROGRESS lỗi thời sau khi merge | PROGRESS | Closed: đã viết lại, có link PR #4 |
-| 17 | Checkpoint cũ còn số cũ, không có ghi chú | planning, sprint | Closed: `PLANNING_PROGRESS`, `SPRINT_PROGRESS` và `sprint/10` đã có nhãn ở đầu file, cùng 38 tài liệu lịch sử khác. Số cũ trong thân file giữ nguyên làm lịch sử. `sprint/data` không gắn nhãn vì là dữ liệu mẫu đang dùng, không phải checkpoint |
+| 17 | Checkpoint cũ còn số cũ, không có ghi chú | planning, sprint | Closed: `PLANNING_PROGRESS`, `SPRINT_PROGRESS` và `sprint/10` đã có nhãn ở đầu file, cùng 36 tài liệu lịch sử khác (`docs/00` và `docs/02` đã được viết lại theo D-37). Số cũ trong thân file giữ nguyên làm lịch sử. `sprint/data` không gắn nhãn vì là dữ liệu mẫu đang dùng, không phải checkpoint |
 | 18 | Thiếu ghi chú OOP; mất rủi ro push thẳng `main` | docs/00, planning/07 | Open, giảm phạm vi: phần đầu hết áp dụng. `CLAUDE.md` cấm push thẳng `main`; phần chặn bằng kỹ thuật theo dõi ở R19 |
 | 19 | "Giảm 14,9%" nên ghi "khoảng 15%" | sprint/06 | Open |
 | 20 | Chưa có quy ước khi hai phương án bằng nhau và khi so số thực | sprint/05 | Open |
@@ -36,7 +36,7 @@ Ngày 2026-12-23. Gom 26 finding của review PR #4 (thực hiện trong phiên 
 | 23 | Tên trường không đồng nhất; dữ liệu mẫu thiếu hạng vé 2 | sprint/data | Open, cần cho D-34 |
 | 24 | Vài nhãn sushi và nước tương chưa theo quy ước | sprint/data | Open, sửa trước benchmark |
 | 25 | `.gitignore` chưa chặn `.envrc`, `.npmrc`, `.git-credentials`, `.pypirc` và bản đổi tên của tài liệu gốc | .gitignore | Closed: đã thêm. Kiểm bằng `git check-ignore --no-index`: bốn file trên và bản đổi tên còn giữ cụm `de-bai-mini-project` đều bị chặn; `.env.example`, `tests/fixtures/menu.csv` và `docs/sprint/data/` không bị chặn. Đổi sang tên khác hẳn thì không chặn được |
-| 26 | Mô tả điều khoản Cửu Vân Long không thống nhất; chưa ghim phiên bản model; metadata của commit có thông tin định danh cá nhân | research/05, sprint/02, Git | Open. Không rewrite history; commit mới nên dùng noreply email, chờ PO cấu hình |
+| 26 | Mô tả điều khoản Cửu Vân Long không thống nhất; chưa ghim phiên bản model; metadata của commit có thông tin định danh cá nhân | research/05, sprint/02, Git | Open. Không rewrite history. Riêng phần email: PO đã cấu hình noreply cho commit mới (kiểm bằng `git var GIT_AUTHOR_IDENT`); metadata của các commit cũ vẫn còn trong lịch sử |
 
 ## Lỗ hổng của D-30 đến D-35
 
@@ -81,5 +81,15 @@ Còn mở:
 | :--- | :--- | :--- |
 | R19 | GitHub chưa bảo vệ `main`: chưa có branch protection hay ruleset | Open, chờ PO cấu hình. Đề xuất ruleset cho `main`: bắt buộc qua PR với 0 approval (PO làm một mình), chặn force push, chặn xóa nhánh |
 | S1 | Secret scanning và push protection của repo đang tắt | Open, chờ PO bật. GitHub cung cấp miễn phí cho repo public |
-| S2 | `docs/00` diễn giải lại gần như đầy đủ yêu cầu của một tài liệu bên ngoài không có quyền phân phối. File gốc chưa từng được commit | Open, chờ PO quyết định giữ hay gỡ khỏi bản hiện tại. Gỡ không xóa được khỏi lịch sử Git |
-| S3 | `docs/02` nêu chi tiết môi trường máy, công cụ đang có và phạm vi quyền của token (không có giá trị token) | Open, mức thấp, chờ PO quyết định |
+| S2 | `docs/00` diễn giải lại gần như đầy đủ yêu cầu của một tài liệu bên ngoài không có quyền phân phối. File gốc chưa từng được commit | **Closed ở bản hiện hành của `docs/00`** (D-37): đã viết lại từ Product Vision, Product Scope và DECISIONS. **Historical exposure vẫn tồn tại**: bản cũ còn trong lịch sử Git và không bị xóa. Nội dung cùng nguồn **vẫn còn ở bản hiện hành của tài liệu khác**, theo dõi ở S4 |
+| S3 | `docs/02` nêu chi tiết môi trường máy, công cụ đang có và phạm vi quyền của token (không có giá trị token) | **Closed ở bản hiện hành của `docs/02`** (D-37): đã viết lại thành Developer Environment Guide. **Historical exposure vẫn tồn tại**: bản cũ còn trong lịch sử Git. Thông tin thiết bị ở tài liệu khác theo dõi ở S5 |
+
+## Audit tài liệu công khai (D-37)
+
+Rà soát ngày 2026-12-23 bằng tìm kiếm mẫu và đọc tài liệu, do AI thực hiện, có một subagent độc lập review bản cuối ngày 2026-12-24. Không thấy email, số điện thoại hay credential trong các file đang track; không có link nội bộ hỏng. Tìm theo mẫu không bảo đảm phát hiện mọi trường hợp. Các mục dưới đây nằm ngoài phạm vi của D-37 lần này nên chỉ ghi nhận:
+
+| ID | Nội dung | Trạng thái |
+| :--- | :--- | :--- |
+| S4 | **Rủi ro của S2 vẫn còn ở bản hiện hành của các tài liệu khác.** sprint/08 (mục 5) còn diễn giải lại phần lớn yêu cầu của tài liệu bên ngoài; sprint/10, research/07 (mục 7) và planning/05 (mục 5) diễn giải một phần. Bối cảnh quản trị cũ còn ở nhiều tài liệu lịch sử, nhiều nhất ở research/08, research/11, planning/09, planning/10 và sprint/06 (mục 8). Một số mã tham chiếu cũ không còn được định nghĩa ở `docs/00` | **Open, ưu tiên cao nhất trong nhóm này**, chờ PO. Đề xuất: gỡ sprint/08 (mục 5), sprint/10 và research/11 khỏi bản hiện hành, sau khi chuyển phần giải thích thuật toán còn giá trị sang tài liệu khác; rút gọn các mục còn lại. Không xóa được khỏi lịch sử Git |
+| S5 | research/03 (mục 4), research/04 và sprint/02 nêu cấu hình của máy phát triển | Open, mức thấp, chờ PO. Đề xuất: chỉ giữ thông số cần để hiểu kết quả đo hoặc ước tính |
+| S6 | Tên file `00_REQUIREMENT_CHECKLIST.md` và `02_ENVIRONMENT_AUDIT.md` không còn khớp tiêu đề mới | Open, mức thấp. Giữ tên để không làm hỏng link; đổi tên khi PO muốn |

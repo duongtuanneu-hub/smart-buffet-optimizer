@@ -18,11 +18,11 @@ Khi có mâu thuẫn, ưu tiên theo thứ tự:
 1. Chỉ dẫn trực tiếp mới nhất của PO.
 2. `DECISIONS.md`, phần đã chốt.
 3. `docs/planning/12_PRODUCT_SCOPE.md`, bảng ở mục 1.
-4. Các tài liệu khác, chỉ để tham khảo.
+4. Các tài liệu khác, chỉ để tham khảo. `docs/00` là bản tổng hợp yêu cầu có dẫn Decision ID; cập nhật nó khi quyết định liên quan thay đổi.
 
 - Quyết định mới của PO phải được ghi vào `DECISIONS.md` trong PR phù hợp tiếp theo.
 - Recommendation của AI **không phải** quyết định của PO, dù nằm ở tài liệu nào. Không tự chốt pending decision. PO chọn một plan không có nghĩa là đã chốt các mục P-xx nằm trong plan đó.
-- **Tài liệu lịch sử** gồm `docs/00`, `docs/02`, `docs/research/`, `docs/sprint/`, `docs/planning/01` đến `11` và `PLANNING_PROGRESS`, kể cả khi đoạn đang đọc không có nhãn SUPERSEDED. Chỉ dùng làm evidence nghiên cứu. **Không** dùng và không nhắc lại ràng buộc quản trị, yêu cầu phê duyệt, deadline hay tiêu chí đánh giá trong đó. Riêng `docs/sprint/data/` là dữ liệu mẫu còn dùng, nhưng chưa được PO duyệt (P-27, findings 23 và 24).
+- **Tài liệu lịch sử** gồm `docs/research/`, `docs/sprint/`, `docs/planning/01` đến `11` và `PLANNING_PROGRESS`, kể cả khi đoạn đang đọc không có nhãn SUPERSEDED. Chỉ dùng làm evidence nghiên cứu. **Không** dùng và không nhắc lại ràng buộc quản trị, yêu cầu phê duyệt, deadline hay tiêu chí đánh giá trong đó. Riêng `docs/sprint/data/` là dữ liệu mẫu còn dùng, nhưng chưa được PO duyệt (P-27, findings 23 và 24).
 
 ## 3. Phạm vi và ưu tiên
 

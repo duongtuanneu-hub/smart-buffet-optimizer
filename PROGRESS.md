@@ -1,9 +1,9 @@
 # PROGRESS
 
-Cập nhật: 2026-12-23
+Cập nhật: 2026-12-24
 
-**Giai đoạn hiện tại:** chuyển sang sản phẩm cá nhân độc lập, chuẩn bị Phase 2 (thiết kế).
-**Trạng thái:** PO đã chốt governance (D-26 đến D-29), scope (D-30 đến D-35) và repository public (D-36). Chưa có source code ứng dụng. **Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Giai đoạn hiện tại:** làm sạch tài liệu công khai (D-37), trước Phase 2 (thiết kế).
+**Trạng thái:** PO đã chốt governance (D-26 đến D-29), scope (D-30 đến D-35), repository public (D-36) và làm sạch tài liệu công khai (D-37). Chưa có source code ứng dụng. **Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -11,11 +11,13 @@ Cập nhật: 2026-12-23
 | :--- | :--- | :--- |
 | 0. Project Initialization | Đã nghiệm thu | [PR #2](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/2), merge `ef42d03` |
 | 1. Research, scope, sprint 1B+ | Đã merge; dùng làm dữ liệu nghiên cứu | [PR #4](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/4), merge `40e6d08` |
-| Governance, scope và repo public | Tài liệu xong; trạng thái merge xem trên PR | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6) |
+| Governance, scope và repo public | Đã merge; Issue #5 đã đóng | [Issue #5](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/5), [PR #6](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/6), merge `1fe0210` |
+| Làm sạch tài liệu công khai | Tài liệu xong; trạng thái merge xem trên PR liên kết với Issue | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
 ## Đã có sẵn
 
+- [Product Requirements](docs/00_REQUIREMENT_CHECKLIST.md) có dẫn Decision ID và [Developer Environment Guide](docs/02_ENVIRONMENT_AUDIT.md). S2, S3 đã xử lý ở bản hiện hành của hai file này; bản cũ vẫn còn trong lịch sử Git, và nội dung cùng nguồn với S2 còn ở vài tài liệu lịch sử (S4).
 - 133 case thử AI, 54 test vector, 30 dòng giá, dữ liệu demo.
 - Nháp API, business rules và test catalog. Phải cập nhật theo D-30 đến D-35 trước khi dùng.
 
@@ -40,10 +42,10 @@ Cập nhật: 2026-12-23
 
 ## Việc tiếp theo
 
-1. PO review PR #6, nếu chưa merge.
-2. PO quyết định cấu hình bảo vệ `main`, noreply email và license (P-36).
+1. PO review PR của Issue #7, nếu chưa merge.
+2. PO quyết định cấu hình bảo vệ `main` (R19), secret scanning (S1), license (P-36) và cách xử lý S4, S5 ở [Open Findings](docs/planning/13_OPEN_FINDINGS.md).
 3. PO chọn cách phối hợp khi Claude không chạy được ứng dụng (P-14) và quyết định có cho phép bắt đầu Phase 2 không.
 4. PO nêu định hướng cho P-28 và P-29. Hai mục này còn cần kiểm chứng kỹ thuật, và chỉ thử nghiệm khi PO cho phép.
 5. Ước lượng lại, rồi PO mới chốt P-08 và P-30.
 
-Technical debt: nhánh `docs/1-phase-0-acceptance` và `docs/3-phase-1-consolidation` đã merge, có thể xóa.
+Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation` và `docs/5-product-governance-scope` đã merge, có thể xóa.
