@@ -343,7 +343,7 @@
   SUBMITS.manual = function (form) {
     var r = readDish(form, true); ui.manual = r.raw; ui.manualErr = r.errors;
     if (r.bad) { ui.preview = null; refresh(); focusFirstError(main); return; }
-    var nd = E.newDish(r.value); if (r.raw.portion) nd.portionKind = "user";
+    var nd = E.newDish(r.value); nd.portionKind = r.raw.portion ? "user" : "assumption";
     showPreview({ rows: [{ line: 1, dish: nd }], errors: [], skipped: [] });
   };
 
@@ -352,7 +352,7 @@
     function inp(name, label, attrs, help) { var id = pre + "-" + name, bad = err[name]; return '<div class="f"><label class="lab" for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" value="' + h(v[name]) + '" ' + attrs + ' data-k="' + id + '" aria-describedby="' + id + '-d"' + (bad ? ' aria-invalid="true"' : "") + '><p class="' + (bad ? "err" : "help") + '" id="' + id + '-d">' + h(bad || help) + "</p></div>"; }
     return '<div class="form">' + inp("name", "Tên món", 'type="text" maxlength="80" autocomplete="off"', "Ví dụ: Bạch tuộc nướng") +
       '<div class="f"><label class="lab" for="' + pre + '-group">Nhóm món</label><select id="' + pre + '-group" name="group" data-k="' + pre + '-group">' + (noAuto ? "" : '<option value="">Để bộ luật gợi ý (mô phỏng)</option>') + D.groups.map(function (g) { return '<option value="' + g.id + '"' + (v.group === g.id ? " selected" : "") + ">" + h(g.name) + "</option>"; }).join("") + '</select><p class="help">Món gợi ý phải được bạn xác nhận mới đưa vào phép tính.</p></div>' +
-      inp("price", "Giá nguyên liệu, đồng/kg", 'type="text" inputmode="numeric" autocomplete="off"', "Để trống nếu chưa biết") + inp("portion", "Khối lượng một phần, gram", 'type="text" inputmode="numeric" autocomplete="off"', "Từ 1 đến 2.000") + inp("ratio", "Tỷ lệ ăn được, %", 'type="text" inputmode="numeric" autocomplete="off"', "Phần còn lại sau khi bỏ vỏ, xương") + "</div>";
+      inp("price", "Giá nguyên liệu, đồng/kg", 'type="text" inputmode="numeric" autocomplete="off"', "Để trống nếu chưa biết") + inp("portion", "Khối lượng một phần, gram", 'type="text" inputmode="numeric" autocomplete="off"', "Từ 1 đến 2.000. Món mới để trống thì dùng 60 g, là giả định") + inp("ratio", "Tỷ lệ ăn được, %", 'type="text" inputmode="numeric" autocomplete="off"', "Phần còn lại sau khi bỏ vỏ, xương") + "</div>";
   }
   function readDish(form, isNew) {
     var raw = {}, er = {}, val = {};
@@ -447,13 +447,13 @@
   ACTS["dish-new"] = function (b) {
     var key = b.dataset.k;
     openDlg = SBO.dialog({ title: "Thêm món vào " + S.tier().name, className: "dish-dlg", body: "", onClose: function () { openDlg = null; if (screen === "menu") focusKey(main, key) || focusKey(main, "q"); } });
-    openDlg.id = null; dlgBody(editHtml({ ratio: 100, portion: 60 }, {}), "e-name");
+    openDlg.id = null; dlgBody(editHtml({ ratio: 100 }, {}), "e-name");
   };
   SUBMITS["dish-save"] = function (form) {
     var r = readDish(form, !openDlg.id), id = openDlg.id;
     if (r.bad) { dlgBody(editHtml(r.raw, r.errors)); focusFirstError(openDlg.el); return; }
     if (!id) {
-      var nd = E.newDish(r.value); if (r.raw.portion) nd.portionKind = "user"; S.addDish(nd); ui.panDish = nd.id; ui.q = ui.group = ui.flag = ""; refresh(); openDlg.close();
+      var nd = E.newDish(r.value); nd.portionKind = r.raw.portion ? "user" : "assumption"; S.addDish(nd); ui.panDish = nd.id; ui.q = ui.group = ui.flag = ""; refresh(); openDlg.close();
       SBO.toast("Đã thêm " + nd.name + "." + (nd.label.status === "suggested" ? " Nhãn nhóm cần bạn xác nhận." : "")); return;
     }
     if (r.value.portionG !== S.dish(id).portionG) r.value.portionKind = "user";

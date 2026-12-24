@@ -148,8 +148,8 @@
   /* ================= 1. Trang chủ ================= */
   /* id, desktop x y rộng (x, y theo % khung; rộng theo vw), mobile x y rộng (0 = ẩn) */
   var HERO = [
-    ["cua", 80, 30, 32, 72, 40, 54], ["ca-hoi", 57, 61, 25, 27, 70, 44], ["tom-su", 50, 7, 22, 12, 10, 36], ["hau", 75, 92, 20, 95, 88, 30],
-    ["dua-hau", 98, 88, 24, 0, 0, 0], ["rau-muong", 25, -3, 17, 0, 0, 0], ["oc-huong", 3, 13, 19, 0, 0, 0], ["banh-bao", 101, 57, 13, 0, 0, 0]
+    ["cua", 80, 30, 32, 72, 40, 54], ["ca-hoi", 57, 63, 25, 27, 70, 44], ["tom-su", 50, 7, 22, 12, 10, 36], ["hau", 75, 92, 20, 95, 90, 30],
+    ["dua-hau", 98, 88, 24, 0, 0, 0], ["rau-muong", 25, -3, 17, 0, 0, 0], ["oc-huong", 3, 13, 19, 0, 0, 0], ["banh-bao", 101, 51, 13, 0, 0, 0]
   ];
   function heroCard(id) {
     var d = SBO.by(D.dishes, id), p = portion(d);
@@ -322,7 +322,7 @@
       (c.cls !== "A" ? '<p class="feat-flag">' + E(c.reason) + "</p>" : "") +
       '<p class="acts"><button type="button" class="btn" data-act="dish-open" data-id="' + E(d.id) + '">Nguồn giá và dị ứng</button><button type="button" class="link" data-act="dish-edit" data-id="' + E(d.id) + '">Sửa</button><button type="button" class="link" data-act="dish-del" data-id="' + E(d.id) + '">Xóa khỏi thực đơn</button></p></div>';
   }
-  function menuCount() { var n = menuList().length, t = S.dishes().length; return n === t ? t + " món" : n + " trên " + t + " món"; }
+  function menuCount() { var n = menuList().length, t = S.dishes().length; return (n === t ? t + " món" : n + " trên " + t + " món") + (ui.flag === "unverified" && !S.get().allergies.length ? ". Bạn chưa khai dị ứng nên bộ lọc xét mọi nhóm dị ứng." : ""); }
   SCREEN.menu = function () {
     var ds = S.dishes(); if (!ds.some(function (d) { return d.id === ui.pick; })) ui.pick = (SBO.by(ds, "ca-hoi") || ds[0] || {}).id || null;
     return '<header class="spread-head"><h1>Thực đơn ' + S.tier().name + "</h1><p>" + E(S.restaurant().name) + ". Số bên phải là giá trị nguyên liệu tham chiếu của một phần, không phải giá bán.</p></header>" +
@@ -605,7 +605,7 @@
   AFTER.whatif = function () { wi = { on: {}, slots: SLOTS.map(function () { return null; }), first: true }; wiPaint(true); };
   function wiSoon(done) { if (done) { if (raf) cancelAnimationFrame(raf); raf = 0; wiPaint(false, true); return; } if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (cur === "whatif") wiPaint(false); }); }
   function wiPlates(items) {
-    var box = $("wi-table"), want = {};
+    var box = $("wi-table"), want = {}, left = 0;
     items.forEach(function (x) { want[x.dish.id] = x; });
     Object.keys(wi.on).forEach(function (id) {
       if (want[id]) return; var o = wi.on[id]; o.el.classList.add("off"); wi.slots[o.slot] = null; delete wi.on[id];
@@ -614,24 +614,24 @@
     items.forEach(function (x) {
       var id = x.dish.id, o = wi.on[id];
       if (o) { if (o.n !== x.portions) { o.n = x.portions; o.el.innerHTML = wiPlate(x); } return; }
-      var slot = wi.slots.indexOf(null); if (slot < 0) return;
+      var slot = wi.slots.indexOf(null); if (slot < 0) { left++; return; } /* bàn có 17 chỗ; phần còn lại được nói rõ bằng chữ */
       var p = SLOTS[slot], el = document.createElement("div");
       el.className = "wp" + (wi.first ? "" : " off"); el.style.cssText = "left:" + p[0] + "%;top:" + p[1] + "%;width:" + p[2] + "%"; el.innerHTML = wiPlate(x);
       box.appendChild(el); wi.slots[slot] = id; wi.on[id] = { el: el, slot: slot, n: x.portions };
       if (!wi.first) { void el.offsetWidth; el.classList.remove("off"); }
     });
-    wi.first = false;
+    wi.first = false; return left;
   }
   function wiPlate(x) { return stack(x.dish, x.portions) + (x.portions > 1 ? '<b class="wp-n">' + x.portions + "</b>" : ""); }
   function wiPaint(first, done) {
     var r = S.simResult(), b = S.result(), max = wiMax(), el = $("wi-after"), dirty = !!S.get().sim, names = function (q) { return q.menu.items.map(function (x) { return x.dish.name; }); };
-    wiPlates(r.menu.items);
+    var left = wiPlates(r.menu.items);
     el.querySelector(".wi-label").textContent = vLabel(r);
     el.querySelector(".wi-nums").hidden = !usable(r); el.querySelector(".wi-none").hidden = usable(r); el.querySelector(".wi-none").innerHTML = wiNone(r);
     if (usable(r)) { stripSet(el.querySelector(".strip"), r.ceiling, r.price, max); el.querySelector(".wi-t").textContent = wiNums(r); }
     var nb = names(b), nr = names(r), add = nr.filter(function (x) { return !has(nb, x); }), out = nb.filter(function (x) { return !has(nr, x); });
     var change = !dirty ? "Chưa có thay đổi nào." : add.length || out.length ? (add.length ? "Thêm vào bàn: " + add.join(", ") + ". " : "") + (out.length ? "Rút khỏi bàn: " + out.join(", ") + "." : "") : "Các món trên bàn không đổi.";
-    $("wi-list").innerHTML = "<b>Trên bàn:</b> " + (r.menu.items.length ? r.menu.items.map(function (x) { return E(x.dish.name) + " " + x.portions + " phần"; }).join(", ") : "không có món nào") + ".<br>" + E(change);
+    $("wi-list").innerHTML = "<b>Trên bàn:</b> " + (r.menu.items.length ? r.menu.items.map(function (x) { return E(x.dish.name) + " " + x.portions + " phần"; }).join(", ") : "không có món nào") + "." + (left ? " Hình bàn chỉ đủ chỗ cho " + SLOTS.length + " món, " + left + " món còn lại chỉ có trong danh sách này." : "") + "<br>" + E(change);
     $("wi-apply").disabled = $("wi-reset").disabled = !dirty;
     if (done) say("Sau thay đổi: " + vLabel(r) + ". " + (usable(r) ? "Giá trị cơ sở " + F.money(r.ceiling.base) + ". " : "") + change);
   }

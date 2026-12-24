@@ -97,6 +97,7 @@ label:has(> input:focus-visible) { outline: 3px solid var(--jade); outline-offse
 .hero { position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .hero-stage { position: relative; height: 72vw; }
 .hp { position: absolute; left: var(--mx); top: var(--my); width: var(--mw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; }
+.hp > * { pointer-events: none; } /* hình đĩa là khung vuông: nếu nhận bấm thì bốn góc đè lên đĩa bên cạnh. Nút tròn tự bắt đúng hình tròn */
 .hp .dish { transition: transform .7s var(--ease); }
 .hp:hover .dish, .hp[aria-pressed="true"] .dish { transform: scale(1.035); }
 .hp::after { content: ""; position: absolute; inset: 4.6%; border-radius: 50%; border: 2.5px solid var(--gold); opacity: 0; transform: scale(1.035); transition: opacity .5s var(--ease); pointer-events: none; }
@@ -571,6 +572,12 @@ tbody td { font-family: var(--serif); font-size: 1.0625rem; }
 }
 @media (min-width: 1280px) { .taste { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wi-ctrl .taste { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 960px) { .wi-ctrl .taste { grid-template-columns: minmax(0, 1fr); } }
+/* Tiêu đề neo ở đáy và cao dần khi màn hẹp lại: đĩa ốc hương thu nhỏ và lùi lên để không chạm dòng đầu */
+@media (min-width: 960px) and (max-width: 1439px) { .hp[data-id="oc-huong"] { top: 2%; width: 16vw; } }
+/* Chiều cao trang bìa dừng ở 1000px nhưng bề rộng đĩa tính theo vw: thu đĩa lại ở màn rất rộng để chúng không đè nhau */
+@media (min-width: 1800px) { .hp { width: calc(var(--w) * .9); } } @media (min-width: 2200px) { .hp { width: calc(var(--w) * .75); } }
+/* Không đủ chỗ bên phải danh sách 940px: danh sách nhường một dải ở mép phải cho đĩa */
+@media (min-width: 640px) and (max-width: 1023px) { .toc-plate { left: calc(100vw - 20vmin); } .toc-list { width: calc(100% - 22vmin); } .toc-foot { max-width: min(640px, calc(100% - 22vmin)); } }
 @media (max-width: 1279px) { .mast-ctx { display: none; } .mast-theme { margin-left: auto; } .mast-brand { margin-right: 0; } }
 @media (max-width: 959px) {
   :root { --mast: 84px; }

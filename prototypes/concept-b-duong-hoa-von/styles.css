@@ -321,5 +321,5 @@ select { appearance: none; -webkit-appearance: none; padding-right: 30px; backgr
 .g-glow { fill: none; stroke: var(--value); stroke-width: 10; stroke-linejoin: round; opacity: 0; } .g-band-h { display: none; } .g-hatch { stroke: var(--value); stroke-width: 1; opacity: .35; }
 [data-theme="dark"] .g-glow { opacity: .16; } [data-theme="dark"] .g-band-h { display: inline; } [data-theme="dark"] .g-band { fill: rgba(156, 192, 255, .05); }
 /* Làn so sánh: màn hẹp ghi số thành dòng để nhãn không chồng nhau */
-.lbrow { display: none; }
+.lbrow { display: none; } .tight .trk .lb { display: none; } .tight .trk { height: 74px; } .tight .lbrow { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-bottom: 8px; color: var(--sub); font-variant-numeric: tabular-nums; } .tight .lbrow b { color: var(--ink); }
 @media (max-width: 599px) { .trk .lb { display: none; } .trk { height: 74px; } .lbrow { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-bottom: 8px; color: var(--sub); font-variant-numeric: tabular-nums; } .lbrow b { color: var(--ink); } }

@@ -153,7 +153,7 @@
       var na = deg(o.needle || 0, span); /* kim ở nửa dưới thì chữ đơn vị dời lên nửa trên */
       units.setAttribute("transform", na > 100 && na < 262 ? "translate(0 -106)" : "translate(0 0)");
       turn(o.needle || 0, o.instant);
-      show(needle, !o.cover); show(cover, !!o.cover);
+      show(needle, !o.cover); show(cover, !!o.cover); show(units, !o.cover); /* mặt giấy che kín chữ đơn vị */
       show(ghost, !o.cover && o.ghost != null); if (o.ghost != null) rot(ghost, o.ghost);
       show(be, !o.cover && o.be != null);
       if (o.be != null) {

@@ -257,7 +257,7 @@
   function newDish(o) {
     var s = suggestLabel(o.name), al = {}, auto = !o.group;
     D.allergens.forEach(function (a) { al[a.id] = s.allergens[a.id] || "chua_ro"; });
-    return { id: "user-" + ++uid, name: String(o.name).trim().slice(0, 80), group: o.group || s.group, art: s.art, pricePerKg: o.pricePerKg || null, portionG: o.portionG || 60, edibleRatio: o.edibleRatio || 1,
+    return { id: "user-" + ++uid, name: String(o.name).trim().slice(0, 80), group: o.group || s.group, art: s.art, pricePerKg: o.pricePerKg || null, portionG: o.portionG || 60, portionKind: o.portionG ? "user" : "assumption", edibleRatio: o.edibleRatio || 1,
       priceKind: o.pricePerKg ? "user" : "missing", source: null, confidence: "Thấp", allergens: al, tags: [], tagsKnown: false, desc: "Món bạn thêm trong phiên này.",
       label: { origin: auto ? "ai" : "user", status: auto ? "suggested" : "confirmed", matched: s.matched }, altPricePerKg: null, altNote: null };
   }
