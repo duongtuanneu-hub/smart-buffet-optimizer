@@ -1,0 +1,32 @@
+# Prototype Phase 2B
+
+Ba concept giao diện để Product Owner trải nghiệm và chọn hướng thiết kế (P-37). Đây là prototype: không phải mã production, không chốt framework, kiến trúc hay business rule nào.
+
+## Mở
+
+```bash
+open prototypes/index.html
+```
+
+Không cần cài đặt, server hay mạng. Portal cho phép mở từng concept, xem cạnh nhau, đổi cỡ màn hình, theme và hồ sơ mẫu.
+
+| Đường dẫn | Nội dung |
+| :--- | :--- |
+| [index.html](index.html) | Portal so sánh |
+| [concept-a-men-ngoc](concept-a-men-ngoc/) | Men Ngọc |
+| [concept-b-duong-hoa-von](concept-b-duong-hoa-von/) | Đường Hòa Vốn |
+| [concept-c-can-dong-ho](concept-c-can-dong-ho/) | Cân Đồng Hồ |
+| [qa/selftest.html](qa/selftest.html) | Tự kiểm tra engine và 24 màn hình ngay trong trình duyệt |
+| [shared](shared/) | Dữ liệu, engine mô phỏng, trạng thái phiên |
+
+## Kiến trúc nhỏ gọn
+
+`data.js` → `simulation.js` → `utilities.js` → `app.js` của từng concept. Tất cả là classic script trên một object `window.SBO`, để chạy được bằng `file://`. Concept chỉ lo giao diện; mọi con số lấy từ `SBO.store`, nên ba concept luôn cho cùng kết quả với cùng đầu vào.
+
+## Giới hạn
+
+- Nhà hàng, thực đơn và xác nhận dị ứng đều hư cấu. Giá có nguồn và giả định được ghi riêng ở từng món.
+- Engine là bản mô phỏng theo quy tắc nháp (P-10, P-17). Phân loại món dùng bộ luật từ khóa, **không có AI nào chạy**.
+- Nhập từ URL chỉ là mô phỏng, không gửi yêu cầu mạng.
+- Trạng thái nằm trong bộ nhớ của trang. Tải lại trang là mất. Dị ứng và sở thích tự khai không được lưu, không đưa vào URL và không chuyển giữa các concept.
+- Không dùng prototype để quyết định ăn uống khi bị dị ứng.

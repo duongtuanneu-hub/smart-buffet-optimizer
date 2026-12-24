@@ -1,0 +1,248 @@
+/* Trạng thái phiên, điều hướng, dialog, tooltip, cầu nối portal và tự kiểm tra.
+   Trạng thái chỉ nằm trong bộ nhớ của trang: không cookie, localStorage hay sessionStorage.
+   Dị ứng người dùng tự khai không bao giờ được đưa vào URL hoặc postMessage. */
+(function () {
+  "use strict";
+  var SBO = (window.SBO = window.SBO || {}), D = SBO.data;
+
+  SBO.errors = [];
+  window.addEventListener("error", function (e) { SBO.errors.push(String(e.message) + " @" + String(e.filename || "").split("/").pop() + ":" + e.lineno); });
+  window.addEventListener("unhandledrejection", function (e) { SBO.errors.push("Promise: " + String(e.reason)); });
+
+  /* ---- Định dạng ---- */
+  var nf = new Intl.NumberFormat("vi-VN");
+  SBO.fmt = {
+    num: function (n) { return nf.format(Math.round(n)); },
+    /* Tiền ước tính làm tròn tới nghìn đồng; so sánh luôn dùng số chưa làm tròn */
+    money: function (n) { return nf.format(Math.round(n / 1000) * 1000) + "đ"; },
+    moneyK: function (n) { return nf.format(Math.round(n / 1000)) + "k"; },
+    signed: function (n) { return (n >= 0 ? "+" : "−") + SBO.fmt.money(Math.abs(n)); },
+    grams: function (n) { return nf.format(Math.round(n)) + " g"; },
+    pct: function (n) { return (n >= 0 ? "+" : "−") + nf.format(Math.round(Math.abs(n))) + "%"; }
+  };
+  SBO.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  SBO.reducedMotion = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  SBO.by = function (list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; };
+
+  /* ---- Store ---- */
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function freshMenus() {
+    var out = {};
+    D.restaurants.forEach(function (r) {
+      var dishes = clone(D.dishes);
+      if (!r.askedAllergens) dishes.forEach(function (x) { for (var a in x.allergens) if (x.allergens[a] === "khong_ghi_nhan") x.allergens[a] = "chua_ro"; });
+      out[r.id] = { dishes: dishes, standard: D.tiers[0].dishIds.slice(), premium: D.tiers[1].dishIds.slice() };
+    });
+    return out;
+  }
+  function profileFields(id) {
+    var p = SBO.by(D.profiles, id) || D.profiles[0];
+    return { profileId: p.id, capacity: p.capacity, allergies: p.allergies.slice(), avoid: [], likes: [], diets: [], mode: "max_value" };
+  }
+  function initial() {
+    var s = { restaurantId: "mau", tierId: "premium", theme: "light", maxPortions: D.settings.maxPortions, menus: freshMenus(), sim: null };
+    return Object.assign(s, profileFields("p1"));
+  }
+  var state = initial(), subs = [], cache = {}, version = 0;
+  function emit(keys) { version++; cache = {}; subs.slice().forEach(function (f) { f(state, keys); }); }
+  function memo(key, fn) { return key in cache ? cache[key] : (cache[key] = fn()); }
+  function menuRec() { return state.menus[state.restaurantId]; }
+
+  var store = (SBO.store = {
+    get: function () { return state; },
+    set: function (patch) { Object.assign(state, patch); emit(Object.keys(patch)); },
+    subscribe: function (f) { subs.push(f); return function () { subs = subs.filter(function (x) { return x !== f; }); }; },
+    tier: function (id) { return SBO.by(D.tiers, id || state.tierId); },
+    restaurant: function () { return SBO.by(D.restaurants, state.restaurantId); },
+    profile: function () { return SBO.by(D.profiles, state.profileId); },
+    /* true khi người dùng đã chỉnh khác hồ sơ mẫu */
+    customized: function () {
+      var p = store.profile();
+      return state.capacity !== p.capacity || String(state.allergies.slice().sort()) !== String(p.allergies.slice().sort()) || state.avoid.length + state.likes.length + state.diets.length > 0;
+    },
+    dishes: function (tierId) { var m = menuRec(), ids = m[tierId || state.tierId]; return m.dishes.filter(function (x) { return ids.indexOf(x.id) >= 0; }); },
+    dish: function (id) { return SBO.by(menuRec().dishes, id); },
+    setProfile: function (id) { if (SBO.by(D.profiles, id)) { state.sim = null; store.set(profileFields(id)); } },
+    toggle: function (key, id) { /* key: allergies | avoid | likes | diets */
+      var has = state[key].indexOf(id) >= 0, p = {};
+      p[key] = has ? state[key].filter(function (x) { return x !== id; }) : state[key].concat(id);
+      if (!has && key === "avoid") p.likes = state.likes.filter(function (x) { return x !== id; });
+      if (!has && key === "likes") p.avoid = state.avoid.filter(function (x) { return x !== id; });
+      store.set(p); return !has;
+    },
+    addDish: function (dish, tierId) { var m = menuRec(); m.dishes.push(dish); m[tierId || state.tierId].push(dish.id); emit(["menus"]); return dish; },
+    /* Đổi tên hoặc nhóm thì xác nhận dị ứng cũ mất hiệu lực (giả định, P-32). Trả về true nếu đã xóa xác nhận. */
+    updateDish: function (id, patch) {
+      var x = store.dish(id), cleared = false; if (!x) return false;
+      if ((patch.name != null && patch.name !== x.name) || (patch.group != null && patch.group !== x.group)) {
+        for (var a in x.allergens) if (x.allergens[a] === "khong_ghi_nhan") { x.allergens[a] = "chua_ro"; cleared = true; }
+        x.label = { origin: "user", status: "confirmed" };
+        if (patch.name != null && patch.name !== x.name) x.tagsKnown = false;
+      }
+      if ("pricePerKg" in patch && patch.pricePerKg !== x.pricePerKg) { x.priceKind = patch.pricePerKg ? "user" : "missing"; x.source = null; x.altPricePerKg = null; }
+      Object.assign(x, patch); emit(["menus"]); return cleared;
+    },
+    confirmLabel: function (id) { var x = store.dish(id); if (x) { x.label = { origin: x.label.origin, status: "confirmed" }; emit(["menus"]); } },
+    setAllergen: function (id, allergen, value) { var x = store.dish(id); if (x && D.allergenStates[value]) { x.allergens[allergen] = value; emit(["menus"]); } },
+    /* Xóa khỏi hạng vé đang chọn; trả về hàm hoàn tác */
+    removeDish: function (id) {
+      var m = menuRec(), t = state.tierId, i = m[t].indexOf(id); if (i < 0) return function () {};
+      m[t].splice(i, 1); emit(["menus"]);
+      return function () { m[t].splice(i, 0, id); emit(["menus"]); };
+    },
+    input: function (tierId, over) {
+      return Object.assign({ dishes: store.dishes(tierId), price: store.tier(tierId).price, capacity: state.capacity, allergies: state.allergies, avoid: state.avoid, likes: state.likes, diets: state.diets, mode: state.mode, maxPortions: state.maxPortions }, over || {});
+    },
+    result: function (tierId) { var t = tierId || state.tierId; return memo("r" + t, function () { return SBO.engine.evaluate(store.input(t)); }); },
+    questions: function (tierId) { var t = tierId || state.tierId; return memo("q" + t, function () { return SBO.engine.questions(store.result(t)); }); },
+    compare: function () { return memo("cmp", function () { return SBO.engine.compare(store.result("standard"), store.result("premium")); }); },
+    /* Mô phỏng what-if: lớp phủ, không đụng hồ sơ cho tới khi applySim(). Trường: capacity, price, likes, avoid, mode, precooked, maxPortions */
+    sim: function () { return state.sim || {}; },
+    setSim: function (patch) { state.sim = Object.assign({}, state.sim, patch); emit(["sim"]); },
+    resetSim: function () { state.sim = null; emit(["sim"]); },
+    simResult: function () { return memo("sim", function () { return SBO.engine.evaluate(store.input(state.tierId, state.sim || {})); }); },
+    /* Giá vé, loại hàng và số phần tối đa giả định không thuộc hồ sơ nên không được áp dụng */
+    applySim: function () { var s = state.sim || {}, p = { sim: null }; ["capacity", "likes", "avoid", "mode"].forEach(function (k) { if (k in s) p[k] = s[k]; }); store.set(p); },
+    reset: function () { var t = state.theme; state = initial(); state.theme = t; emit(["reset"]); }
+  });
+
+  /* ---- Điều hướng: #/home … #/compare ---- */
+  SBO.SCREENS = [
+    { id: "home", name: "Trang chủ" }, { id: "restaurant", name: "Nhà hàng và vé" }, { id: "menu", name: "Thực đơn" }, { id: "profile", name: "Hồ sơ của bạn" },
+    { id: "optimize", name: "Tính toán" }, { id: "results", name: "Kết quả" }, { id: "whatif", name: "Thử thay đổi" }, { id: "compare", name: "So sánh hạng vé" }
+  ];
+  SBO.CONCEPTS = [
+    { id: "a", name: "Men Ngọc", dir: "concept-a-men-ngoc" }, { id: "b", name: "Đường Hòa Vốn", dir: "concept-b-duong-hoa-von" }, { id: "c", name: "Cân Đồng Hồ", dir: "concept-c-can-dong-ho" }
+  ];
+  SBO.screen = function () { var id = location.hash.replace(/^#\/?/, ""); return SBO.by(SBO.SCREENS, id) ? id : "home"; };
+  SBO.go = function (id) { if (SBO.screen() === id && location.hash) render(id); else location.hash = "#/" + id; };
+  SBO.next = function (step) { var i = SBO.SCREENS.map(function (s) { return s.id; }).indexOf(SBO.screen()) + step; return SBO.SCREENS[i] || null; };
+
+  var current = null, render = function () {};
+  /* opts: { concept: "a", render: function (screenId) {}, onTheme?: function (theme) {} } */
+  SBO.start = function (opts) {
+    var q = new URLSearchParams(location.search), s = {}, has = function (list, v) { return !!SBO.by(list, v); };
+    if (has(D.profiles, q.get("profile"))) Object.assign(state, profileFields(q.get("profile")));
+    if (has(D.restaurants, q.get("restaurant"))) s.restaurantId = q.get("restaurant");
+    if (has(D.tiers, q.get("tier"))) s.tierId = q.get("tier");
+    if (has(D.modes, q.get("mode"))) s.mode = q.get("mode");
+    var cap = +q.get("cap"); if (cap >= D.settings.minCapacity && cap <= D.settings.maxCapacity) s.capacity = Math.round(cap / 5) * 5;
+    s.theme = q.get("theme") === "dark" || q.get("theme") === "light" ? q.get("theme") : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    Object.assign(state, s);
+    current = opts.concept;
+    SBO.embedded = window.parent !== window;
+    document.documentElement.toggleAttribute("data-embedded", SBO.embedded);
+    function theme() { document.documentElement.dataset.theme = state.theme; document.documentElement.style.colorScheme = state.theme; if (opts.onTheme) opts.onTheme(state.theme); }
+    var first = true;
+    render = function (id) {
+      closeDialogs(); hideTip();
+      document.title = SBO.by(SBO.SCREENS, id).name + " – " + SBO.by(SBO.CONCEPTS, current).name + " – Smart Buffet Optimizer";
+      opts.render(id);
+      if (!first) { window.scrollTo(0, 0); var h = document.querySelector("main h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+      first = false; report();
+    };
+    store.subscribe(function (st, keys) { if (keys.indexOf("theme") >= 0) theme(); report(); });
+    window.addEventListener("hashchange", function () { render(SBO.screen()); });
+    theme(); render(SBO.screen());
+    if (q.get("lost") === "1") SBO.toast("Dị ứng và sở thích bạn tự khai không được chuyển giữa các concept để bảo vệ riêng tư. Hãy khai lại nếu cần.", { sticky: true });
+  };
+  SBO.conceptUrl = function (id, screen) {
+    var c = SBO.by(SBO.CONCEPTS, id), p = store.profile(), q = new URLSearchParams({ profile: state.profileId, restaurant: state.restaurantId, tier: state.tierId, mode: state.mode, cap: state.capacity, theme: state.theme });
+    if (String(state.allergies.slice().sort()) !== String(p.allergies.slice().sort()) || state.avoid.length + state.diets.length + state.likes.length) q.set("lost", "1");
+    return "../" + c.dir + "/index.html?" + q + "#/" + (screen || SBO.screen());
+  };
+
+  /* ---- Dialog gốc của trình duyệt. SBO.dialog({ title, body (HTML đã escape), className, onOpen(el, close) }) ---- */
+  SBO.dialog = function (o) {
+    var el = document.createElement("dialog"), id = "dlg-" + Math.random().toString(36).slice(2, 8);
+    el.className = "sbo-dialog " + (o.className || ""); el.setAttribute("aria-labelledby", id);
+    el.innerHTML = '<div class="sbo-dialog-in"><header class="sbo-dialog-head"><h2 id="' + id + '">' + SBO.esc(o.title) + '</h2><button type="button" class="sbo-dialog-x" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header><div class="sbo-dialog-body">' + o.body + "</div></div>";
+    var back = document.activeElement;
+    function close() { if (el.open) el.close(); }
+    el.addEventListener("click", function (e) { if (e.target === el || e.target.closest("[data-close]")) close(); });
+    el.addEventListener("close", function () { el.remove(); if (back && back.isConnected) back.focus(); if (o.onClose) o.onClose(); });
+    document.body.appendChild(el); el.showModal(); if (o.onOpen) o.onOpen(el, close);
+    return { el: el, close: close };
+  };
+  function closeDialogs() { Array.prototype.forEach.call(document.querySelectorAll("dialog.sbo-dialog[open]"), function (d) { d.close(); }); }
+
+  /* ---- Toast. SBO.toast("Đã xóa", { action: "Hoàn tác", onAction, sticky }) ---- */
+  SBO.toast = function (text, o) {
+    o = o || {}; var box = document.querySelector(".sbo-toasts");
+    if (!box) { box = document.createElement("div"); box.className = "sbo-toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+    while (box.children.length > 1) box.firstChild.remove();
+    var t = document.createElement("div"); t.className = "sbo-toast"; var s = document.createElement("span"); s.textContent = text; t.appendChild(s);
+    function kill() { clearTimeout(timer); t.remove(); }
+    function btn(label, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = function () { kill(); if (fn) fn(); }; t.appendChild(b); }
+    if (o.action) btn(o.action, o.onAction); btn("Đóng");
+    box.appendChild(t); var timer = o.sticky ? 0 : setTimeout(kill, o.action ? 9000 : 5000);
+  };
+
+  /* ---- Tooltip: <button type="button" data-tip="…">. Hover, focus hoặc chạm; Esc để đóng ---- */
+  var tip = null, tipFor = null, tipTimer = 0;
+  function hideTip() { clearTimeout(tipTimer); if (tip) tip.remove(); if (tipFor) tipFor.removeAttribute("aria-describedby"); tip = tipFor = null; }
+  function showTip(b) {
+    if (tipFor === b) return; hideTip(); tipFor = b;
+    tip = document.createElement("div"); tip.className = "sbo-tip"; tip.id = "sbo-tip"; tip.setAttribute("role", "tooltip"); tip.textContent = b.dataset.tip;
+    (b.closest("dialog") || document.body).appendChild(tip); b.setAttribute("aria-describedby", "sbo-tip");
+    var r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth;
+    tip.style.position = "fixed"; tip.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + "px";
+  }
+  function tipTarget(e) { return e.target.closest ? e.target.closest("[data-tip]") : null; }
+  document.addEventListener("mouseover", function (e) { var b = tipTarget(e); if (b) { clearTimeout(tipTimer); showTip(b); } else if (tip && !(e.target.closest && e.target.closest(".sbo-tip"))) { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 200); } else clearTimeout(tipTimer); });
+  document.addEventListener("focusin", function (e) { var b = tipTarget(e); if (b) showTip(b); else hideTip(); });
+  document.addEventListener("click", function (e) { var b = tipTarget(e); if (b) showTip(b); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && tip) { hideTip(); e.preventDefault(); } });
+  window.addEventListener("scroll", hideTip, { passive: true });
+
+  /* ---- Cầu nối với portal qua postMessage. Chỉ nhận giá trị trong danh sách cho trước ---- */
+  function report() {
+    if (window.parent === window || !current) return;
+    window.parent.postMessage({ type: "sbo:state", concept: current, screen: SBO.screen(), profile: state.profileId, theme: state.theme, errors: SBO.errors.length }, "*");
+  }
+  window.addEventListener("message", function (e) {
+    if (window.parent === window || e.source !== window.parent || !e.data || !current) return;
+    var m = e.data;
+    if (m.type === "sbo:set") {
+      var p = {};
+      if (m.theme === "dark" || m.theme === "light") p.theme = m.theme;
+      if (SBO.by(D.restaurants, m.restaurant)) p.restaurantId = m.restaurant;
+      if (SBO.by(D.tiers, m.tier)) p.tierId = m.tier;
+      var data = p.restaurantId || p.tierId || m.profile;
+      if (Object.keys(p).length) store.set(p);
+      if (m.profile && m.profile !== state.profileId) store.setProfile(m.profile);
+      if (SBO.by(SBO.SCREENS, m.screen) && m.screen !== SBO.screen()) SBO.go(m.screen); else if (data) render(SBO.screen());
+    }
+    if (m.type === "sbo:audit") e.source.postMessage({ type: "sbo:audit-result", concept: current, screen: SBO.screen(), report: SBO.audit() }, "*");
+  });
+
+  /* ---- Tự kiểm tra màn hình đang mở: chạy trong trình duyệt thật, dùng bởi qa/selftest.html ---- */
+  function rgb(s) { var m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] == null ? 1 : p[3] }; }
+  function lum(c) { return [c.r, c.g, c.b].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (t, v, i) { return t + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function visible(el) { var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; }
+  function accName(el) { return (el.getAttribute("aria-label") || el.textContent || el.title || "").trim() || (el.getAttribute("aria-labelledby") ? "x" : "") || (el.labels && el.labels.length ? "x" : ""); }
+  function brief(el) { return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : "") + " “" + (el.textContent || "").trim().slice(0, 28) + "”"; }
+  SBO.audit = function () {
+    var out = { errors: SBO.errors.slice(), problems: [] }, doc = document.documentElement, add = function (k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); };
+    if (doc.scrollWidth > doc.clientWidth + 1) add("Tràn ngang", doc.scrollWidth + "px trên " + doc.clientWidth + "px");
+    if (document.querySelectorAll("main h1").length !== 1) add("Số h1 trong main", String(document.querySelectorAll("main h1").length));
+    var ids = {}; document.querySelectorAll("[id]").forEach(function (el) { if (ids[el.id]) add("Trùng id", el.id); ids[el.id] = 1; });
+    document.querySelectorAll("button, a[href], input, select, textarea, [role=button]").forEach(function (el) {
+      if (!visible(el)) return;
+      if (!accName(el)) add("Thiếu tên truy cập", el);
+      var r = el.getBoundingClientRect(), inline = getComputedStyle(el).display === "inline";
+      if (!inline && (r.width < 24 || r.height < 24) && !(el.labels && el.labels.length)) add("Vùng chạm dưới 24px", el);
+    });
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, seen = 0;
+    while ((n = w.nextNode()) && seen < 1500) {
+      if (!n.nodeValue.trim()) continue; var el = n.parentElement; if (!el || el.closest("svg, script, style, [aria-hidden=true], [disabled], [aria-disabled=true]") || !visible(el)) continue; seen++;
+      var cs = getComputedStyle(el), fg = rgb(cs.color), bg = null, unknown = false;
+      for (var a = el; a; a = a.parentElement) { var s = getComputedStyle(a); if (s.backgroundImage !== "none" || +s.opacity < 1) { unknown = true; break; } var b = rgb(s.backgroundColor); if (b && b.a === 1) { bg = b; break; } if (b && b.a > 0) { unknown = true; break; } }
+      if (unknown || !bg || !fg || fg.a < 1) continue;
+      var l1 = lum(fg), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
+      if (ratio < (large ? 3 : 4.5) - 0.01) add("Contrast " + ratio.toFixed(2), el);
+    }
+    out.checkedText = seen; return out;
+  };
+})();
