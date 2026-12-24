@@ -322,3 +322,5 @@ thead th { font: 700 1.05rem/1.2 var(--cond); border-bottom: 2px solid var(--ink
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .beam-span, .wt::after, .wk { forced-color-adjust: none; } }
+/* Ô bảng không ngắt giữa từ dù body cho phép ngắt tên món dài */
+.duel th, .duel td { overflow-wrap: break-word; }
