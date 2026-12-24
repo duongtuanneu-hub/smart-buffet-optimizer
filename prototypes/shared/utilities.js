@@ -50,7 +50,15 @@
 
   var store = (SBO.store = {
     get: function () { return state; },
-    set: function (patch) { Object.assign(state, patch); emit(Object.keys(patch)); },
+    set: function (patch) {
+      Object.assign(state, patch);
+      /* Đổi vé hoặc nhà hàng thì bỏ phương án thử cũ; đổi dị ứng hoặc chế độ ăn thì hồ sơ thật luôn thắng lớp thử */
+      if (state.sim && !("sim" in patch)) {
+        if ("tierId" in patch || "restaurantId" in patch) state.sim = null;
+        else if ("allergies" in patch || "diets" in patch) { state.sim = Object.assign({}, state.sim); delete state.sim.allergies; delete state.sim.diets; }
+      }
+      emit(Object.keys(patch));
+    },
     subscribe: function (f) { subs.push(f); return function () { subs = subs.filter(function (x) { return x !== f; }); }; },
     tier: function (id) { return SBO.by(D.tiers, id || state.tierId); },
     restaurant: function () { return SBO.by(D.restaurants, state.restaurantId); },
@@ -160,7 +168,7 @@
     var back = document.activeElement;
     function close() { if (el.open) el.close(); }
     el.addEventListener("click", function (e) { if (e.target === el || e.target.closest("[data-close]")) close(); });
-    el.addEventListener("close", function () { el.remove(); if (back && back.isConnected) back.focus(); if (o.onClose) o.onClose(); });
+    el.addEventListener("close", function () { var t = el.querySelector(".sbo-toasts"); if (t && t.children.length) document.body.appendChild(t); el.remove(); if (back && back.isConnected) back.focus(); if (o.onClose) o.onClose(); });
     document.body.appendChild(el); el.showModal(); if (o.onOpen) o.onOpen(el, close);
     return { el: el, close: close };
   };
@@ -168,8 +176,10 @@
 
   /* ---- Toast. SBO.toast("Đã xóa", { action: "Hoàn tác", onAction, sticky }) ---- */
   SBO.toast = function (text, o) {
-    o = o || {}; var box = document.querySelector(".sbo-toasts");
-    if (!box) { box = document.createElement("div"); box.className = "sbo-toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+    /* Dialog đang mở nằm ở top layer và làm phần còn lại inert, nên thông báo phải nằm trong dialog đó */
+    o = o || {}; var open = document.querySelectorAll("dialog[open]"), host = open.length ? open[open.length - 1] : document.body, box = document.querySelector(".sbo-toasts");
+    if (box && box.parentElement !== host) host.appendChild(box);
+    if (!box) { box = document.createElement("div"); box.className = "sbo-toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); host.appendChild(box); }
     while (box.children.length > 1) box.firstChild.remove();
     var t = document.createElement("div"); t.className = "sbo-toast"; var s = document.createElement("span"); s.textContent = text; t.appendChild(s);
     function kill() { clearTimeout(timer); t.remove(); }
