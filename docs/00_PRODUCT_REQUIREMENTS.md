@@ -94,7 +94,7 @@ Các mục "Định hướng" chưa có ngưỡng đo. Ngưỡng chỉ được 
 | :--- | :--- | :--- | :--- |
 | NFR-01 | Accuracy: con số có nguồn; thiếu dữ liệu thì nói thiếu | Confirmed phần nguồn; phần còn lại là định hướng | D-05; Vision |
 | NFR-02 | Explainability: người dùng hiểu vì sao có kết luận | Định hướng | Vision; tính năng tương ứng là FR-16 |
-| NFR-03 | UX/UI: hướng tới giao diện hoàn chỉnh, dễ dùng | Định hướng | Vision; D-28 cho phép frontend |
+| NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework và mức độ từng hạng mục chờ P-28 | D-38; Vision; D-28 |
 | NFR-04 | Maintainability, scalability: thêm nhà hàng, nguồn dữ liệu và tính năng mà không viết lại lõi | Định hướng | Vision |
 | NFR-05 | Resilience: chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng | Định hướng | Vision; CLAUDE mục 7 |
 | NFR-06 | Production readiness: chạy ổn định, có test | Định hướng | Vision |
@@ -150,6 +150,7 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 | Chủ đề | Mục chờ | Yêu cầu liên quan |
 | :--- | :--- | :--- |
 | Framework và mức độ frontend trong MVP | P-28 | FR-18, NFR-03 |
+| Hướng thiết kế hình ảnh; nguồn ảnh món ăn và landing page | P-37, P-39 | NFR-03 |
 | Slider **sở thích**, khác slider sức ăn; còn trong phạm vi, được phép cắt nếu cần (D-24) | P-31 | FR-12 |
 | Kiến trúc, database và tổ chức router | P-09 | FR-01 |
 | Response Schema có bắt buộc cho mọi endpoint không | P-15 | FR-01 |
