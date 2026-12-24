@@ -113,3 +113,7 @@ tmp/
 .idea/
 .DS_Store
 ~$*.xlsx
+
+# --- Kết quả QA tự động: ảnh chụp và báo cáo chạy trên máy cá nhân ---
+prototypes/qa/out/
+selftest-report*.json

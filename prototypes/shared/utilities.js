@@ -340,11 +340,24 @@
     var need = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5;
     if (!fg) return { state: "unknown", why: "màu chữ " + String(item.color).slice(0, 24), need: need };
     function take(r) { if (!r) lost = true; else got = got ? { worst: Math.min(got.worst, r.worst), best: Math.min(got.best, r.best) } : r; }
-    var hit = 0, over = 0;
+    var hit = 0, over = 0, drawn = false;
+    /* Chữ SVG có lúc không có trong elementsFromPoint dù đang hiện. Trong SVG, thứ tự vẽ là thứ tự tài liệu, nên lớp nằm dưới vẫn xác định được.
+       Chỉ dùng cách này khi điểm đo nằm trong chính khung chữ tính từ getBBox và ma trận, và khi tấm SVG chứa nó có mặt tại điểm đó */
+    function svgStack(s, x, y) {
+      var top = el.ownerSVGElement, m = el.getScreenCTM && el.getScreenCTM(); if (!top || !m) return null; while (top.ownerSVGElement) top = top.ownerSVGElement;
+      var b = el.getBBox(), q = new DOMPoint(x, y).matrixTransform(m.inverse()); if (!has({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height }, q.x, q.y)) return null;
+      for (var a = el; a && a !== top.parentElement; a = a.parentElement) { var k = getComputedStyle(a); if (k.clipPath !== "none" || (k.maskImage && k.maskImage !== "none") || (k.mask && !/^none/.test(k.mask))) return null; } /* bị cắt thì khung chữ không cho biết phần còn thấy */
+      var from = s.findIndex(function (t) { return top.contains(t); }); if (from < 0) return null;
+      var above = s.slice(0, from), inside = s.slice(from), under = inside.filter(function (t) { return !top.contains(t) || t.compareDocumentPosition(el) & 4; });
+      if (inside.some(function (t) { return under.indexOf(t) < 0 && /^(use|image|foreignObject)$/i.test(t.tagName); })) return null; /* hình ghép vẽ sau chữ: không biết có che hay không */
+      var hides = above.some(function (t) { return opaque(t) && (!pinned(t) || pinned(el)); }) || inside.some(function (t) { if (under.indexOf(t) >= 0 || !t.isPointInFill) return false; var c = rgb(getComputedStyle(t).fill); return !!c && c.a === 1 && +getComputedStyle(t).fillOpacity === 1 && !fades(t).length && t.isPointInFill(new DOMPoint(x, y).matrixTransform(t.getScreenCTM().inverse())); });
+      return { layers: [el].concat(under), hides: hides };
+    }
     function sample() {
       pts = []; (rs.length > 1 ? [rs[0], rs[rs.length - 1]] : [rs[0]]).forEach(function (r) { var y = (r.top + r.bottom) / 2; [r.left + 2, (r.left + r.right) / 2, r.right - 2].forEach(function (x) { pts.push([x, y]); }); });
       pts.forEach(function (p) {
-        var s = document.elementsFromPoint(p[0], p[1]), i = s.indexOf(el); if (i < 0) return;
+        var s = document.elementsFromPoint(p[0], p[1]), i = s.indexOf(el);
+        if (i < 0) { var g = svgStack(s, p[0], p[1]); if (g) { hit++; drawn = true; if (g.hides) over++; take(ratioAt(el, fg, g.layers, p[0], p[1])); } return; }
         hit++; if (s.slice(0, i).some(function (t) { return !el.contains(t) && opaque(t) && !pinned(t); })) over++;
         take(ratioAt(el, fg, s.slice(i), p[0], p[1]));
       });
@@ -352,13 +365,14 @@
     sample();
     if (!hit) { reveal(el); rs = item.rects(); if (rs.length) sample(); } /* bị một vùng cuộn bên trong che */
     if (!hit) { /* vẫn không thấy, ví dụ link bỏ qua nằm ngoài trang: chỉ kết luận khi chính phần tử có nền đục, không đoán theo phần tử cha */
-      if (!opaque(el)) return { state: "unknown", why: "không nhìn thấy tại điểm đo", need: need };
+      if (!opaque(el)) return { state: "unknown", why: "không nhìn thấy tại điểm đo", need: need, detail: where(rs) };
       take(ratioAt(el, fg, [el], pts[1][0], pts[1][1]));
     }
-    if (got && got.best < need - 0.01) return { state: "fail", worst: got.worst, best: got.best, need: need };
+    if (got && got.best < need - 0.01) return { state: "fail", covered: over === hit && hit > 0, drawn: drawn, worst: got.worst, best: got.best, need: need };
     if (!got || lost) return { state: "unknown", why: "nhiều lớp opacity lồng nhau", need: need };
-    return { covered: over === hit && hit > 0, state: got.worst >= need - 0.01 ? "pass" : "unknown", why: "nền nhiều màu, từ " + got.worst.toFixed(2) + " đến " + got.best.toFixed(2), worst: got.worst, best: got.best, need: need };
+    return { covered: over === hit && hit > 0, drawn: drawn, state: got.worst >= need - 0.01 ? "pass" : "unknown", why: "nền nhiều màu, từ " + got.worst.toFixed(2) + " đến " + got.best.toFixed(2), worst: got.worst, best: got.best, need: need };
   }
+  function where(rs) { return rs.map(function (r) { return [r.left, r.top, r.right, r.bottom].map(Math.round).join(","); }).join(" ") + " trong khung " + innerWidth + "×" + innerHeight; }
   /* Phần tử pointer-events: none không có trong elementsFromPoint, nên bật lại trong lúc đo. Không đổi layout */
   function probing(fn) {
     var st = document.createElement("style"), y = scrollY; st.textContent = "*,*::before,*::after{pointer-events:auto!important}"; document.head.appendChild(st); seenFades.clear(); seenPseudo.clear();
@@ -368,14 +382,15 @@
     var el = n.parentElement, cs = getComputedStyle(el), range = document.createRange(); range.selectNodeContents(n);
     return { el: el, color: el.ownerSVGElement ? cs.fill : cs.color, rects: function () { return Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 1 && r.height > 1; }); } };
   }
-  /* Chữ trong ô nhập không phải text node: đo giá trị, hoặc placeholder khi ô trống */
+  /* Chữ trong ô nhập không phải text node: đo giá trị, hoặc placeholder khi ô trống.
+     data-ph-color do qa/run_qa.py điền, lấy từ màu đã tính mà DevTools đọc được trong shadow root của ô nhập; trang không tự đặt thuộc tính này */
   var phOk = null;
   SBO.readsPlaceholder = function () { if (phOk !== null) return phOk; /* có trình duyệt trả về màu của chính ô nhập thay vì của placeholder */
     var i = document.createElement("input"), st = document.createElement("style"); i.className = "sbo-probe"; st.textContent = ".sbo-probe{color:rgb(9,9,9)}.sbo-probe::placeholder{color:rgb(1,2,3)!important}";
     document.head.appendChild(st); document.body.appendChild(i); phOk = getComputedStyle(i, "::placeholder").color === "rgb(1, 2, 3)"; i.remove(); st.remove(); return phOk;
   };
   function fieldItem(el) {
-    var cs = getComputedStyle(el), empty = el.tagName !== "SELECT" && !el.value, color = empty ? (SBO.readsPlaceholder() ? getComputedStyle(el, "::placeholder").color : "placeholder không đọc được") : cs.color;
+    var cs = getComputedStyle(el), empty = el.tagName !== "SELECT" && !el.value, color = empty ? (SBO.readsPlaceholder() ? getComputedStyle(el, "::placeholder").color : el.getAttribute("data-ph-color") || "placeholder không đọc được") : cs.color;
     if (empty && !el.placeholder) return null;
     return { el: el, color: color, rects: function () { var r = el.getBoundingClientRect(), l = r.left + el.clientLeft + parseFloat(cs.paddingLeft), t = r.top + el.clientTop + parseFloat(cs.paddingTop); return [{ left: l, right: l + 12, top: t, bottom: Math.min(r.bottom, t + 16) }]; } };
   }
@@ -393,12 +408,31 @@
     var w = 0, h = 0; [el].concat(Array.prototype.slice.call(el.labels || [])).forEach(function (x) { var r = x.getBoundingClientRect(); if (Math.min(r.width, r.height) > Math.min(w, h)) { w = r.width; h = r.height; } });
     return { w: w, h: h };
   };
+  /* Chrome lưu kích thước theo bội số 1/64 điểm ảnh thiết bị và làm tròn xuống: 24px ở tỉ lệ 1,8 thành 43,1875 / 1,8 = 23,993px.
+     Dung sai đúng một bước như vậy, không hơn: ngưỡng vẫn là min, 23,5px hay 23,98px ở tỉ lệ 1,8 vẫn trượt */
+  SBO.layoutStep = function (dpr) { return 1 / (64 * (dpr || window.devicePixelRatio || 1)); };
+  SBO.atLeast = function (v, min, dpr) { return v >= min - SBO.layoutStep(dpr) - 1e-4; };
+  function px2(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+  /* Hai vùng chạm có thật sự đè nhau không: lấy lưới điểm trong phần giao của hai khung và hỏi trình duyệt điểm đó trúng những phần tử nào.
+     Khung chữ nhật của hai nút tròn có thể giao nhau trong khi hai hình tròn không chạm. Không chạy trong probing() vì cần pointer-events thật.
+     Trả về số điểm trúng cả hai và số điểm hỏi được */
+  SBO.overlap = function (a, b) {
+    function box() { var p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return { l: Math.max(p.left, q.left), r: Math.min(p.right, q.right), t: Math.max(p.top, q.top), b: Math.min(p.bottom, q.bottom) }; }
+    var o = box(), N = Math.max(12, Math.min(40, Math.ceil(Math.max(o.r - o.l, o.b - o.t) / 3))), both = 0, seen = 0; if (o.r - o.l <= 2 || o.b - o.t <= 2) return { both: 0, seen: N * N, total: N * N };
+    if (o.t < 0 || o.b > innerHeight) { window.scrollTo({ top: Math.max(0, scrollY + (o.t + o.b) / 2 - innerHeight / 2), behavior: "instant" }); o = box(); }
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      var x = o.l + (o.r - o.l) * (i + 0.5) / N; if (x < 0 || x >= innerWidth) { seen++; continue; } /* ngoài mép trang thì không ai bấm được */
+      var s = document.elementsFromPoint(x, o.t + (o.b - o.t) * (j + 0.5) / N); if (!s.length) continue; seen++;
+      if (s.some(function (t) { return a.contains(t); }) && s.some(function (t) { return b.contains(t); })) both++;
+    }
+    return { both: both, seen: seen, total: N * N };
+  };
   var reported = 0;
   SBO.audit = function () {
     /* Kết thúc animation đang chạy để đo trạng thái cuối, không đo khung mờ giữa chừng */
     if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { /* animation vô hạn */ } });
     /* Mỗi lỗi JS chỉ được báo một lần, kèm màn hình và bề rộng lúc nó xảy ra */
-    var out = { errors: SBO.errors.slice(reported), problems: [], notes: [], unknown: [], text: { pass: 0, fail: 0, unknown: 0 } }, doc = document.documentElement;
+    var out = { errors: SBO.errors.slice(reported), problems: [], notes: [], unknown: [], detail: {}, text: { pass: 0, fail: 0, unknown: 0 } }, doc = document.documentElement;
     var upto = SBO.errors.length; /* chỉ đánh dấu đã báo khi đo xong, để lỗi không mất nếu chính việc đo bị lỗi */
     function add(k, el) { out.problems.push(k + ": " + (typeof el === "string" ? el : brief(el))); }
     function hint(k, el) { out.notes.push(k + ": " + brief(el)); }
@@ -419,12 +453,14 @@
       offscreen(el);
       if (!accName(el)) add("Thiếu tên truy cập", el);
       var s = SBO.targetSize(el); if (!s) return;
-      if (s.w < 24 || s.h < 24) add("Vùng chạm dưới 24px (" + Math.round(s.w) + "×" + Math.round(s.h) + ")", el);
-      else if (innerWidth < 1000 && (s.w < 44 || s.h < 44)) hint("Vùng chạm dưới 44px (" + Math.round(s.w) + "×" + Math.round(s.h) + ")", el);
+      if (!SBO.atLeast(s.w, 24) || !SBO.atLeast(s.h, 24)) add("Vùng chạm dưới 24px (" + px2(s.w) + "×" + px2(s.h) + ")", el);
+      else if (innerWidth < 1000 && (!SBO.atLeast(s.w, 44) || !SBO.atLeast(s.h, 44))) hint("Vùng chạm dưới 44px (" + px2(s.w) + "×" + px2(s.h) + ")", el);
       for (var p = el; p && !/fixed|sticky/.test(getComputedStyle(p).position); p = p.parentElement) { /* phần dính nằm đè lên nội dung là bình thường */ }
       if (!p) targets.push({ el: el, r: el.getBoundingClientRect() });
     });
-    targets.forEach(function (a, i) { for (var j = i + 1; j < targets.length; j++) { var b = targets[j], w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w > 2 && h > 2 && !a.el.contains(b.el) && !b.el.contains(a.el)) hint("Vùng chạm chồng lên " + brief(b.el), a.el); } });
+    var y0 = scrollY;
+    targets.forEach(function (a, i) { for (var j = i + 1; j < targets.length; j++) { var b = targets[j], w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w <= 2 || h <= 2 || a.el.contains(b.el) || b.el.contains(a.el)) continue; var o = SBO.overlap(a.el, b.el); if (o.both) hint("Vùng chạm chồng thật lên " + brief(b.el), a.el); else if (o.seen < o.total) hint("Khung chồng lên " + brief(b.el) + ", chưa kiểm hết điểm bấm", a.el); } });
+    if (scrollY !== y0) window.scrollTo({ top: y0, behavior: "instant" });
 
     seenFades.clear();
     var items = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
@@ -442,8 +478,9 @@
       items.forEach(function (it) {
         var m = measure(it); out.text[m.state]++;
         if (m.covered) hint("Chữ có thể bị phần tử khác che", it.el);
+        if (m.drawn) hint("Chữ SVG đo theo tọa độ hình học", it.el);
         if (m.state === "fail") add("Contrast " + m.best.toFixed(2) + ", cần " + m.need, it.el);
-        if (m.state === "unknown") out.unknown.push("Chưa đo được contrast (" + m.why + "): " + brief(it.el));
+        if (m.state === "unknown") { var key = "Chưa đo được contrast (" + m.why + "): " + brief(it.el); out.unknown.push(key); if (m.detail) out.detail[key] = m.detail; }
       });
     });
     reported = upto; return out;
