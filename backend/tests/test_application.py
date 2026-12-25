@@ -9,6 +9,7 @@ from smart_buffet.domain.models import (
     AllergenStatus,
     Dish,
     DishGroup,
+    PriceReference,
     Provenance,
     Restaurant,
     TicketTier,
@@ -140,6 +141,14 @@ class Editing(unittest.TestCase):
                 "mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED
             )
 
+    def test_a_dish_turned_into_shellfish_cannot_be_answered_away(self):
+        changes = DishChanges(name="Ghẹ rang me", group=DishGroup.CRUSTACEAN)
+        self.editor.update_dish("mau", "suon-heo", changes)
+        with self.assertRaises(ConflictError):
+            self.editor.record_allergen_answer(
+                "mau", "suon-heo", CRUSTACEANS, AllergenStatus.NOT_REPORTED
+            )
+
     def test_remove(self):
         self.editor.remove_dish("mau", "ghe")
         restaurant = self.restaurants.get("mau")
@@ -153,6 +162,8 @@ class Editing(unittest.TestCase):
         for changes in (
             DishChanges(name=" "),
             DishChanges(price_per_kg=0),
+            DishChanges(price_per_kg=10**400),
+            DishChanges(portion_g=10**400),
             DishChanges(portion_g=-1),
             DishChanges(name="CUA  hấp bia"),
         ):
@@ -174,6 +185,10 @@ class Models(unittest.TestCase):
         with self.assertRaises(ValidationError):
             Restaurant("r", "R", tuple(dishes), ())
 
+    def test_names_lose_control_and_invisible_characters(self):
+        dish = Dish("a", "T\x1b[2Jô\u200bm\u202e \ud800sú", DishGroup.CRUSTACEAN)
+        self.assertEqual(dish.name, "T[2Jôm sú")
+
     def test_invalid_values(self):
         for number, build in enumerate(
             (
@@ -186,6 +201,12 @@ class Models(unittest.TestCase):
                 lambda: TicketTier("t", "T", 1, (), tax_percent=-1),
                 lambda: TicketTier("t", "T", 1, ("a", "a")),
                 lambda: Restaurant("r", "R", (), (TicketTier("t", "T", 1, ("ghost",)),)),
+                lambda: Dish("a\x1b", "A", DishGroup.FISH),
+                lambda: Dish("a", "\u200b", DishGroup.FISH),
+                lambda: TicketTier("t", "T", 10**400, ()),
+                lambda: PriceReference(1, Provenance.USER, source_label={"a": 1}),
+                lambda: PriceReference(1, Provenance.USER, source_url="javascript:x"),
+                lambda: diner(avoided_dish_ids="ghe"),
                 lambda: diner(0),
                 lambda: diner(450, stars={"a": 6}),
                 lambda: MealAssumptions(max_portions=0),

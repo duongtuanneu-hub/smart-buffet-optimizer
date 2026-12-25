@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from smart_buffet.domain.models import AllergenGroup, AllergenStatus, DinerProfile, Dish
@@ -28,10 +28,12 @@ class ExclusionReason(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class DishStatus:
+    """Only the dish shows in `repr`: the rest would tell what the diner is allergic to."""
+
     dish: Dish
-    eligibility: Eligibility
-    reason: ExclusionReason | None = None
-    allergens: tuple[AllergenGroup, ...] = ()
+    eligibility: Eligibility = field(repr=False)
+    reason: ExclusionReason | None = field(default=None, repr=False)
+    allergens: tuple[AllergenGroup, ...] = field(default=(), repr=False)
 
 
 def classify(dish: Dish, profile: DinerProfile) -> DishStatus:
@@ -53,11 +55,13 @@ def classify(dish: Dish, profile: DinerProfile) -> DishStatus:
     if not dish.is_valued:
         return DishStatus(dish, Eligibility.MISSING_DATA, ExclusionReason.MISSING_VALUE)
 
-    pending = tuple(g for g, s in declared.items() if s is not AllergenStatus.NOT_REPORTED)
-    if any(declared[g] is AllergenStatus.UNANSWERED for g in pending):
+    unanswered = tuple(g for g, s in declared.items() if s is AllergenStatus.UNANSWERED)
+    if unanswered:
+        # One question without an answer keeps the dish out, so asking about the rest is no use.
         return DishStatus(
-            dish, Eligibility.UNANSWERED, ExclusionReason.ALLERGEN_UNANSWERED, pending
+            dish, Eligibility.UNANSWERED, ExclusionReason.ALLERGEN_UNANSWERED, unanswered
         )
+    pending = tuple(g for g, s in declared.items() if s is not AllergenStatus.NOT_REPORTED)
     if pending:
         return DishStatus(
             dish, Eligibility.UNVERIFIED, ExclusionReason.ALLERGEN_UNVERIFIED, pending

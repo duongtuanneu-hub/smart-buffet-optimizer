@@ -104,7 +104,8 @@ def solve(
     """Best plan for every limit 0, step, 2*step, ... up to `capacity`.
 
     None means nothing satisfies the floor or the required dish within that limit, which is not
-    the same as a plan worth 0. Ties go to the lighter plan, then to the earlier dish.
+    the same as a plan worth 0. Ties go to the lighter plan, then to the group listed first,
+    then to the dish listed first within a group.
     """
     groups: dict[Hashable, list[Item]] = {}
     for item in items:
@@ -124,7 +125,9 @@ def solve(
         lowest = -(-floor // step) if floor > 0 and group == floor_group else 0
         options = [(w, c) for w, c in enumerate(part) if c is not None and w >= lowest]
         merged: list[_Cell | None] = [None] * (size + 1)
-        for used, base in enumerate(table):
+        # Heaviest first: on a tie, earlier groups keep the room rather than the current one.
+        for used in range(size, -1, -1):
+            base = table[used]
             if base is None:
                 continue
             for weight, extra in options:

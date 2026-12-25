@@ -11,16 +11,19 @@ from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
 from smart_buffet.cli import main
 from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.models import (
+    ALLERGEN_OF_GROUP,
     AllergenGroup,
     AllergenStatus,
     DinerProfile,
     Dish,
     DishGroup,
+    PriceReference,
+    Provenance,
 )
-from smart_buffet.engine.eligibility import Eligibility, classify
+from smart_buffet.engine.eligibility import Eligibility, ExclusionReason, classify
 from smart_buffet.engine.evaluation import DataGap, Evaluator, Verdict
 from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import QuestionTopic
+from smart_buffet.engine.questions import Priority, QuestionTopic, questions_for
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
 from smart_buffet.presentation import advice_text
 from tests.support import CATALOG, SAMPLE, diner, menu_of
@@ -41,6 +44,19 @@ class Gate(unittest.TestCase):
         self.assertIs(classify(dish, diner(450, milk)).eligibility, Eligibility.ELIGIBLE)
         self.assertIs(classify(dish, diner(450, milk, fish)).eligibility, Eligibility.UNVERIFIED)
 
+    def test_the_group_itself_wins_over_a_recorded_answer(self):
+        for group, allergen in ALLERGEN_OF_GROUP.items():
+            dish = Dish("x", "X", group, allergens={allergen: AllergenStatus.NOT_REPORTED})
+            status = classify(dish, diner(450, allergen))
+            self.assertIs(status.eligibility, Eligibility.EXCLUDED, group)
+            self.assertIs(status.reason, ExclusionReason.CONTAINS_ALLERGEN)
+
+    def test_only_the_unanswered_allergen_is_reported_as_unanswered(self):
+        milk, nuts = AllergenGroup.MILK, AllergenGroup.NUTS
+        dish = SAMPLE.dish("com-rang").without_answers()
+        dish = dish.with_allergen(milk, AllergenStatus.UNANSWERED)
+        self.assertEqual(classify(dish, diner(450, milk, nuts)).allergens, (milk,))
+
     def test_a_known_allergen_wins_over_missing_data(self):
         allergens = {AllergenGroup.CRUSTACEANS: AllergenStatus.CONTAINS}
         dish = Dish("x", "X", DishGroup.STARCH, allergens=allergens)
@@ -50,10 +66,20 @@ class Gate(unittest.TestCase):
 
 class NoStyleSuggestsAnUnverifiedDish(unittest.TestCase):
     def check(self, dishes, price, person):
+        """Every public number must be what a menu of answered dishes alone would give."""
+        answered = [
+            dish
+            for dish in dishes
+            if all(
+                dish.allergen_status(group) is AllergenStatus.NOT_REPORTED
+                for group in person.allergens
+            )
+        ]
         for style in EatingStyle:
-            for item in Evaluator().evaluate(dishes, price, person, style).items:
-                for group in person.allergens:
-                    self.assertIs(item.dish.allergen_status(group), AllergenStatus.NOT_REPORTED)
+            result = Evaluator().evaluate(dishes, price, person, style)
+            alone = Evaluator().evaluate(answered, price, person, style)
+            for name in ("items", "value", "curve", "break_even", "sensitivity"):
+                self.assertEqual(getattr(result, name), getattr(alone, name), name)
 
     def test_demo_menus(self):
         declared = [*combinations(AllergenGroup, 1), *combinations(list(AllergenGroup)[:7], 2)]
@@ -105,13 +131,33 @@ class Wording(unittest.TestCase):
         self.assertEqual(asked, ["oc-huong", "ca-hoi", "ngao"])
 
 
+    def test_the_dish_that_blocks_the_verdict_is_asked_about_first(self):
+        # Portions of 300 g break the 250 g cap in the base scenario, but fit in the low one.
+        def dish(name, group, price, grams, **answers):
+            return Dish(name, name, group, PriceReference(price, Provenance.USER), grams, **answers)
+
+        asked = {AllergenGroup.CRUSTACEANS: AllergenStatus.NOT_REPORTED}
+        dishes = (
+            dish("ca", DishGroup.FISH, 500000, 50, allergens=asked),
+            dish("thit", DishGroup.MEAT, 1000000, 300),
+        )
+        person = diner(450, AllergenGroup.CRUSTACEANS)
+        result = Evaluator().evaluate(dishes, 150000, person)
+        self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
+        first = questions_for(result, Evaluator())[0]
+        self.assertEqual((first.priority, first.dishes), (Priority.HIGH, (dishes[1],)))
+
+
 class Privacy(unittest.TestCase):
     def test_profile_repr_and_errors_hide_health_data(self):
         person = DinerProfile(450, frozenset({AllergenGroup.PEANUTS}), frozenset({"ghe"}))
         self.assertNotIn("peanuts", repr(person))
         self.assertNotIn("ghe", repr(person))
         evaluation = Evaluator().evaluate(*menu_of("premium"), person)
-        self.assertNotIn("peanuts", repr(evaluation))
+        self.assertNotIn("allergen", repr(evaluation))
+        # What a dish contains is public; that this diner asked about it is not.
+        nobody = Evaluator().evaluate(*menu_of("premium"), diner())
+        self.assertEqual(repr(evaluation.menu), repr(nobody.menu))
         with self.assertRaises(ValidationError) as caught:
             DinerProfile(450, frozenset({"secret-condition"}))
         self.assertNotIn("secret-condition", str(caught.exception))

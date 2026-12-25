@@ -17,6 +17,8 @@ from types import MappingProxyType
 from smart_buffet.domain.errors import NotFoundError, ValidationError
 
 MAX_NAME_LENGTH = 200
+MAX_NOTE_LENGTH = 1000
+MAX_PRICE = 1_000_000_000  # đồng; a technical limit, far above any real price
 DEFAULT_STARS = 3
 
 
@@ -73,9 +75,22 @@ class Provenance(StrEnum):
     USER = "user"
 
 
+# A dish of these groups is made of the allergen itself, so no answer can say otherwise.
+ALLERGEN_OF_GROUP = MappingProxyType(
+    {
+        DishGroup.CRUSTACEAN: AllergenGroup.CRUSTACEANS,
+        DishGroup.MOLLUSC: AllergenGroup.MOLLUSCS,
+        DishGroup.FISH: AllergenGroup.FISH,
+    }
+)
+
+
 def normalize_name(name: str) -> str:
-    """Name for display: Unicode NFC, single spaces."""
-    return " ".join(unicodedata.normalize("NFC", name).split())
+    """Name for display: Unicode NFC, single spaces, no invisible or terminal control characters."""
+    visible = (
+        ch for ch in name if ch.isspace() or unicodedata.category(ch) not in ("Cc", "Cf", "Cs")
+    )
+    return " ".join(unicodedata.normalize("NFC", "".join(visible)).split())
 
 
 def name_key(name: str) -> str:
@@ -83,33 +98,36 @@ def name_key(name: str) -> str:
     return normalize_name(name).casefold()
 
 
-def _clean_name(value: object, field_name: str) -> str:
+def clean_text(value: object, field_name: str, max_length: int = MAX_NAME_LENGTH) -> str:
     if not isinstance(value, str):
         raise ValidationError(field_name, "must be text")
-    name = normalize_name(value)
-    if not name or len(name) > MAX_NAME_LENGTH:
-        raise ValidationError(field_name, f"must have 1 to {MAX_NAME_LENGTH} characters")
-    return name
+    text = normalize_name(value)
+    if not text or len(text) > max_length:
+        raise ValidationError(field_name, f"must have 1 to {max_length} characters")
+    return text
 
 
 def _require_id(value: object, field_name: str) -> None:
-    if not isinstance(value, str) or not value.strip():
-        raise ValidationError(field_name, "must be a non-empty id")
+    if clean_text(value, field_name) != value:
+        raise ValidationError(field_name, "must be an id without invisible characters")
 
 
-def _require_number(
-    value: object, field_name: str, *, above: float, at_most: float = math.inf
-) -> None:
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+def _require_number(value: object, field_name: str, *, above: float, at_most: float) -> None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
         raise ValidationError(field_name, "must be a number")
-    if value <= above or value > at_most:
-        limit = "" if at_most == math.inf else f" and at most {at_most:g}"
-        raise ValidationError(field_name, f"must be greater than {above:g}{limit}")
+    if not above < value <= at_most:  # also False for NaN
+        raise ValidationError(
+            field_name, f"must be greater than {above:g} and at most {at_most:g}"
+        )
 
 
-def _require_int(value: object, field_name: str, *, minimum: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise ValidationError(field_name, f"must be a whole number of at least {minimum}")
+def require_int(value: object, field_name: str, *, minimum: int, maximum: int) -> None:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not minimum <= value <= maximum
+    ):
+        raise ValidationError(field_name, f"must be a whole number from {minimum} to {maximum}")
 
 
 def exact(value: int | float) -> Fraction:
@@ -130,7 +148,13 @@ class PriceReference:
     note: str | None = None
 
     def __post_init__(self) -> None:
-        _require_int(self.price_per_kg, "price_per_kg", minimum=1)
+        require_int(self.price_per_kg, "price_per_kg", minimum=1, maximum=MAX_PRICE)
+        for name in ("source_label", "source_url", "note"):
+            value = getattr(self, name)
+            if value is not None:
+                object.__setattr__(self, name, clean_text(value, name, MAX_NOTE_LENGTH))
+        if self.source_url and not self.source_url.startswith(("https://", "http://")):
+            raise ValidationError("source_url", "must be a web address")
         if self.provenance is Provenance.SOURCED and not self.source_label:
             raise ValidationError("source_label", "is required for a sourced price")
 
@@ -140,7 +164,8 @@ class Dish:
     """One dish of one restaurant.
 
     `portion_g` is the weight as bought, with shell and bone. Missing data stays None and
-    is never replaced by 0. Allergens that are not listed are unverified.
+    is never replaced by 0. Allergens that are not listed are unverified. Read them through
+    `allergen_status`, which also knows what the group itself contains.
     """
 
     id: str
@@ -157,17 +182,19 @@ class Dish:
 
     def __post_init__(self) -> None:
         _require_id(self.id, "dish.id")
-        object.__setattr__(self, "name", _clean_name(self.name, "dish.name"))
+        object.__setattr__(self, "name", clean_text(self.name, "dish.name"))
         object.__setattr__(self, "group", DishGroup(self.group))
         if self.portion_g is not None:
             _require_number(self.portion_g, "dish.portion_g", above=0, at_most=5000)
         _require_number(self.edible_ratio, "dish.edible_ratio", above=0, at_most=1)
         if self.max_portions is not None:
-            _require_int(self.max_portions, "dish.max_portions", minimum=1)
+            require_int(self.max_portions, "dish.max_portions", minimum=1, maximum=100)
         statuses = {AllergenGroup(k): AllergenStatus(v) for k, v in self.allergens.items()}
         object.__setattr__(self, "allergens", MappingProxyType(statuses))
 
     def allergen_status(self, group: AllergenGroup) -> AllergenStatus:
+        if ALLERGEN_OF_GROUP.get(self.group) is group:
+            return AllergenStatus.CONTAINS
         return self.allergens.get(group, AllergenStatus.UNVERIFIED)
 
     @property
@@ -196,8 +223,8 @@ class TicketTier:
 
     def __post_init__(self) -> None:
         _require_id(self.id, "tier.id")
-        object.__setattr__(self, "name", _clean_name(self.name, "tier.name"))
-        _require_int(self.list_price, "tier.list_price", minimum=1)
+        object.__setattr__(self, "name", clean_text(self.name, "tier.name"))
+        require_int(self.list_price, "tier.list_price", minimum=1, maximum=MAX_PRICE)
         for name in ("surcharge_percent", "tax_percent"):
             value = getattr(self, name)
             if value != 0:
@@ -230,7 +257,7 @@ class Restaurant:
 
     def __post_init__(self) -> None:
         _require_id(self.id, "restaurant.id")
-        object.__setattr__(self, "name", _clean_name(self.name, "restaurant.name"))
+        object.__setattr__(self, "name", clean_text(self.name, "restaurant.name"))
         object.__setattr__(self, "dishes", tuple(self.dishes))
         object.__setattr__(self, "tiers", tuple(self.tiers))
         ids = {dish.id for dish in self.dishes}
@@ -240,6 +267,8 @@ class Restaurant:
             raise ValidationError("restaurant.dishes", "must not repeat a name")
         if len({tier.id for tier in self.tiers}) != len(self.tiers):
             raise ValidationError("restaurant.tiers", "must not repeat an id")
+        if len({name_key(tier.name) for tier in self.tiers}) != len(self.tiers):
+            raise ValidationError("restaurant.tiers", "must not repeat a name")
         if any(not ids.issuperset(tier.dish_ids) for tier in self.tiers):
             raise ValidationError("tier.dish_ids", "must only list dishes of this restaurant")
 
@@ -289,7 +318,9 @@ class DinerProfile:
     stars: Mapping[str, int] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
-        _require_int(self.capacity_g, "profile.capacity_g", minimum=1)
+        require_int(self.capacity_g, "profile.capacity_g", minimum=1, maximum=10_000)
+        if isinstance(self.avoided_dish_ids, str):
+            raise ValidationError("profile.avoided_dish_ids", "must be a list of ids")
         try:
             allergens = frozenset(AllergenGroup(a) for a in self.allergens)
         except ValueError:

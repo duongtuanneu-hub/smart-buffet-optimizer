@@ -11,7 +11,13 @@ from enum import StrEnum
 
 from smart_buffet.domain.models import Dish
 from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import VERDICT_BY_PASSED, Evaluation, Evaluator, Verdict
+from smart_buffet.engine.evaluation import (
+    VERDICT_BY_PASSED,
+    DataGap,
+    Evaluation,
+    Evaluator,
+    Verdict,
+)
 
 MAX_DISHES_ASKED_ONE_BY_ONE = 3
 
@@ -44,16 +50,26 @@ def questions_for(evaluation: Evaluation, evaluator: Evaluator) -> tuple[Questio
     usable = menu.dishes(Eligibility.ELIGIBLE)
     questions: list[Question] = []
 
+    unverified = menu.dishes(Eligibility.UNVERIFIED)
+    blocked = DataGap.ALLERGENS_UNVERIFIED in evaluation.gaps
     impact = {
         dish.id: abs(
-            evaluator.value_range((*usable, dish), profile, style, evaluation.assumptions).base
+            evaluator.base_value((*usable, dish), profile, style, evaluation.assumptions)
             - evaluation.value.base
         )
-        for dish in menu.dishes(Eligibility.UNVERIFIED)
+        for dish in unverified
     }
-    waiting = sorted(menu.dishes(Eligibility.UNVERIFIED), key=lambda d: -impact[d.id])
+
+    def flips(dish: Dish) -> bool:
+        """Could this dish alone change the verdict, through the low or high scenario?"""
+        value = evaluator.value_range((*usable, dish), profile, style, evaluation.assumptions)
+        return value.passed(evaluation.price) != evaluation.passed
+
+    decisive = {d.id for d in unverified if blocked and impact[d.id] <= 1 and flips(d)}
+    waiting = sorted(unverified, key=lambda d: (d.id not in decisive, -impact[d.id]))
     for dish in waiting[:MAX_DISHES_ASKED_ONE_BY_ONE]:
-        priority = Priority.HIGH if impact[dish.id] > 1 else Priority.LOW
+        # While these dishes block the verdict, nothing is more useful to ask.
+        priority = Priority.HIGH if blocked or impact[dish.id] > 1 else Priority.LOW
         questions.append(Question(QuestionTopic.ALLERGENS, priority, (dish,)))
     if rest := tuple(waiting[MAX_DISHES_ASKED_ONE_BY_ONE:]):
         questions.append(Question(QuestionTopic.REMAINING_ALLERGENS, Priority.LOW, rest))

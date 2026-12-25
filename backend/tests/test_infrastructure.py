@@ -55,6 +55,11 @@ class JsonCatalog(unittest.TestCase):
             "answer against contains": lambda d: restaurant(d)["not_reported"][
                 "crustaceans"
             ].append("ghe"),
+            "answer against the group": lambda d: (
+                next(x for x in d["dishes"] if x["id"] == "ghe").update(contains=[]),
+                restaurant(d)["not_reported"]["crustaceans"].append("ghe"),
+            ),
+            "notice of wrong type": lambda d: d.update(notice={}),
             "repeated restaurant": lambda d: d["restaurants"].append(restaurant(d)),
         }
         for name, change in breakages.items():
@@ -62,7 +67,10 @@ class JsonCatalog(unittest.TestCase):
             change(data)
             with self.subTest(name), self.assertRaises(ValidationError):
                 parse_catalog(json.dumps(data))
-        for text in ("", "[]", "{", "[" * 100_000):
+        repeated = DEMO.replace('"contains": [', '"contains": [], "contains": [', 1)
+        huge = DEMO.replace("598000", "9" * 5000, 1)
+        self.assertTrue(DEMO != repeated and DEMO != huge)
+        for text in ("", "[]", "{", "[" * 100_000, repeated, huge):
             with self.subTest(text[:5]), self.assertRaises(ValidationError):
                 parse_catalog(text)
 
@@ -92,7 +100,9 @@ class CsvImport(unittest.TestCase):
         dish = parse_csv_menu((HEADER + "Tôm,giap_xac,1000,50\n").encode()).dishes[0]
         self.assertIs(dish.group, DishGroup.CRUSTACEAN)
         for group in AllergenGroup:
-            self.assertIs(dish.allergen_status(group), AllergenStatus.UNVERIFIED)
+            known = group is AllergenGroup.CRUSTACEANS
+            expected = AllergenStatus.CONTAINS if known else AllergenStatus.UNVERIFIED
+            self.assertIs(dish.allergen_status(group), expected)
 
     def test_optional_edible_ratio(self):
         text = "gram_phan,ten_mon,nhom,gia_kg,ty_le_an_duoc\n125,Ghẹ,giap_xac,769000,35\n"
@@ -157,16 +167,59 @@ class CommandLine(unittest.TestCase):
         self.assertIsNone(data["margin"])
         self.assertIn("chưa có món nào dùng được", self.run_cli(*args)[1])
 
-    def test_own_menu(self):
+    def test_sample_data_is_always_labelled(self):
+        for command in ("evaluate", "compare", "what-if"):
+            self.assertIn("dữ liệu mẫu", self.run_cli(command)[1])
+            self.assertTrue(
+                json.loads(self.run_cli(command, "--json")[1])["restaurant"]["is_sample"]
+            )
+
+    def test_no_total_is_presented_without_a_verdict(self):
+        for command in ("compare", "what-if"):
+            out = self.run_cli(command, "--allergen", "milk")[1]
+            self.assertIn("chưa hỏi nhà hàng về dị ứng", out)
+            self.assertIn("nhiễm chéo", out)
+            self.assertNotIn("chênh lệch", out)
+        data = json.loads(self.run_cli("evaluate", "--allergen", "milk", "--json")[1])
+        self.assertTrue(data["evaluation"]["provisional"])
+        self.assertIsNone(data["evaluation"]["sensitivity"])
+        for other in data["other_styles"]:
+            if other["verdict"] == "insufficient_data":
+                self.assertIsNone(other["margin"])
+
+    def test_options_without_effect_are_announced(self):
+        self.assertIn("--like", self.run_cli("evaluate", "--like", "muc")[2])
+        self.assertEqual(
+            self.run_cli("evaluate", "--like", "muc", "--style", "personalized")[2], ""
+        )
+
+    def run_csv(self, rows, *args):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "menu.csv"
-            path.write_text(HEADER + "Ba chỉ bò,thit,365000,100\nLỗi,x,1,1\n", "utf-8")
-            code, out, err = self.run_cli(
-                "evaluate-csv", "--file", str(path), "--price", "90000", "--tax", "10"
-            )
+            path.write_text(HEADER + rows, "utf-8")
+            return self.run_cli("evaluate-csv", "--file", str(path), *args)
+
+    def test_own_menu(self):
+        rows = "Ba chỉ bò,thit,365000,100\nLỗi,x,1,1\n"
+        code, out, err = self.run_csv(rows, "--price", "90449", "--tax", "10", "--precooked")
         self.assertEqual(code, 0)
-        self.assertIn("99.000đ", out)
+        self.assertIn("99.494đ", out)
+        self.assertNotIn("dữ liệu mẫu", out)
         self.assertIn("Bỏ qua dòng 3", err)
+        self.assertIn("--precooked không có tác dụng", err)
+
+    def test_dishes_can_be_named(self):
+        rows = "Ba chỉ bò,thit,365000,100\nGhẹ,giap_xac,5000,100\n"
+        code, out, _ = self.run_csv(rows, "--price", "90000", "--avoid", "ba chỉ  BÒ", "--explain")
+        self.assertEqual(code, 0)
+        self.assertIn("Ba chỉ bò: bạn chọn không ăn", out)
+
+    def test_a_verdict_without_any_usable_dish_is_explained(self):
+        args = ("--price", "90000000", "--allergen", "crustaceans")
+        out = self.run_csv("Ghẹ,giap_xac,5000,100\n", *args)[1]
+        self.assertIn("mọi món của vé này đều bị loại", out)
+        out = self.run_csv("Cơm,tinh_bot,5000,100\n", *args)[1]
+        self.assertIn("chưa rõ về dị ứng", out)
 
     def test_errors_are_short_and_without_a_traceback(self):
         for args in (

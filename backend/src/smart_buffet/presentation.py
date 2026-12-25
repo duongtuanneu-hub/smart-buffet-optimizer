@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
-from smart_buffet.domain.models import AllergenGroup, Dish, Provenance
+from smart_buffet.domain.models import AllergenGroup, Confidence, Dish, Provenance, Restaurant
 from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
 from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
 from smart_buffet.engine.evaluation import DataGap, Evaluation, Verdict
@@ -41,6 +41,11 @@ ALLERGENS = {
     AllergenGroup.SULPHITES: "sulphite",
     AllergenGroup.LUPIN: "đậu lupin",
 }
+CONFIDENCES = {
+    Confidence.LOW: "thấp",
+    Confidence.MEDIUM: "trung bình",
+    Confidence.HIGH: "cao",
+}
 PRIORITIES = {Priority.HIGH: "Cao", Priority.MEDIUM: "Trung bình", Priority.LOW: "Thấp"}
 GAPS = {
     DataGap.EMPTY_MENU: "Thực đơn chưa có món nào.",
@@ -57,7 +62,11 @@ ALLERGY_REMINDER = (
 )
 VALUE_NOTE = (
     "Chỉ so giá trị nguyên liệu tham chiếu với giá vé, chưa xét phục vụ hay trải nghiệm. "
-    "Sức ăn và khối lượng phần là giả định."
+    "Sức ăn, khối lượng phần và tỷ lệ ăn được là giả định, trừ số bạn tự nhập."
+)
+SAMPLE_NOTE = (
+    "Đây là dữ liệu mẫu: nhà hàng, thực đơn, giá vé và câu trả lời về dị ứng đều là hư cấu; "
+    "giá nguyên liệu chưa được duyệt. Đừng dùng để quyết định mua vé thật."
 )
 LIVE_NOTE = "Có món tính theo giá hàng sống. Nếu là hàng hấp sẵn, giá trị thấp hơn."
 
@@ -65,6 +74,11 @@ LIVE_NOTE = "Có món tính theo giá hàng sống. Nếu là hàng hấp sẵn,
 def money(amount: float) -> str:
     """Rounded to a thousand đồng: finer digits would pretend to a precision we do not have."""
     return f"{int(round(amount / 1000)) * 1000:,}".replace(",", ".") + "đ"
+
+
+def exact_money(amount: int) -> str:
+    """For ticket prices, which are known to the đồng."""
+    return f"{amount:,}".replace(",", ".") + "đ"
 
 
 def signed(amount: float) -> str:
@@ -105,6 +119,23 @@ def notes(evaluation: Evaluation) -> list[str]:
     if evaluation.profile.allergens:
         result.append(ALLERGY_REMINDER)
     return result
+
+
+def _shared_notes(named: dict[str, Evaluation]) -> list[str]:
+    """Notes of several evaluations: once when all have it, otherwise with the name in front."""
+    found = {name: notes(evaluation) for name, evaluation in named.items()}
+    lines = []
+    for name, own in found.items():
+        for note in own:
+            line = note if all(note in other for other in found.values()) else f"{name}: {note}"
+            if line not in lines:
+                lines.append(line)
+    return lines
+
+
+def _notes_block(restaurant: Restaurant, lines: list[str]) -> str:
+    sample = [SAMPLE_NOTE] if restaurant.is_sample else []
+    return "LƯU Ý\n" + "\n".join(f"  {line}" for line in sample + lines)
 
 
 def status_text(status: DishStatus) -> str:
@@ -152,6 +183,8 @@ def evaluation_json(evaluation: Evaluation) -> dict[str, Any]:
         "gaps": [
             {"code": gap, "message": gap_text(evaluation, gap)} for gap in evaluation.gaps
         ],
+        # True: the numbers below only cover the dishes with enough data, so they prove nothing.
+        "provisional": not evaluation.is_conclusive,
         "near_threshold": evaluation.near_threshold,
         "capacity_g": evaluation.profile.capacity_g,
         "payable_price": evaluation.price,
@@ -169,7 +202,9 @@ def evaluation_json(evaluation: Evaluation) -> dict[str, Any]:
             "verdict_after_down": change.down_to,
             "up_percent": None if change.up_percent is None else round(change.up_percent, 1),
             "verdict_after_up": change.up_to,
-        },
+        }
+        if evaluation.is_conclusive
+        else None,
         "menu": [
             {
                 "dish_id": item.dish.id,
@@ -210,9 +245,13 @@ def _source_json(dish: Dish, precooked: bool) -> dict[str, Any]:
     }
 
 
+def _restaurant_json(restaurant: Restaurant) -> dict[str, Any]:
+    return {"id": restaurant.id, "name": restaurant.name, "is_sample": restaurant.is_sample}
+
+
 def advice_json(advice: Advice) -> dict[str, Any]:
     return {
-        "restaurant": {"id": advice.restaurant.id, "name": advice.restaurant.name},
+        "restaurant": _restaurant_json(advice.restaurant),
         "tier": {
             "id": advice.tier.id,
             "name": advice.tier.name,
@@ -224,7 +263,7 @@ def advice_json(advice: Advice) -> dict[str, Any]:
                 "style": other.style,
                 "verdict": other.verdict,
                 "verdict_label": VERDICTS[other.verdict],
-                "margin": _margin_json(other),
+                "margin": _margin_json(other) if other.is_conclusive else None,
             }
             for other in advice.other_styles
         ],
@@ -250,16 +289,21 @@ def advice_json(advice: Advice) -> dict[str, Any]:
     }
 
 
-def comparison_json(comparison: Comparison) -> dict[str, Any]:
+def comparison_json(comparison: Comparison, restaurant: Restaurant) -> dict[str, Any]:
     return {
+        "restaurant": _restaurant_json(restaurant),
         "outcome": comparison.outcome,
         "first": evaluation_json(comparison.first),
         "second": evaluation_json(comparison.second),
     }
 
 
-def what_if_json(result: WhatIf) -> dict[str, Any]:
-    return {"before": evaluation_json(result.before), "after": evaluation_json(result.after)}
+def what_if_json(result: WhatIf, restaurant: Restaurant) -> dict[str, Any]:
+    return {
+        "restaurant": _restaurant_json(restaurant),
+        "before": evaluation_json(result.before),
+        "after": evaluation_json(result.after),
+    }
 
 
 # -- Text --------------------------------------------------------------------------------------
@@ -272,13 +316,24 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Cách ăn: {STYLES[evaluation.style]}, sức ăn {evaluation.profile.capacity_g} g",
     ]
     lines += [f"  - {gap_text(evaluation, gap)}" for gap in evaluation.gaps]
+    if evaluation.profile.capacity_g % evaluation.curve.step_g:
+        lines.append(f"  Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính")
     if not evaluation.has_usable_dishes:
-        lines.append(f"  Giá vé phải trả: {money(evaluation.price)}")
+        lines.append(f"  Giá vé phải trả: {exact_money(evaluation.price)}")
         lines.append("  Giá trị tham chiếu: chưa có món nào dùng được để tính")
+        if evaluation.is_conclusive:
+            lines.append(
+                "  Vì sao vẫn kết luận được: "
+                + (
+                    "kể cả khi các món chưa rõ về dị ứng đều dùng được, giá trị vẫn không tới giá vé"
+                    if evaluation.uncounted
+                    else "mọi món của vé này đều bị loại với hồ sơ của bạn"
+                )
+            )
         return "\n".join(lines)
     provisional = "" if evaluation.is_conclusive else " (tạm tính trên món đủ thông tin)"
     lines += [
-        f"  Giá vé phải trả: {money(evaluation.price)}",
+        f"  Giá vé phải trả: {exact_money(evaluation.price)}",
         f"  Giá trị tham chiếu{provisional}: {money(value.base)}, "
         f"từ {money(value.low)} đến {money(value.high)}",
         f"  Chênh lệch: {signed(evaluation.margin)}",
@@ -311,6 +366,9 @@ def evaluation_text(evaluation: Evaluation) -> str:
 
 
 def _value_text(evaluation: Evaluation) -> str:
+    """A total only next to a verdict: a partial total would look like the whole answer."""
+    if not evaluation.is_conclusive:
+        return " ".join(gap_text(evaluation, gap) for gap in evaluation.gaps)
     if not evaluation.has_usable_dishes:
         return "chưa có món nào dùng được để tính"
     return f"giá trị {money(evaluation.value.base)}, chênh lệch {signed(evaluation.margin)}"
@@ -319,13 +377,13 @@ def _value_text(evaluation: Evaluation) -> str:
 def _source_text(dish: Dish, precooked: bool) -> str:
     price = dish.precooked_price if precooked and dish.precooked_price else dish.price
     if price.provenance is Provenance.SOURCED:
-        return f"giá: {price.source_label}"
+        return f"giá: {price.source_label}; tin cậy {CONFIDENCES[price.confidence]}"
     return "giá do bạn nhập" if price.provenance is Provenance.USER else "giá giả định"
 
 
 def _not_chosen_text(entry: NotChosen) -> str:
     if entry.value_change is None:
-        return f"  {entry.dish.name}: một phần không vừa sức ăn hoặc giới hạn nhóm"
+        return f"  {entry.dish.name}: một phần không vừa sức ăn, giới hạn nhóm hoặc mức rau tối thiểu"
     if abs(entry.value_change) < 500:
         return f"  {entry.dish.name}: thêm vào thì giá trị gần như không đổi"
     return f"  {entry.dish.name}: nếu bắt buộc có, giá trị {signed(entry.value_change)}"
@@ -359,34 +417,35 @@ def advice_text(advice: Advice, *, explain: bool = False) -> str:
                 f"  {s.dish.name}: {status_text(s)}" for s in evaluation.menu.not_usable
             )
         )
-    blocks.append("LƯU Ý\n" + "\n".join(f"  {note}" for note in notes(evaluation)))
+    blocks.append(_notes_block(advice.restaurant, notes(evaluation)))
     return "\n\n".join(blocks)
 
 
-def comparison_text(comparison: Comparison, first_name: str, second_name: str) -> str:
+def comparison_text(
+    comparison: Comparison, restaurant: Restaurant, first_name: str, second_name: str
+) -> str:
     headline = {
         ComparisonOutcome.FIRST: f"{first_name} hợp lý hơn với hồ sơ này",
         ComparisonOutcome.SECOND: f"{second_name} hợp lý hơn với hồ sơ này",
         ComparisonOutcome.NEITHER: "Cả hai hạng đều không đáng với hồ sơ này",
         ComparisonOutcome.INSUFFICIENT_DATA: "Chưa đủ dữ liệu để so sánh",
     }[comparison.outcome]
+    named = {first_name: comparison.first, second_name: comparison.second}
     rows = [
-        f"  {name}: {VERDICTS[e.verdict]}, giá {money(e.price)}, {_value_text(e)}"
-        for name, e in ((first_name, comparison.first), (second_name, comparison.second))
+        f"  {name}: {VERDICTS[e.verdict]}, giá {exact_money(e.price)}, {_value_text(e)}"
+        for name, e in named.items()
     ]
-    style = f"  Tính theo cách ăn “{STYLES[comparison.first.style]}”. {VALUE_NOTE}"
-    text = [f"SO SÁNH: {headline}", *rows, style]
-    if comparison.first.profile.allergens:
-        text.append(f"  {ALLERGY_REMINDER}")
-    return "\n".join(text)
+    style = f"  Tính theo cách ăn “{STYLES[comparison.first.style]}”."
+    table = "\n".join([f"SO SÁNH: {headline}", *rows, style])
+    return f"{table}\n\n{_notes_block(restaurant, _shared_notes(named))}"
 
 
-def what_if_text(result: WhatIf) -> str:
+def what_if_text(result: WhatIf, restaurant: Restaurant) -> str:
+    named = {"Hiện tại": result.before, "Nếu đổi": result.after}
     rows = [
         f"  {label}: {VERDICTS[e.verdict]}, {STYLES[e.style]}, {e.profile.capacity_g} g, "
-        f"giá {money(e.price)}, {_value_text(e)}"
-        for label, e in (("Hiện tại", result.before), ("Nếu đổi", result.after))
+        f"giá {exact_money(e.price)}, {_value_text(e)}"
+        for label, e in named.items()
     ]
-    if result.before.profile.allergens:
-        rows.append(f"  {ALLERGY_REMINDER}")
-    return "\n".join(["THỬ THAY ĐỔI", *rows])
+    table = "\n".join(["THỬ THAY ĐỔI", *rows])
+    return f"{table}\n\n{_notes_block(restaurant, _shared_notes(named))}"

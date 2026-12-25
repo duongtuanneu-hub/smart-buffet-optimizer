@@ -4,7 +4,14 @@ import unittest
 from fractions import Fraction
 
 from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import Dish, DishGroup, PriceReference, Provenance, TicketTier
+from smart_buffet.domain.models import (
+    AllergenGroup,
+    Dish,
+    DishGroup,
+    PriceReference,
+    Provenance,
+    TicketTier,
+)
 from smart_buffet.engine.comparison import ComparisonOutcome, compare, larger_margin
 from smart_buffet.engine.eligibility import Eligibility
 from smart_buffet.engine.evaluation import (
@@ -152,6 +159,34 @@ class NumberVectors(unittest.TestCase):
         self.assertLess(change.down_percent, 0)
         self.assertIsNone(change.up_percent)
 
+    def test_sensitivity_when_two_scenarios_cross_together(self):
+        change = sensitivity_of(ValueRange(75000, 75000, 140625), 70000)
+        self.assertIs(change.down_to, Verdict.LEANING_NOT_WORTH_IT)
+        change = sensitivity_of(ValueRange(75000, 75000, 140625), 80000)
+        self.assertIs(change.up_to, Verdict.WORTH_IT)
+
+    def test_bad_engine_input(self):
+        dishes, _ = menu_of("premium")
+        for price in (0, True, 0.5, float("nan"), 10**400):
+            with self.subTest(price), self.assertRaises(ValidationError):
+                EVALUATOR.evaluate(dishes, price, diner())
+        with self.assertRaises(ValidationError):
+            EVALUATOR.evaluate((dishes[0], dishes[0]), 1, diner())
+
+    def test_imposing_a_dish_keeps_the_vegetable_minimum(self):
+        def dish(name, group, price, grams):
+            return Dish(name, name, group, PriceReference(price, Provenance.USER), grams)
+
+        dishes = (
+            dish("rau", DishGroup.VEGETABLE, 40000, 80),
+            dish("thit", DishGroup.MEAT, 600000, 100),
+        )
+        result = EVALUATOR.evaluate(dishes, 100000, diner(150), BALANCED)
+        self.assertEqual([i.dish.id for i in result.items], ["rau"])
+        self.assertIsNone(EVALUATOR.value_change_if_included(result, dishes[1]))
+        with self.assertRaises(ValueError):
+            EVALUATOR.value_change_if_included(result, SAMPLE.dish("ghe"))
+
     def test_modes_tv50(self):
         nine, _, stars = fixture_dishes("case_study_9")
         vegetables, _, more = fixture_dishes("vegetables_2")
@@ -224,7 +259,7 @@ class StyleVerdicts(unittest.TestCase):
         self.assertEqual(usual.value, many.value)
 
     def test_demo_combinations(self):
-        people = (diner(450), diner(450, DECLARED), diner(300))
+        people = (diner(450), diner(450, AllergenGroup.CRUSTACEANS), diner(300))
         no, leaning_no = Verdict.NOT_WORTH_IT, Verdict.LEANING_NOT_WORTH_IT
         leaning_yes = Verdict.LEANING_WORTH_IT
         expected = {
@@ -271,12 +306,19 @@ class Comparing(unittest.TestCase):
         return compare(first, second).outcome
 
     def test_outcomes(self):
-        allergic = diner(450, DECLARED)
+        allergic = diner(450, AllergenGroup.CRUSTACEANS)
         self.assertIs(self.compare(diner()), ComparisonOutcome.SECOND)
         self.assertIs(self.compare(diner(), BALANCED), ComparisonOutcome.NEITHER)
         self.assertIs(self.compare(allergic), ComparisonOutcome.NEITHER)
         unknown = self.compare(allergic, restaurant=NOT_ASKED)
         self.assertIs(unknown, ComparisonOutcome.INSUFFICIENT_DATA)
+
+    def test_margin_decides_not_value(self):
+        cheap = EVALUATOR.evaluate(menu_of("standard")[0], 100000, diner())
+        rich = EVALUATOR.evaluate(*menu_of("premium"), diner())
+        self.assertLess(cheap.value.base, rich.value.base)
+        self.assertIs(compare(cheap, rich).outcome, ComparisonOutcome.FIRST)
+        self.assertIs(compare(rich, cheap).outcome, ComparisonOutcome.SECOND)
 
     def test_different_diners_are_not_comparable(self):
         dishes, price = menu_of("premium")

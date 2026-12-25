@@ -15,6 +15,7 @@ from typing import Any
 
 from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.models import (
+    MAX_NOTE_LENGTH,
     AllergenGroup,
     AllergenStatus,
     Confidence,
@@ -25,9 +26,11 @@ from smart_buffet.domain.models import (
     Provenance,
     Restaurant,
     TicketTier,
+    clean_text,
 )
 
 FORMAT_VERSION = 1
+MAX_BYTES = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +42,7 @@ class SampleDiner:
 
 @dataclass(frozen=True, slots=True)
 class Catalog:
-    notice: str
+    notice: str | None
     restaurants: tuple[Restaurant, ...]
     sample_diners: tuple[SampleDiner, ...]
 
@@ -50,16 +53,28 @@ def load_demo_catalog() -> Catalog:
 
 
 def load_catalog(path: Path) -> Catalog:
+    with path.open("rb") as file:
+        content = file.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise ValidationError("catalog", "is larger than 10 MB")
     try:
-        return parse_catalog(path.read_text("utf-8"))
+        return parse_catalog(content.decode("utf-8"))
     except UnicodeDecodeError:
         raise ValidationError("catalog", "must be a UTF-8 file") from None
 
 
+def _no_repeated_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Plain JSON parsing keeps the last one, which could silently erase a known allergen."""
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValidationError("catalog", "must not repeat a field")
+    return data
+
+
 def parse_catalog(text: str) -> Catalog:
     try:
-        raw = json.loads(text)
-    except (json.JSONDecodeError, RecursionError):
+        raw = json.loads(text, object_pairs_hook=_no_repeated_keys)
+    except (ValueError, RecursionError):
         raise ValidationError("catalog", "is not valid JSON") from None
     data = _take(
         raw, "catalog", {"format_version", "dishes", "restaurants"}, {"notice", "sample_diners"}
@@ -86,7 +101,10 @@ def parse_catalog(text: str) -> Catalog:
     except (ValueError, TypeError):
         # An enum or date that does not parse, or a value of the wrong shape.
         raise ValidationError("catalog", "has a value of the wrong type or outside its list") from None
-    return Catalog(str(data.get("notice", "")), restaurants, diners)
+    notice = data.get("notice")
+    if notice is not None:
+        notice = clean_text(notice, "catalog.notice", MAX_NOTE_LENGTH)
+    return Catalog(notice, restaurants, diners)
 
 
 def _take(raw: Any, where: str, required: set[str], optional: set[str]) -> dict[str, Any]:
@@ -211,5 +229,7 @@ def _diner(raw: Any) -> SampleDiner:
         AllergenGroup(a) for a in _list(data["allergens"], "sample_diner.allergens")
     )
     return SampleDiner(
-        id=data["id"], name=data["name"], profile=DinerProfile(data["capacity_g"], allergens)
+        id=clean_text(data["id"], "sample_diner.id"),
+        name=clean_text(data["name"], "sample_diner.name"),
+        profile=DinerProfile(data["capacity_g"], allergens),
     )

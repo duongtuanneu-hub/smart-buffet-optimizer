@@ -34,7 +34,8 @@ ALLERGEN_ANSWERS = {
     "confirmed": AllergenStatus.NOT_REPORTED,
     "unknown_answer": AllergenStatus.UNANSWERED,
 }
-DECLARED = AllergenGroup.CRUSTACEANS
+# The vectors do not name the allergen. Milk is one that no dish group contains by nature.
+DECLARED = AllergenGroup.MILK
 
 CATALOG = load_demo_catalog()
 SAMPLE = CATALOG.restaurants[0]

@@ -7,7 +7,14 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import DEFAULT_STARS, DinerProfile, Dish, DishGroup
+from smart_buffet.domain.models import (
+    DEFAULT_STARS,
+    MAX_PRICE,
+    DinerProfile,
+    Dish,
+    DishGroup,
+    require_int,
+)
 from smart_buffet.engine.eligibility import Eligibility, Menu
 from smart_buffet.engine.policy import (
     DEFAULT_POLICY,
@@ -90,7 +97,7 @@ class BreakEven:
 
 @dataclass(frozen=True, slots=True)
 class Sensitivity:
-    """Change of all ingredient prices, in percent, that moves the verdict one level."""
+    """Smallest change of all ingredient prices, in percent, that moves the verdict."""
 
     down_percent: float | None
     down_to: Verdict | None
@@ -130,7 +137,7 @@ class Evaluation:
     assumptions: MealAssumptions
     menu: Menu = field(repr=False)  # tells which dishes were excluded for allergies
     verdict: Verdict
-    gaps: tuple[DataGap, ...]
+    gaps: tuple[DataGap, ...] = field(repr=False)  # tells that an allergy was declared
     near_threshold: bool
     value: ValueRange
     break_even: BreakEven
@@ -189,12 +196,15 @@ def sensitivity_of(value: ValueRange, price: float) -> Sensitivity:
     passed = value.passed(price)
     ordered = sorted(value, reverse=True)
     down = down_to = up = up_to = None
+    # Equal scenarios cross the price together, so the verdict may move more than one level.
     if passed > 0:
-        down = (price / ordered[passed - 1] - 1) * 100
-        down_to = VERDICT_BY_PASSED[passed - 1]
+        edge = ordered[passed - 1]
+        down = (price / edge - 1) * 100
+        down_to = VERDICT_BY_PASSED[sum(v > edge + EPSILON for v in ordered)]
     if passed < 3 and ordered[passed] > 0:
-        up = (price / ordered[passed] - 1) * 100
-        up_to = VERDICT_BY_PASSED[passed + 1]
+        edge = ordered[passed]
+        up = (price / edge - 1) * 100
+        up_to = VERDICT_BY_PASSED[sum(v >= edge - EPSILON for v in ordered)]
     return Sensitivity(down, down_to, up, up_to)
 
 
@@ -212,8 +222,10 @@ class Evaluator:
         style: EatingStyle | None = None,
         assumptions: MealAssumptions = MealAssumptions(),
     ) -> Evaluation:
-        if price <= 0:
-            raise ValidationError("price", "must be greater than 0")
+        # Fees can bring the payable price above the highest list price.
+        require_int(price, "price", minimum=1, maximum=10 * MAX_PRICE)
+        if len({dish.id for dish in dishes}) != len(dishes):
+            raise ValidationError("dishes", "must not repeat an id")
         style = style or self.policy.default_style
         menu = Menu.for_diner(dishes, profile)
         usable = menu.dishes(Eligibility.ELIGIBLE)
@@ -255,14 +267,35 @@ class Evaluator:
         curve, _, _ = self._curve(dishes, profile, style, assumptions, profile.capacity_g)
         return curve.at(profile.capacity_g)
 
+    def base_value(
+        self,
+        dishes: Sequence[Dish],
+        profile: DinerProfile,
+        style: EatingStyle,
+        assumptions: MealAssumptions,
+    ) -> float:
+        """Like `value_range`, base scenario only, for a third of the work."""
+        plans, _ = self._plans(
+            dishes,
+            profile,
+            self.policy.styles[style],
+            assumptions,
+            Scenario.BASE,
+            profile.capacity_g,
+        )
+        return plans[-1].value
+
     def value_change_if_included(self, evaluation: Evaluation, dish: Dish) -> float | None:
         """Change of the menu's base value when at least one portion of `dish` is imposed.
 
-        None when it does not fit. It can be positive outside Max Value, where the style may skip
-        a dish that is worth more money.
+        None when it does not fit together with the style's own rules. It can be positive outside
+        Max Value, where the style may skip a dish that is worth more money.
         """
-        plans, _ = self._plans(
-            evaluation.menu.dishes(Eligibility.ELIGIBLE),
+        usable = evaluation.menu.dishes(Eligibility.ELIGIBLE)
+        if dish not in usable:
+            raise ValueError("the dish must be eligible for this diner")
+        plans, short = self._plans(
+            usable,
             evaluation.profile,
             self.policy.styles[evaluation.style],
             evaluation.assumptions,
@@ -271,7 +304,9 @@ class Evaluator:
             required_id=dish.id,
         )
         plan = plans[-1]
-        return None if plan is None else plan.value - sum(i.value for i in evaluation.items)
+        if plan is None or (short[-1] and not evaluation.vegetable_floor_missed):
+            return None
+        return plan.value - sum(item.value for item in evaluation.items)
 
     # -- internals ---------------------------------------------------------------------------
 

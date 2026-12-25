@@ -117,6 +117,13 @@ class AgainstBruteForce(unittest.TestCase):
         self.assertEqual(forced[-1].portions(), {"a": 1, "b": 1})
         self.assertIsNone(forced[5], "50 g does not fit in 25 g")
 
+    def test_ties_go_to_what_is_listed_first(self):
+        for groups in ("xx", "xy"):
+            items = [Item(name, group, 100, 50, 1) for name, group in zip("ab", groups, strict=True)]
+            for order in (items, items[::-1]):
+                with self.subTest(groups=groups, first=order[0].id):
+                    self.assertEqual(solve(order, 50, step=5)[-1].portions(), {order[0].id: 1})
+
     def test_weightless_portion_is_rejected(self):
         with self.assertRaises(ValueError):
             solve([Item("a", "x", 1, 0, 1)], 100, step=5)

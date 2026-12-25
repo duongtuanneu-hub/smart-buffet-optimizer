@@ -12,10 +12,16 @@ from pathlib import Path
 from smart_buffet import presentation as show
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
 from smart_buffet.domain.errors import SmartBuffetError, ValidationError
-from smart_buffet.domain.models import AllergenGroup, DinerProfile, Restaurant, TicketTier
+from smart_buffet.domain.models import (
+    AllergenGroup,
+    DinerProfile,
+    Restaurant,
+    TicketTier,
+    name_key,
+)
 from smart_buffet.engine.evaluation import MealAssumptions
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle
-from smart_buffet.infrastructure.csv_menu import parse_csv_menu
+from smart_buffet.infrastructure.csv_menu import MAX_BYTES, parse_csv_menu
 from smart_buffet.infrastructure.json_catalog import Catalog, load_catalog, load_demo_catalog
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
 
@@ -79,7 +85,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _profile(args: argparse.Namespace, catalog: Catalog) -> DinerProfile:
+def _dish_ids(restaurant: Restaurant, mentioned: Sequence[str]) -> list[str]:
+    """People type names; ids work too. An unknown one passes through and is rejected later."""
+    ids = {dish.id for dish in restaurant.dishes}
+    by_name = {name_key(dish.name): dish.id for dish in restaurant.dishes}
+    return [text if text in ids else by_name.get(name_key(text), text) for text in mentioned]
+
+
+def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant) -> None:
+    styles = {args.style, getattr(args, "to_style", None)} - {None} or {
+        DEFAULT_POLICY.default_style
+    }
+    if args.like and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
+        print(
+            "Lưu ý: --like chỉ tác động tới cách ăn theo sở thích (--style personalized).",
+            file=sys.stderr,
+        )
+    if args.precooked and not any(dish.precooked_price for dish in restaurant.dishes):
+        print(
+            "Lưu ý: thực đơn này không có giá hàng hấp sẵn nên --precooked không có tác dụng.",
+            file=sys.stderr,
+        )
+
+
+def _profile(
+    args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant
+) -> DinerProfile:
     capacity, allergens = DEFAULT_CAPACITY_G, set(args.allergen)
     if args.diner:
         sample = next((d.profile for d in catalog.sample_diners if d.id == args.diner), None)
@@ -90,18 +121,19 @@ def _profile(args: argparse.Namespace, catalog: Catalog) -> DinerProfile:
     return DinerProfile(
         capacity_g=capacity if args.capacity is None else args.capacity,
         allergens=frozenset(allergens),
-        avoided_dish_ids=frozenset(args.avoid),
-        stars=dict.fromkeys(args.like, LIKED_STARS),
+        avoided_dish_ids=frozenset(_dish_ids(restaurant, args.avoid)),
+        stars=dict.fromkeys(_dish_ids(restaurant, args.like), LIKED_STARS),
     )
 
 
 def _request(
-    args: argparse.Namespace, catalog: Catalog, restaurant: str, tier: str
+    args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant, tier: str
 ) -> TicketRequest:
+    _warn_about_unused_options(args, restaurant)
     return TicketRequest(
-        restaurant_id=restaurant,
+        restaurant_id=restaurant.id,
         tier_id=tier,
-        profile=_profile(args, catalog),
+        profile=_profile(args, catalog, restaurant),
         style=EatingStyle(args.style) if args.style else None,
         assumptions=MealAssumptions(args.precooked, args.max_portions),
     )
@@ -112,11 +144,12 @@ def _print(args: argparse.Namespace, data: dict, text: str) -> None:
 
 
 def _list(catalog: Catalog) -> None:
-    print(catalog.notice)
+    if catalog.notice:
+        print(catalog.notice)
     for restaurant in catalog.restaurants:
         print(f"\n{restaurant.id}: {restaurant.name}")
         for tier in restaurant.tiers:
-            price = show.money(tier.payable_price)
+            price = show.exact_money(tier.payable_price)
             print(f"  vé {tier.id}: {price} phải trả, {len(tier.dish_ids)} món")
         print("  món: " + ", ".join(f"{d.id} ({d.name})" for d in restaurant.dishes))
     print("\nNgười ăn mẫu")
@@ -125,7 +158,8 @@ def _list(catalog: Catalog) -> None:
 
 
 def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
-    menu = parse_csv_menu(args.file.read_bytes())
+    with args.file.open("rb") as file:
+        menu = parse_csv_menu(file.read(MAX_BYTES + 1))
     for error in menu.errors:
         where = f", cột {error.column}" if error.column else ""
         print(f"Bỏ qua dòng {error.line}{where}: {error.message}", file=sys.stderr)
@@ -141,7 +175,7 @@ def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
     )
     restaurant = Restaurant("csv", "Thực đơn của bạn", menu.dishes, (tier,))
     advisor = TicketAdvisor(InMemoryRestaurants([restaurant]))
-    advice = advisor.advise(_request(args, catalog, "csv", "csv"))
+    advice = advisor.advise(_request(args, catalog, restaurant, "csv"))
     _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
 
 
@@ -156,15 +190,19 @@ def run(args: argparse.Namespace) -> None:
 
     restaurants = InMemoryRestaurants(catalog.restaurants)
     advisor = TicketAdvisor(restaurants)
-    request = _request(args, catalog, args.restaurant, args.tier)
+    restaurant = restaurants.get(args.restaurant)
+    request = _request(args, catalog, restaurant, args.tier)
     if args.command == "evaluate":
         advice = advisor.advise(request)
         _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
     elif args.command == "compare":
         comparison = advisor.compare(request, args.with_tier)
-        restaurant = restaurants.get(args.restaurant)
         names = restaurant.tier(args.tier).name, restaurant.tier(args.with_tier).name
-        _print(args, show.comparison_json(comparison), show.comparison_text(comparison, *names))
+        _print(
+            args,
+            show.comparison_json(comparison, restaurant),
+            show.comparison_text(comparison, restaurant, *names),
+        )
     else:
         changes = Changes(
             capacity_g=args.to_capacity,
@@ -174,7 +212,7 @@ def run(args: argparse.Namespace) -> None:
             precooked=args.to_precooked,
         )
         result = advisor.what_if(request, changes)
-        _print(args, show.what_if_json(result), show.what_if_text(result))
+        _print(args, show.what_if_json(result, restaurant), show.what_if_text(result, restaurant))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
