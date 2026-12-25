@@ -71,7 +71,7 @@ class JsonCatalog(unittest.TestCase):
                 parse_catalog(json.dumps(data))
         repeated = DEMO.replace('"contains": [', '"contains": [], "contains": [', 1)
         huge = DEMO.replace("598000", "9" * 5000, 1)
-        self.assertTrue(DEMO != repeated and DEMO != huge)
+        self.assertNotIn(DEMO, (repeated, huge))
         for text in ("", "[]", "{", "[" * 100_000, repeated, huge):
             with self.subTest(text[:5]), self.assertRaises(ValidationError):
                 parse_catalog(text)
@@ -278,8 +278,8 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(data["questions"][0]["topic"], "portion_weight")
 
     def test_a_value_that_dips_later_is_explained(self):
-        self.assertIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "470")[1])
-        self.assertNotIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "600")[1])
+        self.assertIn("có lúc lại chưa đạt", self.run_cli("evaluate", "--capacity", "470")[1])
+        self.assertNotIn("có lúc lại chưa đạt", self.run_cli("evaluate", "--capacity", "600")[1])
 
     def test_what_if_shows_the_max_value_reference(self):
         self.assertIn(
@@ -294,7 +294,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("99.494đ", out)
         self.assertNotIn("dữ liệu mẫu", out)
         self.assertIn("Bỏ qua dòng 3", err)
-        self.assertIn("--precooked không có tác dụng", err)
+        self.assertIn("giả định đó không có tác dụng", out)
 
     def test_dishes_can_be_named(self):
         rows = "Ba chỉ bò,thit,365000,100\nGhẹ,giap_xac,5000,100\n"

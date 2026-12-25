@@ -45,10 +45,10 @@ Một người có thể thuộc nhiều nhóm. Tài khoản và phân quyền n
 
 | ID | Yêu cầu | Trạng thái | Quyết định | Chi tiết còn chờ |
 | :--- | :--- | :--- | :--- | :--- |
-| FR-01 | Backend cung cấp chức năng qua API | Confirmed, chờ chi tiết | D-21, D-28 | P-09, P-15 |
+| FR-01 | Backend cung cấp chức năng qua API | Confirmed | D-21, D-28, D-53, D-55 | – |
 | FR-02 | Quản lý nhà hàng, hạng vé và menu | Confirmed | D-21 | – |
-| FR-03 | Sửa và xóa từng món, gồm sửa phân loại do AI gợi ý | Confirmed, chờ chi tiết | D-33 | P-32 |
-| FR-04 | Xử lý hiệu lực của xác nhận thành phần sau khi món bị sửa | Confirmed, chờ chi tiết | D-33 | P-32 |
+| FR-03 | Sửa và xóa từng món, gồm sửa phân loại do AI gợi ý. Nhập trùng món thì báo, không tự ghi đè | Confirmed | D-33, D-57 | – |
+| FR-04 | Xử lý hiệu lực của xác nhận thành phần sau khi món bị sửa | Confirmed, chờ chi tiết | D-33, D-58 | P-32 |
 | FR-05 | Nhập menu bằng tay và bằng file CSV | Confirmed | D-21, D-22 | – |
 | FR-06 | Lấy menu từ văn bản người dùng dán vào | Confirmed, chờ chi tiết | D-21, D-30 | P-11 |
 | FR-07 | Lấy menu từ URL của đúng một website; nhà hàng khác dùng các cách nhập còn lại | Confirmed, chờ chi tiết | D-31 | P-12 |
@@ -137,7 +137,7 @@ Quy tắc khi không đủ dữ liệu (P-17), bộ giá sử dụng (P-27) và 
 | SP-01 | Món chưa xác minh bị loại mặc định đối với người dị ứng | Confirmed | D-16 |
 | SP-02 | AI không tự suy luận món nào an toàn cho người dị ứng | Confirmed | D-30 |
 | SP-03 | Sản phẩm không khẳng định món nào an toàn cho người dị ứng | Định hướng | Vision |
-| SP-04 | Thu thập dữ liệu ít nhất có thể, nhất là thông tin dị ứng | Định hướng | Vision; việc lưu hồ sơ chờ P-19 |
+| SP-04 | Thu thập dữ liệu ít nhất có thể, nhất là thông tin dị ứng | Confirmed: không lưu hồ sơ người ăn | Vision, D-56 |
 | SP-05 | Nội dung website, file import và đầu ra AI là dữ liệu không tin cậy, phải được validate | Định hướng | CLAUDE mục 8 |
 | SP-06 | Lấy dữ liệu website phải tôn trọng `robots.txt` và điều khoản sử dụng | Định hướng | CLAUDE mục 8; P-12 |
 | SP-07 | Không commit credential, dữ liệu cá nhân hay nội dung website thô | Định hướng | CLAUDE mục 8 |
@@ -153,14 +153,11 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 | Framework và mức độ frontend trong MVP | P-28 | FR-18, NFR-03 |
 | Hướng thiết kế hình ảnh; mức dùng ảnh món và landing page (nguồn ảnh đã chốt ở D-45) | P-37, P-39 | NFR-03 |
 | Slider **sở thích**, khác slider sức ăn; còn trong phạm vi, được phép cắt nếu cần (D-24) | P-31 | FR-12 |
-| Kiến trúc, database và tổ chức router | P-09 | FR-01 |
-| Response Schema có bắt buộc cho mọi endpoint không | P-15 | FR-01 |
 | Tham số thuật toán | P-10 | FR-12 |
 | Quy tắc kết luận và nhãn "sát ngưỡng" | P-17 | OBJ-03, FR-13 |
 | Model AI, cơ chế độ tin cậy, ngưỡng giữ hay bỏ, vai trò của AI với giá | P-11 | FR-06, FR-08 đến FR-11, BC-04 |
 | Website được hỗ trợ và cách trích xuất | P-12 | FR-07, SP-06 |
-| Có lưu hồ sơ người ăn không | P-19 | FR-23, SP-04 |
-| Chi tiết sau khi sửa món và nhập trùng món | P-32 | FR-03, FR-04 |
+| Trường nào làm mất xác nhận thành phần, thời hạn của xác nhận | P-32 | FR-03, FR-04 |
 | Loại câu hỏi dành cho nhà hàng | P-33 | FR-20 |
 | Người dùng có được nhập giá cho món chưa có giá không | P-34 | FR-09, FR-22 |
 | Chi tiết so sánh hai hạng vé | P-35 | FR-19 |
@@ -169,7 +166,7 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 | Deployment miễn phí và tài khoản người dùng | P-29 | BC-04 |
 | License | P-36 | BC-10 |
 
-P-08, P-14, P-21 và P-30 thuộc kế hoạch và cách làm việc, không phải yêu cầu sản phẩm.
+P-08, P-21 và P-30 thuộc kế hoạch và cách làm việc, không phải yêu cầu sản phẩm.
 
 ## 10. Traceability
 

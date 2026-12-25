@@ -6,7 +6,15 @@ from collections.abc import Iterable
 from typing import Any
 
 from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
-from smart_buffet.domain.models import AllergenGroup, Confidence, Dish, Provenance, Restaurant
+from smart_buffet.domain.models import (
+    AllergenGroup,
+    Confidence,
+    Dish,
+    PriceReference,
+    Provenance,
+    Restaurant,
+    TicketTier,
+)
 from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
 from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
 from smart_buffet.engine.evaluation import BreakEven, DataGap, Evaluation, Verdict
@@ -73,7 +81,7 @@ LIVE_NOTE = "Có món tính theo giá hàng sống. Nếu là hàng hấp sẵn,
 
 def money(amount: float) -> str:
     """Rounded to a thousand đồng: finer digits would pretend to a precision we do not have."""
-    return f"{int(round(amount / 1000)) * 1000:,}".replace(",", ".") + "đ"
+    return f"{round(amount / 1000) * 1000:,}".replace(",", ".") + "đ"
 
 
 def exact_money(amount: int) -> str:
@@ -103,6 +111,12 @@ def notes(evaluation: Evaluation) -> list[str]:
         item.dish.precooked_price for item in evaluation.items
     ):
         result.append(LIVE_NOTE)
+    if evaluation.assumptions.precooked and not any(
+        status.dish.precooked_price for status in evaluation.menu.statuses
+    ):
+        result.append("Không món nào có giá hàng hấp sẵn nên giả định đó không có tác dụng.")
+    if evaluation.profile.capacity_g % evaluation.curve.step_g:
+        result.append(f"Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính.")
     if evaluation.near_threshold:
         result.append("Sát ngưỡng: thay đổi nhỏ về giá hoặc khẩu phần có thể làm đổi kết luận.")
     if evaluation.uncounted:
@@ -135,6 +149,7 @@ def _notes_block(restaurant: Restaurant, lines: list[str]) -> str:
 
 
 def status_text(status: DishStatus) -> str:
+    assert status.reason is not None  # only asked for dishes that are left out
     allergens = ", ".join(ALLERGENS[group] for group in status.allergens)
     return {
         ExclusionReason.AVOIDED: "bạn chọn không ăn",
@@ -149,9 +164,7 @@ def status_text(status: DishStatus) -> str:
 def question_text(question: Question, evaluation: Evaluation) -> str:
     # Only what is still unknown about these dishes: an answered allergen is not asked again.
     asked = {dish.id for dish in question.dishes}
-    pending = {
-        g for s in evaluation.menu.not_usable if s.dish.id in asked for g in s.allergens
-    }
+    pending = {g for s in evaluation.menu.not_usable if s.dish.id in asked for g in s.allergens}
     allergens = ", ".join(ALLERGENS[g] for g in sorted(pending))
     names = _names(question.dishes)
     text = {
@@ -187,9 +200,7 @@ def evaluation_json(evaluation: Evaluation) -> dict[str, Any]:
         "style": evaluation.style,
         "verdict": evaluation.verdict,
         "verdict_label": VERDICTS[evaluation.verdict],
-        "gaps": [
-            {"code": gap, "message": gap_text(evaluation, gap)} for gap in evaluation.gaps
-        ],
+        "gaps": [{"code": gap, "message": gap_text(evaluation, gap)} for gap in evaluation.gaps],
         # True: the numbers below only cover the dishes with enough data, so they prove nothing.
         "provisional": not evaluation.is_conclusive,
         "near_threshold": evaluation.near_threshold,
@@ -260,8 +271,14 @@ def _other_style_json(other: Evaluation) -> dict[str, Any]:
     }
 
 
-def _source_json(dish: Dish, precooked: bool) -> dict[str, Any]:
+def _price_used(dish: Dish, precooked: bool) -> PriceReference:
     price = dish.precooked_price if precooked and dish.precooked_price else dish.price
+    assert price is not None  # a dish without a price is never on a suggested menu
+    return price
+
+
+def _source_json(dish: Dish, precooked: bool) -> dict[str, Any]:
+    price = _price_used(dish, precooked)
     return {
         "provenance": price.provenance,
         "label": price.source_label,
@@ -275,14 +292,24 @@ def _restaurant_json(restaurant: Restaurant) -> dict[str, Any]:
     return {"id": restaurant.id, "name": restaurant.name, "is_sample": restaurant.is_sample}
 
 
+def _tier_json(tier: TicketTier) -> dict[str, Any]:
+    return {"id": tier.id, "name": tier.name, "list_price": tier.list_price}
+
+
+def evaluations_json(
+    restaurant: Restaurant, tier: TicketTier, evaluations: Iterable[Evaluation]
+) -> dict[str, Any]:
+    return {
+        "restaurant": _restaurant_json(restaurant),
+        "tier": _tier_json(tier),
+        "evaluations": [evaluation_json(evaluation) for evaluation in evaluations],
+    }
+
+
 def advice_json(advice: Advice) -> dict[str, Any]:
     return {
         "restaurant": _restaurant_json(advice.restaurant),
-        "tier": {
-            "id": advice.tier.id,
-            "name": advice.tier.name,
-            "list_price": advice.tier.list_price,
-        },
+        "tier": _tier_json(advice.tier),
         "evaluation": evaluation_json(advice.evaluation),
         # Max Value comes first unless it is the chosen style (D-49).
         "other_styles": [_other_style_json(other) for other in advice.other_styles],
@@ -353,6 +380,12 @@ def _break_even_text(even: BreakEven) -> str:
     return f"từ {even.base} g trở lên"
 
 
+def _drops_again(evaluation: Evaluation) -> bool:
+    """The price is reached now, but not at every larger amount."""
+    stable = evaluation.break_even.base
+    return evaluation.margin >= 0 and (stable is None or evaluation.profile.capacity_g < stable)
+
+
 def evaluation_text(evaluation: Evaluation) -> str:
     value = evaluation.value
     lines = [
@@ -360,8 +393,6 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Cách ăn: {STYLES[evaluation.style]}, sức ăn {evaluation.profile.capacity_g} g",
     ]
     lines += [f"  - {gap_text(evaluation, gap)}" for gap in evaluation.gaps]
-    if evaluation.profile.capacity_g % evaluation.curve.step_g:
-        lines.append(f"  Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính")
     if not evaluation.has_usable_dishes:
         lines.append(f"  Giá vé phải trả: {exact_money(evaluation.price)}")
         lines.append("  Giá trị tham chiếu: chưa có món nào dùng được để tính")
@@ -384,10 +415,10 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Chênh lệch: {signed(evaluation.margin)}",
         f"  Điểm hòa vốn ổn định: {_break_even_text(evaluation.break_even)}",
     ]
-    stable, capacity = evaluation.break_even.base, evaluation.profile.capacity_g
-    if evaluation.margin >= 0 and (stable is None or capacity < stable):
+    if _drops_again(evaluation):
         lines.append(
-            f"  Ở {capacity} g giá trị đạt giá vé, nhưng ăn nhiều hơn một chút có thể lại chưa đạt"
+            f"  Ở {evaluation.profile.capacity_g} g giá trị đạt giá vé, "
+            "nhưng ăn nhiều hơn có lúc lại chưa đạt"
         )
     if evaluation.items:
         lines.append(f"\nGỢI Ý THỰC ĐƠN ({evaluation.edible_g} g)")
@@ -419,11 +450,16 @@ def _analysis_text(evaluation: Evaluation) -> str | None:
         ("giảm", change.down_percent, change.down_to),
         ("tăng", change.up_percent, change.up_to),
     ):
+        if verdict is None:
+            continue
         if size is not None:
             tiny = abs(size) < 0.05
             amount = "dù chỉ một chút" if tiny else f"{abs(size):.1f}%".replace(".", ",")
+            lines.append(f"  Mọi giá nguyên liệu {word} {amount} thì {_new_verdict_text(verdict)}")
+        else:
             lines.append(
-                f"  Mọi giá nguyên liệu {word} {amount} thì {_new_verdict_text(verdict)}"
+                f"  Nếu mọi giá nguyên liệu {word}, có thể sớm không còn đủ dữ liệu để kết luận, "
+                "vì còn món chưa rõ về dị ứng"
             )
     return "\n".join(["PHÂN TÍCH CHUYÊN SÂU", *lines]) if lines else None
 
@@ -437,6 +473,7 @@ def _style_text(other: Evaluation) -> str:
         f"(từ {money(other.value.low)} đến {money(other.value.high)}), "
         f"chênh lệch {signed(other.margin)}, "
         f"điểm hòa vốn ổn định {_break_even_text(other.break_even)}"
+        + (" (hiện đạt, nhưng ăn nhiều hơn có lúc lại chưa đạt)" if _drops_again(other) else "")
     )
 
 
@@ -450,7 +487,7 @@ def _value_text(evaluation: Evaluation) -> str:
 
 
 def _source_text(dish: Dish, precooked: bool) -> str:
-    price = dish.precooked_price if precooked and dish.precooked_price else dish.price
+    price = _price_used(dish, precooked)
     if price.provenance is Provenance.SOURCED:
         return f"giá: {price.source_label}; tin cậy {CONFIDENCES[price.confidence]}"
     return "giá do bạn nhập" if price.provenance is Provenance.USER else "giá giả định"
@@ -458,7 +495,9 @@ def _source_text(dish: Dish, precooked: bool) -> str:
 
 def _not_chosen_text(entry: NotChosen) -> str:
     if entry.value_change is None:
-        return f"  {entry.dish.name}: một phần không vừa sức ăn, giới hạn nhóm hoặc mức rau tối thiểu"
+        return (
+            f"  {entry.dish.name}: một phần không vừa sức ăn, giới hạn nhóm hoặc mức rau tối thiểu"
+        )
     if abs(entry.value_change) < 500:
         return f"  {entry.dish.name}: thêm vào thì giá trị gần như không đổi"
     return f"  {entry.dish.name}: nếu bắt buộc có, giá trị {signed(entry.value_change)}"
@@ -490,9 +529,7 @@ def advice_text(advice: Advice, *, explain: bool = False) -> str:
     if explain and evaluation.menu.not_usable:
         blocks.append(
             "MÓN KHÔNG DÙNG ĐỂ TÍNH\n"
-            + "\n".join(
-                f"  {s.dish.name}: {status_text(s)}" for s in evaluation.menu.not_usable
-            )
+            + "\n".join(f"  {s.dish.name}: {status_text(s)}" for s in evaluation.menu.not_usable)
         )
     blocks.append(_notes_block(advice.restaurant, notes(evaluation)))
     return "\n\n".join(blocks)

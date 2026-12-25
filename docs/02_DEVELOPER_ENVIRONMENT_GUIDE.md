@@ -13,10 +13,10 @@ Mã nguồn nằm ở `backend/`, cần Python 3.11 trở lên và chưa dùng t
 
 | Thành phần | Lựa chọn | Trạng thái |
 | :--- | :--- | :--- |
-| Backend | Python và FastAPI | Đã chốt hướng (D-28), chưa cài FastAPI |
+| Backend | Python và FastAPI | Đã dùng (D-28, D-53) |
 | AI | Chạy local | Đã chốt hướng (D-28, D-30); model và runtime chờ P-11 |
 | Frontend | Được phép phát triển | Framework và mức độ chờ P-28 |
-| Database, kiến trúc | – | Chờ P-09 |
+| Database, kiến trúc | SQLite, modular monolith | Đã chốt (D-53) |
 | Deployment | Ưu tiên phương án miễn phí | Chờ P-29 |
 
 Quyết định và mục đang chờ nằm ở [DECISIONS](../DECISIONS.md).
@@ -54,7 +54,7 @@ Lệnh cuối in ra `True` nếu môi trường ảo hoạt động. Phép thử
 
 ## 4. Công cụ và thư viện dự kiến
 
-Chưa mục nào dưới đây được cài hay chạy thử trong dự án. Trừ FastAPI, đây là các ứng viên từ nghiên cứu, **chưa được PO chốt**.
+Web API, upload CSV và test đã dùng trong `backend/` (D-53, D-54), phiên bản ghim ở `backend/requirements.lock`. Các dòng còn lại là ứng viên từ nghiên cứu, **chưa được PO chốt**.
 
 | Nhóm | Ứng viên | Ghi chú |
 | :--- | :--- | :--- |
@@ -62,7 +62,7 @@ Chưa mục nào dưới đây được cài hay chạy thử trong dự án. Tr
 | Upload CSV | `python-multipart` | FastAPI cần thư viện này để nhận file upload |
 | Đọc HTML | `beautifulsoup4` | Phụ thuộc P-12 |
 | So khớp tên món | `rapidfuzz` | Có thể thay bằng `difflib` của Python |
-| Test | `pytest`, `httpx` hoặc `httpx2` | `TestClient` của FastAPI không cần chạy server |
+| Test | `unittest` có sẵn, `httpx`; `ruff` và `mypy` để kiểm tra mã | `TestClient` của FastAPI không cần chạy server |
 | AI runtime | Ollama | Phụ thuộc P-11 |
 
 Phiên bản, license và nguồn: [Technology Research](research/02_TECHNOLOGY_RESEARCH.md). Kiểm tra lại license và mức độ bảo trì trước khi thêm dependency.
@@ -80,7 +80,6 @@ Phiên bản, license và nguồn: [Technology Research](research/02_TECHNOLOGY_
 | Chưa đo chất lượng và tốc độ của model AI nào | Chưa biết cấu hình máy tối thiểu |
 | Chưa xác nhận AI local chạy được trên free hosting | Chưa chọn được cách deploy (P-29) |
 | Chưa thử tải menu từ website bằng code | Chưa chọn được cách trích xuất (P-12) |
-| Chưa thử cài dependency và chạy ứng dụng | Cách chạy và kiểm thử chờ P-14 |
 
 ## 7. An toàn khi thiết lập
 

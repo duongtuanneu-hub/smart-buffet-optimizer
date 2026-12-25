@@ -7,8 +7,8 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
-from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from smart_buffet import presentation as show
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
@@ -28,6 +28,7 @@ from smart_buffet.engine.questions import GENERAL_TOPICS, QuestionTopic
 from smart_buffet.infrastructure.csv_menu import MAX_BYTES, parse_csv_menu
 from smart_buffet.infrastructure.json_catalog import Catalog, load_catalog, load_demo_catalog
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
+from smart_buffet.settings import HOST, Settings
 
 DEFAULT_CAPACITY_G = 450
 LIKED_STARS = 5
@@ -110,14 +111,41 @@ def build_parser() -> argparse.ArgumentParser:
     own.add_argument("--tax", type=float, default=0, metavar="%%")
     own.add_argument("--surcharge", type=float, default=0, metavar="%%")
     own.add_argument("--explain", action="store_true", help="phân tích chuyên sâu")
+
+    commands.add_parser("serve", help="chạy API trên máy này; mở /docs để thử")
     return parser
+
+
+def _serve() -> None:
+    """Listens on this computer only. Settings come from the environment (settings.py)."""
+    try:
+        import uvicorn
+
+        from smart_buffet.api.app import create_app
+    except ModuleNotFoundError as error:
+        raise ValidationError("serve", f"needs a library that is missing: {error.name}") from None
+    settings = Settings.from_env()
+    logging.getLogger().setLevel(settings.log_level)
+    print(f"Mở http://{HOST}:{settings.port}/docs (Ctrl+C để dừng)")
+    # The access log would write down whatever people type into an address.
+    uvicorn.run(
+        create_app(settings),
+        host=HOST,
+        port=settings.port,
+        access_log=False,
+        log_config=None,
+        proxy_headers=False,
+        server_header=False,
+    )
 
 
 def _dish_ids(restaurant: Restaurant, mentioned: Sequence[str]) -> list[str]:
     """People type names; ids work too. An unknown one passes through and is rejected later."""
     found = []
     for text in mentioned:
-        ids = {d.id for d in restaurant.dishes if d.id == text or name_key(d.name) == name_key(text)}
+        ids = {
+            d.id for d in restaurant.dishes if d.id == text or name_key(d.name) == name_key(text)
+        }
         if len(ids) > 1:
             # Guessing could leave a dish the diner cannot eat on the menu.
             raise ValidationError("dish", "is the id of one dish and the name of another")
@@ -149,32 +177,22 @@ def _record_answers(
         if answer not in ANSWERS or group not in set(AllergenGroup):
             raise ValidationError("answer", f"must look like MÓN:CHẤT={'|'.join(ANSWERS)}")
         dish_id = _dish_ids(restaurant, [dish.strip()])[0]
-        editor.record_allergen_answer(
-            restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer]
-        )
+        editor.record_allergen_answer(restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer])
     return restaurants.get(restaurant.id)
 
 
-def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant) -> None:
-    styles = {args.style, getattr(args, "to_style", None)} - {None} or {
-        DEFAULT_POLICY.default_style
-    }
+def _warn_about_unused_stars(args: argparse.Namespace) -> None:
+    named = [EatingStyle(s) for s in (args.style, getattr(args, "to_style", None)) if s]
+    styles = named or [DEFAULT_POLICY.default_style]
     rated = args.like or args.rate or getattr(args, "to_rate", None)
     if rated and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
         print(
             "Lưu ý: mức yêu thích chỉ tác động tới cách ăn theo sở thích (--style personalized).",
             file=sys.stderr,
         )
-    if args.precooked and not any(dish.precooked_price for dish in restaurant.dishes):
-        print(
-            "Lưu ý: thực đơn này không có giá hàng hấp sẵn nên --precooked không có tác dụng.",
-            file=sys.stderr,
-        )
 
 
-def _profile(
-    args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant
-) -> DinerProfile:
+def _profile(args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant) -> DinerProfile:
     capacity, allergens = DEFAULT_CAPACITY_G, set(args.allergen)
     if args.diner:
         sample = next((d.profile for d in catalog.sample_diners if d.id == args.diner), None)
@@ -201,11 +219,11 @@ def _request(
         assumptions=MealAssumptions(args.precooked, args.max_portions),
         answered=frozenset(QuestionTopic(topic) for topic in args.answered),
     )
-    _warn_about_unused_options(args, restaurant)
+    _warn_about_unused_stars(args)
     return request
 
 
-def _print(args: argparse.Namespace, data: dict, text: str) -> None:
+def _print(args: argparse.Namespace, data: dict[str, Any], text: str) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else text)
 
 
@@ -248,6 +266,9 @@ def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    if args.command == "serve":
+        _serve()
+        return
     catalog = load_catalog(args.catalog) if args.catalog else load_demo_catalog()
     if args.command == "list":
         _list(catalog)
@@ -264,10 +285,7 @@ def run(args: argparse.Namespace) -> None:
         advice = advisor.advise(request)
         _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
     elif args.command == "compare":
-        comparison, reference = advisor.compare(request, args.with_tier), None
-        if comparison.first.style is not EatingStyle.MAX_VALUE:
-            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
-            reference = advisor.compare(in_max_value, args.with_tier)
+        comparison, reference = advisor.compare_with_reference(request, args.with_tier)
         names = restaurant.tier(args.tier).name, restaurant.tier(args.with_tier).name
         _print(
             args,
@@ -283,14 +301,11 @@ def run(args: argparse.Namespace) -> None:
             precooked=args.to_precooked,
             stars=_stars(restaurant, args.to_rate),
         )
-        result, reference = advisor.what_if(request, changes), None
-        if result.after.style is not EatingStyle.MAX_VALUE:
-            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
-            reference = advisor.what_if(in_max_value, replace(changes, style=None))
+        result, what_if_reference = advisor.what_if_with_reference(request, changes)
         _print(
             args,
-            show.what_if_json(result, restaurant, reference),
-            show.what_if_text(result, restaurant, reference),
+            show.what_if_json(result, restaurant, what_if_reference),
+            show.what_if_text(result, restaurant, what_if_reference),
         )
 
 

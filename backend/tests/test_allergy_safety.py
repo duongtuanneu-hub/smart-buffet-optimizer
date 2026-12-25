@@ -142,7 +142,6 @@ class Wording(unittest.TestCase):
         asked = [q.dishes[0].id for q in questions if q.topic is QuestionTopic.ALLERGENS]
         self.assertEqual(asked, ["oc-huong", "ca-hoi", "ngao"])
 
-
     def passed_with_all(self, result):
         dishes = result.menu.dishes(Eligibility.ELIGIBLE, Eligibility.UNVERIFIED)
         value = Evaluator().value_range(dishes, result.profile, result.style, result.assumptions)

@@ -102,7 +102,9 @@ def parse_catalog(text: str) -> Catalog:
         raise
     except (ValueError, TypeError):
         # An enum or date that does not parse, or a value of the wrong shape.
-        raise ValidationError("catalog", "has a value of the wrong type or outside its list") from None
+        raise ValidationError(
+            "catalog", "has a value of the wrong type or outside its list"
+        ) from None
     notice = data.get("notice")
     if notice is not None:
         notice = clean_text(notice, "catalog.notice", MAX_NOTE_LENGTH)
@@ -119,7 +121,7 @@ def _take(raw: Any, where: str, required: set[str], optional: set[str]) -> dict[
     return raw
 
 
-def _list(raw: Any, where: str) -> list:
+def _list(raw: Any, where: str) -> list[Any]:
     if not isinstance(raw, list):
         raise ValidationError(where, "must be a list")
     return raw
