@@ -82,12 +82,16 @@ class NoStyleSuggestsAnUnverifiedDish(unittest.TestCase):
             for name in ("items", "value", "curve", "break_even", "first_break_even"):
                 self.assertEqual(getattr(result, name), getattr(alone, name), name)
             # Like the verdict itself, the verdict after a price change may only turn into
-            # "insufficient data" because of unverified dishes, never into another one.
+            # "insufficient data" because of unverified dishes, never into another one. A
+            # percentage may then be left out, but never replaced by one those dishes decide.
             change, expected = result.sensitivity, alone.sensitivity
-            self.assertEqual(change.down_percent, expected.down_percent)
-            self.assertEqual(change.up_percent, expected.up_percent)
-            self.assertIn(change.down_to, (expected.down_to, Verdict.INSUFFICIENT_DATA))
-            self.assertIn(change.up_to, (expected.up_to, Verdict.INSUFFICIENT_DATA))
+            for percent, to, plain_percent, plain_to in (
+                (change.down_percent, change.down_to, expected.down_percent, expected.down_to),
+                (change.up_percent, change.up_to, expected.up_percent, expected.up_to),
+            ):
+                self.assertIn(to, (plain_to, Verdict.INSUFFICIENT_DATA))
+                if percent is not None or to is not Verdict.INSUFFICIENT_DATA:
+                    self.assertEqual(percent, plain_percent)
 
     def test_demo_menus(self):
         declared = [*combinations(AllergenGroup, 1), *combinations(list(AllergenGroup)[:7], 2)]
