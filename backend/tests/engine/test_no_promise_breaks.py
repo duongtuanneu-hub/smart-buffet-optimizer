@@ -12,7 +12,7 @@ from smart_buffet.domain.models import (
     Provenance,
 )
 from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import DataGap, Evaluator, Verdict
+from smart_buffet.engine.evaluation import DataGap, Evaluator, MealAssumptions, Verdict
 from smart_buffet.engine.policy import EatingStyle
 from tests.support import diner, menu_of
 
@@ -43,7 +43,9 @@ class Sensitivity(unittest.TestCase):
         stated = left_out = 0
         for _ in range(80):
             menu = [
-                d.without_answers().with_allergen(MILK, rng.choice([FREE, FREE, UNVERIFIED, UNKNOWN]))
+                d.without_answers().with_allergen(
+                    MILK, rng.choice([FREE, FREE, UNVERIFIED, UNKNOWN])
+                )
                 for d in rng.sample(dishes, 9)
             ]
             person, price = diner(300, MILK), rng.randrange(60_000, 400_000, 1000)
@@ -71,6 +73,40 @@ class Sensitivity(unittest.TestCase):
         self.assertGreater(left_out, 3)
 
 
+class Range(unittest.TestCase):
+    def test_a_loss_is_never_called_worth_it(self):
+        """The steak fits under the group cap in the low scenario only."""
+        dishes = (
+            Dish("bo", "bo", DishGroup.MEAT, PriceReference(1_000_000, Provenance.USER), 300),
+            Dish("com", "com", DishGroup.STARCH, PriceReference(180_000, Provenance.USER), 150),
+            Dish("rau", "rau", DishGroup.VEGETABLE, PriceReference(300_000, Provenance.USER), 180),
+        )
+        result = Evaluator().evaluate(
+            dishes, 140_000, diner(), EatingStyle.MAX_VALUE, MealAssumptions(max_portions=1)
+        )
+        self.assertLess(result.margin, 0)
+        self.assertFalse(result.verdict.is_favourable)
+
+    def test_the_verdict_agrees_with_the_margin_on_any_menu(self):
+        rng = random.Random(18)
+        upside_down = 0
+        for _ in range(150):
+            menu = [
+                dish(str(n), rng.choice(list(DishGroup)), rng.randrange(20_000, 900_000), g, FREE)
+                for n, g in enumerate(rng.choices(range(40, 340), k=6))
+            ]
+            person, price = diner(rng.choice([150, 300, 450])), rng.randrange(30_000, 300_000, 1000)
+            for style in EatingStyle:
+                result = Evaluator().evaluate(menu, price, person, style)
+                for value in map(result.curve.at, range(0, 450, 50)):
+                    self.assertLessEqual(value.low, value.base)
+                    self.assertLessEqual(value.base, value.high)
+                    upside_down += value.low == value.base > 0
+                if result.is_conclusive:
+                    self.assertEqual(result.verdict.is_favourable, result.margin >= -1e-6)
+        self.assertGreater(upside_down, 20, "the unusual case must occur")
+
+
 class ThinData(unittest.TestCase):
     def menu(self):
         priced = [
@@ -91,13 +127,12 @@ class ThinData(unittest.TestCase):
         self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
 
     def test_a_dish_nobody_could_answer_about_still_has_a_price(self):
-        menu = [
-            d.with_allergen(MILK, UNKNOWN) if d.id.startswith("u") else d for d in self.menu()
-        ]
+        menu = [d.with_allergen(MILK, UNKNOWN) if d.id.startswith("u") else d for d in self.menu()]
         result = Evaluator().evaluate(menu, 900_000, diner(450, MILK))
-        self.assertNotIn(DataGap.TOO_FEW_VALUED_DISHES, result.gaps)
+        self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNANSWERED,))
 
-    def test_no_single_answer_of_any_kind_overturns_a_verdict(self):
+    def test_no_single_answer_leads_to_another_verdict(self):
+        """It can still lead to "not enough data": pairs of dishes are not tried (D-59)."""
         rng = random.Random(7)
         dishes, _ = menu_of("premium")
         tried = 0
@@ -126,6 +161,7 @@ class ThinData(unittest.TestCase):
                     )
                     tried += 1
                     self.assertEqual(after.passed, result.passed)
+                    self.assertIn(after.verdict, (result.verdict, Verdict.INSUFFICIENT_DATA))
                     self.assertNotIn(DataGap.TOO_FEW_VALUED_DISHES, after.gaps)
         self.assertGreater(tried, 50)
 
