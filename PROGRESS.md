@@ -37,11 +37,11 @@ Cập nhật: 2026-12-25
 | Giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ P-11, P-12, P-28 |
 | Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm (D-60); chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
 
-**Test:** @@TEST@@
+**Test:** lõi (PR #16) 112 test PASS tại `88deabc` trên Python 3.11 và 3.14. Backend (PR #18) 200 test PASS tại `158ccc1` trên Python 3.11 đến 3.14, kèm demo, server thật, `/docs`, lint, kiểu dữ liệu và lỗ hổng thư viện: [CI run 51756535867](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/51756535867).
 
-**Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`.
+**Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 
-**Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, sáu lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. @@REVIEW@@
+**Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, năm lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. Review lại bản sửa trên `99e485b` không thấy kết luận sai, có thêm một lỗi vừa về khóa database, đã sửa ở `efc5388`; bản sửa này có test nhưng chưa được review lại.
 
 **NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên chính máy PO.
 
