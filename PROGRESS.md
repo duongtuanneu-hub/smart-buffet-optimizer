@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-12-25
 
-**Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, D-42, D-43).
-**Trạng thái:** Đủ ba concept A, B, C (8 màn hình) và Concept D (một màn Kết quả, đã thiết kế lại với font nhúng và ảnh có giấy phép). Lần chạy trọn vẹn gần nhất `20261224-220740` **PASS**, nhưng mã đã sửa tiếp nên **bản hiện tại NOT VERIFIED**, chờ PO chạy runner. Hai reviewer AI độc lập chấm D **81 và 79/100** trên ảnh thật, trước lượt sửa mới nhất; mục tiêu 90 của D-42 chưa đạt. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, D-42, D-43). Quy tắc chung cho nhiều AI: D-44.
+**Trạng thái:** Đủ ba concept A, B, C (8 màn hình) và Concept D (một màn Kết quả, đã thiết kế lại với font nhúng và ảnh có giấy phép). QA tự động **PASS** cho mã ở commit `04c3a6e6`, lần chạy `20261225-074346`. Hai reviewer AI độc lập chấm D **81 và 79/100** trên ảnh thật, trước lượt sửa mới nhất; mục tiêu 90 của D-42 chưa đạt. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -15,7 +15,7 @@ Cập nhật: 2026-12-25
 | Làm sạch tài liệu công khai, phần 1 (S2, S3) | Đã merge; Issue #7 đã đóng | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7), [PR #8](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/8), merge `56bd5ce` |
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
-| 2B. Interactive prototypes | Chờ PO chạy lại QA, xem và chọn hướng (P-37); trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
+| 2B. Interactive prototypes | QA tự động PASS; chờ PO xem và chọn hướng (P-37); trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. Thiết kế: API Spec, kiến trúc, UX | Chưa bắt đầu | – |
 
 ## Checkpoint Phase 2B
@@ -24,9 +24,9 @@ Cập nhật: 2026-12-25
 | :--- | :--- |
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết. Sửa mới: gộp thông báo trùng, chỉ hỏi gram ở món thiếu gram |
 | Portal, selftest, runner | Selftest 338 lượt. Runner thêm 104 lượt riêng cho D, tự nhận ra khi máy ngủ |
-| Concept A, B, C | Đủ 8 màn hình mỗi concept; PASS ở `20261224-220740`, chưa chạy lại sau khi sửa thông báo |
-| Concept D | Một màn Kết quả, 24 ảnh có giấy phép, 4 món dùng đĩa trống; NOT VERIFIED sau lượt sửa mới nhất |
-| Independent review | Tám vòng. [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
+| Concept A, B, C | Đủ 8 màn hình mỗi concept; PASS ở `20261225-074346` |
+| Concept D | Một màn Kết quả, 24 ảnh có giấy phép, 4 món dùng đĩa trống; PASS ở `20261225-074346`, chưa chấm lại thẩm mỹ |
+| Independent review | Chín vòng. [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
 | Pull Request | Liên kết với Issue #13 |
 
 ## Đã có sẵn
@@ -58,10 +58,9 @@ Cập nhật: 2026-12-25
 
 ## Việc tiếp theo
 
-1. PO chạy `python3 prototypes/qa/run_qa.py --open`, không gập máy trong khoảng 10 phút. Phiên sau đọc báo cáo và ảnh, rồi chấm lại Concept D.
+1. Khi PO yêu cầu: chấm lại thẩm mỹ Concept D trên ảnh của lần chạy `20261225-074346`.
 2. PO xem bốn concept và quyết định hướng thiết kế (P-37), stack (P-28), nguồn ảnh và landing page (P-39). Ba điểm dùng chung còn chờ ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
-3. PO quyết định có dùng chung một bộ quy tắc cho nhiều AI agent không (`AGENTS.md`, đang là bản nháp ở máy, chưa vào repo).
-4. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, và cho phép bắt đầu Phase 2 (gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6).
-5. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
+3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, và cho phép bắt đầu Phase 2 (gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6).
+4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 
 Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation`, `docs/5-product-governance-scope`, `docs/7-public-docs-cleanup`, `docs/9-historical-docs-cleanup` và `docs/11-ui-ux-technology-research` đã merge, có thể xóa.

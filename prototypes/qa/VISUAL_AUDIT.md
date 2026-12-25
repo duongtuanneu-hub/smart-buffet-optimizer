@@ -6,7 +6,7 @@ Ngày 2026-12-24. Dành cho Product Owner khi so sánh các concept. **Đây là
 
 - Ảnh: lần chạy `20261224-222540`, mã sau `c43f2b4` lúc 22:22 ngày 2026-12-24. Lần chạy này dừng giữa chừng vì máy ngủ (xem [TEST_RESULTS](TEST_RESULTS.md)), nhưng ảnh đã chụp vẫn dùng được để nhìn.
 - Hai subagent độc lập mở ảnh gốc, không đọc tài liệu hay điểm cũ: Creative Director 49 ảnh, Product Designer kiêm UX 47 ảnh. **Review của AI, không thay user testing hay duyệt của PO.**
-- **Mục tiêu 90/100 của D-42 chưa đạt.** Các lỗi nêu bên dưới đã sửa sau khi chấm, nên bản hiện tại **chưa được chấm lại**.
+- **Mục tiêu 90/100 của D-42 chưa đạt.** Các lỗi nêu bên dưới đã sửa sau khi chấm, nên bản hiện tại **chưa được chấm lại**. Bản đã sửa đạt mọi phép thử tự động ở lần chạy `20261225-074346`, nhưng máy không chấm thẩm mỹ.
 
 Mỗi ô: Creative Director / Product Designer.
 
@@ -29,7 +29,7 @@ Hiểu trong 5 giây ở màn hình đầu 375px, trên 10: A 4, B 5, C 4, D 7. 
 
 **Về điểm 92,5 từng ghi ở đây.** Agent sửa giao diện tự chấm bản của chính mình, không có người chấm độc lập. Lượt chấm đó cũng bỏ sót năm lỗi mà cả hai reviewer trên cùng thấy. Điểm này không được dùng.
 
-| Lỗi trong ảnh | Ảnh | Cách sửa (NOT VERIFIED) |
+| Lỗi trong ảnh | Ảnh | Cách sửa (chưa xem lại bằng mắt) |
 | :--- | :--- | :--- |
 | "Đáng", +373.000đ đứng cạnh "Kết quả sát nút" | `d-trang-thai-4-375-light` | Nói rõ mức nào sát giá vé: "mức thấp chỉ hơn giá vé 6.000đ" |
 | Tên món canh trái, giá canh giữa | `d-results-1440-light-p3` | Canh giữa cả ba dòng |

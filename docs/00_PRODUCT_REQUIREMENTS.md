@@ -10,11 +10,11 @@ Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây đ�
 | :--- | :--- |
 | **Confirmed** | Product Owner (PO) đã chốt, có Decision ID |
 | **Confirmed, chờ chi tiết** | Yêu cầu đã chốt; con số, quy tắc hoặc cách làm còn chờ mục P-xx |
-| **Định hướng** | Có trong Product Vision hoặc quy tắc dự án ([CLAUDE.md](../CLAUDE.md)), nhưng chưa có Decision ID riêng |
+| **Định hướng** | Có trong Product Vision hoặc quy tắc dự án ([AGENTS.md](../AGENTS.md)), nhưng chưa có Decision ID riêng |
 | **Suy luận** | AI suy ra từ các quyết định đã chốt; PO chưa duyệt riêng |
 | **Pending** | Chưa chốt, không được coi là yêu cầu cho tới khi PO quyết định |
 
-**Định hướng không có nghĩa là tùy chọn.** Các quy tắc bảo mật, an toàn dị ứng và quality gate trong [CLAUDE.md](../CLAUDE.md) vẫn bắt buộc; nhãn này chỉ cho biết chúng chưa có Decision ID riêng.
+**Định hướng không có nghĩa là tùy chọn.** Các quy tắc bảo mật, an toàn dị ứng và quality gate trong [AGENTS.md](../AGENTS.md) vẫn bắt buộc; nhãn này chỉ cho biết chúng chưa có Decision ID riêng.
 
 `D-xx` là quyết định, `P-xx` là mục đang chờ. Cả hai được định nghĩa trong [DECISIONS](../DECISIONS.md).
 

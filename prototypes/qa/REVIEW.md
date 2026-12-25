@@ -191,3 +191,17 @@ Ngày 2026-12-25. Ba subagent độc lập: hai người chấm ảnh (điểm v
 Bốn dòng cuối do reviewer bản cuối tìm ra; phần sửa của bốn dòng này **người viết tự kiểm tra**.
 
 Giữ lại từ Antigravity: nút "Đổi" không rớt dòng, đủ hai nút hành động trên màn hình đầu 1440×900, đĩa tablet thẳng hàng, đĩa trống có vòng men, nguồn ảnh hai cột.
+
+## Vòng 9: bộ quy tắc chung cho nhiều AI (D-44)
+
+Một subagent độc lập đọc bản cuối của `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `HANDOVER.md`, so từng quy tắc với `CLAUDE.md` cũ và đối chiếu tài liệu chính thức của ba công cụ. **Review của AI, không thay duyệt của PO.** Không có finding High, không có quy tắc cũ nào bị mất hay yếu đi.
+
+| Finding | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Lệnh so với remote không báo gì vì nhánh không có upstream | Medium | Dùng `git rev-list --left-right --count` |
+| Bàn giao chưa nêu thứ tự trả việc và commit | Medium | Ghi rõ ở `AGENTS.md`, mục 12 |
+| Worktree khác không thấy mục "Đang giữ việc" | Medium | Phạm vi làm song song ghi ở Issue hoặc PR |
+| WCAG 2.2 AA thành quy tắc chung khi chưa có Decision ID | Medium | Thu về đúng yêu cầu QA của PO cho Phase 2B |
+| Lệnh kiểm tra mã bỏ sót file mới; hai quy tắc chung nằm ở file riêng | Low | Đã sửa cả hai |
+
+Phần sửa do người viết tự kiểm tra. Chưa kiểm chứng việc nạp quy tắc trong phiên thật của Codex và Antigravity.

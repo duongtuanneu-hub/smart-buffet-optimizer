@@ -2,7 +2,20 @@
 
 Cập nhật 2026-12-25. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS trọn vẹn gần nhất là `20261224-220740`. Mã đã sửa hai lượt sau đó: lúc 22:22 ngày 2026-12-24 và ngày 2026-12-25. Cần chạy lại runner.
+**Trạng thái: PASS cho mã prototype ở commit `04c3a6e6`**, lần chạy `20261225-074346`. Kết quả hết hiệu lực khi mã trong `prototypes/` thay đổi ([AGENTS](../../AGENTS.md), mục 10). Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
+
+## Vòng 9: PASS, PO chạy trên mã đã commit
+
+Commit `04c3a6e6107a9f0d063e9df2d368ebc0f6c87c34`, không có thay đổi chưa commit trong mã được thử, lần chạy `20261225-074346`, 576 giây, Chrome 159.0.8154.113. Số liệu đối chiếu trực tiếp với `report.md` và `report.json`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 338 | 299 | 0 | 39 | 0 |
+| Placeholder | 39 | 0 | – | 0 |
+| Concept D: 104 lượt, phép thử trạng thái và thao tác | 1.168 | 0 | – | 0 |
+| Concept D: contrast | 19.584 | 0 | – | 0 |
+
+Phép tính và bộ đo: 89 đạt, 0 trượt, 1 dòng ghi chung về placeholder, đã được 39 phép đo DevTools trả lời. Không có lỗi console. 424 ảnh trong `screenshots/`, thêm 156 ảnh trong `concept-d/`. **Ảnh của lần chạy này chưa được chấm lại về thẩm mỹ.**
 
 ## Vòng 8: FAIL, vì máy ngủ giữa lúc chạy
 
@@ -22,7 +35,7 @@ Lần chạy `20261224-222540`, mã sau `c43f2b4` lúc 22:22, kèm 60 mục chư
 
 Lần chạy `20261225-073019`, 536 giây, 0 FAIL, không có lỗi console. Mã được sửa trong lúc chạy nên runner tự kết luận **NOT VERIFIED**, và không phần nào của lần chạy này dùng để nghiệm thu bản hiện tại. Phần thử riêng của Concept D xong 78/78 lượt lúc 07:32, trước khi file prototype đầu tiên được sửa, và không trượt phép thử nào; điều này củng cố kết luận rằng ba lỗi ở vòng 8 là do máy ngủ.
 
-### Runner và selftest sau vòng 8, chưa chạy
+### Runner và selftest sau vòng 8, đã chạy ở vòng 9
 
 - Runner nhận ra máy đã ngủ trong lúc chạy và ghi vào báo cáo. FAIL đã có vẫn là FAIL.
 - Concept D thêm cỡ 600px: từ 78 lên 104 lượt.
@@ -240,7 +253,7 @@ Premium trên menu 27 món, tính bằng chương trình awk riêng, khớp số
 
 | Hạng mục | Trạng thái |
 | :--- | :--- |
-| Concept D, trang so sánh bốn concept, runner bản mới | NOT VERIFIED, chờ PO chạy runner |
+| Concept D: thẩm mỹ sau lượt sửa cuối | NOT VERIFIED, chưa chấm lại trên ảnh của vòng 9 |
 | Safari | NOT VERIFIED |
 | Giao diện dưới màn hình đầu và trường hợp khai dị ứng của A, B, C | Máy đo PASS ở vòng 4; ảnh đã có, chưa xem hết |
 | Hộp thoại của A, B, C | NOT VERIFIED |
