@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -201,19 +201,63 @@ def first_break_even_of(values: Sequence[float], price: float, step_g: int) -> i
     return None
 
 
-def sensitivity_of(value: ValueRange, price: float) -> Sensitivity:
+@dataclass(frozen=True, slots=True)
+class _GapFinder:
+    """Tells, for any ticket price, what still prevents a verdict."""
+
+    value: ValueRange
+    unverified: Sequence[ValueRange] = ()
+    unanswered: Sequence[ValueRange] = ()
+    together: ValueRange | None = None
+    thin: DataGap | None = None
+    empty: bool = False
+
+    def __call__(self, price: float) -> tuple[DataGap, ...]:
+        if self.empty:
+            return (DataGap.EMPTY_MENU,)
+        passed = self.value.passed(price)
+
+        def matters(values: Sequence[ValueRange]) -> bool:
+            # Checked at every level: outside Max Value, one more dish can also lower the value.
+            return any(value.passed(price) != passed for value in values)
+
+        gaps = []
+        if matters(self.unverified):
+            gaps.append(DataGap.ALLERGENS_UNVERIFIED)
+        if matters(self.unanswered):
+            gaps.append(DataGap.ALLERGENS_UNANSWERED)
+        if not gaps and self.together is not None and matters((self.together,)):
+            gaps += [DataGap.ALLERGENS_UNVERIFIED, DataGap.ALLERGENS_UNANSWERED]
+        if passed < 3 and self.thin:
+            gaps.append(self.thin)
+        return tuple(gaps)
+
+
+def sensitivity_of(
+    value: ValueRange,
+    price: float,
+    gaps_at: Callable[[float], tuple[DataGap, ...]] = lambda price: (),
+) -> Sensitivity:
+    """Scaling every ingredient price by f is the same as dividing the ticket price by f, so the
+    new verdict, missing data included, is the one at a ticket price on the edge of a scenario."""
     passed = value.passed(price)
     ordered = sorted(value, reverse=True)
     down = down_to = up = up_to = None
+
+    def verdict_at(new_price: float) -> Verdict:
+        if gaps_at(new_price):
+            return Verdict.INSUFFICIENT_DATA
+        return VERDICT_BY_PASSED[value.passed(new_price)]
+
     # Equal scenarios cross the price together, so the verdict may move more than one level.
     if passed > 0:
         edge = ordered[passed - 1]
         down = (price / edge - 1) * 100
-        down_to = VERDICT_BY_PASSED[sum(v > edge + EPSILON for v in ordered)]
+        down_to = verdict_at(edge + 10 * EPSILON)
     if passed < 3 and ordered[passed] > 0:
         edge = ordered[passed]
         up = (price / edge - 1) * 100
-        up_to = VERDICT_BY_PASSED[sum(v >= edge - EPSILON for v in ordered)]
+        up_to = verdict_at(edge)
     return Sensitivity(down, down_to, up, up_to)
 
 
@@ -243,7 +287,8 @@ class Evaluator:
 
         value = curve.at(profile.capacity_g)
         passed = value.passed(price)
-        gaps = self._gaps(menu, value, price, profile, style, assumptions)
+        gaps_at = self._gap_finder(menu, value, profile, style, assumptions)
+        gaps = gaps_at(price)
         index = profile.capacity_g // self.policy.step_g
         scenarios = (curve.low, curve.base, curve.high)
         return Evaluation(
@@ -261,7 +306,7 @@ class Evaluator:
             first_break_even=BreakEven(
                 *(first_break_even_of(v, price, curve.step_g) for v in scenarios)
             ),
-            sensitivity=sensitivity_of(value, price),
+            sensitivity=sensitivity_of(value, price, gaps_at),
             curve=curve,
             items=self._items(usable, plans[index], assumptions),
             vegetable_floor_missed=short[index] and plans[index].weight > 0,
@@ -391,44 +436,43 @@ class Evaluator:
             items.append(MenuItem(dish, count, count * one.edible_g, count * one.value))
         return tuple(sorted(items, key=lambda item: (-item.value, item.dish.id)))
 
-    def _gaps(
+    def _gap_finder(
         self,
         menu: Menu,
         value: ValueRange,
-        price: int,
         profile: DinerProfile,
         style: EatingStyle,
         assumptions: MealAssumptions,
-    ) -> tuple[DataGap, ...]:
+    ) -> _GapFinder:
         if not menu.statuses:
-            return (DataGap.EMPTY_MENU,)
-        gaps = []
-        passed = value.passed(price)
+            return _GapFinder(value, empty=True)
+        usable = menu.dishes(Eligibility.ELIGIBLE)
         unverified = menu.dishes(Eligibility.UNVERIFIED)
         unanswered = menu.dishes(Eligibility.UNANSWERED)
-        if unverified or unanswered:
-            # Checked at every level: outside Max Value, one more dish can also lower the value.
-            # The result only answers "could the verdict change?" and is never shown.
-            usable = menu.dishes(Eligibility.ELIGIBLE)
 
-            def changes_with(*dishes: Dish) -> bool:
-                value = self.value_range((*usable, *dishes), profile, style, assumptions)
-                return value.passed(price) != passed
+        # Values with some of these dishes added only answer "could the verdict change?". They
+        # are never shown.
+        def value_with(dishes: Sequence[Dish]) -> ValueRange:
+            return self.value_range((*usable, *dishes), profile, style, assumptions)
 
-            # Max Value only grows with more dishes, so adding all of them settles it. In other
-            # styles one dish alone can matter even when all of them together do not (D-51).
-            # Pairs and larger groups are not tried: there are too many.
-            all_matter = changes_with(*unverified, *unanswered)
-            one_by_one = not all_matter and not self.policy.styles[style].is_plain_value
-            for dishes, gap in (
-                (unverified, DataGap.ALLERGENS_UNVERIFIED),
-                (unanswered, DataGap.ALLERGENS_UNANSWERED),
-            ):
-                if dishes and (all_matter or (one_by_one and any(map(changes_with, dishes)))):
-                    gaps.append(gap)
-        if passed < 3 and (thin := self._thin_data(menu, profile, assumptions)):
-            gaps.append(thin)
-        return tuple(gaps)
+        def values_with(dishes: Sequence[Dish]) -> list[ValueRange]:
+            """All of them, then one at a time. Larger groups are not tried: too many.
+
+            Max Value only grows with more dishes, so adding all of them settles it. In other
+            styles one dish alone can matter even when all of them together do not (D-51).
+            """
+            if not dishes:
+                return []
+            alone = [] if self.policy.styles[style].is_plain_value else [(d,) for d in dishes]
+            return [value_with(group) for group in (dishes, *alone)]
+
+        return _GapFinder(
+            value,
+            unverified=values_with(unverified),
+            unanswered=values_with(unanswered),
+            together=value_with((*unverified, *unanswered)) if unverified and unanswered else None,
+            thin=self._thin_data(menu, profile, assumptions),
+        )
 
     def _thin_data(
         self, menu: Menu, profile: DinerProfile, assumptions: MealAssumptions

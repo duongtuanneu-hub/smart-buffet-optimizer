@@ -79,8 +79,15 @@ class NoStyleSuggestsAnUnverifiedDish(unittest.TestCase):
         for style in EatingStyle:
             result = Evaluator().evaluate(dishes, price, person, style)
             alone = Evaluator().evaluate(answered, price, person, style)
-            for name in ("items", "value", "curve", "break_even", "sensitivity"):
+            for name in ("items", "value", "curve", "break_even", "first_break_even"):
                 self.assertEqual(getattr(result, name), getattr(alone, name), name)
+            # Like the verdict itself, the verdict after a price change may only turn into
+            # "insufficient data" because of unverified dishes, never into another one.
+            change, expected = result.sensitivity, alone.sensitivity
+            self.assertEqual(change.down_percent, expected.down_percent)
+            self.assertEqual(change.up_percent, expected.up_percent)
+            self.assertIn(change.down_to, (expected.down_to, Verdict.INSUFFICIENT_DATA))
+            self.assertIn(change.up_to, (expected.up_to, Verdict.INSUFFICIENT_DATA))
 
     def test_demo_menus(self):
         declared = [*combinations(AllergenGroup, 1), *combinations(list(AllergenGroup)[:7], 2)]

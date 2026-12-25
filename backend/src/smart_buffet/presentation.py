@@ -147,7 +147,12 @@ def status_text(status: DishStatus) -> str:
 
 
 def question_text(question: Question, evaluation: Evaluation) -> str:
-    allergens = ", ".join(ALLERGENS[g] for g in sorted(evaluation.profile.allergens))
+    # Only what is still unknown about these dishes: an answered allergen is not asked again.
+    asked = {dish.id for dish in question.dishes}
+    pending = {
+        g for s in evaluation.menu.not_usable if s.dish.id in asked for g in s.allergens
+    }
+    allergens = ", ".join(ALLERGENS[g] for g in sorted(pending))
     names = _names(question.dishes)
     text = {
         QuestionTopic.ALLERGENS: f"{names} có dùng hoặc chế biến chung với {allergens} không?",
@@ -164,7 +169,13 @@ def question_text(question: Question, evaluation: Evaluation) -> str:
         QuestionTopic.PRECOOKED: "là hàng hấp sẵn",
         QuestionTopic.PORTION_LIMIT: "mỗi món chỉ được một phần",
     }[question.topic]
-    return f"{text} Nếu {condition}, kết luận đổi thành “{VERDICTS[question.verdict_if_so]}”."
+    return f"{text} Nếu {condition}, {_new_verdict_text(question.verdict_if_so)}."
+
+
+def _new_verdict_text(verdict: Verdict) -> str:
+    if verdict is Verdict.INSUFFICIENT_DATA:
+        return "dữ liệu hiện có không còn đủ để kết luận"
+    return f"kết luận đổi thành “{VERDICTS[verdict]}”"
 
 
 # -- JSON --------------------------------------------------------------------------------------
@@ -317,11 +328,19 @@ def comparison_json(
     }
 
 
-def what_if_json(result: WhatIf, restaurant: Restaurant) -> dict[str, Any]:
+def what_if_json(
+    result: WhatIf, restaurant: Restaurant, reference: WhatIf | None = None
+) -> dict[str, Any]:
     return {
         "restaurant": _restaurant_json(restaurant),
         "before": evaluation_json(result.before),
         "after": evaluation_json(result.after),
+        "reference": None
+        if reference is None
+        else {
+            "before": _other_style_json(reference.before),
+            "after": _other_style_json(reference.after),
+        },
     }
 
 
@@ -363,8 +382,13 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Giá trị tham chiếu{provisional}: {money(value.base)}, "
         f"từ {money(value.low)} đến {money(value.high)}",
         f"  Chênh lệch: {signed(evaluation.margin)}",
-        f"  Điểm hòa vốn: {_break_even_text(evaluation.break_even)}",
+        f"  Điểm hòa vốn ổn định: {_break_even_text(evaluation.break_even)}",
     ]
+    stable, capacity = evaluation.break_even.base, evaluation.profile.capacity_g
+    if evaluation.margin >= 0 and (stable is None or capacity < stable):
+        lines.append(
+            f"  Ở {capacity} g giá trị đạt giá vé, nhưng ăn nhiều hơn một chút có thể lại chưa đạt"
+        )
     if evaluation.items:
         lines.append(f"\nGỢI Ý THỰC ĐƠN ({evaluation.edible_g} g)")
         lines += [
@@ -399,7 +423,7 @@ def _analysis_text(evaluation: Evaluation) -> str | None:
             tiny = abs(size) < 0.05
             amount = "dù chỉ một chút" if tiny else f"{abs(size):.1f}%".replace(".", ",")
             lines.append(
-                f"  Mọi giá nguyên liệu {word} {amount} thì kết luận thành “{VERDICTS[verdict]}”"
+                f"  Mọi giá nguyên liệu {word} {amount} thì {_new_verdict_text(verdict)}"
             )
     return "\n".join(["PHÂN TÍCH CHUYÊN SÂU", *lines]) if lines else None
 
@@ -412,7 +436,7 @@ def _style_text(other: Evaluation) -> str:
         f"{text}, giá trị {money(other.value.base)} "
         f"(từ {money(other.value.low)} đến {money(other.value.high)}), "
         f"chênh lệch {signed(other.margin)}, "
-        f"điểm hòa vốn {_break_even_text(other.break_even)}"
+        f"điểm hòa vốn ổn định {_break_even_text(other.break_even)}"
     )
 
 
@@ -501,12 +525,18 @@ def comparison_text(
     return f"{table}\n\n{_notes_block(restaurant, _shared_notes(named))}"
 
 
-def what_if_text(result: WhatIf, restaurant: Restaurant) -> str:
+def what_if_text(result: WhatIf, restaurant: Restaurant, reference: WhatIf | None = None) -> str:
     named = {"Hiện tại": result.before, "Nếu đổi": result.after}
     rows = [
         f"  {label}: {VERDICTS[e.verdict]}, {STYLES[e.style]}, {e.profile.capacity_g} g, "
         f"giá {exact_money(e.price)}, {_value_text(e)}"
         for label, e in named.items()
     ]
+    if reference is not None:
+        before, after = reference.before, reference.after
+        rows.append(
+            f"  Đối chiếu “{STYLES[after.style]}”: hiện tại {VERDICTS[before.verdict]}, "
+            f"nếu đổi {VERDICTS[after.verdict]}"
+        )
     table = "\n".join(["THỬ THAY ĐỔI", *rows])
     return f"{table}\n\n{_notes_block(restaurant, _shared_notes(named))}"

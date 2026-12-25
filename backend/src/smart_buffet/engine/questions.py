@@ -136,7 +136,9 @@ def questions_for(
         dish for dish in menu.dishes(Eligibility.MISSING_DATA) if dish.portion_g is None
     )
     if weightless:
-        add(Question(QuestionTopic.PORTION_WEIGHT, Priority.MEDIUM, weightless))
+        missing = {DataGap.TOO_FEW_VALUED_DISHES, DataGap.CAPACITY_NOT_FILLED}
+        priority = Priority.HIGH if missing & set(evaluation.gaps) else Priority.MEDIUM
+        add(Question(QuestionTopic.PORTION_WEIGHT, priority, weightless))
     if QuestionTopic.PRICE_INCLUDES not in answered:
         add(Question(QuestionTopic.PRICE_INCLUDES, Priority.LOW))
 

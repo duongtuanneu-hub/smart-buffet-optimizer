@@ -249,6 +249,44 @@ class CommandLine(unittest.TestCase):
             path.write_text(HEADER + rows, "utf-8")
             return self.run_cli("evaluate-csv", "--file", str(path), *args)
 
+    def test_only_dishes_that_matter_are_blamed(self):
+        rows = "Rau A,rau,10000,100\nBo B,thit,900000,100\nBo C,thit,300000,100\n"
+        args = ["--price", "200000", "--style", "max_value", "--allergen", "milk", "--json"]
+        args += ["--answer", "Bo B:milk=khong-ro", "--answer", "Bo C:milk=khong"]
+        data = json.loads(self.run_csv(rows, *args)[1])
+        codes = [gap["code"] for gap in data["evaluation"]["gaps"]]
+        self.assertEqual(codes, ["allergens_unanswered"])
+
+    def test_sensitivity_admits_when_data_would_run_out(self):
+        rows = "Bo A,thit,{},100\nBo B,thit,{},100\n"
+        args = ["--price", "100000", "--capacity", "300", "--style", "max_value", "--json"]
+        args += ["--allergen", "milk", "--answer", "Bo A:milk=khong"]
+        data = json.loads(self.run_csv(rows.format(900000, 2000000), *args)[1])["evaluation"]
+        self.assertEqual(data["sensitivity"]["verdict_after_down"], "insufficient_data")
+        cheaper = json.loads(self.run_csv(rows.format(675000, 1500000), *args)[1])["evaluation"]
+        self.assertEqual(cheaper["verdict"], "insufficient_data")
+
+    def test_an_answered_allergen_is_not_asked_again(self):
+        args = ["--price", "100000", "--allergen", "crustaceans", "--allergen", "fish"]
+        args += ["--answer", "Cơm:crustaceans=khong"]
+        out = self.run_csv("Cơm,tinh_bot,900000,100\n", *args)[1]
+        self.assertIn("chế biến chung với cá không?", out)
+
+    def test_missing_weight_is_asked_first_when_it_blocks(self):
+        rows = "Bo A,thit,300000,100\nBo B,thit,900000,\nBo C,thit,900000,\n"
+        data = json.loads(self.run_csv(rows, "--price", "300000", "--json")[1])
+        self.assertEqual(data["questions"][0]["topic"], "portion_weight")
+
+    def test_a_value_that_dips_later_is_explained(self):
+        self.assertIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "470")[1])
+        self.assertNotIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "600")[1])
+
+    def test_what_if_shows_the_max_value_reference(self):
+        self.assertIn(
+            "Đối chiếu “Giá trị cao nhất”", self.run_cli("what-if", "--to-capacity", "300")[1]
+        )
+        self.assertNotIn("Đối chiếu", self.run_cli("what-if", "--to-style", "max_value")[1])
+
     def test_own_menu(self):
         rows = "Ba chỉ bò,thit,365000,100\nLỗi,x,1,1\n"
         code, out, err = self.run_csv(rows, "--price", "90449", "--tax", "10", "--precooked")

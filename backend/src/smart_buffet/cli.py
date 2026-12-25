@@ -283,8 +283,15 @@ def run(args: argparse.Namespace) -> None:
             precooked=args.to_precooked,
             stars=_stars(restaurant, args.to_rate),
         )
-        result = advisor.what_if(request, changes)
-        _print(args, show.what_if_json(result, restaurant), show.what_if_text(result, restaurant))
+        result, reference = advisor.what_if(request, changes), None
+        if result.after.style is not EatingStyle.MAX_VALUE:
+            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
+            reference = advisor.what_if(in_max_value, replace(changes, style=None))
+        _print(
+            args,
+            show.what_if_json(result, restaurant, reference),
+            show.what_if_text(result, restaurant, reference),
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
