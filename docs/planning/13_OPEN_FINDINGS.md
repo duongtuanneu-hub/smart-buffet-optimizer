@@ -21,7 +21,7 @@ Ngày 2026-12-23. Gom 26 finding của review PR #4 (thực hiện trong phiên 
 | 8 | Xác nhận dị ứng không có thời hạn | planning/04, sprint/07 | Open, P-32 |
 | 9 | Bộ luật tách dòng gộp chung với AI, AI lỗi thì kéo theo URL | planning/04 | Open |
 | 10 | Tiêu chí I5-AC3 có chữ "an toàn", trái quy tắc cấm chữ này | planning/04, sprint/08 | Open |
-| 11 | Sai số số thực: 187,5 × 0,28 làm tròn ra 50 thay vì 55 g | sprint/05 | Open, xử lý khi viết engine |
+| 11 | Sai số số thực: 187,5 × 0,28 làm tròn ra 50 thay vì 55 g | sprint/05 | Closed: engine tính bằng số thập phân chính xác; test `test_rounding_has_no_binary_noise` |
 | 12 | Thiếu test URL: 401/429, chèn lệnh qua URL, chạy khi AI tắt | sprint/08 | Open |
 | 13 | Rủi ro website bị đánh giá "Thấp" | planning/07 | Open, giảm phạm vi: đánh giá lại trong risk register mới |
 | 14 | Shino Sushi yêu cầu xin phép khi sao chép nhưng vẫn là trang dự phòng | sprint/03 | Open, thay trước benchmark |
@@ -30,7 +30,7 @@ Ngày 2026-12-23. Gom 26 finding của review PR #4 (thực hiện trong phiên 
 | 17 | Checkpoint cũ còn số cũ, không có ghi chú | planning, sprint | Closed: 37 tài liệu lịch sử, gồm `PLANNING_PROGRESS` và `SPRINT_PROGRESS`, có nhãn ở đầu file. Số cũ trong thân file giữ nguyên làm lịch sử. `sprint/data` không gắn nhãn vì là dữ liệu mẫu đang dùng, không phải checkpoint |
 | 18 | Thiếu ghi chú về cách tổ chức code; mất rủi ro push thẳng `main` | docs/00, planning/07 | Open, giảm phạm vi: phần đầu hết áp dụng. `AGENTS.md` cấm push thẳng `main`; phần chặn bằng kỹ thuật theo dõi ở R19 |
 | 19 | "Giảm 14,9%" nên ghi "khoảng 15%" | sprint/06 | Open |
-| 20 | Chưa có quy ước khi hai phương án bằng nhau và khi so số thực | sprint/05 | Open |
+| 20 | Chưa có quy ước khi hai phương án bằng nhau và khi so số thực | sprint/05 | Closed: điểm cao hơn, giá trị cao hơn, ít gram hơn, rồi nhóm và món đứng trước; so với sai số 0,000001đ. Test `test_ties_go_to_what_is_listed_first`, TV-11, TV-12, TV-31 |
 | 21 | "Thêm một phần" khác "ít nhất một phần" | planning/04 | Open |
 | 22 | Thiếu quy tắc bảng mã tiếng Việt; bị `robots.txt` cấm lại báo như lỗi mạng | sprint/01, sprint/06 | Open |
 | 23 | Tên trường không đồng nhất; dữ liệu mẫu thiếu hạng vé 2 | sprint/data | Open, cần cho D-34 |

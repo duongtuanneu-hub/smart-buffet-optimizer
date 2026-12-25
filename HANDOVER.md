@@ -14,29 +14,29 @@ Không có.
 
 | Mục | Giá trị |
 | :--- | :--- |
-| Branch | `feature/13-interactive-prototypes` |
-| PR | [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14), Issue #13, chờ PO review và merge |
-| Commit đã kiểm thử | `f80b9b80f551ecb26de79b5f60a81f4658d4a2eb`, PASS, lần chạy `20261225-113724`. Sau đó chỉ sửa tài liệu |
+| Branch | `feature/15-python-core`, Issue [#15](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/15) |
+| Base | `feature/13-interactive-prototypes` (PR [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14)). Merge #14 trước, rồi đổi base của PR này sang `main` |
 | Chưa commit | Không có. `SBO_VISUAL_REVIEW.zip` là file riêng của PO: không commit, không xóa |
 
 ## Đã xong
 
-Phase 2B kết thúc, prototype A, B, C, D đóng băng (D-47). Không sửa tiếp giao diện, ảnh món hay chạy lại visual audit.
+Lõi Python ở `backend/`, chạy từ đầu đến cuối qua dòng lệnh. Cách chạy và cấu trúc: [backend/README.md](backend/README.md).
 
-## Đang làm ở nơi khác
+## Việc tiếp theo
 
-Sản phẩm chính thức viết bằng Python, trên nhánh và PR riêng, lấy nhánh này làm base cho tới khi PR #14 được merge. Đọc `HANDOVER.md` của nhánh đó.
+1. PO duyệt [đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md).
+2. Làm nơi lưu SQLite, lệnh sửa thực đơn, rồi API. Chưa viết phần nào trước khi có duyệt.
 
 ## Blocker
 
+- API và database chờ PO duyệt P-09, P-14, P-15, P-19.
 - Chờ PO gửi nội dung bốn quyết định P-40 và mô tả Premium Minimalism (P-37): PO đã nhắc tới, repo chưa có.
 
 ## Đối chiếu khi tiếp quản
 
 ```bash
-git status --short && git branch --show-current && git log --oneline -5
-git fetch origin
-git diff --stat f80b9b8 -- prototypes ':(exclude)*.md'
+git status --short && git branch --show-current && git log --oneline -8
+cd backend && PYTHONPATH=src python3 -m unittest
 ```
 
-Lệnh cuối không in gì thì mã prototype vẫn đúng bản đã PASS. Kết quả lệch với bảng trên thì tin Git và sửa lại file này.
+Kết quả lệch với bảng trên thì tin Git và sửa lại file này.

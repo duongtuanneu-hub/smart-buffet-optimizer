@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-24. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
 
-Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây được triển khai. Tiến độ nằm ở [PROGRESS](../PROGRESS.md).
+Cột "Trạng thái" nói về quyết định của PO, không nói đã lập trình hay chưa. Phần đã lập trình nằm ở [PROGRESS](../PROGRESS.md).
 
 ## 1. Cách đọc
 

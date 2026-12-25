@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-25
 
-**Giai đoạn hiện tại:** Phase 2B đã kết thúc, prototype đóng băng (D-47). Chuyển sang phát triển sản phẩm chính thức bằng Python, làm ở Issue và PR riêng.
+**Giai đoạn hiện tại:** Phase 2B đã kết thúc, prototype đóng băng (D-47). Đang ở Phase 3: phát triển sản phẩm chính thức bằng Python, Issue #15.
 **Trạng thái:** QA tự động của prototype PASS cho commit `f80b9b8`, bản mã cuối cùng. Mục tiêu thị giác 90 điểm của D-42 chưa đạt (78 và 79 ở `06d7d656`); không theo đuổi tiếp trên prototype. PR #14 chờ PO review và merge.
 
 ## Tổng quan
@@ -16,8 +16,26 @@ Cập nhật: 2026-12-25
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
-| 2. API Spec, kiến trúc, UX | Chưa có bản được PO duyệt (P-09, P-15, P-28) | – |
-| 3. Phát triển Python | Bắt đầu theo D-47, tách khỏi PR #14 | – |
+| 2. API Spec, kiến trúc, UX | Có đề xuất kiến trúc và API, chờ PO duyệt (P-09, P-14, P-15, P-19). Giao diện chờ P-28 | [Đề xuất](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
+| 3. Phát triển Python | Lõi chạy từ đầu đến cuối qua dòng lệnh | [Issue #15](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/15), [backend](backend/README.md) |
+
+## Checkpoint Phase 3
+
+| Phần | Trạng thái |
+| :--- | :--- |
+| Domain, tối ưu ba phong cách ăn, kết luận, khoảng giá trị, điểm hòa vốn | Xong, có test |
+| So sánh hạng vé, thử thay đổi, câu hỏi cho nhà hàng, giải thích | Xong, có test |
+| Loại món theo dị ứng, mặc định từ chối (D-16) | Xong, có test. Món thuộc nhóm giáp xác, nhuyễn thể, cá luôn được coi là có chất đó, kể cả khi có câu trả lời ngược lại; PO xác nhận cùng P-17 (BR-29) |
+| Import CSV có xem trước; sửa và xóa món | Xong trong lõi. Sửa và xóa chưa có lệnh để dùng |
+| Lưu dữ liệu | Chỉ đọc file JSON và giữ trong bộ nhớ; database chờ P-09 |
+| API, giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ PO duyệt API và P-11, P-12, P-28 |
+| Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm, lấy từ prototype; chờ P-10, P-17, P-31 |
+
+**Test:** PASS, 82 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
+
+**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Đã sửa lỗi nặng và các lỗi vừa; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
+
+**NOT VERIFIED:** cài bằng `pip install -e .`, lệnh `smart-buffet`, chạy trên Windows, khả năng bắt lỗi của bộ test (mutation testing bị chặn quyền).
 
 ## Checkpoint Phase 2B
 
@@ -60,8 +78,8 @@ Cập nhật: 2026-12-25
 ## Việc tiếp theo
 
 1. PO review và merge PR #14. PO gửi nội dung bốn quyết định P-40 và mô tả Premium Minimalism (P-37).
-2. Viết lõi Python: domain, engine, dữ liệu mẫu, luồng chạy từ đầu đến cuối. Sau đó PO quyết định stack giao diện (P-28), mức dùng ảnh và landing page (P-39).
-3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, kiến trúc và database (**P-09**).
+2. PO duyệt [đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md). Sau đó làm nơi lưu SQLite, lệnh sửa thực đơn và API. PO quyết định stack giao diện (P-28), mức dùng ảnh và landing page (P-39).
+3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 
 Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation`, `docs/5-product-governance-scope`, `docs/7-public-docs-cleanup`, `docs/9-historical-docs-cleanup` và `docs/11-ui-ux-technology-research` đã merge, có thể xóa.
