@@ -39,7 +39,9 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 | [Open Findings](docs/planning/13_OPEN_FINDINGS.md) | Các vấn đề review còn mở |
 | [DECISIONS.md](DECISIONS.md) | Quyết định đã chốt và đang chờ |
 | [PROGRESS.md](PROGRESS.md) | Tiến độ và việc tiếp theo |
-| [CLAUDE.md](CLAUDE.md) | Quy tắc làm việc với Claude Code |
+| [AGENTS.md](AGENTS.md) | Quy tắc làm việc chung cho mọi AI agent; `CLAUDE.md` và `GEMINI.md` dẫn về đây |
+| [Food Art Direction](docs/design/FOOD_ART_DIRECTION.md) | Chuẩn hình ảnh món ăn, quyền sử dụng và quy trình duyệt ảnh |
+| [HANDOVER.md](HANDOVER.md) | Trạng thái bàn giao giữa các phiên và các AI |
 
 **Lịch sử và dữ liệu nghiên cứu** (chỉ để tham khảo, không phải quy định đang có hiệu lực)
 

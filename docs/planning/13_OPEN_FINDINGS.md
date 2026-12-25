@@ -28,7 +28,7 @@ Ngày 2026-12-23. Gom 26 finding của review PR #4 (thực hiện trong phiên 
 | 15 | Câu hỏi luyện tập theo phạm vi cũ | research/11 | Obsolete (D-26); file đã gỡ, phần kỹ thuật chuyển sang research/04 (mục 8) |
 | 16 | PROGRESS lỗi thời sau khi merge | PROGRESS | Closed: đã viết lại, có link PR #4 |
 | 17 | Checkpoint cũ còn số cũ, không có ghi chú | planning, sprint | Closed: 37 tài liệu lịch sử, gồm `PLANNING_PROGRESS` và `SPRINT_PROGRESS`, có nhãn ở đầu file. Số cũ trong thân file giữ nguyên làm lịch sử. `sprint/data` không gắn nhãn vì là dữ liệu mẫu đang dùng, không phải checkpoint |
-| 18 | Thiếu ghi chú về cách tổ chức code; mất rủi ro push thẳng `main` | docs/00, planning/07 | Open, giảm phạm vi: phần đầu hết áp dụng. `CLAUDE.md` cấm push thẳng `main`; phần chặn bằng kỹ thuật theo dõi ở R19 |
+| 18 | Thiếu ghi chú về cách tổ chức code; mất rủi ro push thẳng `main` | docs/00, planning/07 | Open, giảm phạm vi: phần đầu hết áp dụng. `AGENTS.md` cấm push thẳng `main`; phần chặn bằng kỹ thuật theo dõi ở R19 |
 | 19 | "Giảm 14,9%" nên ghi "khoảng 15%" | sprint/06 | Open |
 | 20 | Chưa có quy ước khi hai phương án bằng nhau và khi so số thực | sprint/05 | Open |
 | 21 | "Thêm một phần" khác "ít nhất một phần" | planning/04 | Open |

@@ -88,4 +88,4 @@ Phiên bản, license và nguồn: [Technology Research](research/02_TECHNOLOGY_
 - Kiểm tra địa chỉ email của commit trước khi commit; nên dùng địa chỉ noreply của GitHub vì lịch sử Git là công khai.
 - Không đưa đường dẫn máy cá nhân, thông tin tài khoản hay kết quả lệnh có chứa chúng vào tài liệu, Issue và Pull Request.
 
-Quy trình đóng góp và các quy tắc khác nằm ở [CLAUDE.md](../CLAUDE.md).
+Quy trình đóng góp và các quy tắc khác nằm ở [AGENTS.md](../AGENTS.md).
