@@ -16,14 +16,15 @@ Không có.
 | :--- | :--- |
 | Branch | `feature/13-interactive-prototypes` |
 | PR | [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14), Issue #13, chờ PO |
-| Commit đã kiểm thử | `04c3a6e6107a9f0d063e9df2d368ebc0f6c87c34`, PASS, lần chạy `20261225-074346` |
-| Commit sau đó | Đổi hệ thống ảnh của Concept D và phép thử, nên bản hiện tại **NOT VERIFIED** |
+| Commit đã kiểm thử | `06d7d656655db1acdf6e5820e2600366ce33bd5a`, PASS, lần chạy `20261225-095911` |
+| Commit sau đó | Engine và bốn concept đổi theo D-46, thêm phép thử, nên bản hiện tại **NOT VERIFIED** |
 | Chưa commit | Không có. `SBO_VISUAL_REVIEW.zip` là file riêng của PO: không commit, không xóa |
 
 ## Đã xong
 
 - Prototype A, B, C, D, portal và QA runner.
 - Bộ quy tắc chung cho nhiều AI (D-44).
+- Kết luận riêng cho từng phong cách ăn (D-46): engine, A, B, C, D, portal, phép thử. Đã review độc lập bằng cách đọc mã.
 - Hệ thống ảnh món (D-45): chuẩn hình ảnh, metadata, công cụ dựng, 28 prompt. Tạo ảnh bằng ComfyUI: BLOCKED với Claude Code (không có GPU, lệnh chạy model bị từ chối).
 
 ## Đang dở
@@ -32,12 +33,12 @@ Không có.
 
 ## Blocker
 
-- Chờ PO: chọn hướng thiết kế (P-37), mức dùng ảnh (P-39) và ba điểm dùng chung ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
+- Chờ PO: chi tiết của D-46 (P-40), chọn hướng thiết kế (P-37), mức dùng ảnh (P-39) và ba điểm dùng chung ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
 
 ## Bước tiếp theo
 
-1. PO tạo ảnh theo `docs/design/FOOD_IMAGE_PROMPTS.md`, thử bốn món trước. Agent chạy công cụ ảnh bằng Python có Pillow, duyệt theo checklist.
-2. PO chạy lại QA. Đọc báo cáo, xem ảnh, rồi chấm lại Concept D.
+1. PO chạy lại QA. Đọc báo cáo, xem ảnh màn Kết quả ở hai phong cách, rồi chấm lại Concept D.
+2. Ảnh món để xử lý riêng sau, theo `docs/design/FOOD_IMAGE_PROMPTS.md`.
 3. Không bắt đầu Phase 2 khi PO chưa cho phép.
 
 ## Đối chiếu khi tiếp quản
@@ -46,8 +47,8 @@ Không có.
 git status --short && git branch --show-current && git log --oneline -5
 git fetch origin
 git rev-list --left-right --count origin/feature/13-interactive-prototypes...HEAD
-git diff --stat 04c3a6e6 -- prototypes ':(exclude)*.md'
+git diff --stat 06d7d656 -- prototypes ':(exclude)*.md'
 git status --short prototypes
 ```
 
-`0 0` nghĩa là local khớp remote. Hai lệnh cuối không in gì thì mã prototype vẫn đúng bản đã PASS. Hiện chúng có in, vì hệ thống ảnh đã đổi. Kết quả lệch với bảng trên thì tin Git và sửa lại file này.
+`0 0` nghĩa là local khớp remote. Hai lệnh cuối không in gì thì mã prototype vẫn đúng bản đã PASS. Hiện chúng có in, vì D-46. Kết quả lệch với bảng trên thì tin Git và sửa lại file này.

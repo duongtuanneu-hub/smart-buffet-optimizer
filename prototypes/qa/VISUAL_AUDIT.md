@@ -2,7 +2,14 @@
 
 Ngày 2026-12-24. Dành cho Product Owner khi so sánh các concept. **Đây là đánh giá của AI, không phải user testing và không thay việc duyệt của PO.** Tài liệu này không chọn concept thắng.
 
-## Lượt chấm mới nhất: màn Kết quả, có bản D thiết kế lại
+## Lượt chấm mới nhất: Concept D trước và sau khi đổi hệ thống ảnh
+
+- Ảnh: lần chạy `20261225-095911`, commit `06d7d656`, so với bản trước đó. Hai reviewer AI chấm mù, không biết bản nào mới. Hai reviewer QA khác mở đủ 180 ảnh của Concept D. **Review của AI, không thay duyệt của PO.** Chưa gồm thay đổi D-46.
+- Điểm Creative Director / Product Designer: bản trước 73 / 74, bản này **78 / 79**. Hiểu trong 5 giây: từ 7,5 / 7 lên 8 / 7,5. Thể hiện món ăn giữ 6 / 7. **Mục tiêu 90 của D-42 chưa đạt.** Không so ngang với điểm 81 / 79 bên dưới vì khác người chấm và khác cách chấm.
+- Ảnh món: 6 đúng món, 11 gần đúng, 7 chưa đúng (cua, hàu, ốc hương, rau củ, cánh gà, nấm, kem), 4 món chưa có ảnh. Giấy phép của 24/24 ảnh cho dùng thương mại; ảnh cải thảo ghi phiên bản giấy phép khác nhau giữa Commons (3.0) và Flickr (2.0), cần xác minh lại.
+- Không reviewer QA nào thấy lỗi hiển thị mức High. Vấn đề lớn nhất là màn hình kết luận "đáng" theo cách ăn giá trị cao nhất nhưng ăn cân bằng lại kém giá vé. PO xử lý bằng D-46.
+
+## Lượt chấm 2026-12-24: màn Kết quả, có bản D thiết kế lại
 
 - Ảnh: lần chạy `20261224-222540`, mã sau `c43f2b4` lúc 22:22 ngày 2026-12-24. Lần chạy này dừng giữa chừng vì máy ngủ (xem [TEST_RESULTS](TEST_RESULTS.md)), nhưng ảnh đã chụp vẫn dùng được để nhìn.
 - Hai subagent độc lập mở ảnh gốc, không đọc tài liệu hay điểm cũ: Creative Director 49 ảnh, Product Designer kiêm UX 47 ảnh. **Review của AI, không thay user testing hay duyệt của PO.**

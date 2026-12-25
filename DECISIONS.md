@@ -31,6 +31,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-43 | 2026-12-24 | Với Concept D: cho phép **nhúng font mã nguồn mở** hỗ trợ đủ tiếng Việt, miễn phí thương mại, self-hosted, lưu đủ license; và **dùng ảnh món từ nguồn hợp lệ**, miễn phí thương mại, không dùng asset chưa xác minh quyền | Chỉ áp dụng cho thử nghiệm D. Nguồn và mức dùng ảnh trong MVP vẫn chờ P-39. P-37, P-28 vẫn mở |
 | D-44 | 2026-12-25 | Chọn **phương án A, Multi-Agent Governance**: một bộ quy tắc thống nhất cho Claude Code, Antigravity, Codex và AI khác sau này. `AGENTS.md` là nguồn quy tắc chung duy nhất; `CLAUDE.md` và `GEMINI.md` nạp hoặc dẫn về đó, chỉ giữ điểm riêng của từng công cụ, không hướng dẫn vượt sandbox; `HANDOVER.md` dùng để bàn giao | Bổ sung D-27: Claude Code vẫn là trợ lý chính, quyền quyết định của PO không đổi. Không chốt pending decision nào |
 | D-45 | 2026-12-25 | Nguồn ảnh món: chọn **phương án D, kết hợp** ảnh thật có quyền sử dụng phù hợp và ảnh tạo bằng AI (ComfyUI trên máy nếu model đủ điều kiện thương mại, hoặc ChatGPT Images do PO tạo theo prompt). Theo một chuẩn hình ảnh chung, có metadata và giấy phép từng ảnh, ghi rõ ảnh minh họa và ảnh AI, chi phí phát sinh 0 đồng | Giải quyết **phần nguồn ảnh** của P-39. Landing page và mức dùng ảnh trong MVP vẫn chờ. P-37 vẫn mở. Chuẩn: [Food Art Direction](docs/design/FOOD_ART_DIRECTION.md) |
+| D-46 | 2026-12-25 | Chọn **phương án C: tính và hiển thị kết luận riêng cho từng phong cách ăn**. Max Value và Balanced mỗi chế độ có giá trị ước tính, chênh lệch, khoảng bất định, điểm hòa vốn và kết luận riêng; người dùng chọn phong cách ăn; kết quả, thử thay đổi, slider sức ăn và so sánh đi theo chế độ đang chọn. Không dùng kết luận Max Value cho Balanced | Thay cách làm của prototype trước đó (mọi kết luận lấy từ Max Value). Giữ nguyên ngưỡng, quy tắc dị ứng và phong cách mặc định đang dùng. Không chốt P-10, P-17, P-37. Phần còn phải quyết định: P-40 |
 
 ## 3. Quyết định trước đó
 
@@ -89,6 +90,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-37 | Hướng thiết kế: Men Ngọc, Đường Hoà Vốn hay Cân Đồng Hồ. Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
 | P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
+| P-40 | Chi tiết của D-46: (a) điểm hòa vốn của phong cách mà giá trị có thể giảm khi sức ăn tăng: prototype tạm dùng "lượng ăn mà từ đó trở lên luôn đạt giá vé", với Max Value vẫn trùng định nghĩa cũ; (b) phong cách mặc định khi mở trang, hiện là Max Value; (c) Personalized có kết luận riêng theo cùng nguyên tắc không, prototype đang làm như vậy; (d) có cần xét từng tổ hợp câu trả lời dị ứng không: prototype chỉ so trường hợp chưa món nào và mọi món được xác minh, mà với Balanced xác minh riêng một món cũng có thể làm đổi kết luận | Viết engine |
 
 ### Requires technical validation
 

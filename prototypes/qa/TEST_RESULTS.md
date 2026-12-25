@@ -2,7 +2,27 @@
 
 Cập nhật 2026-12-25. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS gần nhất là `20261225-074346`, cho commit `04c3a6e6`. Sau đó hệ thống ảnh của Concept D đã đổi (D-45): WebP nhiều cỡ, đĩa trống mới, xử lý ảnh lỗi, nhãn ảnh AI, và phép thử cho các phần này. Cần chạy lại runner. Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
+**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS gần nhất là `20261225-095911`, cho commit `06d7d656`. Sau đó engine dùng chung và cả bốn concept đã đổi để mỗi phong cách ăn có kết luận riêng (D-46). Kết quả PASS đó **không** áp dụng cho mã mới. Cần chạy lại runner. Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
+
+## Phép thử mới cho D-46, chưa chạy
+
+- Selftest: ba nhóm phép thử "phong cách ăn". Có trường hợp hai kết luận trái chiều, sát ngưỡng, điểm hòa vốn, sức ăn quanh chỗ giá trị chạm giá vé rồi tụt, không có rau, giới hạn phần, thực đơn trống, dị ứng chưa hỏi, đổi hồ sơ, thử thay đổi, và thêm một phong cách bằng dữ liệu.
+- Số kỳ vọng được tính lại bằng một mô hình Python viết riêng, không chạy mã JavaScript của prototype.
+- Concept D: thêm hai trạng thái Cân bằng, từ 104 lên 120 lượt; đổi phong cách phải đổi kết luận, cán cân, mốc trên slider sức ăn và phần so sánh, mà không mất hồ sơ hay dị ứng.
+- Selftest quét thêm mọi màn hình với cách ăn Cân bằng ở 375px và 1440px: từ 338 lên 388 lượt.
+- Runner thêm 31 phép thử bấm đổi phong cách ngay trên màn Kết quả của A, B, C, D, gồm ca một phong cách kết luận được còn phong cách kia chưa đủ dữ liệu.
+
+## Vòng 10: PASS, PO chạy trên mã đã commit
+
+Commit `06d7d656655db1acdf6e5820e2600366ce33bd5a`, không có thay đổi chưa commit, lần chạy `20261225-095911`, 592 giây, Chrome 159.0.8154.113. Đối chiếu trực tiếp với `report.json`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 338 | 299 | 0 | 39 | 0 |
+| Concept D: 104 lượt, phép thử trạng thái và thao tác | 1.320 | 0 | – | 0 |
+| Concept D: contrast | 19.584 | 0 | – | 0 |
+
+Phép tính và bộ đo: 89 đạt, 0 trượt, 1 dòng ghi chung về placeholder đã được đo bù. Không có lỗi console. 424 ảnh trong `screenshots/`, 156 ảnh trong `concept-d/`. Lần chạy trước đó trên cùng commit, `20261225-094252`, là **NOT VERIFIED**: phần Concept D dừng ở 39/104 lượt vì Chrome không trả lời trong 120 giây.
 
 ## Vòng 9: PASS, PO chạy trên mã đã commit
 

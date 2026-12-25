@@ -223,3 +223,23 @@ Hai subagent độc lập: một người xem ảnh, prompt và giấy phép (13
 | Kiểm tra metadata, chọn cỡ ảnh, ghi công ảnh không tải được | Low | Đã sửa |
 
 Chỉnh màu ảnh cũ chỉ tốt hơn một chút và **không** giải quyết được việc thiếu đồng nhất. Phần sửa sau review do người viết tự kiểm tra.
+
+## Vòng 11: kết luận riêng cho từng phong cách ăn (D-46)
+
+Ba subagent độc lập đọc mã: engine và thuật toán; UX và accessibility của Concept D; regression của A, B, C và portal. Người thứ tư đọc bản cuối. Hai người đầu tự viết mô hình Python riêng để kiểm số. **Review của AI bằng cách đọc mã. Chưa ai xem bản mới trong trình duyệt.**
+
+| Finding | Mức | Xử lý |
+| :--- | :--- | :--- |
+| B: đổi sang phong cách chưa đủ dữ liệu thì trang vẫn giữ kết luận cũ | High | Dựng lại trang, trả focus về nút vừa chọn, có phép thử trong runner |
+| D: chỗ chọn phong cách biến mất khi mọi món còn chờ nhà hàng, dù phong cách vẫn quyết định câu trả lời | High | Vẫn hiện khi lựa chọn làm đổi câu trả lời; câu dẫn nêu tên phong cách |
+| A, B, C: trang "chưa đủ dữ liệu" không có chỗ đổi phong cách | Medium | Thêm vào cả ba |
+| Max Value khác cách tính cũ khi khẩu phần rất lớn | Medium | Trả về đúng số cũ, có phép thử |
+| Balanced đang "Đáng" thì không xét món chưa xác minh, trong khi thêm món có thể làm giá trị giảm | Medium | Xét ở mọi mức kết luận |
+| Kết luận "đạt" đứng cạnh mốc "đạt giá vé từ 495 g" | Medium | Ghi "Đạt đều từ" và giải thích giá trị có thể tụt ở vài mức ăn cao hơn |
+| D: "Theo sở thích" mở từ URL khi chưa có món thích | Medium | Về phong cách mặc định và báo rõ |
+| D: lý do hai phong cách khác nhau nằm quá xa chỗ chọn; dấu đang chọn mờ | Medium | Một dòng lý do ngay dưới chỗ chọn; thêm nút tròn |
+| Selftest chỉ đi qua Max Value | Medium | Thêm lượt quét ăn cân bằng |
+| Bản cuối, reviewer thứ tư: hai phép thử sẽ FAIL oan vì số lượt mong đợi đã cũ và một ca thử còn món chưa có giá | High (phép thử) | Sửa số mong đợi thành 121 và 15; ca thử bỏ món chưa có giá. Không nới điều kiện nào |
+| Câu chữ cũ, bảng của B ở 375px, lời ghi chú ở portal | Low | Đã sửa |
+
+Còn mở: ở 1440×900, nút việc nên làm tiếp của D có thể rơi xuống dưới màn hình đầu vì thêm chỗ chọn phong cách; chờ ảnh thật. Xét từng tổ hợp câu trả lời dị ứng cho Balanced: chờ P-40.

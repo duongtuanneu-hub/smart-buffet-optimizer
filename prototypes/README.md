@@ -27,10 +27,12 @@ Không cần cài đặt, server hay mạng. Portal cho phép mở từng concep
 
 `data.js` → `simulation.js` → `utilities.js` → `app.js` của từng concept. Tất cả là classic script trên một object `window.SBO`, để chạy được bằng `file://`. Concept chỉ lo giao diện; mọi con số lấy từ `SBO.store`, nên các concept luôn cho cùng kết quả với cùng đầu vào.
 
+**Phong cách ăn (D-46).** Mỗi phong cách là một dòng trong `MODES` ở `data.js`, gồm tên và `rule` (hệ số lặp món, gram rau tối thiểu, hệ số món thích). Engine tính giá trị, khoảng, điểm hòa vốn, độ nhạy và kết luận cho từng dòng. `evaluate()` trả về bộ số của phong cách đang chọn; `modes[id]` có bộ số của từng phong cách. Thêm phong cách không cần sửa engine.
+
 ## Giới hạn
 
 - Nhà hàng, thực đơn và xác nhận dị ứng đều hư cấu. Giá có nguồn và giả định được ghi riêng ở từng món.
-- Engine là bản mô phỏng theo quy tắc nháp (P-10, P-17). Phân loại món dùng bộ luật từ khóa, **không có AI nào chạy**.
+- Engine là bản mô phỏng theo quy tắc nháp (P-10, P-17, P-40). Phân loại món dùng bộ luật từ khóa, **không có AI nào chạy**.
 - Nhập từ URL chỉ là mô phỏng, không gửi yêu cầu mạng.
 - Trạng thái nằm trong bộ nhớ của trang. Tải lại trang là mất. Dị ứng và sở thích tự khai không được lưu, không đưa vào URL và không chuyển giữa các concept.
 - Không dùng prototype để quyết định ăn uống khi bị dị ứng.

@@ -23,7 +23,7 @@ Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây đ�
 | ID | Mục tiêu | Trạng thái | Nguồn |
 | :--- | :--- | :--- | :--- |
 | OBJ-01 | Giúp người dùng biết vé buffet có đáng tiền với chính họ hay không **trước khi mua** | Confirmed | D-11 |
-| OBJ-02 | Gợi ý nên ăn gì và mấy phần theo ba chế độ Max Value, Balanced, Personalized | Confirmed | D-03 |
+| OBJ-02 | Gợi ý nên ăn gì và mấy phần theo ba chế độ Max Value, Balanced, Personalized; mỗi chế độ có kết luận riêng | Confirmed | D-03, D-46 |
 | OBJ-03 | Cho biết vì sao có kết luận, kết luận chắc đến đâu và cần hỏi nhà hàng điều gì | Confirmed, chờ chi tiết | D-05, D-21, D-35; Vision; P-17 |
 | OBJ-04 | Dùng được cho nhiều nhà hàng, không gắn với một thương hiệu | Confirmed | D-01 |
 
@@ -66,7 +66,7 @@ Một người có thể thuộc nhiều nhóm. Tài khoản và phân quyền n
 
 | ID | Yêu cầu | Trạng thái | Quyết định | Chi tiết còn chờ |
 | :--- | :--- | :--- | :--- | :--- |
-| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized | Confirmed, chờ chi tiết | D-03, D-21 | P-10, P-31 |
+| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized. Giá trị, khoảng, điểm hòa vốn và kết luận tính riêng theo chế độ người dùng chọn | Confirmed, chờ chi tiết | D-03, D-21, D-46 | P-10, P-31, P-40 |
 | FR-13 | Đưa ra kết luận về vé theo các mức đã chọn | Confirmed, chờ chi tiết | D-19 | P-17 |
 | FR-14 | Tính điểm hoà vốn | Confirmed | D-21 | – |
 | FR-15 | Phân tích độ nhạy giá | Confirmed | D-21 | – |
