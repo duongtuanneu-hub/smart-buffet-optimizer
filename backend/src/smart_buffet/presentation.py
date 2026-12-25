@@ -6,7 +6,14 @@ from collections.abc import Iterable
 from typing import Any
 
 from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
-from smart_buffet.domain.models import AllergenGroup, Confidence, Dish, Provenance, Restaurant
+from smart_buffet.domain.models import (
+    AllergenGroup,
+    Confidence,
+    Dish,
+    Provenance,
+    Restaurant,
+    TicketTier,
+)
 from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
 from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
 from smart_buffet.engine.evaluation import BreakEven, DataGap, Evaluation, Verdict
@@ -275,14 +282,24 @@ def _restaurant_json(restaurant: Restaurant) -> dict[str, Any]:
     return {"id": restaurant.id, "name": restaurant.name, "is_sample": restaurant.is_sample}
 
 
+def _tier_json(tier: TicketTier) -> dict[str, Any]:
+    return {"id": tier.id, "name": tier.name, "list_price": tier.list_price}
+
+
+def evaluations_json(
+    restaurant: Restaurant, tier: TicketTier, evaluations: Iterable[Evaluation]
+) -> dict[str, Any]:
+    return {
+        "restaurant": _restaurant_json(restaurant),
+        "tier": _tier_json(tier),
+        "evaluations": [evaluation_json(evaluation) for evaluation in evaluations],
+    }
+
+
 def advice_json(advice: Advice) -> dict[str, Any]:
     return {
         "restaurant": _restaurant_json(advice.restaurant),
-        "tier": {
-            "id": advice.tier.id,
-            "name": advice.tier.name,
-            "list_price": advice.tier.list_price,
-        },
+        "tier": _tier_json(advice.tier),
         "evaluation": evaluation_json(advice.evaluation),
         # Max Value comes first unless it is the chosen style (D-49).
         "other_styles": [_other_style_json(other) for other in advice.other_styles],
@@ -353,6 +370,14 @@ def _break_even_text(even: BreakEven) -> str:
     return f"từ {even.base} g trở lên"
 
 
+def _drops_again(evaluation: Evaluation) -> bool:
+    """The price is reached now, but not at every larger amount."""
+    stable = evaluation.break_even.base
+    return evaluation.margin >= 0 and (
+        stable is None or evaluation.profile.capacity_g < stable
+    )
+
+
 def evaluation_text(evaluation: Evaluation) -> str:
     value = evaluation.value
     lines = [
@@ -384,10 +409,10 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Chênh lệch: {signed(evaluation.margin)}",
         f"  Điểm hòa vốn ổn định: {_break_even_text(evaluation.break_even)}",
     ]
-    stable, capacity = evaluation.break_even.base, evaluation.profile.capacity_g
-    if evaluation.margin >= 0 and (stable is None or capacity < stable):
+    if _drops_again(evaluation):
         lines.append(
-            f"  Ở {capacity} g giá trị đạt giá vé, nhưng ăn nhiều hơn một chút có thể lại chưa đạt"
+            f"  Ở {evaluation.profile.capacity_g} g giá trị đạt giá vé, "
+            "nhưng ăn nhiều hơn có lúc lại chưa đạt"
         )
     if evaluation.items:
         lines.append(f"\nGỢI Ý THỰC ĐƠN ({evaluation.edible_g} g)")
@@ -425,6 +450,11 @@ def _analysis_text(evaluation: Evaluation) -> str | None:
             lines.append(
                 f"  Mọi giá nguyên liệu {word} {amount} thì {_new_verdict_text(verdict)}"
             )
+        elif verdict is not None:
+            lines.append(
+                f"  Nếu mọi giá nguyên liệu {word}, có thể sớm không còn đủ dữ liệu để kết luận, "
+                "vì còn món chưa rõ về dị ứng"
+            )
     return "\n".join(["PHÂN TÍCH CHUYÊN SÂU", *lines]) if lines else None
 
 
@@ -437,6 +467,7 @@ def _style_text(other: Evaluation) -> str:
         f"(từ {money(other.value.low)} đến {money(other.value.high)}), "
         f"chênh lệch {signed(other.margin)}, "
         f"điểm hòa vốn ổn định {_break_even_text(other.break_even)}"
+        + (" (hiện đạt, nhưng ăn nhiều hơn có lúc lại chưa đạt)" if _drops_again(other) else "")
     )
 
 

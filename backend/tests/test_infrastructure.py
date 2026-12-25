@@ -278,8 +278,8 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(data["questions"][0]["topic"], "portion_weight")
 
     def test_a_value_that_dips_later_is_explained(self):
-        self.assertIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "470")[1])
-        self.assertNotIn("có thể lại chưa đạt", self.run_cli("evaluate", "--capacity", "600")[1])
+        self.assertIn("có lúc lại chưa đạt", self.run_cli("evaluate", "--capacity", "470")[1])
+        self.assertNotIn("có lúc lại chưa đạt", self.run_cli("evaluate", "--capacity", "600")[1])
 
     def test_what_if_shows_the_max_value_reference(self):
         self.assertIn(

@@ -1,0 +1,137 @@
+"""Every error leaves in one shape and never repeats what was sent: it may be about health."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException
+from starlette.responses import JSONResponse, Response
+
+from smart_buffet.api.schemas import FIELD_NAMES
+from smart_buffet.application.menu_editor import DuplicateDishesError
+from smart_buffet.domain.errors import (
+    ConflictError,
+    NotFoundError,
+    SmartBuffetError,
+    StorageBusyError,
+    StorageError,
+    ValidationError,
+)
+
+logger = logging.getLogger(__name__)
+
+HTTP_ERRORS = {
+    400: ("bad_request", "the request cannot be read"),
+    404: ("not_found", "there is no such address"),
+    405: ("method_not_allowed", "this address does not support the method"),
+    413: ("payload_too_large", "the request is too large"),
+    415: ("unsupported_media_type", "the file must be a CSV file"),
+}
+
+
+def error_response(
+    status: int,
+    code: str,
+    message: str,
+    field: str | None = None,
+    *,
+    conflicts: list[dict[str, Any]] | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    error: dict[str, Any] = {"code": code, "field": field, "message": message}
+    if conflicts is not None:
+        error["conflicts"] = conflicts
+    return JSONResponse({"error": error}, status, headers)
+
+
+def install(app: FastAPI) -> None:
+    app.add_exception_handler(SmartBuffetError, _expected)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(HTTPException, _http)
+
+
+def _expected(request: Request, error: Exception) -> Response:
+    message = str(error)
+    if isinstance(error, ValidationError):
+        return error_response(422, "validation_error", error.message, error.field)
+    if isinstance(error, NotFoundError):
+        return error_response(404, "not_found", message)
+    if isinstance(error, DuplicateDishesError):
+        conflicts = [
+            {
+                "index": conflict.index,
+                "existing_dish_id": conflict.existing_id,
+                "existing_name": conflict.existing_name,
+                "would_change": list(conflict.would_change),
+                "answers_to_ask_again": list(conflict.answers_to_ask_again),
+            }
+            for conflict in error.conflicts
+        ]
+        return error_response(409, "duplicate_dishes", message, "dishes", conflicts=conflicts)
+    if isinstance(error, ConflictError):
+        return error_response(409, "conflict", message)
+    if isinstance(error, StorageBusyError):
+        return error_response(503, "storage_busy", message, headers={"Retry-After": "1"})
+    assert isinstance(error, StorageError)
+    logger.error("storage failed: %s", type(error.__cause__).__name__)
+    return error_response(503, "storage_unavailable", message)
+
+
+def _http(request: Request, error: Exception) -> Response:
+    assert isinstance(error, HTTPException)
+    code, message = HTTP_ERRORS.get(error.status_code, ("http_error", "the request failed"))
+    return error_response(error.status_code, code, message, headers=error.headers)
+
+
+def _invalid_request(request: Request, error: Exception) -> Response:
+    """Reports the first problem."""
+    assert isinstance(error, RequestValidationError)
+    first = error.errors()[0]
+    return error_response(422, "validation_error", _reason(first), _field(first["loc"]))
+
+
+def _field(location: Sequence[str | int]) -> str | None:
+    """`dishes[3].name`. Stops at the first name we did not define: a sender chose that one."""
+    path = ""
+    for part in location[1:]:
+        if isinstance(part, int):
+            path += f"[{part}]"
+        elif part in FIELD_NAMES:
+            path += f".{part}" if path else part
+        else:
+            break
+    return path or None
+
+
+def _reason(problem: Mapping[str, Any]) -> str:
+    limits: Mapping[str, Any] = problem.get("ctx") or {}
+    match problem["type"]:
+        case "missing":
+            return "is required"
+        case "extra_forbidden":
+            return "has an unknown field"
+        case "json_invalid":
+            return "must be valid JSON"
+        case "greater_than_equal":
+            return f"must be at least {limits['ge']}"
+        case "greater_than":
+            return f"must be greater than {limits['gt']}"
+        case "less_than_equal":
+            return f"must be at most {limits['le']}"
+        case "enum" | "literal_error":
+            return f"must be one of {limits['expected']}"
+        case "too_short" | "string_too_short":
+            return f"must have at least {limits['min_length']} items or characters"
+        case "too_long" | "string_too_long":
+            return f"must have at most {limits['max_length']} items or characters"
+        case "string_pattern_mismatch":
+            return "has characters that are not allowed"
+        case "value_error":
+            return str(limits["error"])  # written in schemas.py, without the value
+        case kind if kind.endswith("_type") or kind.endswith("_parsing"):
+            return "has the wrong type"
+    return "is not valid"

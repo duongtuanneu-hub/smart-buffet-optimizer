@@ -17,6 +17,8 @@ from smart_buffet.engine.evaluation import (
     DataGap,
     Evaluation,
     Evaluator,
+    MealAssumptions,
+    MealTables,
     Verdict,
 )
 
@@ -63,16 +65,20 @@ class _Impact:
     value: float  # how much the base value would move
 
 
-def _impact(evaluation: Evaluation, evaluator: Evaluator, dish: Dish) -> _Impact:
-    usable = evaluation.menu.dishes(Eligibility.ELIGIBLE)
-    value = evaluator.value_range(
-        (*usable, dish), evaluation.profile, evaluation.style, evaluation.assumptions
-    )
-    return _Impact(
-        dish,
-        abs(value.passed(evaluation.price) - evaluation.passed),
-        abs(value.base - evaluation.value.base),
-    )
+def _impacts(evaluation: Evaluation, tables: MealTables) -> list[_Impact]:
+    """One per unverified dish, the most decisive first."""
+    dishes = evaluation.menu.dishes(Eligibility.UNVERIFIED)
+    impacts = [
+        _Impact(
+            dish,
+            abs(value.passed(evaluation.price) - evaluation.passed),
+            # Rounded because the two amounts were added up in different orders: noise must not
+            # rank dishes that matter equally. Such ties keep the menu order.
+            round(abs(value.base - evaluation.value.base), 3),
+        )
+        for dish, value in zip(dishes, tables.values_with_each(dishes), strict=True)
+    ]
+    return sorted(impacts, key=lambda i: (-i.levels, -i.value))
 
 
 def _levels_between(one: Verdict, other: Verdict) -> int:
@@ -82,23 +88,26 @@ def _levels_between(one: Verdict, other: Verdict) -> int:
 
 
 def questions_for(
-    evaluation: Evaluation, evaluator: Evaluator, answered: Collection[QuestionTopic] = ()
+    evaluation: Evaluation,
+    evaluator: Evaluator,
+    answered: Collection[QuestionTopic] = (),
+    tables: MealTables | None = None,
 ) -> tuple[Question, ...]:
-    """The first question is the one worth asking first. Call again after every answer."""
+    """The first question is the one worth asking first. Call again after every answer.
+
+    `tables` are the ones this evaluation came from, if the caller still has them.
+    """
     menu = evaluation.menu
     usable = menu.dishes(Eligibility.ELIGIBLE)
     order = list(Priority)
-    ranked: list[tuple[tuple, Question]] = []
+    ranked: list[tuple[tuple[int, int, float], Question]] = []
 
     def add(question: Question, levels: int = 0, value: float = 0) -> None:
         ranked.append(((order.index(question.priority), -levels, -value), question))
 
     # While unverified dishes block the verdict, nothing is more useful to ask.
     blocked = DataGap.ALLERGENS_UNVERIFIED in evaluation.gaps
-    impacts = sorted(
-        (_impact(evaluation, evaluator, dish) for dish in menu.dishes(Eligibility.UNVERIFIED)),
-        key=lambda i: (-i.levels, -i.value),
-    )
+    impacts = _impacts(evaluation, tables or evaluator.tables_for(evaluation))
     for impact in impacts[:MAX_DISHES_ASKED_ONE_BY_ONE]:
         moves_value = Priority.MEDIUM if impact.value > 1 else Priority.LOW
         priority = Priority.HIGH if blocked else moves_value
@@ -109,28 +118,27 @@ def questions_for(
         dishes = tuple(impact.dish for impact in rest)
         add(Question(QuestionTopic.REMAINING_ALLERGENS, priority, dishes))
 
-    def suppose(topic: QuestionTopic, dishes: tuple[Dish, ...], **change) -> None:
+    def suppose(
+        topic: QuestionTopic, dishes: tuple[Dish, ...], assumptions: MealAssumptions
+    ) -> None:
         if topic in answered:
             return
-        after = evaluator.evaluate(
-            [status.dish for status in menu.statuses],
-            evaluation.price,
-            evaluation.profile,
-            evaluation.style,
-            replace(evaluation.assumptions, **change),
-        )
-        if evaluation.is_conclusive and after.verdict is not evaluation.verdict:
-            levels = _levels_between(evaluation.verdict, after.verdict)
-            value = abs(after.value.base - evaluation.value.base)
-            add(Question(topic, Priority.HIGH, dishes, after.verdict), levels, value)
-        else:
-            add(Question(topic, Priority.MEDIUM, dishes))
+        # Without a verdict there is nothing to overturn, so there is no need to work it out.
+        if evaluation.is_conclusive:
+            verdict, base = evaluator.outcome_if(evaluation, assumptions)
+            if verdict is not evaluation.verdict:
+                levels = _levels_between(evaluation.verdict, verdict)
+                value = abs(base - evaluation.value.base)
+                add(Question(topic, Priority.HIGH, dishes, verdict), levels, value)
+                return
+        add(Question(topic, Priority.MEDIUM, dishes))
 
+    now = evaluation.assumptions
     precookable = tuple(dish for dish in usable if dish.precooked_price)
-    if precookable and not evaluation.assumptions.precooked:
-        suppose(QuestionTopic.PRECOOKED, precookable, precooked=True)
-    if usable and evaluation.assumptions.max_portions != 1:
-        suppose(QuestionTopic.PORTION_LIMIT, (), max_portions=1)
+    if precookable and not now.precooked:
+        suppose(QuestionTopic.PRECOOKED, precookable, replace(now, precooked=True))
+    if usable and now.max_portions != 1:
+        suppose(QuestionTopic.PORTION_LIMIT, (), replace(now, max_portions=1))
 
     weightless = tuple(
         dish for dish in menu.dishes(Eligibility.MISSING_DATA) if dish.portion_g is None

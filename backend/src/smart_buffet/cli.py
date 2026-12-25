@@ -7,7 +7,6 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
-from dataclasses import replace
 from pathlib import Path
 
 from smart_buffet import presentation as show
@@ -28,6 +27,7 @@ from smart_buffet.engine.questions import GENERAL_TOPICS, QuestionTopic
 from smart_buffet.infrastructure.csv_menu import MAX_BYTES, parse_csv_menu
 from smart_buffet.infrastructure.json_catalog import Catalog, load_catalog, load_demo_catalog
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
+from smart_buffet.settings import HOST, Settings
 
 DEFAULT_CAPACITY_G = 450
 LIKED_STARS = 5
@@ -110,7 +110,32 @@ def build_parser() -> argparse.ArgumentParser:
     own.add_argument("--tax", type=float, default=0, metavar="%%")
     own.add_argument("--surcharge", type=float, default=0, metavar="%%")
     own.add_argument("--explain", action="store_true", help="phân tích chuyên sâu")
+
+    commands.add_parser("serve", help="chạy API trên máy này; mở /docs để thử")
     return parser
+
+
+def _serve() -> None:
+    """Listens on this computer only. Settings come from the environment (settings.py)."""
+    try:
+        import uvicorn
+
+        from smart_buffet.api.app import create_app
+    except ModuleNotFoundError as error:
+        raise ValidationError("serve", f"needs a library that is missing: {error.name}") from None
+    settings = Settings.from_env()
+    logging.getLogger().setLevel(settings.log_level)
+    print(f"Mở http://{HOST}:{settings.port}/docs (Ctrl+C để dừng)")
+    # The access log would write down whatever people type into an address.
+    uvicorn.run(
+        create_app(settings),
+        host=HOST,
+        port=settings.port,
+        access_log=False,
+        log_config=None,
+        proxy_headers=False,
+        server_header=False,
+    )
 
 
 def _dish_ids(restaurant: Restaurant, mentioned: Sequence[str]) -> list[str]:
@@ -248,6 +273,9 @@ def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    if args.command == "serve":
+        _serve()
+        return
     catalog = load_catalog(args.catalog) if args.catalog else load_demo_catalog()
     if args.command == "list":
         _list(catalog)
@@ -264,10 +292,7 @@ def run(args: argparse.Namespace) -> None:
         advice = advisor.advise(request)
         _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
     elif args.command == "compare":
-        comparison, reference = advisor.compare(request, args.with_tier), None
-        if comparison.first.style is not EatingStyle.MAX_VALUE:
-            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
-            reference = advisor.compare(in_max_value, args.with_tier)
+        comparison, reference = advisor.compare_with_reference(request, args.with_tier)
         names = restaurant.tier(args.tier).name, restaurant.tier(args.with_tier).name
         _print(
             args,
@@ -283,14 +308,11 @@ def run(args: argparse.Namespace) -> None:
             precooked=args.to_precooked,
             stars=_stars(restaurant, args.to_rate),
         )
-        result, reference = advisor.what_if(request, changes), None
-        if result.after.style is not EatingStyle.MAX_VALUE:
-            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
-            reference = advisor.what_if(in_max_value, replace(changes, style=None))
+        result, what_if_reference = advisor.what_if_with_reference(request, changes)
         _print(
             args,
-            show.what_if_json(result, restaurant, reference),
-            show.what_if_text(result, restaurant, reference),
+            show.what_if_json(result, restaurant, what_if_reference),
+            show.what_if_text(result, restaurant, what_if_reference),
         )
 
 

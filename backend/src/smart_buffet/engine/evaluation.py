@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -16,15 +16,9 @@ from smart_buffet.domain.models import (
     require_int,
 )
 from smart_buffet.engine.eligibility import Eligibility, Menu
-from smart_buffet.engine.policy import (
-    DEFAULT_POLICY,
-    EatingStyle,
-    EnginePolicy,
-    Scenario,
-    StyleRule,
-)
-from smart_buffet.engine.portions import portion_of
-from smart_buffet.engine.solver import EPSILON, Item, Plan, solve
+from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy, Scenario
+from smart_buffet.engine.portions import Portion, portion_of
+from smart_buffet.engine.solver import EPSILON, Item, Knapsack, Plan, heaviest_fill
 
 
 class Verdict(StrEnum):
@@ -79,7 +73,7 @@ class ValueRange:
     base: float
     high: float
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[float]:
         return iter((self.low, self.base, self.high))
 
     def passed(self, price: float) -> int:
@@ -97,7 +91,11 @@ class BreakEven:
 
 @dataclass(frozen=True, slots=True)
 class Sensitivity:
-    """Smallest change of all ingredient prices, in percent, that moves the verdict."""
+    """Smallest change of all ingredient prices, in percent, that moves the verdict.
+
+    A verdict without a percentage: a dish with unclear allergens may get in the way sooner than
+    the dishes we may count can tell.
+    """
 
     down_percent: float | None
     down_to: Verdict | None
@@ -228,37 +226,230 @@ class _GapFinder:
             gaps.append(DataGap.ALLERGENS_UNANSWERED)
         if not gaps and self.together is not None and matters((self.together,)):
             gaps += [DataGap.ALLERGENS_UNVERIFIED, DataGap.ALLERGENS_UNANSWERED]
-        if passed < 3 and self.thin:
+        if passed < 3 and self.thin and self.thin not in gaps:
             gaps.append(self.thin)
         return tuple(gaps)
+
+    @property
+    def turning_points(self) -> Iterator[float]:
+        """Ticket prices at which an uncertain dish may start or stop to matter."""
+        together = () if self.together is None else (self.together,)
+        for values in (*self.unverified, *self.unanswered, *together):
+            yield from values
+
+
+def _verdict_of(value: ValueRange, price: float, gaps: tuple[DataGap, ...]) -> Verdict:
+    return Verdict.INSUFFICIENT_DATA if gaps else VERDICT_BY_PASSED[value.passed(price)]
 
 
 def sensitivity_of(
     value: ValueRange,
     price: float,
     gaps_at: Callable[[float], tuple[DataGap, ...]] = lambda price: (),
+    turning_points: Iterable[float] = (),
 ) -> Sensitivity:
     """Scaling every ingredient price by f is the same as dividing the ticket price by f, so the
-    new verdict, missing data included, is the one at a ticket price on the edge of a scenario."""
+    new verdict, missing data included, is the one at a ticket price on the edge of a scenario.
+
+    An uncertain dish can make the verdict undecidable before that edge. The percentage is then
+    left out: it would be a number computed from that dish (D-16)."""
+    points = sorted(set(turning_points))
     passed = value.passed(price)
     ordered = sorted(value, reverse=True)
     down = down_to = up = up_to = None
 
     def verdict_at(new_price: float) -> Verdict:
-        if gaps_at(new_price):
-            return Verdict.INSUFFICIENT_DATA
-        return VERDICT_BY_PASSED[value.passed(new_price)]
+        return _verdict_of(value, new_price, gaps_at(new_price))
 
     # Equal scenarios cross the price together, so the verdict may move more than one level.
     if passed > 0:
         edge = ordered[passed - 1]
         down = (price / edge - 1) * 100
         down_to = verdict_at(edge + 10 * EPSILON)
+        before = (point + 10 * EPSILON for point in points if price <= point + 10 * EPSILON)
+        if any(gaps_at(new_price) for new_price in before if new_price < edge):
+            down, down_to = None, Verdict.INSUFFICIENT_DATA
     if passed < 3 and ordered[passed] > 0:
         edge = ordered[passed]
         up = (price / edge - 1) * 100
         up_to = verdict_at(edge)
+        if any(gaps_at(point) for point in points if edge + EPSILON < point < price):
+            up, up_to = None, Verdict.INSUFFICIENT_DATA
     return Sensitivity(down, down_to, up, up_to)
+
+
+class MealTables:
+    """What is already worked out for one diner, one style and one set of assumptions.
+
+    It lets follow-up questions about the same meal reuse the solver's tables. It holds personal
+    data: use it within one call, never store it, and never share it between requests.
+    """
+
+    def __init__(
+        self,
+        policy: EnginePolicy,
+        dishes: Sequence[Dish],
+        profile: DinerProfile,
+        style: EatingStyle,
+        assumptions: MealAssumptions,
+        reach_g: int,
+    ) -> None:
+        self.dishes = dishes
+        self.capacity_g = profile.capacity_g
+        self._policy = policy
+        self._profile = profile
+        self._rule = policy.styles[style]
+        self._assumptions = assumptions
+        self._reach_g = reach_g
+        self.is_plain_value = self._rule.is_plain_value
+        # Vegetable minimums to try in turn: a menu that cannot meet the first goes without.
+        floor = self._rule.min_vegetable_g
+        self._floors: tuple[int, ...] = (floor, 0) if floor else (0,)
+        self._portions: dict[tuple[str, Scenario], Portion | None] = {}
+        self._knapsacks: dict[Scenario, Knapsack] = {}
+        self._with_one: dict[str, ValueRange] = {}
+
+    def curve(self) -> tuple[ValueCurve, list[Plan], list[bool]]:
+        """Values up to the reach, the base plans, and where the vegetable minimum was missed."""
+        low_plans, _ = self._plans(Scenario.LOW)
+        base_plans, short = self._plans(Scenario.BASE)
+        high_plans, _ = self._plans(Scenario.HIGH)
+        ranges = [
+            self._range(low.value, base.value, high.value)
+            for low, base, high in zip(low_plans, base_plans, high_plans, strict=True)
+        ]
+        curve = ValueCurve(
+            self._policy.step_g,
+            tuple(r.low for r in ranges),
+            tuple(r.base for r in ranges),
+            tuple(r.high for r in ranges),
+        )
+        return curve, base_plans, short
+
+    def portion(self, dish: Dish, scenario: Scenario) -> Portion | None:
+        key = (dish.id, scenario)
+        if key not in self._portions:
+            self._portions[key] = portion_of(
+                dish, scenario, self._policy, precooked=self._assumptions.precooked
+            )
+        return self._portions[key]
+
+    def most_filled_g(self) -> int:
+        """Most grams of these dishes that fit, whatever they are worth."""
+        return heaviest_fill(
+            self._items(self.dishes, Scenario.BASE),
+            self.capacity_g,
+            step=self._policy.step_g,
+            group_cap=self._policy.group_cap_g,
+        )
+
+    def value_with_all(self, dishes: Sequence[Dish]) -> ValueRange:
+        """Value if all of `dishes` could be eaten too. Never show it if they are unverified."""
+
+        def value(scenario: Scenario) -> float:
+            knapsack, items = self._knapsack(scenario), self._items(dishes, scenario)
+            for floor in self._floors:
+                found = knapsack.value_adding_all(items, floor, self.capacity_g)
+                if found is not None:
+                    return found
+            raise AssertionError("without a minimum, eating nothing is always possible")
+
+        return self._range(value(Scenario.LOW), value(Scenario.BASE), value(Scenario.HIGH))
+
+    def values_with_each(self, dishes: Sequence[Dish]) -> list[ValueRange]:
+        """Same as `value_with_all`, for each dish on its own. The dishes must be valued."""
+        new = [dish for dish in dishes if dish.id not in self._with_one]
+        if new:
+            low = self._values_adding_each(new, Scenario.LOW)
+            base = self._values_adding_each(new, Scenario.BASE)
+            high = self._values_adding_each(new, Scenario.HIGH)
+            for dish in new:
+                self._with_one[dish.id] = self._range(low[dish.id], base[dish.id], high[dish.id])
+        return [self._with_one[dish.id] for dish in dishes]
+
+    def base_values_requiring_each(
+        self, dishes: Sequence[Dish], *, may_miss_minimum: bool
+    ) -> dict[str, float | None]:
+        """Base value when at least one portion of a dish is imposed, for each on its own."""
+        found: dict[str, float | None] = {dish.id: None for dish in dishes}
+        for floor in self._floors if may_miss_minimum else self._floors[:1]:
+            waiting = {dish_id for dish_id, value in found.items() if value is None}
+            if waiting:
+                knapsack = self._knapsack(Scenario.BASE)
+                found |= knapsack.values_requiring_each(waiting, floor, self.capacity_g)
+        return found
+
+    # -- internals ---------------------------------------------------------------------------
+
+    def _items(self, dishes: Sequence[Dish], scenario: Scenario) -> list[Item]:
+        items = []
+        for dish in dishes:
+            portion = self.portion(dish, scenario)
+            if portion is None:
+                continue
+            stars = self._profile.stars_for(dish.id)
+            items.append(
+                Item(
+                    dish.id,
+                    dish.group,
+                    portion.value,
+                    portion.edible_g,
+                    self._limit(dish),
+                    (stars / DEFAULT_STARS) ** self._rule.preference_strength,
+                )
+            )
+        return items
+
+    def _limit(self, dish: Dish) -> int:
+        limit = self._assumptions.max_portions or self._policy.default_max_portions
+        return limit if dish.max_portions is None else min(limit, dish.max_portions)
+
+    def _range(self, low: float, base: float, high: float) -> ValueRange:
+        if self.is_plain_value:
+            return ValueRange(low, base, high)
+        # These styles rank by score, not money, so the cautious menu can come out worth more
+        # than the base one. Widen the range so that it always contains the base value.
+        return ValueRange(min(low, base), base, max(high, base))
+
+    def _knapsack(self, scenario: Scenario) -> Knapsack:
+        if scenario not in self._knapsacks:
+            self._knapsacks[scenario] = Knapsack(
+                self._items(self.dishes, scenario),
+                self._reach_g,
+                step=self._policy.step_g,
+                group_cap=self._policy.group_cap_g,
+                decay=self._rule.decay,
+                floor_group=DishGroup.VEGETABLE,
+            )
+        return self._knapsacks[scenario]
+
+    def _plans(self, scenario: Scenario) -> tuple[list[Plan], list[bool]]:
+        """Best plan at every capacity, and whether the vegetable minimum was given up there."""
+        knapsack = self._knapsack(scenario)
+        strict = knapsack.plans(self._rule.min_vegetable_g)
+        plans = [plan for plan in strict if plan is not None]
+        # More room never makes the minimum harder to meet, so only the smallest ones miss it.
+        missed = len(strict) - len(plans)
+        if missed:
+            relaxed = knapsack.plans(capacity=(missed - 1) * self._policy.step_g)
+            plans = [plan for plan in relaxed if plan is not None] + plans
+        return plans, [index < missed for index in range(len(plans))]
+
+    def _values_adding_each(
+        self, dishes: Sequence[Dish], scenario: Scenario
+    ) -> dict[str, float]:
+        found: dict[str, float] = {}
+        waiting = self._items(dishes, scenario)
+        for floor in self._floors:
+            if waiting:
+                values = self._knapsack(scenario).values_adding_each(
+                    waiting, floor, self.capacity_g
+                )
+                for item, value in zip(waiting, values, strict=True):
+                    if value is not None:
+                        found[item.id] = value
+                waiting = [item for item in waiting if item.id not in found]
+        return found
 
 
 class Evaluator:
@@ -275,29 +466,39 @@ class Evaluator:
         style: EatingStyle | None = None,
         assumptions: MealAssumptions = MealAssumptions(),
     ) -> Evaluation:
+        return self.evaluate_with_tables(dishes, price, profile, style, assumptions)[0]
+
+    def evaluate_with_tables(
+        self,
+        dishes: Sequence[Dish],
+        price: int,
+        profile: DinerProfile,
+        style: EatingStyle | None = None,
+        assumptions: MealAssumptions = MealAssumptions(),
+    ) -> tuple[Evaluation, MealTables]:
+        """Also returns the tables, for a caller with follow-up questions in the same call."""
         # Fees can bring the payable price above the highest list price.
         require_int(price, "price", minimum=1, maximum=10 * MAX_PRICE)
         if len({dish.id for dish in dishes}) != len(dishes):
             raise ValidationError("dishes", "must not repeat an id")
         style = style or self.policy.default_style
         menu = Menu.for_diner(dishes, profile)
-        usable = menu.dishes(Eligibility.ELIGIBLE)
         reach = max(self.policy.curve_max_g, profile.capacity_g)
-        curve, plans, short = self._curve(usable, profile, style, assumptions, reach)
+        tables = self._tables(menu, profile, style, assumptions, reach)
+        curve, plans, short = tables.curve()
 
         value = curve.at(profile.capacity_g)
-        passed = value.passed(price)
-        gaps_at = self._gap_finder(menu, value, profile, style, assumptions)
+        gaps_at = self._gap_finder(menu, value, tables)
         gaps = gaps_at(price)
         index = profile.capacity_g // self.policy.step_g
         scenarios = (curve.low, curve.base, curve.high)
-        return Evaluation(
+        evaluation = Evaluation(
             style=style,
             price=price,
             profile=profile,
             assumptions=assumptions,
             menu=menu,
-            verdict=Verdict.INSUFFICIENT_DATA if gaps else VERDICT_BY_PASSED[passed],
+            verdict=_verdict_of(value, price, gaps),
             gaps=gaps,
             near_threshold=not gaps
             and any(abs(v / price - 1) <= self.policy.near_threshold for v in value),
@@ -306,11 +507,34 @@ class Evaluator:
             first_break_even=BreakEven(
                 *(first_break_even_of(v, price, curve.step_g) for v in scenarios)
             ),
-            sensitivity=sensitivity_of(value, price, gaps_at),
+            sensitivity=sensitivity_of(value, price, gaps_at, gaps_at.turning_points),
             curve=curve,
-            items=self._items(usable, plans[index], assumptions),
+            items=self._items(tables, plans[index]),
             vegetable_floor_missed=short[index] and plans[index].weight > 0,
         )
+        return evaluation, tables
+
+    def tables_for(self, evaluation: Evaluation) -> MealTables:
+        """Tables for follow-up questions, when those of the evaluation were not kept."""
+        return self._tables(
+            evaluation.menu,
+            evaluation.profile,
+            evaluation.style,
+            evaluation.assumptions,
+            evaluation.profile.capacity_g,
+        )
+
+    def outcome_if(
+        self, evaluation: Evaluation, assumptions: MealAssumptions
+    ) -> tuple[Verdict, float]:
+        """Verdict and base value under other assumptions, without the rest of an evaluation."""
+        menu, profile = evaluation.menu, evaluation.profile
+        tables = self._tables(
+            menu, profile, evaluation.style, assumptions, profile.capacity_g
+        )
+        value = tables.curve()[0].at(profile.capacity_g)
+        gaps = self._gap_finder(menu, value, tables)(evaluation.price)
+        return _verdict_of(value, evaluation.price, gaps), value.base
 
     def value_range(
         self,
@@ -320,141 +544,68 @@ class Evaluator:
         assumptions: MealAssumptions,
     ) -> ValueRange:
         """Value of a hypothetical menu. Callers must never show it if it uses unverified dishes."""
-        curve, _, _ = self._curve(dishes, profile, style, assumptions, profile.capacity_g)
-        return curve.at(profile.capacity_g)
+        tables = MealTables(
+            self.policy, dishes, profile, style, assumptions, profile.capacity_g
+        )
+        return tables.curve()[0].at(profile.capacity_g)
 
     def value_change_if_included(self, evaluation: Evaluation, dish: Dish) -> float | None:
-        """Change of the menu's base value when at least one portion of `dish` is imposed.
+        """`value_changes_if_included` for a single dish."""
+        return self.value_changes_if_included(evaluation, (dish,))[0]
+
+    def value_changes_if_included(
+        self, evaluation: Evaluation, dishes: Sequence[Dish], tables: MealTables | None = None
+    ) -> list[float | None]:
+        """Change of the menu's base value when at least one portion of a dish is imposed, for
+        each dish on its own.
 
         None when it does not fit together with the style's own rules. It can be positive outside
         Max Value, where the style may skip a dish that is worth more money.
         """
-        usable = evaluation.menu.dishes(Eligibility.ELIGIBLE)
-        if dish not in usable:
+        usable = {dish.id: dish for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE)}
+        if any(usable.get(dish.id) != dish for dish in dishes):
             raise ValueError("the dish must be eligible for this diner")
-        plans, short = self._plans(
-            usable,
-            evaluation.profile,
-            self.policy.styles[evaluation.style],
-            evaluation.assumptions,
-            Scenario.BASE,
-            evaluation.profile.capacity_g,
-            required_id=dish.id,
+        tables = tables or self.tables_for(evaluation)
+        required = tables.base_values_requiring_each(
+            dishes, may_miss_minimum=evaluation.vegetable_floor_missed
         )
-        plan = plans[-1]
-        if plan is None or (short[-1] and not evaluation.vegetable_floor_missed):
-            return None
-        return plan.value - sum(item.value for item in evaluation.items)
+        current = sum(item.value for item in evaluation.items)
+        values = [required[dish.id] for dish in dishes]
+        return [None if value is None else value - current for value in values]
 
     # -- internals ---------------------------------------------------------------------------
 
-    def _limit(self, dish: Dish, assumptions: MealAssumptions) -> int:
-        limit = assumptions.max_portions or self.policy.default_max_portions
-        return limit if dish.max_portions is None else min(limit, dish.max_portions)
-
-    def _plans(
+    def _tables(
         self,
-        dishes: Sequence[Dish],
-        profile: DinerProfile,
-        rule: StyleRule,
-        assumptions: MealAssumptions,
-        scenario: Scenario,
-        capacity_g: int,
-        required_id: str | None = None,
-    ) -> tuple[list[Plan | None], list[bool]]:
-        """Best plan at every capacity, and whether the vegetable minimum was given up there."""
-        items = []
-        for dish in dishes:
-            portion = portion_of(dish, scenario, self.policy, precooked=assumptions.precooked)
-            if portion is None:
-                continue
-            preference = (profile.stars_for(dish.id) / DEFAULT_STARS) ** rule.preference_strength
-            items.append(
-                Item(
-                    dish.id,
-                    dish.group,
-                    portion.value,
-                    portion.edible_g,
-                    self._limit(dish, assumptions),
-                    preference,
-                )
-            )
-
-        def run(floor: int) -> list[Plan | None]:
-            return solve(
-                items,
-                capacity_g,
-                step=self.policy.step_g,
-                group_cap=self.policy.group_cap_g,
-                decay=rule.decay,
-                floor_group=DishGroup.VEGETABLE,
-                floor=floor,
-                required_id=required_id,
-            )
-
-        plans = run(rule.min_vegetable_g)
-        if not rule.min_vegetable_g or all(plan is not None for plan in plans):
-            return plans, [False] * len(plans)
-        relaxed = run(0)
-        short = [plan is None for plan in plans]
-        return [relaxed[i] if p is None else p for i, p in enumerate(plans)], short
-
-    def _curve(
-        self,
-        dishes: Sequence[Dish],
+        menu: Menu,
         profile: DinerProfile,
         style: EatingStyle,
         assumptions: MealAssumptions,
-        capacity_g: int,
-    ) -> tuple[ValueCurve, list[Plan], list[bool]]:
-        rule = self.policy.styles[style]
-        runs = {
-            scenario: self._plans(dishes, profile, rule, assumptions, scenario, capacity_g)
-            for scenario in Scenario
-        }
-        base_plans, short = runs[Scenario.BASE]
-        low, base, high = (
-            [plan.value for plan in runs[s][0]]
-            for s in (Scenario.LOW, Scenario.BASE, Scenario.HIGH)
-        )
-        if not rule.is_plain_value:
-            # These styles rank by score, not money, so the cautious menu can come out worth more
-            # than the base one. Widen the range so that it always contains the base value.
-            low = [min(a, b) for a, b in zip(low, base, strict=True)]
-            high = [max(a, b) for a, b in zip(high, base, strict=True)]
-        curve = ValueCurve(self.policy.step_g, tuple(low), tuple(base), tuple(high))
-        return curve, base_plans, short
+        reach_g: int,
+    ) -> MealTables:
+        """Built from eligible dishes only: nothing else may reach a shown number (D-16)."""
+        usable = menu.dishes(Eligibility.ELIGIBLE)
+        return MealTables(self.policy, usable, profile, style, assumptions, reach_g)
 
-    def _items(
-        self, dishes: Sequence[Dish], plan: Plan, assumptions: MealAssumptions
-    ) -> tuple[MenuItem, ...]:
-        by_id = {dish.id: dish for dish in dishes}
+    def _items(self, tables: MealTables, plan: Plan) -> tuple[MenuItem, ...]:
+        by_id = {dish.id: dish for dish in tables.dishes}
         items = []
         for dish_id, count in plan.portions().items():
             dish = by_id[dish_id]
-            one = portion_of(dish, Scenario.BASE, self.policy, precooked=assumptions.precooked)
+            one = tables.portion(dish, Scenario.BASE)
+            assert one is not None, "a plan only holds dishes with a known portion"
             items.append(MenuItem(dish, count, count * one.edible_g, count * one.value))
         return tuple(sorted(items, key=lambda item: (-item.value, item.dish.id)))
 
-    def _gap_finder(
-        self,
-        menu: Menu,
-        value: ValueRange,
-        profile: DinerProfile,
-        style: EatingStyle,
-        assumptions: MealAssumptions,
-    ) -> _GapFinder:
+    def _gap_finder(self, menu: Menu, value: ValueRange, tables: MealTables) -> _GapFinder:
         if not menu.statuses:
             return _GapFinder(value, empty=True)
-        usable = menu.dishes(Eligibility.ELIGIBLE)
         unverified = menu.dishes(Eligibility.UNVERIFIED)
         unanswered = menu.dishes(Eligibility.UNANSWERED)
+        both = (*unverified, *unanswered) if unverified and unanswered else ()
 
         # Values with some of these dishes added only answer "could the verdict change?". They
         # are never shown.
-        def value_with(dishes: Sequence[Dish]) -> ValueRange:
-            return self.value_range((*usable, *dishes), profile, style, assumptions)
-
         def values_with(dishes: Sequence[Dish]) -> list[ValueRange]:
             """All of them, then one at a time. Larger groups are not tried: too many.
 
@@ -463,47 +614,31 @@ class Evaluator:
             """
             if not dishes:
                 return []
-            alone = [] if self.policy.styles[style].is_plain_value else [(d,) for d in dishes]
-            return [value_with(group) for group in (dishes, *alone)]
+            alone = [] if tables.is_plain_value else tables.values_with_each(dishes)
+            return [tables.value_with_all(dishes), *alone]
 
         return _GapFinder(
             value,
             unverified=values_with(unverified),
             unanswered=values_with(unanswered),
-            together=value_with((*unverified, *unanswered)) if unverified and unanswered else None,
-            thin=self._thin_data(menu, profile, assumptions),
+            together=tables.value_with_all(both) if both else None,
+            thin=self._thin_data(menu, tables),
         )
 
-    def _thin_data(
-        self, menu: Menu, profile: DinerProfile, assumptions: MealAssumptions
-    ) -> DataGap | None:
+    def _thin_data(self, menu: Menu, tables: MealTables) -> DataGap | None:
         """Are there enough valued dishes to judge? A property of the menu, not of the style."""
         missing = len(menu.dishes(Eligibility.MISSING_DATA))
         if not missing:
             return None
-        usable = menu.dishes(Eligibility.ELIGIBLE)
-        valued = len(usable) + len(menu.dishes(Eligibility.UNVERIFIED))
+        unverified = len(menu.dishes(Eligibility.UNVERIFIED))
+        valued = len(tables.dishes) + len(menu.dishes(Eligibility.UNANSWERED)) + unverified
         if valued < self.policy.min_valued_share * (valued + missing):
             return DataGap.TOO_FEW_VALUED_DISHES
-        if self._most_filled(usable, profile, assumptions) < (
-            self.policy.min_filled_share * profile.capacity_g
-        ):
+        # "It does contain that" takes a dish off this diner's menu. If such answers could leave
+        # too few valued dishes, the verdict already depends on them (D-59).
+        valued -= unverified
+        if valued < self.policy.min_valued_share * (valued + missing):
+            return DataGap.ALLERGENS_UNVERIFIED
+        if tables.most_filled_g() < self.policy.min_filled_share * tables.capacity_g:
             return DataGap.CAPACITY_NOT_FILLED
         return None
-
-    def _most_filled(
-        self, dishes: Sequence[Dish], profile: DinerProfile, assumptions: MealAssumptions
-    ) -> int:
-        """Most grams that fit: the same problem, with weight as the value."""
-        items = []
-        for dish in dishes:
-            portion = portion_of(dish, Scenario.BASE, self.policy, precooked=assumptions.precooked)
-            if portion is not None:
-                grams = portion.edible_g
-                items.append(
-                    Item(dish.id, dish.group, grams, grams, self._limit(dish, assumptions))
-                )
-        plans = solve(
-            items, profile.capacity_g, step=self.policy.step_g, group_cap=self.policy.group_cap_g
-        )
-        return plans[-1].weight

@@ -12,7 +12,7 @@ from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.models import DinerProfile, Dish, Restaurant, TicketTier
 from smart_buffet.engine.comparison import Comparison, compare
 from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions
+from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions, MealTables
 from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Question, QuestionTopic, questions_for
 
@@ -71,15 +71,27 @@ class TicketAdvisor:
     def advise(self, request: TicketRequest) -> Advice:
         """The full answer: verdict, other styles, questions, and why dishes were left out."""
         restaurant, tier = self._find(request)
-        evaluation, *others = self.evaluate_styles(request)
+        style, *other_styles = self._styles(request)
+        # The tables stay inside this call: they hold the diner's profile.
+        evaluation, tables = self._evaluate_with_tables(
+            restaurant, tier, replace(request, style=style)
+        )
+        others = tuple(
+            self._evaluate(restaurant, tier, replace(request, style=style))
+            for style in other_styles
+        )
         chosen = {item.dish.id for item in evaluation.items}
-        not_chosen = tuple(
-            NotChosen(dish, self._evaluator.value_change_if_included(evaluation, dish))
+        left_out = [
+            dish
             for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE)
             if dish.id not in chosen
+        ]
+        changes = self._evaluator.value_changes_if_included(evaluation, left_out, tables)
+        not_chosen = tuple(
+            NotChosen(dish, change) for dish, change in zip(left_out, changes, strict=True)
         )
-        questions = questions_for(evaluation, self._evaluator, request.answered)
-        return Advice(restaurant, tier, evaluation, tuple(others), questions, not_chosen)
+        questions = questions_for(evaluation, self._evaluator, request.answered, tables)
+        return Advice(restaurant, tier, evaluation, others, questions, not_chosen)
 
     def evaluate_styles(self, request: TicketRequest) -> tuple[Evaluation, ...]:
         """Every style, the chosen one first, then Max Value as the reference (D-49).
@@ -87,10 +99,9 @@ class TicketAdvisor:
         For redrawing the result while a capacity slider or a dish's stars change (D-32, D-50).
         """
         restaurant, tier = self._find(request)
-        chosen = request.style or self._evaluator.policy.default_style
-        styles = [chosen, *(style for style in EatingStyle if style is not chosen)]
         return tuple(
-            self._evaluate(restaurant, tier, replace(request, style=style)) for style in styles
+            self._evaluate(restaurant, tier, replace(request, style=style))
+            for style in self._styles(request)
         )
 
     def evaluate(self, request: TicketRequest) -> Evaluation:
@@ -105,6 +116,26 @@ class TicketAdvisor:
         return compare(
             self.evaluate(request), self.evaluate(replace(request, tier_id=other_tier_id))
         )
+
+    def compare_with_reference(
+        self, request: TicketRequest, other_tier_id: str
+    ) -> tuple[Comparison, Comparison | None]:
+        """Also the same comparison in Max Value, unless that is the chosen style (D-49)."""
+        result = self.compare(request, other_tier_id)
+        if result.first.style is EatingStyle.MAX_VALUE:
+            return result, None
+        in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
+        return result, self.compare(in_max_value, other_tier_id)
+
+    def what_if_with_reference(
+        self, request: TicketRequest, changes: Changes
+    ) -> tuple[WhatIf, WhatIf | None]:
+        """Also the same change in Max Value, unless the change leads there anyway (D-49)."""
+        result = self.what_if(request, changes)
+        if result.after.style is EatingStyle.MAX_VALUE:
+            return result, None
+        in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
+        return result, self.what_if(in_max_value, replace(changes, style=None))
 
     def what_if(self, request: TicketRequest, changes: Changes) -> WhatIf:
         """Tries other conditions. Neither the request nor the restaurant is modified."""
@@ -130,6 +161,10 @@ class TicketAdvisor:
             after=self._evaluate(restaurant, tier, changed, price=changes.payable_price),
         )
 
+    def _styles(self, request: TicketRequest) -> list[EatingStyle]:
+        chosen = request.style or self._evaluator.policy.default_style
+        return [chosen, *(style for style in EatingStyle if style is not chosen)]
+
     def _find(self, request: TicketRequest) -> tuple[Restaurant, TicketTier]:
         restaurant = self._restaurants.get(request.restaurant_id)
         self._check_profile(restaurant, request.profile)
@@ -152,8 +187,17 @@ class TicketAdvisor:
         request: TicketRequest,
         price: int | None = None,
     ) -> Evaluation:
+        return self._evaluate_with_tables(restaurant, tier, request, price)[0]
+
+    def _evaluate_with_tables(
+        self,
+        restaurant: Restaurant,
+        tier: TicketTier,
+        request: TicketRequest,
+        price: int | None = None,
+    ) -> tuple[Evaluation, MealTables]:
         started = time.perf_counter()
-        evaluation = self._evaluator.evaluate(
+        evaluation, tables = self._evaluator.evaluate_with_tables(
             restaurant.menu(tier),
             tier.payable_price if price is None else price,
             request.profile,
@@ -167,4 +211,4 @@ class TicketAdvisor:
             tier.id,
             (time.perf_counter() - started) * 1000,
         )
-        return evaluation
+        return evaluation, tables

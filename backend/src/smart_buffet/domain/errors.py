@@ -23,3 +23,11 @@ class NotFoundError(SmartBuffetError):
 
 class ConflictError(SmartBuffetError):
     """The change contradicts what is already recorded."""
+
+
+class StorageError(SmartBuffetError):
+    """The database cannot be read or written, or does not belong to this application."""
+
+
+class StorageBusyError(StorageError):
+    """Another write kept the database locked for too long. Trying again is fine."""

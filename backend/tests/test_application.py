@@ -193,16 +193,16 @@ class Editing(unittest.TestCase):
 
     def test_moving_a_dish_out_of_shellfish_keeps_the_allergen(self):
         dish = Dish("x", "Há cảo tôm", DishGroup.CRUSTACEAN)
-        self.restaurants.save(Restaurant("r", "R", (dish,), ()))
+        self.restaurants.add(Restaurant("r", "R", (dish,), ()))
         self.editor.update_dish("r", "x", DishChanges(group=DishGroup.DIMSUM))
         self.assertIs(self.stored("x", "r").allergen_status(CRUSTACEANS), AllergenStatus.CONTAINS)
 
-    def test_correcting_an_unconfirmed_group_does_not_invent_an_allergen(self):
+    def test_correcting_an_unconfirmed_group_keeps_its_warning_too(self):  # D-58
         dish = Dish("x", "Rau câu", DishGroup.FISH, classification_confirmed=False)
-        self.restaurants.save(Restaurant("r", "R", (dish,), ()))
+        self.restaurants.add(Restaurant("r", "R", (dish,), ()))
         self.editor.update_dish("r", "x", DishChanges(group=DishGroup.DESSERT))
         status = self.stored("x", "r").allergen_status(AllergenGroup.FISH)
-        self.assertIs(status, AllergenStatus.UNVERIFIED)
+        self.assertIs(status, AllergenStatus.CONTAINS)
 
     def test_a_dish_turned_into_shellfish_cannot_be_answered_away(self):
         changes = DishChanges(name="Ghẹ rang me", group=DishGroup.CRUSTACEAN)
@@ -228,10 +228,11 @@ class Editing(unittest.TestCase):
             DishChanges(price_per_kg=10**400),
             DishChanges(portion_g=10**400),
             DishChanges(portion_g=-1),
-            DishChanges(name="CUA  hấp bia"),
         ):
             with self.assertRaises(ValidationError):
                 self.editor.update_dish("mau", "ghe", changes)
+        with self.assertRaises(ConflictError):
+            self.editor.update_dish("mau", "ghe", DishChanges(name="CUA  hấp bia"))
         self.assertIs(self.restaurants.get("mau"), before)
 
 
