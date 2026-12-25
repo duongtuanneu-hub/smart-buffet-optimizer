@@ -92,7 +92,9 @@ class Importing(unittest.TestCase):
     def test_an_endless_name_is_refused_quickly(self):
         name = "a" + "\u0315\u0300" * 100_000  # takes minutes to normalise
         started = time.perf_counter()
-        menu = parse_csv_menu(f"ten_mon,nhom,gia_kg,gram_phan\n{name[:100_000]},thit,1,1\n".encode())
+        menu = parse_csv_menu(
+            f"ten_mon,nhom,gia_kg,gram_phan\n{name[:100_000]},thit,1,1\n".encode()
+        )
         with self.assertRaises(ValidationError):
             self.save(DishEntry(name, DishGroup.MEAT))
         self.assertLess(time.perf_counter() - started, 1)

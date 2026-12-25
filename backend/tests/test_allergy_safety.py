@@ -147,11 +147,6 @@ class Wording(unittest.TestCase):
         value = Evaluator().value_range(dishes, result.profile, result.style, result.assumptions)
         return value.passed(result.price)
 
-    def passed_with_all(self, result):
-        dishes = result.menu.dishes(Eligibility.ELIGIBLE, Eligibility.UNVERIFIED)
-        value = Evaluator().value_range(dishes, result.profile, result.style, result.assumptions)
-        return value.passed(result.price)
-
     def test_the_dish_that_blocks_the_verdict_is_asked_about_first(self):
         # The meat reaches the price in the high scenario only: its base value says nothing.
         def dish(name, group, price, grams, **answers):

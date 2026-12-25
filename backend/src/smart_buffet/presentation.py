@@ -116,9 +116,7 @@ def notes(evaluation: Evaluation) -> list[str]:
     ):
         result.append("Không món nào có giá hàng hấp sẵn nên giả định đó không có tác dụng.")
     if evaluation.profile.capacity_g % evaluation.curve.step_g:
-        result.append(
-            f"Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính."
-        )
+        result.append(f"Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính.")
     if evaluation.near_threshold:
         result.append("Sát ngưỡng: thay đổi nhỏ về giá hoặc khẩu phần có thể làm đổi kết luận.")
     if evaluation.uncounted:
