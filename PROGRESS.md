@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-25
 
-**Giai đoạn hiện tại:** Phase 2B đã kết thúc, prototype đóng băng (D-47). Đang ở Phase 3: phát triển sản phẩm chính thức bằng Python, Issue #15.
+**Giai đoạn hiện tại:** Phase 2B đã kết thúc, prototype đóng băng (D-47). Đang ở Phase 3: phát triển sản phẩm chính thức bằng Python, Issue #15 và #17.
 **Trạng thái:** QA tự động của prototype PASS cho commit `f80b9b8`, bản mã cuối cùng. Mục tiêu thị giác 90 điểm của D-42 chưa đạt (78 và 79 ở `06d7d656`); không theo đuổi tiếp trên prototype. PR #14 chờ PO review và merge.
 
 ## Tổng quan
@@ -16,8 +16,8 @@ Cập nhật: 2026-12-25
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
-| 2. API Spec, kiến trúc, UX | Có đề xuất kiến trúc và API, chờ PO duyệt (P-09, P-14, P-15, P-19). Giao diện chờ P-28 | [Đề xuất](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Lõi chạy từ đầu đến cuối qua dòng lệnh | [Issue #15](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/15), [backend](backend/README.md) |
+| 2. API Spec, kiến trúc, UX | Kiến trúc và API đã duyệt (D-53 đến D-60). Giao diện chờ P-28, P-37 | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
+| 3. Phát triển Python | Backend chạy từ đầu đến cuối qua API và dòng lệnh, chờ PO review | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [backend](backend/README.md) |
 
 ## Checkpoint Phase 3
 
@@ -28,16 +28,22 @@ Cập nhật: 2026-12-25
 | Thử từng món chưa xác minh dị ứng, xếp lại câu hỏi sau mỗi câu trả lời (D-51) | Xong, có test |
 | So sánh hạng vé, thử thay đổi, câu hỏi cho nhà hàng, giải thích | Xong, có test |
 | Loại món theo dị ứng, mặc định từ chối (D-16) | Xong, có test. Món thuộc nhóm giáp xác, nhuyễn thể, cá luôn được coi là có chất đó, kể cả khi có câu trả lời ngược lại; PO xác nhận cùng P-17 (BR-29) |
-| Import CSV có xem trước; sửa và xóa món | Xong trong lõi. Sửa và xóa chưa có lệnh để dùng |
-| Lưu dữ liệu | Chỉ đọc file JSON và giữ trong bộ nhớ; database chờ P-09 |
-| API, giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ PO duyệt API và P-11, P-12, P-28 |
-| Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm, lấy từ prototype; chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
+| Import CSV có xem trước; nhập trùng thì báo, không tự ghi đè (D-57) | Xong, có test |
+| Lưu bằng SQLite, migration theo phiên bản, seed chạy lại được (D-53) | Xong, có test |
+| 14 endpoint `/api/v1`, chỉ nhận kết nối từ máy này (D-55, D-56) | Xong, có test |
+| Demo 14 bước chạy tự động | Xong, chạy trong CI |
+| CI: test trên Python 3.11 đến 3.14, lint, kiểu dữ liệu, lỗ hổng thư viện | Xong |
+| Tốc độ với thực đơn lớn | Xong, số đo ở [backend/README.md](backend/README.md) |
+| Giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ P-11, P-12, P-28 |
+| Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm (D-60); chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
 
-**Test:** PASS, 104 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
+**Test:** @@TEST@@
 
-**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Review thứ hai trên bản sửa `10d7a6a`: 8 lỗi, không có món chưa xác minh nào lọt vào kết quả; đã sửa cả 8. Review thứ ba trên `894b6ae`: D-16 đạt ở khoảng 19.000 thực đơn ngẫu nhiên; 6 lỗi vừa và nhỏ, đã sửa cả 6; bản sửa này có test nhưng chưa được review lại. Đã sửa lỗi nặng và các lỗi vừa của vòng đầu; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
+**Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`.
 
-**NOT VERIFIED:** cài bằng `pip install -e .`, lệnh `smart-buffet`, chạy trên Windows, khả năng bắt lỗi của bộ test (mutation testing bị chặn quyền).
+**Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, sáu lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. @@REVIEW@@
+
+**NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên chính máy PO.
 
 ## Checkpoint Phase 2B
 
@@ -64,7 +70,7 @@ Cập nhật: 2026-12-25
 | :--- | :--- | :--- |
 | B-01 | Sandbox của Claude Code chặn ghi `.git/config` | Giữ nguyên cho Claude Code; không ảnh hưởng nhánh/commit |
 | B-02, B-03 | Xác nhận và biểu mẫu từ bên ngoài | Obsolete (D-26, D-27) |
-| B-04 | Claude Code không chạy được trình duyệt headless hay Node, không cài được dependency, không gọi được localhost | Chờ P-14. Ở Phase 2B, PO chạy một lệnh runner, Claude đọc báo cáo và ảnh trong workspace |
+| B-04 | Claude Code không chạy được trình duyệt headless hay Node, không cài được dependency, không gọi được localhost | Phần API chạy trên GitHub Actions (D-54). Ở Phase 2B, PO chạy một lệnh runner, Claude đọc báo cáo và ảnh trong workspace |
 | B-05 | Chưa đọc hết mã nguồn `ui-ux-pro-max` và `impeccable` | Không còn là blocker: PO quyết định không cài (D-40) |
 
 ## Rủi ro lớn nhất
@@ -79,9 +85,9 @@ Cập nhật: 2026-12-25
 
 ## Việc tiếp theo
 
-1. PO review và merge PR #14.
-2. PO duyệt [đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md). Sau đó làm nơi lưu SQLite, lệnh sửa thực đơn và API. PO quyết định stack giao diện (P-28), mức dùng ảnh và landing page (P-39).
-3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, tham số của bộ tính (**P-10**, **P-17**).
+1. PO review và merge theo thứ tự PR #14, #16, #18. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
+2. PO quyết định stack giao diện (P-28), hướng thị giác (P-37), mức dùng ảnh và landing page (P-39), để làm giao diện web trên API này.
+3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 
 Technical debt: nhánh `docs/1-phase-0-acceptance`, `docs/3-phase-1-consolidation`, `docs/5-product-governance-scope`, `docs/7-public-docs-cleanup`, `docs/9-historical-docs-cleanup` và `docs/11-ui-ux-technology-research` đã merge, có thể xóa.
