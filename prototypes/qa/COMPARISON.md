@@ -1,6 +1,6 @@
 # So sánh các concept
 
-Nhận định của AI từ mã nguồn, **chưa kiểm chứng bằng mắt hay với người dùng**. Không xếp hạng và không đề xuất concept thắng: Product Owner trải nghiệm rồi quyết định (P-37).
+Nhận định của AI, **chưa kiểm chứng với người dùng**. Điểm trên ảnh thật: [VISUAL_AUDIT](VISUAL_AUDIT.md). Không xếp hạng và không đề xuất concept thắng: Product Owner trải nghiệm rồi quyết định (P-37).
 
 ## Khác nhau ở đâu
 
@@ -24,10 +24,10 @@ Không đặt chung bảng trên vì D chưa có điều hướng và bảy màn
 | Mở đầu | Câu kết luận cạnh đĩa món của chính bữa gợi ý | A |
 | Giải thích | Vì sao, khi nào kết luận đổi, nên làm gì tiếp; biểu đồ và nguồn giá mở ra khi cần | B |
 | Cán cân | Giá vé là điểm tựa, ba ước tính nằm đúng tỷ lệ tiền ở hai phía | C, vẽ lại |
-| Chữ | Cochin, Avenir Next | Mới |
-| Hình món | 29 ảnh dựng 3D bằng mã của dự án, không phải ảnh chụp | Mới |
+| Chữ | Newsreader, Be Vietnam Pro, nhúng kèm | Mới |
+| Hình món | 24 ảnh chụp thật có giấy phép, cắt tròn | Mới |
 
-Điểm yếu đã biết: mới có một màn, món nhà hàng tự thêm chưa có hình, ảnh nặng hơn hình vẽ (tổng 1,8 MB, tải theo món cần hiện).
+Điểm yếu đã biết: mới có một màn, ảnh lấy từ nhiều tác giả nên góc chụp và cách bày khác nhau, bốn món chưa có ảnh, ảnh nặng hơn hình vẽ (tổng 2,5 MB, tải theo món cần hiện).
 
 ## Cùng một thứ ở mọi concept
 

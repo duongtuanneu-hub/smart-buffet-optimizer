@@ -138,3 +138,56 @@ Bốn subagent (Creative Direction, UX, Frontend, QA) đọc bản đầu; hai s
 Các sửa sau lượt đọc thứ hai do **người viết tự kiểm tra**.
 
 Bốn điểm thuộc phần dùng chung, để PO quyết định, không tự đổi vì ảnh hưởng A, B, C: thứ tự ưu tiên câu hỏi trong engine; câu hỏi gram xuất hiện cả khi món thiếu giá; tiêu đề so sánh "đều không đáng" khác mức "Nghiêng về không đáng"; dữ liệu dị ứng chưa có giá trị riêng cho nhiễm chéo.
+
+## Vòng 7: ảnh thật của bốn concept, và bản thiết kế lại của D
+
+**Lượt 1, trên ảnh.** Năm subagent (Creative Direction, Product Design, UX Research, Customer Growth, QA) xem trực tiếp ảnh của lần chạy `20261224-205430`. Điểm và finding: [VISUAL_AUDIT](VISUAL_AUDIT.md).
+
+**Lượt 2, trên bản thiết kế lại.** Hai subagent khác đọc mã và xem toàn bộ ảnh món. Bản mới chưa được dựng thành ảnh nên không chấm điểm. **Tất cả là review của AI.**
+
+| Finding của lượt 2 | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Phép thử font luôn trượt vì `document.fonts` không phải mảng | High | Đổi sang mảng trước khi đếm |
+| Điện thoại, không khai dị ứng: cán cân nhảy lên trước số chênh lệch | High | Ghi rõ hàng của từng phần; thêm phép thử |
+| Sáu ảnh khác món trong dữ liệu; ba ảnh có thể gợi thịt heo hoặc đồ sống ở món không có | High | Thay ảnh ghẹ, cá ngừ, ba chỉ bò; cắt lại ốc; bỏ ảnh cơm rang và nghêu, để đĩa trống |
+| Ảnh gà xiên và kem có thể gợi đậu phộng | High | Thay ảnh. Ảnh hàu giữ nguyên: lớp phủ là tỏi theo trang gốc |
+| Không thấy lời "ảnh minh họa" ở chỗ đặt ảnh | High | Ghi ngay trên danh sách món |
+| Nút hành động nằm dưới màn hình đầu | High | Điện thoại: đưa lên ngay sau số chênh lệch. Desktop: thu khoảng trống, lời dặn xuống dưới; vị trí thật cần xem ảnh |
+| "Đáng" mâu thuẫn với "đạt giá vé chưa có nghĩa là đáng" | High | Câu dẫn mở đầu bằng "Xét riêng giá trị món". Tên năm mức chờ P-17 |
+| "Mức thấp", "mức cao" dùng trước khi giải thích; câu phần trăm khó hiểu | Medium | Viết lại |
+| Phần giả định vẫn ghi "hàng sống" sau khi người dùng chọn hàng hấp sẵn | Medium | Lấy theo câu trả lời |
+| Bữa toàn hải sản dễ bị hiểu là lời khuyên ăn | Medium | "Đây là cách tính mức cao nhất để kết luận, không phải thực đơn nên ăn" |
+| Tên món chật ở 320px | Low | Đĩa nhỏ lại |
+| Ảnh cua, cánh gà, tôm, nấm, rau củ chưa thật sát cách chế biến | Low | Để lại: đúng nguyên liệu, có lời "ảnh minh họa" |
+
+### Bốn điểm dùng chung của vòng 6, đã rà lại
+
+| Điểm | Kết luận |
+| :--- | :--- |
+| Hỏi gram ở món vốn thiếu giá hoặc nhãn | **Lỗi kỹ thuật, đã sửa** ở `shared/simulation.js`. Bốn món liên quan đều đã có gram, nên câu trả lời không thể giúp gì. Với dữ liệu mẫu, câu này không còn hiện ở A, B, C |
+| Câu hỏi được xếp "Cao" dù chỉ đổi giá trị rất ít | Chờ PO: ngưỡng là quy tắc nghiệp vụ. D tự đưa câu làm đổi kết luận lên đầu |
+| Tiêu đề "đều không đáng" trong khi mức là "Nghiêng về không đáng" | Chờ PO, gắn với P-17. Đề xuất: "Ở cả hai hạng, mức tạm tính đều chưa đạt giá vé", như D đang dùng |
+| Dữ liệu dị ứng chưa có giá trị riêng cho nhiễm chéo | Chờ PO: đổi cấu trúc dữ liệu. Hiện "có" gồm cả chế biến chung nên món vẫn bị loại, tức là thiên về an toàn |
+
+Lỗi nhỏ đã sửa ngoài D: hình cân trên trang so sánh nghiêng ngược phía, và link ở B ghi "ba concept".
+
+## Vòng 8: rà lại phần Antigravity đã làm
+
+Ngày 2026-12-25. Ba subagent độc lập: hai người chấm ảnh (điểm và lỗi giao diện ở [VISUAL_AUDIT](VISUAL_AUDIT.md)), một người đọc mã. Một subagent khác đọc lại bản cuối. **Tất cả là review của AI.**
+
+| Finding trong mã | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Đổi hồ sơ mẫu hai lần thì thông báo "Khôi phục" dị ứng đầu tiên bị thay mất, không còn chỗ nào nhắc | High | Không gộp hai lời nhắc này; thông báo sticky không bao giờ bị đẩy ra. Có phép thử |
+| Gộp thông báo trùng chữ làm mất nút hoàn tác còn hiệu lực | Medium | Chỉ gộp khi cả hai không có nút hành động. Có phép thử |
+| Quy tắc thông báo mới không có phép thử nào | Medium | Thêm vào selftest |
+| Khung rộng khoảng 540–710px: thanh cân nghiêng cắt qua nhãn | Low | Giới hạn góc nghiêng theo bề rộng; runner thêm cỡ 600px |
+| Phép thử "chỉ hiện món được tính" bỏ qua món chỉ có đĩa trống | Low | Kiểm theo mã món |
+| Câu hỏi gram không còn được dữ liệu mẫu nào kích hoạt | Low | Thêm phép thử riêng |
+| Khôi phục hồ sơ cũ làm mất dị ứng vừa khai thêm. Có sẵn từ trước | Medium | Giữ cả hai. Có phép thử |
+| Tự khai giáp xác, qua hồ sơ có sẵn giáp xác rồi đổi tiếp thì mất mà không nhắc. Có sẵn từ trước | Medium | Theo dõi riêng dị ứng tự khai. Có phép thử |
+| Thông báo che nút xác nhận ở chân hộp thoại trên điện thoại | Low | Đẩy thông báo lên trên nút |
+| "Vé này hơn giá" có thể hiểu là vé quá đắt | Low | "Giá trị món cao hơn giá vé" |
+
+Bốn dòng cuối do reviewer bản cuối tìm ra; phần sửa của bốn dòng này **người viết tự kiểm tra**.
+
+Giữ lại từ Antigravity: nút "Đổi" không rớt dòng, đủ hai nút hành động trên màn hình đầu 1440×900, đĩa tablet thẳng hàng, đĩa trống có vòng men, nguồn ảnh hai cột.

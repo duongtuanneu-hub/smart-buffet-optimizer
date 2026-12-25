@@ -1,8 +1,85 @@
 # Kết quả kiểm tra, Phase 2B
 
-Ngày 2026-12-24. Chỉ ghi thứ đã chạy thật.
+Cập nhật 2026-12-25. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái:** ba concept và trang so sánh ở commit `a0140b8` đạt **PASS** khi Product Owner chạy runner trên Google Chrome 159, macOS. **Concept D và các thay đổi sau commit đó chưa chạy lần nào, nên là NOT VERIFIED.**
+**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS trọn vẹn gần nhất là `20261224-220740`. Mã đã sửa hai lượt sau đó: lúc 22:22 ngày 2026-12-24 và ngày 2026-12-25. Cần chạy lại runner.
+
+## Vòng 8: FAIL, vì máy ngủ giữa lúc chạy
+
+Lần chạy `20261224-222540`, mã sau `c43f2b4` lúc 22:22, kèm 60 mục chưa commit.
+
+| Hạng mục | Đạt | Trượt | Ghi chú |
+| :--- | ---: | ---: | :--- |
+| Lượt màn hình của selftest, tổng 338 | 299 | 0 | 39 lượt còn lại được đo bù bằng DevTools, đạt |
+| Concept D: phép thử | 541 | 3 | Dừng ở 52/78 lượt |
+| Concept D: contrast | 9.776 | 0 | |
+
+- **Ba phép thử trượt** đều thuộc thanh sức ăn ở 768px nền tối. Cùng phép thử đó đạt ở 375px sáng, 375px tối và 768px sáng với đúng bản mã này.
+- **Nguyên nhân:** nhật ký nguồn điện của macOS ghi máy ngủ do gập nắp lúc 22:27:03, đúng lúc ảnh của lượt này ngừng. Sau đó máy chỉ thức vài giây mỗi lần, tới khi `Runtime.evaluate` hết giờ. Không thấy dấu hiệu lỗi của prototype.
+- **Kết quả vẫn giữ là FAIL**, không đổi thành PASS. 1440px và nền tối 768px của bản 22:22 chưa được xác minh.
+
+### Chạy lại sáng 2026-12-25: NOT VERIFIED
+
+Lần chạy `20261225-073019`, 536 giây, 0 FAIL, không có lỗi console. Mã được sửa trong lúc chạy nên runner tự kết luận **NOT VERIFIED**, và không phần nào của lần chạy này dùng để nghiệm thu bản hiện tại. Phần thử riêng của Concept D xong 78/78 lượt lúc 07:32, trước khi file prototype đầu tiên được sửa, và không trượt phép thử nào; điều này củng cố kết luận rằng ba lỗi ở vòng 8 là do máy ngủ.
+
+### Runner và selftest sau vòng 8, chưa chạy
+
+- Runner nhận ra máy đã ngủ trong lúc chạy và ghi vào báo cáo. FAIL đã có vẫn là FAIL.
+- Concept D thêm cỡ 600px: từ 78 lên 104 lượt.
+- Phép thử mới: thanh cân không cắt qua nhãn, câu "dễ thay đổi" phải nói rõ mức nào, món chỉ có đĩa trống cũng bị kiểm xem có được tính không.
+- Selftest thêm phép thử cho thông báo: gộp trùng không được làm mất nút hoàn tác, lời nhắc khôi phục dị ứng không bị đẩy ra, dị ứng tự khai không mất mà không được nhắc. Thêm phép thử chỉ hỏi gram khi món thiếu gram.
+
+## Vòng 7: PASS, chạy bởi Antigravity
+
+Commit gốc `c43f2b4ca90fe38c052f2e9c2988d35c2178fe21` **kèm 58 file chưa commit trong `prototypes/`**, lần chạy `20261224-220740`, 541 giây, Chrome 159.0.8154.113, tỉ lệ điểm ảnh 1,8. Số liệu đối chiếu trực tiếp với `report.md`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 338 | 299 | 0 | 39 | 0 |
+| Placeholder | 39 | 0 | – | 0 |
+| Concept D: 78 lượt, phép thử trạng thái và thao tác | 816 | 0 | – | 0 |
+| Concept D: đoạn chữ đo contrast | 14.682 | 0 | – | 0 |
+
+Phép tính và bộ đo: 79 đạt, 0 trượt, 1 ghi chú chung về placeholder (đã được 39 phép đo DevTools trả lời). Font tiếng Việt kiểm đạt (0 vá font): A 884, B 1.264, C 1.248, D 424 đoạn. Không có lỗi console hay exception. 424 ảnh trong `screenshots/` và 116 ảnh trong `concept-d/`.
+
+## Vòng 6: lần đầu chạy bản D thiết kế lại, PASS, chạy bởi Antigravity
+
+Commit gốc `c43f2b4ca90fe38c052f2e9c2988d35c2178fe21` **kèm 57 file chưa commit trong `prototypes/`**, lần chạy `20261224-215654`, 541 giây, Chrome 159.0.8154.113.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 338 | 299 | 0 | 39 | 0 |
+| Concept D: 78 lượt, phép thử trạng thái và thao tác | 816 | 0 | – | 0 |
+| Concept D: đoạn chữ đo contrast | 14.616 | 0 | – | 0 |
+
+Xem ảnh thật ở vòng 6 phát hiện 5 vấn đề UI/UX (cắt CTA 1440×900, toast trùng lặp giống hệt nhau, đĩa lệch hàng trên tablet, tên món đầu bị chật ở 375px, thiếu hairline sticky header/footer trong dialog). Phần lớn đã xử lý ở vòng 7.
+
+Kiểm chứng riêng do Antigravity báo cáo, **không có log trong repo để đối chiếu lại**:
+- 24/24 ảnh JPEG của Concept D đều kích thước `720×720`, khớp 100% với `credits.js` (2,48 MB); 4 món thiếu ảnh hiển thị đĩa gốm trống.
+- 2 bộ font woff2 (`Newsreader`, `Be Vietnam Pro`) + 2 file giấy phép OFL (`220,9 KB`).
+- 0 lời gọi mạng (`fetch`/`XHR`/`WebSocket`/`sendBeacon`) trong `prototypes/`; 0 link Markdown tương đối hỏng.
+- Thuật toán DP cài đặt độc lập bằng Python trên 28 món từ `prototypes/shared/data.js`: khớp 9/9 số Premium P1 (`426.099 / 793.275 / 1.487.391`), P2 (`230.930 / 451.869 / 847.254`), P3 (`311.195 / 580.299 / 1.088.061`); Finding #11 (`187.5 * 0.28`) làm tròn đúng thành `55`.
+
+**PASS này không bao gồm:** Safari, Firefox, Windows, điện thoại thật; trình đọc màn hình thật; thao tác kéo thả bằng tay/cảm ứng.
+
+## Vòng 5: lần đầu Concept D chạy thật, PASS
+
+Commit `c43f2b4ca90fe38c052f2e9c2988d35c2178fe21`, lần chạy `20261224-205430`, 513 giây, Chrome 159. Không có file nào chưa commit lúc chạy. Số liệu đối chiếu trực tiếp với `report.json`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 338 | 299 | 0 | 39 | 0 |
+| Placeholder | 39 | 0 | – | 0 |
+| Concept D: 78 lượt, phép thử trạng thái và thao tác | 564 | 0 | – | 0 |
+| Concept D: đoạn chữ đo contrast | 8.154 | 0 | – | 0 |
+
+Phép tính và bộ đo: 79 đạt, 0 trượt, 1 dòng ghi chung NOT VERIFIED về placeholder, đã được 39 phép đo DevTools trả lời. Không có lỗi console, không có chữ bị vá bằng font khác. 423 ảnh trong `screenshots/` và 54 ảnh trong `concept-d/`.
+
+**PASS này không bao gồm:** Safari, Firefox, Windows, điện thoại thật; trình đọc màn hình; thao tác kéo bằng tay. Máy cũng không bắt được bốn lỗi mà người xem ảnh thấy: chữ bị cắt trong ô chọn, điểm trên cân đè lên chữ, tổng tiền lệch 1.000đ, nút "Đổi" rớt dòng. Bộ thử mới có thêm phép thử cho hai lỗi giữa; hai lỗi kia được bỏ ở gốc.
+
+### Runner sau vòng 5, đã chạy ở vòng 6
+
+Thêm ảnh cả trang với mọi phần giải thích đang mở, bữa cân bằng và câu trả lời dị ứng đã ghi, ở 3 cỡ và 2 nền. Thêm phép thử: font đi kèm tải được, mọi ảnh món có ghi nguồn, lời nhắc dị ứng nằm trong màn hình đầu, điều đã biết không bị hỏi lại. Không đổi ngưỡng, không bỏ phép thử nào.
 
 ## Vòng 4: chạy lại sau khi sửa, PASS
 

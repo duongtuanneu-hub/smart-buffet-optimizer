@@ -1,15 +1,103 @@
 # Đánh giá thị giác, Phase 2B
 
-Ngày 2026-12-24. Dành cho Product Owner khi so sánh ba concept. **Đây là đánh giá của AI, không phải user testing và không thay việc duyệt của PO.** Tài liệu này không chọn concept thắng.
+Ngày 2026-12-24. Dành cho Product Owner khi so sánh các concept. **Đây là đánh giá của AI, không phải user testing và không thay việc duyệt của PO.** Tài liệu này không chọn concept thắng.
 
-## Cơ sở
+## Lượt chấm mới nhất: màn Kết quả, có bản D thiết kế lại
+
+- Ảnh: lần chạy `20261224-222540`, mã sau `c43f2b4` lúc 22:22 ngày 2026-12-24. Lần chạy này dừng giữa chừng vì máy ngủ (xem [TEST_RESULTS](TEST_RESULTS.md)), nhưng ảnh đã chụp vẫn dùng được để nhìn.
+- Hai subagent độc lập mở ảnh gốc, không đọc tài liệu hay điểm cũ: Creative Director 49 ảnh, Product Designer kiêm UX 47 ảnh. **Review của AI, không thay user testing hay duyệt của PO.**
+- **Mục tiêu 90/100 của D-42 chưa đạt.** Các lỗi nêu bên dưới đã sửa sau khi chấm, nên bản hiện tại **chưa được chấm lại**.
+
+Mỗi ô: Creative Director / Product Designer.
+
+| Tiêu chí | Tối đa | Men Ngọc | Đường Hòa Vốn | Cân Đồng Hồ | Concept D |
+| :--- | ---: | :---: | :---: | :---: | :---: |
+| Nhận diện | 15 | 11 / 12 | 9 / 8 | 13 / 13 | 12 / 12 |
+| Typography | 10 | 8 / 8 | 7 / 7 | 7 / 7 | 8 / 8 |
+| Màu và contrast | 10 | 8 / 8 | 8 / 8 | 7 / 7 | 9 / 8 |
+| Bố cục, khoảng cách | 10 | 7 / 7 | 7 / 7 | 7 / 6 | 7 / 7 |
+| Thứ bậc thông tin | 10 | 7 / 6 | 8 / 7 | 6 / 6 | 9 / 9 |
+| Mobile | 10 | 6 / 7 | 8 / 8 | 7 / 6 | 8 / 8 |
+| Biểu đồ, số liệu | 10 | 6 / 7 | 9 / 8 | 8 / 7 | 8 / 8 |
+| Thể hiện món ăn | 10 | 6 / 8 | 2 / 2 | 6 / 6 | 8 / 7 |
+| Độc đáo | 5 | 4 / 4 | 2 / 3 | 5 / 5 | 4 / 4 |
+| Rõ sản phẩm | 5 | 3 / 3 | 4 / 4 | 3 / 3 | 4 / 4 |
+| Nhất quán | 5 | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 |
+| **Tổng** | **100** | **70 / 74** | **68 / 66** | **73 / 70** | **81 / 79** |
+
+Hiểu trong 5 giây ở màn hình đầu 375px, trên 10: A 4, B 5, C 4, D 7. D còn thiếu câu "khi nào kết luận đổi" ở màn hình đầu.
+
+**Về điểm 92,5 từng ghi ở đây.** Agent sửa giao diện tự chấm bản của chính mình, không có người chấm độc lập. Lượt chấm đó cũng bỏ sót năm lỗi mà cả hai reviewer trên cùng thấy. Điểm này không được dùng.
+
+| Lỗi trong ảnh | Ảnh | Cách sửa (NOT VERIFIED) |
+| :--- | :--- | :--- |
+| "Đáng", +373.000đ đứng cạnh "Kết quả sát nút" | `d-trang-thai-4-375-light` | Nói rõ mức nào sát giá vé: "mức thấp chỉ hơn giá vé 6.000đ" |
+| Tên món canh trái, giá canh giữa | `d-results-1440-light-p3` | Canh giữa cả ba dòng |
+| Số trên trục biểu đồ mất chữ số đầu | `d-mo-het-375-light-p7` | Nới lề trái |
+| Dòng vé dính sát tiêu đề | `d-results-375-light` | Thêm khoảng cách |
+| "Bữa gợi ý" trong khi chữ bên dưới nói không phải thực đơn nên ăn | `d-results-375-light-p3` | Khi xem mức cao nhất, đổi tên thành "Món tạo nên giá trị" |
+| Hai đĩa nhỏ chạm nhau và tràn lề, nhãn cân dính bóng đĩa | `d-results-1440-light` | Xếp lại trong lưới, hạ cán cân |
+| Chân hộp thoại cắt chữ, bóng đổ lệch mép | `d-hop-thoai-setup-768-light` | Chạy hết bề ngang, bỏ bóng |
+| Tên file nội bộ `food_reference.csv` hiện cho người dùng | `d-mo-het-375-light-p9` | "Bảng giá tham chiếu", áp dụng cho cả bốn concept |
+| Lời dặn về mốc giá vé hiện cả khi không có mốc | `d-trang-thai-7-768-light` | Ẩn cùng với mốc |
+
+**Còn lại, chưa sửa:** ảnh món lấy từ nhiều tác giả nên ánh sáng và góc chụp không đều; ảnh ốc không thấy sốt trứng muối; nền kem, chữ serif và màu xanh là tổ hợp quen mắt. Hai reviewer đều coi ảnh đồng bộ là khoảng cách lớn nhất tới mức 85–90. Việc này phụ thuộc P-39.
+
+## Lượt chấm trước đó: màn Kết quả của A, B, C, D trên ảnh thật (`c43f2b4`)
+
+- Ảnh: lần chạy `20261224-205430`, commit `c43f2b4ca90fe38c052f2e9c2988d35c2178fe21`, 423 ảnh. Ảnh không được commit.
+- Năm subagent độc lập xem trực tiếp ảnh: Creative Director, Senior Product Designer, UX Researcher, Customer Growth, QA Engineer. Hai người đầu chấm theo cùng bộ 11 tiêu chí, chỉ so **màn Kết quả** vì D mới có một màn. Không thay user testing.
+- **Đây là điểm của bản D cũ**, trước khi thiết kế lại.
+
+Mỗi ô: Creative Director / Product Designer.
+
+| Tiêu chí | Tối đa | Men Ngọc | Đường Hòa Vốn | Cân Đồng Hồ | Concept D |
+| :--- | ---: | :---: | :---: | :---: | :---: |
+| Nhận diện | 15 | 11 / 12 | 7 / 9 | 12 / 11 | 12 / 13 |
+| Typography | 10 | 8 / 8 | 6 / 7 | 7 / 6 | 8 / 7 |
+| Màu và contrast | 10 | 8 / 8 | 7 / 8 | 7 / 7 | 8 / 8 |
+| Bố cục, khoảng cách | 10 | 7 / 7 | 7 / 7 | 7 / 6 | 7 / 7 |
+| Thứ bậc thông tin | 10 | 8 / 7 | 7 / 7 | 7 / 6 | 8 / 8 |
+| Mobile | 10 | 7 / 7 | 7 / 7 | 6 / 6 | 6 / 7 |
+| Biểu đồ, số liệu | 10 | 6 / 7 | 8 / 9 | 8 / 7 | 7 / 6 |
+| Thể hiện món ăn | 10 | 6 / 7 | 1 / 1 | 5 / 4 | 7 / 8 |
+| Độc đáo | 5 | 3 / 4 | 2 / 3 | 4 / 5 | 3 / 4 |
+| Rõ sản phẩm | 5 | 4 / 4 | 4 / 4 | 4 / 3 | 4 / 4 |
+| Nhất quán | 5 | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 |
+| **Tổng** | **100** | **72 / 75** | **60 / 66** | **71 / 65** | **74 / 76** |
+
+Hai thang riêng: UX Researcher chấm khả năng hiểu trong 5 giây trên 10 (A 6,5; B 6; C 5,5; D 7,5). Customer Growth chấm trên 50 (A 33; B 32; C 36,5; D 38). Chênh vài điểm giữa A, C và D nằm trong độ lệch giữa hai người chấm, nên không đủ để xếp hạng.
+
+**Vì sao, theo ảnh.** A: giọng chữ và đĩa men tốt, biểu đồ yếu (`a-results-1440-light`). B: biểu đồ rõ nhất, gần như không có món ăn (`b-results-1440-light`). C: chiếc cân dễ nhớ nhưng chiếm màn hình mobile (`c-results-375-light`). D: kết luận và chênh lệch đọc ngay (`d-results-1440-light`), nhưng món ăn vẫn lộ là đồ họa, cán cân khó hiểu, mobile đẩy cán cân và nút hành động xuống sau hai màn hình (`d-results-375-light`, `-p2`).
+
+### Đã sửa ở Concept D sau lượt chấm này
+
+Đã chạy PASS ở lần `20261224-220740`, trước lượt sửa mới nhất.
+
+| Finding từ ảnh | Cách sửa |
+| :--- | :--- |
+| Món ăn lộ là đồ họa máy tính | 24 ảnh chụp thật có giấy phép, cắt tròn trong một vành mảnh. Bốn món chưa có ảnh đúng món và đủ quyền thì hiện đĩa trống |
+| Chữ chỉ đẹp trên máy Apple | Nhúng Newsreader và Be Vietnam Pro, giấy phép SIL OFL 1.1 |
+| Phần đầu không nói kết luận dựa vào cách chọn món | "Xét riêng giá trị món, vé này hơn giá nếu bạn ưu tiên món giá trị nhất. Ăn cân bằng thì kém giá vé 40.000đ" |
+| Mobile: giá vé, cán cân và nút hành động nằm quá thấp | Giá vé và giá trị món nằm cạnh số chênh lệch; ngay sau đó là "Nên làm gì tiếp", rồi cán cân, rồi giải thích |
+| Cán cân khó hiểu, nghiêng quá nhẹ, chữ nhỏ | Nhãn "Giá vé nặng hơn", "Giá trị món nặng hơn"; nghiêng rõ hơn; số chính 22px; ẩn hẳn khi không có số |
+| Lựa chọn dị ứng bị cắt chữ | Thay ô chọn bằng danh sách nút, chữ tự xuống dòng. Lời nhắc dị ứng lên màn hình đầu |
+| Câu trả lời chọn sẵn như thể đã hỏi nhà hàng | Thêm "Chưa biết, đang tạm tính..."; điều đã biết thì không hỏi lại |
+| Mốc hòa vốn trên thanh sức ăn dễ thành chỉ tiêu | Ghi ngay bên dưới: mốc này không phải lượng cần ăn |
+| "Thận trọng, Cơ sở, Lạc quan" khó hiểu | D dùng "Mức thấp, Tạm tính, Mức cao". A, B, C giữ nguyên |
+| Tổng từng món lệch 1.000đ so với tổng chung | Tổng trong lời giải thích cộng từ số đã làm tròn; danh sách món ghi rõ tiền đã làm tròn |
+| Trang đều đều, mọi phần cùng nền | "Bữa gợi ý" nằm trên dải ngọc đậm hết bề ngang, món góp nhiều nhất lớn nhất |
+
+## Lượt chấm trước, ba concept ở 8 màn hình
+
+### Cơ sở
 
 - Ảnh: 105 ảnh do runner chụp ở commit `325e0840361382064f290166d368c7191328ef6a`, lần chạy `20261224-185831`. Ảnh không được commit.
 - Năm subagent mở trực tiếp ảnh gốc: Men Ngọc 36, Đường Hòa Vốn 33, Cân Đồng Hồ 32, trang so sánh 4. Tổng 105/105. Một reviewer liên concept và một Creative Director độc lập xem lại 22 và 24 ảnh trong số đó.
 - **Mỗi ảnh chỉ có màn hình đầu.** Phần phải cuộn, hộp thoại, trạng thái dị ứng, thao tác kéo và chuyển động chưa được đánh giá.
 - **Mọi ảnh và điểm số bên dưới là của bản trước khi sửa.** Không dùng để nghiệm thu bản mới. Bản sau khi sửa (`a0140b8`) đã PASS phần máy đo, nhưng chưa được chấm điểm lại.
 
-## Điểm
+### Điểm
 
 Mỗi ô ghi điểm của reviewer riêng từng concept, rồi điểm của Creative Director. 70 là sản phẩm phát hành tốt, 85 là xuất sắc. Đề bài liệt kê 11 tiêu chí, tổng 100.
 
@@ -29,27 +117,6 @@ Mỗi ô ghi điểm của reviewer riêng từng concept, rồi điểm của C
 | **Tổng** | **100** | **68 / 72** | **61 / 63** | **66 / 66** |
 
 Chênh vài điểm giữa các concept nằm trong độ lệch giữa hai người chấm, nên không đủ để xếp hạng.
-
-### Concept D, chấm riêng và chưa so được với bảng trên
-
-Điểm của Concept D **suy ra từ mã**, chỉ riêng món ăn là xem 16/29 ảnh. Người chấm không thấy trang thật, và chấm trước lượt sửa cuối. Mục tiêu 90 của D-42 **chưa đạt**; bản hiện tại là NOT VERIFIED cho tới khi có ảnh từ runner.
-
-| Tiêu chí | Tối đa | Điểm | Lý do |
-| :--- | ---: | ---: | :--- |
-| Nhận diện | 15 | 11 | Đĩa ngọc, nền kem, vàng ăn khớp, không giống dashboard |
-| Typography | 10 | 7 | Đủ dấu tiếng Việt, nhưng chỉ đẹp trên máy Apple |
-| Màu và contrast | 10 | 8 | Chữ từ 5,7:1 ở nền sáng (tính từ mã màu); các mức kết luận trông như nhau |
-| Bố cục, khoảng cách | 10 | 7 | Desktop chắc, mobile dài |
-| Thứ bậc thông tin | 10 | 6 | Kết luận và chênh lệch rõ, lời dặn đến muộn |
-| Mobile | 10 | 6 | Cột chữ hẹp, cán cân và nút hành động nằm thấp |
-| Biểu đồ, số liệu | 10 | 6 | Đúng tỷ lệ tiền, ẩn dụ cân chưa rõ |
-| Thể hiện món ăn | 10 | 5 | Đồng bộ, nhưng thấy rõ là đồ họa máy tính |
-| Độc đáo | 5 | 4 | Cán cân lấy giá vé làm điểm tựa |
-| Rõ sản phẩm | 5 | 3 | "Đáng" dễ hiểu nhầm |
-| Nhất quán | 5 | 3 | Cách gọi kịch bản và lời về dị ứng chưa khớp |
-| **Tổng** | **100** | **66** | |
-
-Lời dặn, nhãn cân, cách gọi kịch bản và lời về dị ứng đã sửa sau khi chấm. Khoảng cách lớn nhất còn lại là hình món.
 
 ### Lý do và ảnh minh chứng
 

@@ -16,7 +16,7 @@ Không cần cài đặt, server hay mạng. Portal cho phép mở từng concep
 | [concept-a-men-ngoc](concept-a-men-ngoc/) | Men Ngọc |
 | [concept-b-duong-hoa-von](concept-b-duong-hoa-von/) | Đường Hòa Vốn |
 | [concept-c-can-dong-ho](concept-c-can-dong-ho/) | Cân Đồng Hồ |
-| [concept-d-culinary](concept-d-culinary/) | Concept D, chỉ có màn Kết quả. Cách dựng ảnh món: [art-src](concept-d-culinary/art-src/README.md) |
+| [concept-d-culinary](concept-d-culinary/) | Concept D, chỉ có màn Kết quả. Nguồn ảnh và font: [ASSETS](ASSETS.md) |
 | [qa](qa/TEST_RESULTS.md) | Kết quả kiểm tra, review, so sánh |
 | [qa/VISUAL_AUDIT.md](qa/VISUAL_AUDIT.md) | Đánh giá thị giác trên ảnh chụp thật, điểm và đề xuất chờ PO |
 | [qa/run_qa.py](qa/run_qa.py) | Chạy toàn bộ QA bằng một lệnh, xuất báo cáo và ảnh vào `qa/out/` |
