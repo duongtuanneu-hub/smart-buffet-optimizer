@@ -131,6 +131,16 @@ class ThinData(unittest.TestCase):
         result = Evaluator().evaluate(menu, 900_000, diner(450, MILK))
         self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNANSWERED,))
 
+    def test_the_question_that_can_be_answered_is_named(self):
+        """Two dishes nobody could answer about, but good news about the other two is enough."""
+        menu = self.menu()
+        menu = [
+            *(d.with_allergen(MILK, UNKNOWN) if d.id in ("u0", "u1") else d for d in menu[:-1]),
+            dish("canh", DishGroup.FISH, 1000, 80, FREE),
+        ]
+        result = Evaluator().evaluate(menu, 900_000, diner(450, MILK))
+        self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
+
     def test_no_single_answer_leads_to_another_verdict(self):
         """It can still lead to "not enough data": pairs of dishes are not tried (D-59)."""
         rng = random.Random(7)

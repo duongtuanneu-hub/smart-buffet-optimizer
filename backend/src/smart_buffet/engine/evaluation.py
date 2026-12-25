@@ -207,7 +207,7 @@ class _GapFinder:
     unverified: Sequence[ValueRange] = ()
     unanswered: Sequence[ValueRange] = ()
     together: ValueRange | None = None
-    thin: DataGap | None = None
+    thin: tuple[DataGap, ...] = ()
     empty: bool = False
 
     def __call__(self, price: float) -> tuple[DataGap, ...]:
@@ -226,8 +226,8 @@ class _GapFinder:
             gaps.append(DataGap.ALLERGENS_UNANSWERED)
         if not gaps and self.together is not None and matters((self.together,)):
             gaps += [DataGap.ALLERGENS_UNVERIFIED, DataGap.ALLERGENS_UNANSWERED]
-        if passed < 3 and self.thin and self.thin not in gaps:
-            gaps.append(self.thin)
+        if passed < 3:
+            gaps += [gap for gap in self.thin if gap not in gaps]
         return tuple(gaps)
 
     @property
@@ -618,25 +618,27 @@ class Evaluator:
             thin=self._thin_data(menu, tables),
         )
 
-    def _thin_data(self, menu: Menu, tables: MealTables) -> DataGap | None:
+    def _thin_data(self, menu: Menu, tables: MealTables) -> tuple[DataGap, ...]:
         """Are there enough valued dishes to judge? A property of the menu, not of the style."""
         missing = len(menu.dishes(Eligibility.MISSING_DATA))
         if not missing:
-            return None
+            return ()
         unverified = len(menu.dishes(Eligibility.UNVERIFIED))
         unanswered = len(menu.dishes(Eligibility.UNANSWERED))
 
         def too_few(valued: int) -> bool:
             return valued < self.policy.min_valued_share * (valued + missing)
 
-        if too_few(len(tables.dishes) + unanswered + unverified):
-            return DataGap.TOO_FEW_VALUED_DISHES
+        usable = len(tables.dishes)
+        if too_few(usable + unanswered + unverified):
+            return (DataGap.TOO_FEW_VALUED_DISHES,)
         # "It does contain that" takes a dish off this diner's menu. If such answers could leave
         # too few valued dishes, the verdict already depends on them (D-59).
-        if too_few(len(tables.dishes) + unanswered):
-            return DataGap.ALLERGENS_UNVERIFIED
-        if too_few(len(tables.dishes)):
-            return DataGap.ALLERGENS_UNANSWERED
+        if too_few(usable):
+            asked = (DataGap.ALLERGENS_UNVERIFIED,) if unverified else ()
+            # Good answers about the unverified dishes may be enough on their own.
+            unclear = (DataGap.ALLERGENS_UNANSWERED,) if too_few(usable + unverified) else ()
+            return (*asked, *unclear)
         if tables.most_filled_g() < self.policy.min_filled_share * tables.capacity_g:
-            return DataGap.CAPACITY_NOT_FILLED
-        return None
+            return (DataGap.CAPACITY_NOT_FILLED,)
+        return ()
