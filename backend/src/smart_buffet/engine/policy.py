@@ -1,7 +1,7 @@
 """Every tunable number of the engine, in one place.
 
-The values are PROVISIONAL. They repeat what the frozen prototype used, so that both give the
-same answers. The Product Owner has not settled P-10, P-17, P-27, P-31 or P-40 (DECISIONS.md).
+Unless a line cites a decision (D-xx), its value is PROVISIONAL and repeats what the frozen
+prototype used. The Product Owner has not settled P-10, P-17, P-27 or P-31 (DECISIONS.md).
 Settling one means changing a value here, not the algorithm.
 """
 
@@ -81,8 +81,8 @@ class EnginePolicy:
     min_valued_share: Fraction = Fraction(7, 10)
     min_filled_share: Fraction = Fraction(8, 10)
     near_threshold: float = 0.05
-    # P-40: style used when the diner has not chosen one
-    default_style: EatingStyle = EatingStyle.MAX_VALUE
+    # Settled by D-49: style used when the diner has not chosen one
+    default_style: EatingStyle = EatingStyle.BALANCED
     # Accepted capacity, and how far the value curve looks for a break-even point
     min_capacity_g: int = 150
     max_capacity_g: int = 800

@@ -7,13 +7,16 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from smart_buffet import presentation as show
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
+from smart_buffet.application.menu_editor import MenuEditor
 from smart_buffet.domain.errors import SmartBuffetError, ValidationError
 from smart_buffet.domain.models import (
     AllergenGroup,
+    AllergenStatus,
     DinerProfile,
     Restaurant,
     TicketTier,
@@ -21,6 +24,7 @@ from smart_buffet.domain.models import (
 )
 from smart_buffet.engine.evaluation import MealAssumptions
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle
+from smart_buffet.engine.questions import GENERAL_TOPICS, QuestionTopic
 from smart_buffet.infrastructure.csv_menu import MAX_BYTES, parse_csv_menu
 from smart_buffet.infrastructure.json_catalog import Catalog, load_catalog, load_demo_catalog
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
@@ -28,6 +32,11 @@ from smart_buffet.infrastructure.memory import InMemoryRestaurants
 DEFAULT_CAPACITY_G = 450
 LIKED_STARS = 5
 STYLES = [style.value for style in EatingStyle]
+ANSWERS = {
+    "co": AllergenStatus.CONTAINS,
+    "khong": AllergenStatus.NOT_REPORTED,
+    "khong-ro": AllergenStatus.UNANSWERED,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,7 +63,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     diner.add_argument("--avoid", action="append", default=[], metavar="MÓN", help="món không ăn")
     diner.add_argument("--like", action="append", default=[], metavar="MÓN", help="món thích")
-    diner.add_argument("--style", choices=STYLES)
+    diner.add_argument(
+        "--rate", action="append", default=[], metavar="MÓN=SAO", help="mức yêu thích, 1 đến 5 sao"
+    )
+    diner.add_argument(
+        "--answer",
+        action="append",
+        default=[],
+        metavar=f"MÓN:CHẤT={'|'.join(ANSWERS)}",
+        help="câu trả lời của nhà hàng về dị ứng, chỉ dùng cho lần chạy này; "
+        "chạy lại với câu trả lời mới để biết nên hỏi gì tiếp",
+    )
+    diner.add_argument(
+        "--answered",
+        action="append",
+        default=[],
+        choices=[topic.value for topic in GENERAL_TOPICS],
+        help="câu hỏi chung đã hỏi rồi, không nhắc lại",
+    )
+    diner.add_argument("--style", choices=STYLES, help=f"mặc định {policy.default_style}")
     diner.add_argument("--max-portions", type=int, help="số phần tối đa mỗi món")
     diner.add_argument("--precooked", action="store_true", help="hải sản là hàng hấp sẵn")
     diner.add_argument("--json", action="store_true")
@@ -64,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     ticket.add_argument("--tier", default="premium")
 
     evaluate = commands.add_parser("evaluate", parents=[ticket, diner], help="đánh giá một vé")
-    evaluate.add_argument("--explain", action="store_true", help="vì sao món khác không được chọn")
+    evaluate.add_argument("--explain", action="store_true", help="phân tích chuyên sâu")
 
     compare = commands.add_parser("compare", parents=[ticket, diner], help="so hai hạng vé")
     compare.add_argument("--with-tier", default="standard")
@@ -73,6 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
     what_if.add_argument("--to-capacity", type=int, metavar="GRAM")
     what_if.add_argument("--to-price", type=int, metavar="ĐỒNG", help="giá phải trả")
     what_if.add_argument("--to-style", choices=STYLES)
+    what_if.add_argument("--to-rate", action="append", default=[], metavar="MÓN=SAO")
     what_if.add_argument("--to-max-portions", type=int)
     what_if.add_argument("--to-precooked", action=argparse.BooleanOptionalAction)
 
@@ -81,24 +109,60 @@ def build_parser() -> argparse.ArgumentParser:
     own.add_argument("--price", type=int, required=True, metavar="ĐỒNG", help="giá niêm yết")
     own.add_argument("--tax", type=float, default=0, metavar="%%")
     own.add_argument("--surcharge", type=float, default=0, metavar="%%")
-    own.add_argument("--explain", action="store_true")
+    own.add_argument("--explain", action="store_true", help="phân tích chuyên sâu")
     return parser
 
 
 def _dish_ids(restaurant: Restaurant, mentioned: Sequence[str]) -> list[str]:
     """People type names; ids work too. An unknown one passes through and is rejected later."""
-    ids = {dish.id for dish in restaurant.dishes}
-    by_name = {name_key(dish.name): dish.id for dish in restaurant.dishes}
-    return [text if text in ids else by_name.get(name_key(text), text) for text in mentioned]
+    found = []
+    for text in mentioned:
+        ids = {d.id for d in restaurant.dishes if d.id == text or name_key(d.name) == name_key(text)}
+        if len(ids) > 1:
+            # Guessing could leave a dish the diner cannot eat on the menu.
+            raise ValidationError("dish", "is the id of one dish and the name of another")
+        found.append(ids.pop() if ids else text)
+    return found
+
+
+def _stars(
+    restaurant: Restaurant, rated: Sequence[str], liked: Sequence[str] = ()
+) -> dict[str, int]:
+    """`--rate "MÓN=SAO"`; a rating wins over a plain `--like`."""
+    stars = dict.fromkeys(_dish_ids(restaurant, liked), LIKED_STARS)
+    for text in rated:
+        dish, _, value = text.rpartition("=")
+        if value.strip() not in {"1", "2", "3", "4", "5"}:
+            raise ValidationError("rate", "must look like MÓN=1 to MÓN=5")
+        stars[_dish_ids(restaurant, [dish.strip()])[0]] = int(value)
+    return stars
+
+
+def _record_answers(
+    args: argparse.Namespace, restaurants: InMemoryRestaurants, restaurant: Restaurant
+) -> Restaurant:
+    """What the restaurant said, for this run only."""
+    editor = MenuEditor(restaurants)
+    for text in args.answer:
+        question, _, answer = text.rpartition("=")
+        dish, _, group = question.rpartition(":")
+        if answer not in ANSWERS or group not in set(AllergenGroup):
+            raise ValidationError("answer", f"must look like MÓN:CHẤT={'|'.join(ANSWERS)}")
+        dish_id = _dish_ids(restaurant, [dish.strip()])[0]
+        editor.record_allergen_answer(
+            restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer]
+        )
+    return restaurants.get(restaurant.id)
 
 
 def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant) -> None:
     styles = {args.style, getattr(args, "to_style", None)} - {None} or {
         DEFAULT_POLICY.default_style
     }
-    if args.like and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
+    rated = args.like or args.rate or getattr(args, "to_rate", None)
+    if rated and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
         print(
-            "Lưu ý: --like chỉ tác động tới cách ăn theo sở thích (--style personalized).",
+            "Lưu ý: mức yêu thích chỉ tác động tới cách ăn theo sở thích (--style personalized).",
             file=sys.stderr,
         )
     if args.precooked and not any(dish.precooked_price for dish in restaurant.dishes):
@@ -122,21 +186,23 @@ def _profile(
         capacity_g=capacity if args.capacity is None else args.capacity,
         allergens=frozenset(allergens),
         avoided_dish_ids=frozenset(_dish_ids(restaurant, args.avoid)),
-        stars=dict.fromkeys(_dish_ids(restaurant, args.like), LIKED_STARS),
+        stars=_stars(restaurant, args.rate, args.like),
     )
 
 
 def _request(
     args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant, tier: str
 ) -> TicketRequest:
-    _warn_about_unused_options(args, restaurant)
-    return TicketRequest(
+    request = TicketRequest(
         restaurant_id=restaurant.id,
         tier_id=tier,
         profile=_profile(args, catalog, restaurant),
         style=EatingStyle(args.style) if args.style else None,
         assumptions=MealAssumptions(args.precooked, args.max_portions),
+        answered=frozenset(QuestionTopic(topic) for topic in args.answered),
     )
+    _warn_about_unused_options(args, restaurant)
+    return request
 
 
 def _print(args: argparse.Namespace, data: dict, text: str) -> None:
@@ -174,7 +240,9 @@ def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
         tax_percent=args.tax,
     )
     restaurant = Restaurant("csv", "Thực đơn của bạn", menu.dishes, (tier,))
-    advisor = TicketAdvisor(InMemoryRestaurants([restaurant]))
+    restaurants = InMemoryRestaurants([restaurant])
+    restaurant = _record_answers(args, restaurants, restaurant)
+    advisor = TicketAdvisor(restaurants)
     advice = advisor.advise(_request(args, catalog, restaurant, "csv"))
     _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
 
@@ -190,18 +258,21 @@ def run(args: argparse.Namespace) -> None:
 
     restaurants = InMemoryRestaurants(catalog.restaurants)
     advisor = TicketAdvisor(restaurants)
-    restaurant = restaurants.get(args.restaurant)
+    restaurant = _record_answers(args, restaurants, restaurants.get(args.restaurant))
     request = _request(args, catalog, restaurant, args.tier)
     if args.command == "evaluate":
         advice = advisor.advise(request)
         _print(args, show.advice_json(advice), show.advice_text(advice, explain=args.explain))
     elif args.command == "compare":
-        comparison = advisor.compare(request, args.with_tier)
+        comparison, reference = advisor.compare(request, args.with_tier), None
+        if comparison.first.style is not EatingStyle.MAX_VALUE:
+            in_max_value = replace(request, style=EatingStyle.MAX_VALUE)
+            reference = advisor.compare(in_max_value, args.with_tier)
         names = restaurant.tier(args.tier).name, restaurant.tier(args.with_tier).name
         _print(
             args,
-            show.comparison_json(comparison, restaurant),
-            show.comparison_text(comparison, restaurant, *names),
+            show.comparison_json(comparison, restaurant, reference),
+            show.comparison_text(comparison, restaurant, *names, reference),
         )
     else:
         changes = Changes(
@@ -210,6 +281,7 @@ def run(args: argparse.Namespace) -> None:
             style=EatingStyle(args.to_style) if args.to_style else None,
             max_portions=args.to_max_portions,
             precooked=args.to_precooked,
+            stars=_stars(restaurant, args.to_rate),
         )
         result = advisor.what_if(request, changes)
         _print(args, show.what_if_json(result, restaurant), show.what_if_text(result, restaurant))

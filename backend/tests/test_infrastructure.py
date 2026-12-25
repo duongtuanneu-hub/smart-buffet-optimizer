@@ -59,6 +59,8 @@ class JsonCatalog(unittest.TestCase):
                 next(x for x in d["dishes"] if x["id"] == "ghe").update(contains=[]),
                 restaurant(d)["not_reported"]["crustaceans"].append("ghe"),
             ),
+            "sample flag as text": lambda d: restaurant(d).update(is_sample="true"),
+            "repeated diner": lambda d: d["sample_diners"].append(d["sample_diners"][0]),
             "notice of wrong type": lambda d: d.update(notice={}),
             "repeated restaurant": lambda d: d["restaurants"].append(restaurant(d)),
         }
@@ -139,11 +141,14 @@ class CommandLine(unittest.TestCase):
     def test_text_flows(self):
         for args, expected in (
             (["list"], "Nhà hàng Mẫu"),
-            (["evaluate", "--explain"], "KẾT LUẬN: Nghiêng về đáng"),
+            (["evaluate"], "KẾT LUẬN: Nghiêng về không đáng"),
+            (["evaluate"], "Giá trị cao nhất: Nghiêng về đáng"),
+            (["evaluate", "--style", "max_value"], "KẾT LUẬN: Nghiêng về đáng"),
             (["evaluate", "--diner", "di-ung-giap-xac"], "Nghiêng về không đáng"),
             (["evaluate", "--restaurant", "chua-hoi", "--allergen", "milk"], "Chưa đủ dữ liệu"),
-            (["compare"], "Premium hợp lý hơn"),
-            (["compare", "--style", "balanced"], "Cả hai hạng đều không đáng"),
+            (["compare", "--style", "max_value"], "SO SÁNH: Premium hợp lý hơn"),
+            (["compare"], "SO SÁNH: Cả hai hạng đều không đáng"),
+            (["compare"], "Đối chiếu “Giá trị cao nhất”: Premium hợp lý hơn"),
             (["what-if", "--to-capacity", "300"], "300 g"),
         ):
             with self.subTest(args):
@@ -156,7 +161,8 @@ class CommandLine(unittest.TestCase):
             code, out, _ = self.run_cli(command, "--json", "--like", "muc")
             self.assertEqual(code, 0)
             json.loads(out)
-        data = json.loads(self.run_cli("evaluate", "--json")[1])["evaluation"]
+        args = ("evaluate", "--json", "--style", "max_value")
+        data = json.loads(self.run_cli(*args)[1])["evaluation"]
         self.assertEqual(data["verdict"], "leaning_worth_it")
         self.assertEqual(data["reference_value"], {"low": 426099, "base": 793275, "high": 1487391})
 
@@ -188,10 +194,54 @@ class CommandLine(unittest.TestCase):
                 self.assertIsNone(other["margin"])
 
     def test_options_without_effect_are_announced(self):
-        self.assertIn("--like", self.run_cli("evaluate", "--like", "muc")[2])
+        self.assertIn("mức yêu thích", self.run_cli("evaluate", "--like", "muc")[2])
         self.assertEqual(
             self.run_cli("evaluate", "--like", "muc", "--style", "personalized")[2], ""
         )
+
+    def test_the_short_answer_keeps_the_cautions_and_folds_the_rest(self):  # D-51, D-52
+        args = ("evaluate", "--restaurant", "chua-hoi", "--allergen", "crustaceans")
+        short, full = self.run_cli(*args)[1], self.run_cli(*args, "--explain")[1]
+        self.assertEqual(short.count("  [Cao]") + short.count("  [Trung bình]"), 1)
+        self.assertIn("câu khác, xem bằng --explain", short)
+        for caution in ("nhiễm chéo", "dữ liệu mẫu", "vì thiếu thông tin"):
+            self.assertIn(caution, short)
+        self.assertNotIn("câu khác, xem bằng", full)
+        self.assertIn("MÓN KHÔNG DÙNG ĐỂ TÍNH", full)
+        self.assertNotIn("đầu tiên", self.run_cli("evaluate")[1])
+        self.assertIn("Điểm hòa vốn đầu tiên", self.run_cli("evaluate", "--explain")[1])
+
+    def test_answers_move_the_next_question(self):
+        args = ["evaluate", "--restaurant", "chua-hoi", "--allergen", "crustaceans", "--json"]
+
+        def first(*answers):
+            data = json.loads(self.run_cli(*args, *answers)[1])
+            return data["questions"][0]["dish_ids"][0]
+
+        one = first()
+        two = first("--answer", f"{one}:crustaceans=khong")
+        self.assertNotEqual(one, two)
+        self.assertNotIn(
+            first("--answer", f"{one}:crustaceans=co", "--answer", f"{two}:crustaceans=khong-ro"),
+            (one, two),
+        )
+
+    def test_rating(self):
+        args = ("what-if", "--style", "personalized", "--to-rate", "Mực nướng sa tế=5", "--json")
+        data = json.loads(self.run_cli(*args)[1])
+        self.assertNotEqual(data["before"]["menu"], data["after"]["menu"])
+
+    def test_an_ambiguous_dish_is_not_guessed(self):
+        data = json.loads(DEMO)
+        names = {"cua": "Súp cua", "ghe": "Cua"}
+        for dish in data["dishes"]:
+            dish["name"] = names.get(dish["id"], dish["name"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "catalog.json"
+            path.write_text(json.dumps(data), "utf-8")
+            code, _, err = self.run_cli("--catalog", str(path), "evaluate", "--avoid", "cua")
+        self.assertEqual(code, 2)
+        self.assertIn("name of another", err)
 
     def run_csv(self, rows, *args):
         with tempfile.TemporaryDirectory() as folder:
@@ -228,6 +278,12 @@ class CommandLine(unittest.TestCase):
             ["evaluate", "--diner", "ai-do"],
             ["--catalog", "khong-co.json", "list"],
             ["compare", "--with-tier", "premium"],
+            ["evaluate", "--rate", "muc=6"],
+            ["evaluate", "--rate", "muc"],
+            ["evaluate", "--answer", "muc=khong"],
+            ["evaluate", "--answer", "muc:milk=safe"],
+            ["evaluate", "--answer", "ghe:crustaceans=khong"],
+            ["evaluate", "--answer", "khong-co:milk=khong"],
         ):
             with self.subTest(args):
                 code, out, err = self.run_cli(*args)

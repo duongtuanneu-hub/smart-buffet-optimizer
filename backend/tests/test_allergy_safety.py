@@ -8,6 +8,7 @@ from contextlib import redirect_stdout
 from itertools import combinations
 
 from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
+from smart_buffet.application.menu_editor import MenuEditor
 from smart_buffet.cli import main
 from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.models import (
@@ -26,7 +27,7 @@ from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Priority, QuestionTopic, questions_for
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
 from smart_buffet.presentation import advice_text
-from tests.support import CATALOG, SAMPLE, diner, menu_of
+from tests.support import CATALOG, NOT_ASKED, SAMPLE, diner, menu_of
 
 
 class Gate(unittest.TestCase):
@@ -142,10 +143,88 @@ class Wording(unittest.TestCase):
             dish("thit", DishGroup.MEAT, 1000000, 300),
         )
         person = diner(450, AllergenGroup.CRUSTACEANS)
-        result = Evaluator().evaluate(dishes, 150000, person)
+        result = Evaluator().evaluate(dishes, 150000, person, EatingStyle.MAX_VALUE)
         self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
         first = questions_for(result, Evaluator())[0]
         self.assertEqual((first.priority, first.dishes), (Priority.HIGH, (dishes[1],)))
+
+
+class EachUnverifiedDish(unittest.TestCase):
+    """D-51: every unverified dish is tried on its own, and the most decisive is asked first."""
+
+    def passed_with(self, result, dish):
+        usable = result.menu.dishes(Eligibility.ELIGIBLE)
+        value = Evaluator().value_range(
+            (*usable, dish), result.profile, result.style, result.assumptions
+        )
+        return value.passed(result.price)
+
+    def test_one_dish_alone_can_block_a_verdict(self):
+        # Adding both dishes changes nothing, but the beef alone would reach the price.
+        def dish(name, price):
+            return Dish(name, name, DishGroup.MEAT, PriceReference(price, Provenance.USER), 100)
+
+        dishes = (dish("bo", 1000000), dish("ga", 620000))
+        person = diner(150, AllergenGroup.MILK, stars={"ga": 5})
+        result = Evaluator().evaluate(dishes, 120000, person, EatingStyle.PERSONALIZED)
+        self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
+        self.assertEqual(questions_for(result, Evaluator())[0].dishes, (dishes[0],))
+
+    def test_no_single_answer_can_overturn_a_verdict(self):
+        rng = random.Random(51)
+        dishes, _ = menu_of("premium")
+        blocked = 0
+        for _ in range(60):
+            menu = [
+                dish.without_answers().with_allergen(
+                    AllergenGroup.MILK,
+                    rng.choice([AllergenStatus.NOT_REPORTED, AllergenStatus.UNVERIFIED]),
+                )
+                for dish in rng.sample(dishes, 12)
+            ]
+            person = diner(rng.choice([150, 300, 450]), AllergenGroup.MILK)
+            price = rng.randrange(100000, 700000, 1000)
+            for style in EatingStyle:
+                result = Evaluator().evaluate(menu, price, person, style)
+                moves = {
+                    dish.id: abs(self.passed_with(result, dish) - result.passed)
+                    for dish in result.menu.dishes(Eligibility.UNVERIFIED)
+                }
+                if result.is_conclusive:
+                    self.assertFalse(any(moves.values()))
+                elif any(moves.values()):
+                    blocked += 1
+                    first = questions_for(result, Evaluator())[0]
+                    self.assertIs(first.topic, QuestionTopic.ALLERGENS)
+                    self.assertEqual(moves[first.dishes[0].id], max(moves.values()))
+        self.assertGreater(blocked, 10)
+
+    def test_the_order_is_recomputed_after_every_answer(self):
+        restaurants = InMemoryRestaurants(CATALOG.restaurants)
+        advisor, editor = TicketAdvisor(restaurants), MenuEditor(restaurants)
+        allergen = AllergenGroup.CRUSTACEANS
+        request = TicketRequest("chua-hoi", "premium", diner(450, allergen))
+        asked = []
+        while not (advice := advisor.advise(request)).evaluation.is_conclusive:
+            question = advice.questions[0]
+            self.assertIs(question.priority, Priority.HIGH)
+            self.assertIs(question.topic, QuestionTopic.ALLERGENS)
+            dish = question.dishes[0]
+            self.assertNotIn(dish.id, asked)
+            asked.append(dish.id)
+            editor.record_allergen_answer(
+                "chua-hoi", dish.id, allergen, AllergenStatus.NOT_REPORTED
+            )
+        self.assertGreater(len(asked), 1)
+        self.assertLess(len(asked), 20, "a verdict must not need an answer for every dish")
+
+    def test_five_stars_do_not_open_the_gate(self):
+        stars = {dish.id: 5 for dish in NOT_ASKED.dishes}
+        person = diner(450, AllergenGroup.CRUSTACEANS, stars=stars)
+        result = Evaluator().evaluate(
+            *menu_of("premium", NOT_ASKED), person, EatingStyle.PERSONALIZED
+        )
+        self.assertEqual(result.items, ())
 
 
 class Privacy(unittest.TestCase):

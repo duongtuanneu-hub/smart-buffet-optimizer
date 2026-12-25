@@ -96,6 +96,8 @@ def parse_catalog(text: str) -> Catalog:
         diners = tuple(
             _diner(entry) for entry in _list(data.get("sample_diners", []), "sample_diners")
         )
+        if len({diner.id for diner in diners}) != len(diners):
+            raise ValidationError("sample_diners", "must not repeat an id")
     except ValidationError:
         raise
     except (ValueError, TypeError):
@@ -121,6 +123,13 @@ def _list(raw: Any, where: str) -> list:
     if not isinstance(raw, list):
         raise ValidationError(where, "must be a list")
     return raw
+
+
+def _bool(data: Mapping[str, Any], field: str, *, default: bool) -> bool:
+    value = data.get(field, default)
+    if not isinstance(value, bool):
+        raise ValidationError(field, "must be true or false")
+    return value
 
 
 def _price(raw: Any) -> PriceReference | None:
@@ -158,9 +167,6 @@ def _dish(raw: Any) -> Dish:
             "max_portions",
         },
     )
-    confirmed = data.get("classification_confirmed", True)
-    if not isinstance(confirmed, bool):
-        raise ValidationError("dish.classification_confirmed", "must be true or false")
     contains = _list(data["contains"], "dish.contains")
     return Dish(
         id=data["id"],
@@ -171,7 +177,7 @@ def _dish(raw: Any) -> Dish:
         portion_g=data.get("portion_g"),
         edible_ratio=data.get("edible_ratio", 1.0),
         allergens={AllergenGroup(a): AllergenStatus.CONTAINS for a in contains},
-        classification_confirmed=confirmed,
+        classification_confirmed=_bool(data, "classification_confirmed", default=True),
         max_portions=data.get("max_portions"),
     )
 
@@ -202,7 +208,7 @@ def _restaurant(raw: Any, library: Mapping[str, Dish]) -> Restaurant:
         name=data["name"],
         dishes=tuple(dishes.values()),
         tiers=tiers,
-        is_sample=data.get("is_sample") is True,
+        is_sample=_bool(data, "is_sample", default=False),
     )
 
 

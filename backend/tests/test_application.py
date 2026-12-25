@@ -17,7 +17,7 @@ from smart_buffet.domain.models import (
 )
 from smart_buffet.engine.evaluation import MealAssumptions, Verdict
 from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import Priority, QuestionTopic
+from smart_buffet.engine.questions import GENERAL_TOPICS, Priority, QuestionTopic
 from smart_buffet.infrastructure.memory import InMemoryRestaurants
 from tests.support import CATALOG, diner
 
@@ -27,7 +27,57 @@ CRUSTACEANS = AllergenGroup.CRUSTACEANS
 class Advising(unittest.TestCase):
     def setUp(self):
         self.advisor = TicketAdvisor(InMemoryRestaurants(CATALOG.restaurants))
-        self.request = TicketRequest("mau", "premium", diner())
+        self.request = TicketRequest("mau", "premium", diner(), EatingStyle.MAX_VALUE)
+
+    def test_balanced_is_the_default_with_max_value_as_reference(self):  # D-49
+        advice = self.advisor.advise(replace(self.request, style=None))
+        self.assertIs(advice.evaluation.style, EatingStyle.BALANCED)
+        self.assertIs(advice.other_styles[0].style, EatingStyle.MAX_VALUE)
+        self.assertEqual(advice.other_styles[0], self.advisor.evaluate(self.request))
+
+    def test_stars_change_only_personalized(self):  # D-50
+        chosen = replace(self.request, style=EatingStyle.PERSONALIZED)
+        result = self.advisor.what_if(chosen, Changes(stars={"muc": 5, "cua": 1}))
+        before, after = (
+            {i.dish.id: i.portions for i in e.items} for e in (result.before, result.after)
+        )
+        self.assertGreater(after["muc"], before.get("muc", 0))
+        self.assertLess(after.get("cua", 0), before["cua"])
+        self.assertNotEqual(result.before.value, result.after.value)
+        self.assertTrue(result.after.break_even.base and result.after.is_conclusive)
+        for style in (EatingStyle.MAX_VALUE, EatingStyle.BALANCED):
+            result = self.advisor.what_if(
+                replace(self.request, style=style), Changes(stars={"muc": 5})
+            )
+            self.assertEqual(result.before.value, result.after.value)
+
+    def test_what_if_keeps_the_other_stars(self):
+        request = replace(self.request, profile=diner(stars={"cua": 1}))
+        after = self.advisor.what_if(request, Changes(stars={"muc": 5})).after
+        self.assertEqual(dict(after.profile.stars), {"cua": 1, "muc": 5})
+
+    def test_a_promised_verdict_is_the_one_you_get(self):
+        checked = 0
+        for restaurant in CATALOG.restaurants:
+            for tier in ("standard", "premium"):
+                for style in EatingStyle:
+                    for person in (diner(), diner(450, CRUSTACEANS), diner(300, CRUSTACEANS)):
+                        request = TicketRequest(restaurant.id, tier, person, style)
+                        for question in self.advisor.advise(request).questions:
+                            if question.verdict_if_so is None:
+                                continue
+                            change = {
+                                QuestionTopic.PRECOOKED: Changes(precooked=True),
+                                QuestionTopic.PORTION_LIMIT: Changes(max_portions=1),
+                            }[question.topic]
+                            after = self.advisor.what_if(request, change).after
+                            self.assertIs(after.verdict, question.verdict_if_so)
+                            checked += 1
+        self.assertGreater(checked, 3)
+
+    def test_answered_general_questions_are_not_repeated(self):
+        request = replace(self.request, answered=frozenset(GENERAL_TOPICS))
+        self.assertEqual(self.advisor.advise(request).questions, ())
 
     def test_advice_covers_every_style_and_explains_choices(self):
         advice = self.advisor.advise(self.request)
@@ -140,6 +190,19 @@ class Editing(unittest.TestCase):
             self.editor.record_allergen_answer(
                 "mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED
             )
+
+    def test_moving_a_dish_out_of_shellfish_keeps_the_allergen(self):
+        dish = Dish("x", "Há cảo tôm", DishGroup.CRUSTACEAN)
+        self.restaurants.save(Restaurant("r", "R", (dish,), ()))
+        self.editor.update_dish("r", "x", DishChanges(group=DishGroup.DIMSUM))
+        self.assertIs(self.stored("x", "r").allergen_status(CRUSTACEANS), AllergenStatus.CONTAINS)
+
+    def test_correcting_an_unconfirmed_group_does_not_invent_an_allergen(self):
+        dish = Dish("x", "Rau câu", DishGroup.FISH, classification_confirmed=False)
+        self.restaurants.save(Restaurant("r", "R", (dish,), ()))
+        self.editor.update_dish("r", "x", DishChanges(group=DishGroup.DESSERT))
+        status = self.stored("x", "r").allergen_status(AllergenGroup.FISH)
+        self.assertIs(status, AllergenStatus.UNVERIFIED)
 
     def test_a_dish_turned_into_shellfish_cannot_be_answered_away(self):
         changes = DishChanges(name="Ghẹ rang me", group=DishGroup.CRUSTACEAN)

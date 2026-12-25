@@ -21,6 +21,7 @@ from smart_buffet.engine.evaluation import (
     ValueRange,
     Verdict,
     break_even_of,
+    first_break_even_of,
     sensitivity_of,
 )
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
@@ -143,6 +144,21 @@ class NumberVectors(unittest.TestCase):
         self.assertEqual(break_even_of([0, 10, 5, 10, 11], 10, 5), 15)
         self.assertIsNone(break_even_of([0, 10, 5], 10, 5))
 
+    def test_first_break_even(self):  # D-48
+        self.assertEqual(first_break_even_of([0, 10, 5, 10, 11], 10, 5), 5)
+        self.assertIsNone(first_break_even_of([0, 1], 10, 5))
+        for style in EatingStyle:
+            result = EVALUATOR.evaluate(*menu_of("premium"), diner(), style)
+            for first, stable in zip(
+                (result.first_break_even.low, result.first_break_even.base),
+                (result.break_even.low, result.break_even.base),
+                strict=True,
+            ):
+                if style is MAX:
+                    self.assertEqual(first, stable)
+                elif stable is not None:
+                    self.assertLessEqual(first, stable)
+
     def test_sensitivity_tv48_tv49(self):
         dishes, _, _ = fixture_dishes("case_study_9")
         change = EVALUATOR.evaluate(dishes, 675000, diner(), MAX).sensitivity
@@ -227,6 +243,7 @@ class StyleVerdicts(unittest.TestCase):
         self.assertEqual(rounded(balanced.value), [292475, 635104, 1190820])
         even, change = balanced.break_even, balanced.sensitivity
         self.assertEqual((even.low, even.base, even.high), (None, 495, 290))
+        self.assertEqual(balanced.first_break_even.base, 470)
         self.assertEqual(round(change.down_percent, 1), -43.3)
         self.assertEqual(round(change.up_percent, 1), 6.3)
 

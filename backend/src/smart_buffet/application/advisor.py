@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
 from smart_buffet.application.ports import RestaurantRepository
@@ -13,7 +14,7 @@ from smart_buffet.engine.comparison import Comparison, compare
 from smart_buffet.engine.eligibility import Eligibility
 from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions
 from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import Question, questions_for
+from smart_buffet.engine.questions import Question, QuestionTopic, questions_for
 
 logger = logging.getLogger(__name__)
 
@@ -25,17 +26,19 @@ class TicketRequest:
     profile: DinerProfile
     style: EatingStyle | None = None
     assumptions: MealAssumptions = MealAssumptions()
+    answered: frozenset[QuestionTopic] = frozenset()  # general questions not to ask again
 
 
 @dataclass(frozen=True, slots=True)
 class Changes:
-    """A what-if. None keeps the current value."""
+    """A what-if. None keeps the current value; `stars` only changes the dishes it names."""
 
     capacity_g: int | None = None
     payable_price: int | None = None
     style: EatingStyle | None = None
     max_portions: int | None = None
     precooked: bool | None = None
+    stars: Mapping[str, int] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,23 +71,30 @@ class TicketAdvisor:
     def advise(self, request: TicketRequest) -> Advice:
         """The full answer: verdict, other styles, questions, and why dishes were left out."""
         restaurant, tier = self._find(request)
-        evaluation = self._evaluate(restaurant, tier, request)
-        others = tuple(
-            self._evaluate(restaurant, tier, replace(request, style=style))
-            for style in EatingStyle
-            if style is not evaluation.style
-        )
+        evaluation, *others = self.evaluate_styles(request)
         chosen = {item.dish.id for item in evaluation.items}
         not_chosen = tuple(
             NotChosen(dish, self._evaluator.value_change_if_included(evaluation, dish))
             for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE)
             if dish.id not in chosen
         )
-        questions = questions_for(evaluation, self._evaluator)
-        return Advice(restaurant, tier, evaluation, others, questions, not_chosen)
+        questions = questions_for(evaluation, self._evaluator, request.answered)
+        return Advice(restaurant, tier, evaluation, tuple(others), questions, not_chosen)
+
+    def evaluate_styles(self, request: TicketRequest) -> tuple[Evaluation, ...]:
+        """Every style, the chosen one first, then Max Value as the reference (D-49).
+
+        For redrawing the result while a capacity slider or a dish's stars change (D-32, D-50).
+        """
+        restaurant, tier = self._find(request)
+        chosen = request.style or self._evaluator.policy.default_style
+        styles = [chosen, *(style for style in EatingStyle if style is not chosen)]
+        return tuple(
+            self._evaluate(restaurant, tier, replace(request, style=style)) for style in styles
+        )
 
     def evaluate(self, request: TicketRequest) -> Evaluation:
-        """The verdict only. Fast enough to follow a capacity slider."""
+        """The verdict of one style."""
         restaurant, tier = self._find(request)
         return self._evaluate(restaurant, tier, request)
 
@@ -102,6 +112,8 @@ class TicketAdvisor:
         profile, assumptions = request.profile, request.assumptions
         if changes.capacity_g is not None:
             profile = replace(profile, capacity_g=changes.capacity_g)
+        if changes.stars:
+            profile = replace(profile, stars={**profile.stars, **changes.stars})
         if changes.max_portions is not None:
             assumptions = replace(assumptions, max_portions=changes.max_portions)
         if changes.precooked is not None:

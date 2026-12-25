@@ -88,7 +88,7 @@ class ValueRange:
 
 @dataclass(frozen=True, slots=True)
 class BreakEven:
-    """Grams from which the ticket price is always reached. None: never, within the curve."""
+    """An amount of food per scenario, in grams. None: never, within the curve."""
 
     low: int | None
     base: int | None
@@ -140,7 +140,8 @@ class Evaluation:
     gaps: tuple[DataGap, ...] = field(repr=False)  # tells that an allergy was declared
     near_threshold: bool
     value: ValueRange
-    break_even: BreakEven
+    break_even: BreakEven  # stable: from here on the price is always reached (D-48)
+    first_break_even: BreakEven  # the first time it is reached; for deeper analysis only
     sensitivity: Sensitivity
     curve: ValueCurve = field(repr=False)
     items: tuple[MenuItem, ...] = field(repr=False)
@@ -184,12 +185,20 @@ def break_even_of(values: Sequence[float], price: float, step_g: int) -> int | N
     """Smallest amount from which the price is reached at every larger amount.
 
     For Max Value this is also the first time the price is reached. Other styles swap dishes as
-    capacity grows, so their value can touch the price and drop again (P-40).
+    capacity grows, so their value can touch the price and drop again (D-48).
     """
     index = len(values)
     while index > 0 and values[index - 1] > 0 and reaches(values[index - 1], price):
         index -= 1
     return index * step_g if index < len(values) else None
+
+
+def first_break_even_of(values: Sequence[float], price: float, step_g: int) -> int | None:
+    """Smallest amount at which the price is reached, even if a larger amount drops below it."""
+    for index, value in enumerate(values):
+        if value > 0 and reaches(value, price):
+            return index * step_g
+    return None
 
 
 def sensitivity_of(value: ValueRange, price: float) -> Sensitivity:
@@ -236,6 +245,7 @@ class Evaluator:
         passed = value.passed(price)
         gaps = self._gaps(menu, value, price, profile, style, assumptions)
         index = profile.capacity_g // self.policy.step_g
+        scenarios = (curve.low, curve.base, curve.high)
         return Evaluation(
             style=style,
             price=price,
@@ -247,8 +257,9 @@ class Evaluator:
             near_threshold=not gaps
             and any(abs(v / price - 1) <= self.policy.near_threshold for v in value),
             value=value,
-            break_even=BreakEven(
-                *(break_even_of(v, price, curve.step_g) for v in (curve.low, curve.base, curve.high))
+            break_even=BreakEven(*(break_even_of(v, price, curve.step_g) for v in scenarios)),
+            first_break_even=BreakEven(
+                *(first_break_even_of(v, price, curve.step_g) for v in scenarios)
             ),
             sensitivity=sensitivity_of(value, price),
             curve=curve,
@@ -266,24 +277,6 @@ class Evaluator:
         """Value of a hypothetical menu. Callers must never show it if it uses unverified dishes."""
         curve, _, _ = self._curve(dishes, profile, style, assumptions, profile.capacity_g)
         return curve.at(profile.capacity_g)
-
-    def base_value(
-        self,
-        dishes: Sequence[Dish],
-        profile: DinerProfile,
-        style: EatingStyle,
-        assumptions: MealAssumptions,
-    ) -> float:
-        """Like `value_range`, base scenario only, for a third of the work."""
-        plans, _ = self._plans(
-            dishes,
-            profile,
-            self.policy.styles[style],
-            assumptions,
-            Scenario.BASE,
-            profile.capacity_g,
-        )
-        return plans[-1].value
 
     def value_change_if_included(self, evaluation: Evaluation, dish: Dish) -> float | None:
         """Change of the menu's base value when at least one portion of `dish` is imposed.
@@ -416,14 +409,23 @@ class Evaluator:
         if unverified or unanswered:
             # Checked at every level: outside Max Value, one more dish can also lower the value.
             # The result only answers "could the verdict change?" and is never shown.
-            everything = menu.dishes(
-                Eligibility.ELIGIBLE, Eligibility.UNVERIFIED, Eligibility.UNANSWERED
-            )
-            if self.value_range(everything, profile, style, assumptions).passed(price) != passed:
-                if unverified:
-                    gaps.append(DataGap.ALLERGENS_UNVERIFIED)
-                if unanswered:
-                    gaps.append(DataGap.ALLERGENS_UNANSWERED)
+            usable = menu.dishes(Eligibility.ELIGIBLE)
+
+            def changes_with(*dishes: Dish) -> bool:
+                value = self.value_range((*usable, *dishes), profile, style, assumptions)
+                return value.passed(price) != passed
+
+            # Max Value only grows with more dishes, so adding all of them settles it. In other
+            # styles one dish alone can matter even when all of them together do not (D-51).
+            # Pairs and larger groups are not tried: there are too many.
+            all_matter = changes_with(*unverified, *unanswered)
+            one_by_one = not all_matter and not self.policy.styles[style].is_plain_value
+            for dishes, gap in (
+                (unverified, DataGap.ALLERGENS_UNVERIFIED),
+                (unanswered, DataGap.ALLERGENS_UNANSWERED),
+            ):
+                if dishes and (all_matter or (one_by_one and any(map(changes_with, dishes)))):
+                    gaps.append(gap)
         if passed < 3 and (thin := self._thin_data(menu, profile, assumptions)):
             gaps.append(thin)
         return tuple(gaps)

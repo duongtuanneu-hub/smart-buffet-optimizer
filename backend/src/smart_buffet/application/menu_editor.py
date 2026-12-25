@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from smart_buffet.application.ports import RestaurantRepository
 from smart_buffet.domain.errors import ConflictError, ValidationError
 from smart_buffet.domain.models import (
+    ALLERGEN_OF_GROUP,
     AllergenGroup,
     AllergenStatus,
     Confidence,
@@ -35,7 +36,7 @@ class MenuEditor:
     def update_dish(self, restaurant_id: str, dish_id: str, changes: DishChanges) -> Dish:
         """A new name or group may be a new recipe, so old allergen answers stop counting.
 
-        A known "contains" is kept. Which fields should do this is still open (P-32).
+        A known "contains" is kept, including the one a confirmed group implied. Which fields should do this is still open (P-32).
         """
         restaurant = self._restaurants.get(restaurant_id)
         dish = before = restaurant.dish(dish_id)
@@ -49,6 +50,10 @@ class MenuEditor:
             )
             if name_key(dish.name) != name_key(before.name) or dish.group is not before.group:
                 dish = dish.without_answers()
+            implied = ALLERGEN_OF_GROUP.get(before.group)
+            if implied and before.classification_confirmed:
+                # "Há cảo tôm" moved from shellfish to dimsum still has shrimp in it.
+                dish = dish.with_allergen(implied, AllergenStatus.CONTAINS)
         if changes.price_per_kg is not None:
             price = PriceReference(changes.price_per_kg, Provenance.USER, Confidence.LOW)
             # The precooked price was collected next to the old one, so it no longer pairs with it.

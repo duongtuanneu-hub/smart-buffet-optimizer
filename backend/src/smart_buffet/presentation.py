@@ -9,7 +9,7 @@ from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
 from smart_buffet.domain.models import AllergenGroup, Confidence, Dish, Provenance, Restaurant
 from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
 from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
-from smart_buffet.engine.evaluation import DataGap, Evaluation, Verdict
+from smart_buffet.engine.evaluation import BreakEven, DataGap, Evaluation, Verdict
 from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Priority, Question, QuestionTopic
 
@@ -83,10 +83,6 @@ def exact_money(amount: int) -> str:
 
 def signed(amount: float) -> str:
     return ("+" if amount >= 0 else "−") + money(abs(amount))
-
-
-def percent(value: float) -> str:
-    return f"{value:+.1f}%".replace(".", ",").replace("-", "−")
 
 
 def _names(dishes: Iterable[Dish]) -> str:
@@ -175,7 +171,7 @@ def question_text(question: Question, evaluation: Evaluation) -> str:
 
 
 def evaluation_json(evaluation: Evaluation) -> dict[str, Any]:
-    value, even, change = evaluation.value, evaluation.break_even, evaluation.sensitivity
+    change = evaluation.sensitivity
     return {
         "style": evaluation.style,
         "verdict": evaluation.verdict,
@@ -188,15 +184,10 @@ def evaluation_json(evaluation: Evaluation) -> dict[str, Any]:
         "near_threshold": evaluation.near_threshold,
         "capacity_g": evaluation.profile.capacity_g,
         "payable_price": evaluation.price,
-        "reference_value": {
-            "low": round(value.low),
-            "base": round(value.base),
-            "high": round(value.high),
-        }
-        if evaluation.has_usable_dishes
-        else None,
+        "reference_value": _range_json(evaluation),
         "margin": _margin_json(evaluation),
-        "break_even_g": {"low": even.low, "base": even.base, "high": even.high},
+        "break_even_g": _grams_json(evaluation.break_even),
+        "first_break_even_g": _grams_json(evaluation.first_break_even),
         "sensitivity": {
             "down_percent": None if change.down_percent is None else round(change.down_percent, 1),
             "verdict_after_down": change.down_to,
@@ -234,6 +225,30 @@ def _margin_json(evaluation: Evaluation) -> int | None:
     return round(evaluation.margin) if evaluation.has_usable_dishes else None
 
 
+def _range_json(evaluation: Evaluation) -> dict[str, int] | None:
+    value = evaluation.value
+    if not evaluation.has_usable_dishes:
+        return None
+    return {"low": round(value.low), "base": round(value.base), "high": round(value.high)}
+
+
+def _grams_json(even: BreakEven) -> dict[str, int | None]:
+    return {"low": even.low, "base": even.base, "high": even.high}
+
+
+def _other_style_json(other: Evaluation) -> dict[str, Any]:
+    """Enough to compare and to switch. The numbers are null until there is a verdict."""
+    known = other.is_conclusive
+    return {
+        "style": other.style,
+        "verdict": other.verdict,
+        "verdict_label": VERDICTS[other.verdict],
+        "reference_value": _range_json(other) if known else None,
+        "margin": _margin_json(other) if known else None,
+        "break_even_g": _grams_json(other.break_even) if known else None,
+    }
+
+
 def _source_json(dish: Dish, precooked: bool) -> dict[str, Any]:
     price = dish.precooked_price if precooked and dish.precooked_price else dish.price
     return {
@@ -258,15 +273,9 @@ def advice_json(advice: Advice) -> dict[str, Any]:
             "list_price": advice.tier.list_price,
         },
         "evaluation": evaluation_json(advice.evaluation),
-        "other_styles": [
-            {
-                "style": other.style,
-                "verdict": other.verdict,
-                "verdict_label": VERDICTS[other.verdict],
-                "margin": _margin_json(other) if other.is_conclusive else None,
-            }
-            for other in advice.other_styles
-        ],
+        # Max Value comes first unless it is the chosen style (D-49).
+        "other_styles": [_other_style_json(other) for other in advice.other_styles],
+        # Most decisive first. Show the first one and fold the rest (D-51).
         "questions": [
             {
                 "topic": question.topic,
@@ -289,12 +298,22 @@ def advice_json(advice: Advice) -> dict[str, Any]:
     }
 
 
-def comparison_json(comparison: Comparison, restaurant: Restaurant) -> dict[str, Any]:
+def comparison_json(
+    comparison: Comparison, restaurant: Restaurant, reference: Comparison | None = None
+) -> dict[str, Any]:
+    """`reference` is the same comparison in Max Value, unless that is the chosen style (D-49)."""
     return {
         "restaurant": _restaurant_json(restaurant),
         "outcome": comparison.outcome,
         "first": evaluation_json(comparison.first),
         "second": evaluation_json(comparison.second),
+        "reference": None
+        if reference is None
+        else {
+            "outcome": reference.outcome,
+            "first": _other_style_json(reference.first),
+            "second": _other_style_json(reference.second),
+        },
     }
 
 
@@ -309,8 +328,14 @@ def what_if_json(result: WhatIf, restaurant: Restaurant) -> dict[str, Any]:
 # -- Text --------------------------------------------------------------------------------------
 
 
+def _break_even_text(even: BreakEven) -> str:
+    if even.base is None:
+        return "không đạt trong mức ăn được xét"
+    return f"từ {even.base} g trở lên"
+
+
 def evaluation_text(evaluation: Evaluation) -> str:
-    value, even, change = evaluation.value, evaluation.break_even, evaluation.sensitivity
+    value = evaluation.value
     lines = [
         f"KẾT LUẬN: {VERDICTS[evaluation.verdict]}",
         f"  Cách ăn: {STYLES[evaluation.style]}, sức ăn {evaluation.profile.capacity_g} g",
@@ -325,7 +350,8 @@ def evaluation_text(evaluation: Evaluation) -> str:
             lines.append(
                 "  Vì sao vẫn kết luận được: "
                 + (
-                    "kể cả khi các món chưa rõ về dị ứng đều dùng được, giá trị vẫn không tới giá vé"
+                    "đã thử thêm từng món và tất cả các món chưa rõ về dị ứng, "
+                    "giá trị vẫn không tới giá vé"
                     if evaluation.uncounted
                     else "mọi món của vé này đều bị loại với hồ sơ của bạn"
                 )
@@ -337,24 +363,8 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Giá trị tham chiếu{provisional}: {money(value.base)}, "
         f"từ {money(value.low)} đến {money(value.high)}",
         f"  Chênh lệch: {signed(evaluation.margin)}",
-        "  Điểm hòa vốn: "
-        + (
-            "không đạt trong mức ăn được xét"
-            if even.base is None
-            else f"từ {even.base} g trở lên"
-        ),
+        f"  Điểm hòa vốn: {_break_even_text(evaluation.break_even)}",
     ]
-    if evaluation.is_conclusive:
-        flips = [
-            f"{percent(size)} thì thành “{VERDICTS[verdict]}”"
-            for size, verdict in (
-                (change.down_percent, change.down_to),
-                (change.up_percent, change.up_to),
-            )
-            if size is not None
-        ]
-        if flips:
-            lines.append("  Nếu mọi giá nguyên liệu đổi " + "; ".join(flips))
     if evaluation.items:
         lines.append(f"\nGỢI Ý THỰC ĐƠN ({evaluation.edible_g} g)")
         lines += [
@@ -363,6 +373,47 @@ def evaluation_text(evaluation: Evaluation) -> str:
             for item in evaluation.items
         ]
     return "\n".join(lines)
+
+
+def _analysis_text(evaluation: Evaluation) -> str | None:
+    """The second layer: how fragile the answer is."""
+    if not evaluation.is_conclusive or not evaluation.has_usable_dishes:
+        return None
+    lines = []
+    first, stable = evaluation.first_break_even.base, evaluation.break_even.base
+    if first is not None:
+        line = f"  Điểm hòa vốn đầu tiên: {first} g"
+        if stable is None:
+            line += "; ăn nhiều hơn có lúc giá trị lại xuống dưới giá vé, chưa có điểm ổn định"
+        elif stable != first:
+            line += f"; ăn nhiều hơn có lúc giá trị lại xuống dưới giá vé, ổn định từ {stable} g"
+        else:
+            line += ", cũng là điểm ổn định"
+        lines.append(line)
+    change = evaluation.sensitivity
+    for word, size, verdict in (
+        ("giảm", change.down_percent, change.down_to),
+        ("tăng", change.up_percent, change.up_to),
+    ):
+        if size is not None:
+            tiny = abs(size) < 0.05
+            amount = "dù chỉ một chút" if tiny else f"{abs(size):.1f}%".replace(".", ",")
+            lines.append(
+                f"  Mọi giá nguyên liệu {word} {amount} thì kết luận thành “{VERDICTS[verdict]}”"
+            )
+    return "\n".join(["PHÂN TÍCH CHUYÊN SÂU", *lines]) if lines else None
+
+
+def _style_text(other: Evaluation) -> str:
+    text = f"  {STYLES[other.style]}: {VERDICTS[other.verdict]}"
+    if not other.is_conclusive or not other.has_usable_dishes:
+        return text
+    return (
+        f"{text}, giá trị {money(other.value.base)} "
+        f"(từ {money(other.value.low)} đến {money(other.value.high)}), "
+        f"chênh lệch {signed(other.margin)}, "
+        f"điểm hòa vốn {_break_even_text(other.break_even)}"
+    )
 
 
 def _value_text(evaluation: Evaluation) -> str:
@@ -390,22 +441,24 @@ def _not_chosen_text(entry: NotChosen) -> str:
 
 
 def advice_text(advice: Advice, *, explain: bool = False) -> str:
+    """The answer, one reference, one question and every caution. The rest needs `explain`."""
     evaluation = advice.evaluation
+    # Stars only act on Personalized, so a diner who gave some must see that style.
+    all_styles = explain or bool(evaluation.profile.stars)
+    others = advice.other_styles if all_styles else advice.other_styles[:1]
+    questions = advice.questions if explain else advice.questions[:1]
     blocks = [
         f"{advice.restaurant.name}, vé {advice.tier.name}",
         evaluation_text(evaluation),
-        "CÁCH ĂN KHÁC\n"
-        + "\n".join(
-            f"  {STYLES[o.style]}: {VERDICTS[o.verdict]}"
-            + (f", {_value_text(o)}" if o.is_conclusive else "")
-            for o in advice.other_styles
-        ),
-        "NÊN HỎI NHÀ HÀNG\n"
-        + "\n".join(
-            f"  [{PRIORITIES[q.priority]}] {question_text(q, evaluation)}"
-            for q in advice.questions
-        ),
+        "ĐỐI CHIẾU CÁCH ĂN KHÁC\n" + "\n".join(map(_style_text, others)),
     ]
+    if questions:
+        lines = [f"  [{PRIORITIES[q.priority]}] {question_text(q, evaluation)}" for q in questions]
+        if hidden := len(advice.questions) - len(questions):
+            lines.append(f"  Còn {hidden} câu khác, xem bằng --explain")
+        blocks.append("NÊN HỎI NHÀ HÀNG\n" + "\n".join(lines))
+    if explain and (analysis := _analysis_text(evaluation)):
+        blocks.append(analysis)
     if explain and advice.not_chosen:
         blocks.append(
             "VÌ SAO KHÔNG CHỌN\n" + "\n".join(_not_chosen_text(e) for e in advice.not_chosen)
@@ -422,21 +475,29 @@ def advice_text(advice: Advice, *, explain: bool = False) -> str:
 
 
 def comparison_text(
-    comparison: Comparison, restaurant: Restaurant, first_name: str, second_name: str
+    comparison: Comparison,
+    restaurant: Restaurant,
+    first_name: str,
+    second_name: str,
+    reference: Comparison | None = None,
 ) -> str:
-    headline = {
+    headlines = {
         ComparisonOutcome.FIRST: f"{first_name} hợp lý hơn với hồ sơ này",
         ComparisonOutcome.SECOND: f"{second_name} hợp lý hơn với hồ sơ này",
         ComparisonOutcome.NEITHER: "Cả hai hạng đều không đáng với hồ sơ này",
         ComparisonOutcome.INSUFFICIENT_DATA: "Chưa đủ dữ liệu để so sánh",
-    }[comparison.outcome]
+    }
     named = {first_name: comparison.first, second_name: comparison.second}
     rows = [
         f"  {name}: {VERDICTS[e.verdict]}, giá {exact_money(e.price)}, {_value_text(e)}"
         for name, e in named.items()
     ]
-    style = f"  Tính theo cách ăn “{STYLES[comparison.first.style]}”."
-    table = "\n".join([f"SO SÁNH: {headline}", *rows, style])
+    rows.append(f"  Tính theo cách ăn “{STYLES[comparison.first.style]}”.")
+    if reference is not None:
+        rows.append(
+            f"  Đối chiếu “{STYLES[reference.first.style]}”: {headlines[reference.outcome]}"
+        )
+    table = "\n".join([f"SO SÁNH: {headlines[comparison.outcome]}", *rows])
     return f"{table}\n\n{_notes_block(restaurant, _shared_notes(named))}"
 
 
