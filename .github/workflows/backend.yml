@@ -1,0 +1,74 @@
+name: Backend
+
+on:
+  pull_request:
+    paths: ["backend/**", "docs/sprint/data/**", ".github/workflows/backend.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**", "docs/sprint/data/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  test:
+    name: Test, Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[api,dev]"
+      - run: python -m pip freeze --exclude-editable
+      - run: python -W error::ResourceWarning -m unittest
+      - run: python -m examples.api_demo
+      - name: Start the real server and ask it once
+        run: |
+          SMART_BUFFET_DB="$RUNNER_TEMP/serve.sqlite3" smart-buffet serve &
+          for _ in $(seq 20); do
+            curl --silent --fail http://127.0.0.1:8000/api/v1/health && break
+            sleep 0.5
+          done
+          curl --silent --fail http://127.0.0.1:8000/docs > /dev/null
+          ss -ltn | grep ':8000'
+          ! ss -ltn | grep -E '(0\.0\.0\.0|\*|\[::\]):8000'
+          kill %1
+
+  quality:
+    name: Lint, types and dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e ".[api,dev]" pip-audit pip-licenses
+      - run: ruff check --output-format=concise .
+        if: always()
+      - run: ruff format --diff .
+        if: always()
+      - run: mypy
+        if: always()
+      - run: pip-audit --skip-editable
+        if: always()
+      - run: pip-licenses --packages fastapi starlette pydantic pydantic_core uvicorn python-multipart httpx anyio
+        if: always()
