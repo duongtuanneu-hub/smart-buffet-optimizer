@@ -189,6 +189,22 @@ class Editing(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.editor.record_allergen_answer("mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED)
 
+    def test_a_late_answer_does_not_stick_to_a_changed_dish(self):
+        def answer(**asked):
+            return self.editor.record_allergen_answer(
+                "mau", "suon-heo", CRUSTACEANS, AllergenStatus.NOT_REPORTED, **asked
+            )
+
+        old = self.stored("suon-heo")
+        asked = {"asked_name": old.name.upper(), "asked_group": old.group}
+        answer(**asked)
+        for changes in (DishChanges(name="Sườn sốt tôm"), DishChanges(old.name, DishGroup.DIMSUM)):
+            self.editor.update_dish("mau", "suon-heo", changes)
+            with self.assertRaises(ConflictError):
+                answer(**asked)
+            status = self.stored("suon-heo").allergen_status(CRUSTACEANS)
+            self.assertIs(status, AllergenStatus.UNVERIFIED)
+
     def test_moving_a_dish_out_of_shellfish_keeps_the_allergen(self):
         dish = Dish("x", "Há cảo tôm", DishGroup.CRUSTACEAN)
         self.restaurants.add(Restaurant("r", "R", (dish,), ()))

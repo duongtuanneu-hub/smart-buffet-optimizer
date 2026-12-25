@@ -142,18 +142,24 @@ class Wording(unittest.TestCase):
         asked = [q.dishes[0].id for q in questions if q.topic is QuestionTopic.ALLERGENS]
         self.assertEqual(asked, ["oc-huong", "ca-hoi", "ngao"])
 
+    def passed_with_all(self, result):
+        dishes = result.menu.dishes(Eligibility.ELIGIBLE, Eligibility.UNVERIFIED)
+        value = Evaluator().value_range(dishes, result.profile, result.style, result.assumptions)
+        return value.passed(result.price)
+
     def test_the_dish_that_blocks_the_verdict_is_asked_about_first(self):
-        # Portions of 300 g break the 250 g cap in the base scenario, but fit in the low one.
+        # The meat reaches the price in the high scenario only: its base value says nothing.
         def dish(name, group, price, grams, **answers):
             return Dish(name, name, group, PriceReference(price, Provenance.USER), grams, **answers)
 
         asked = {AllergenGroup.CRUSTACEANS: AllergenStatus.NOT_REPORTED}
         dishes = (
             dish("ca", DishGroup.FISH, 500000, 50, allergens=asked),
-            dish("thit", DishGroup.MEAT, 1000000, 300),
+            dish("thit", DishGroup.MEAT, 600000, 100),
         )
         person = diner(450, AllergenGroup.CRUSTACEANS)
-        result = Evaluator().evaluate(dishes, 150000, person, EatingStyle.MAX_VALUE)
+        result = Evaluator().evaluate(dishes, 200000, person, EatingStyle.MAX_VALUE)
+        self.assertEqual(self.passed_with_all(result), 1)
         self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
         first = questions_for(result, Evaluator())[0]
         self.assertEqual((first.priority, first.dishes), (Priority.HIGH, (dishes[1],)))

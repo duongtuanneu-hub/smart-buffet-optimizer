@@ -55,7 +55,9 @@ Trùng nghĩa là cùng tên, không phân biệt hoa thường và khoảng tr�
 | `update` | Sửa món cũ. Ô bỏ trống giữ giá trị cũ; không gỡ món khỏi hạng vé nào |
 | `create` | Tạo món khác, phải có `new_name` chưa dùng |
 
-Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58).
+Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58). Khi ghi câu trả lời, nên gửi kèm `asked_name` và `asked_group` là tên và nhóm món lúc hỏi: món đã bị đổi thì trả 409, để câu trả lời không gán nhầm cho món mới.
+
+Đổi giá một món qua `PATCH` hoặc `update` thì giá hàng hấp sẵn của món đó bị xóa, vì hai giá được thu thập cùng nhau. API chưa có chỗ nhập lại giá này.
 
 ## 3. Request và response của `/advice`
 
@@ -91,7 +93,7 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 | `evaluation.gaps` | Vì sao chưa kết luận được |
 | `evaluation.provisional` | `true` khi chưa đủ dữ liệu: các số bên dưới chỉ tính trên món đủ thông tin, không được trình bày như kết quả |
 | `evaluation.reference_value` | Giá trị thấp, cơ sở, cao. `null` khi chưa có món nào dùng được, không phải 0 |
-| `evaluation.margin`, `break_even_g`, `sensitivity` | Chênh lệch, điểm hòa vốn, mức đổi giá làm đổi kết luận. Kết luận sau khi đổi giá có thể là `insufficient_data`. `sensitivity` là `null` khi `provisional` |
+| `evaluation.margin`, `break_even_g`, `sensitivity` | Chênh lệch, điểm hòa vốn, mức đổi giá làm đổi kết luận. Kết luận sau khi đổi giá có thể là `insufficient_data`. `sensitivity` là `null` khi `provisional`. Khi món chưa rõ về dị ứng có thể làm đổi kết luận sớm hơn, phần trăm là `null` và kết luận sau khi đổi giá là `insufficient_data` |
 | `evaluation.menu` | Món, số phần, gram, giá trị, nguồn giá, độ tin cậy |
 | `evaluation.not_usable` | Món bị loại và lý do |
 | `evaluation.first_break_even_g` | Điểm hòa vốn đầu tiên, chỉ hiện trong phân tích chuyên sâu; `break_even_g` là điểm ổn định (D-48) |
@@ -109,11 +111,13 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 
 | HTTP | Khi nào |
 | :--- | :--- |
-| 403 | Từ máy khác, tên miền lạ, hoặc yêu cầu ghi từ website khác |
+| 400, 405 | Request không đọc được, sai method |
+| 403 | Từ máy khác, qua proxy, tên miền lạ, hoặc yêu cầu ghi từ website khác |
 | 404 | Không có nhà hàng, hạng vé hoặc món |
 | 409 | Trái với điều đã ghi: báo "không có" cho chất mà món đã biết là có, trùng tên, nhập trùng món |
 | 413, 415 | File quá 2 MB, sai loại |
 | 422 | Dữ liệu sai quy tắc |
+| 500 | Lỗi không lường trước; không nói gì về nội dung đã gửi |
 | 503 | Database đang bận hoặc không đọc được |
 
 - Lỗi không bao giờ lặp lại giá trị người dùng gửi, vì đó có thể là thông tin dị ứng. Tên trường lạ cũng không được nhắc lại.

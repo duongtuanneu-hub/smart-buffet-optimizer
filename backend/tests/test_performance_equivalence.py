@@ -150,8 +150,6 @@ class AgainstFullSolves(unittest.TestCase):
             self.solve(self.items(dishes, person, style, assumptions, s), person, style)[0][1]
             for s in Scenario
         )
-        if style is EatingStyle.MAX_VALUE:
-            return [low, base, high]
         return [min(low, base), base, max(high, base)]
 
     def assertClose(self, actual, expected):
@@ -347,11 +345,21 @@ class SharedTables(unittest.TestCase):
                     if not first and not second and unverified and unanswered:
                         first = second = self.moves(result, (*unverified, *unanswered))
                     # D-59: or answers of "it contains that" would leave too few valued dishes.
-                    valued = len(result.menu.dishes(Eligibility.ELIGIBLE)) + len(unanswered)
-                    known = valued + len(result.menu.dishes(Eligibility.MISSING_DATA))
-                    enough_now = 10 * (valued + len(unverified)) >= 7 * (known + len(unverified))
-                    if result.passed < 3 and enough_now and 10 * valued < 7 * known:
-                        first = True
+                    usable = len(result.menu.dishes(Eligibility.ELIGIBLE))
+                    missing = len(result.menu.dishes(Eligibility.MISSING_DATA))
+                    now, without_unverified, without_both = (
+                        10 * valued >= 7 * (valued + missing)
+                        for valued in (
+                            usable + len(unanswered) + len(unverified),
+                            usable + len(unanswered),
+                            usable,
+                        )
+                    )
+                    if result.passed < 3 and now:
+                        if not without_unverified:
+                            first = True
+                        elif not without_both:
+                            second = True
                     self.assertEqual(DataGap.ALLERGENS_UNVERIFIED in result.gaps, first)
                     self.assertEqual(DataGap.ALLERGENS_UNANSWERED in result.gaps, second)
                     blocked += first or second

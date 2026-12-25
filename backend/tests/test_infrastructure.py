@@ -294,7 +294,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("99.494đ", out)
         self.assertNotIn("dữ liệu mẫu", out)
         self.assertIn("Bỏ qua dòng 3", err)
-        self.assertIn("--precooked không có tác dụng", err)
+        self.assertIn("giả định đó không có tác dụng", out)
 
     def test_dishes_can_be_named(self):
         rows = "Ba chỉ bò,thit,365000,100\nGhẹ,giap_xac,5000,100\n"

@@ -101,7 +101,8 @@ def name_key(name: str) -> str:
 def clean_text(value: object, field_name: str, max_length: int = MAX_NAME_LENGTH) -> str:
     if not isinstance(value, str):
         raise ValidationError(field_name, "must be text")
-    text = normalize_name(value)
+    # Normalising takes quadratic time on some texts, so an absurdly long one is refused first.
+    text = normalize_name(value) if len(value) <= 4 * max_length else ""
     if not text or len(text) > max_length:
         raise ValidationError(field_name, f"must have 1 to {max_length} characters")
     return text

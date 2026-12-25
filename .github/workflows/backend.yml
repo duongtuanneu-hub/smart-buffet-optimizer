@@ -28,10 +28,10 @@ jobs:
       matrix:
         python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -c requirements.lock -e ".[api,dev]"
@@ -45,7 +45,11 @@ jobs:
             curl --silent --fail http://127.0.0.1:8000/api/v1/health && break
             sleep 0.5
           done
-          curl --silent --fail http://127.0.0.1:8000/docs > /dev/null
+          # The documentation must really draw itself, with its content security policy on.
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 \
+            --dump-dom http://127.0.0.1:8000/docs > "$RUNNER_TEMP/docs.html"
+          grep -o 'class="opblock opblock-[a-z]*"' "$RUNNER_TEMP/docs.html" | sort | uniq -c
+          test "$(grep -o 'class="opblock opblock-[a-z]*"' "$RUNNER_TEMP/docs.html" | wc -l)" -eq 14
           ss -ltn | grep ':8000'
           ! ss -ltn | grep -E '(0\.0\.0\.0|\*|\[::\]):8000'
           kill %1
@@ -55,10 +59,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: python -m pip install -c requirements.lock -e ".[api,dev]"

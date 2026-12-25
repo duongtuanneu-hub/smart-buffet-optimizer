@@ -181,18 +181,13 @@ def _record_answers(
     return restaurants.get(restaurant.id)
 
 
-def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant) -> None:
+def _warn_about_unused_stars(args: argparse.Namespace) -> None:
     named = [EatingStyle(s) for s in (args.style, getattr(args, "to_style", None)) if s]
     styles = named or [DEFAULT_POLICY.default_style]
     rated = args.like or args.rate or getattr(args, "to_rate", None)
     if rated and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
         print(
             "Lưu ý: mức yêu thích chỉ tác động tới cách ăn theo sở thích (--style personalized).",
-            file=sys.stderr,
-        )
-    if args.precooked and not any(dish.precooked_price for dish in restaurant.dishes):
-        print(
-            "Lưu ý: thực đơn này không có giá hàng hấp sẵn nên --precooked không có tác dụng.",
             file=sys.stderr,
         )
 
@@ -224,7 +219,7 @@ def _request(
         assumptions=MealAssumptions(args.precooked, args.max_portions),
         answered=frozenset(QuestionTopic(topic) for topic in args.answered),
     )
-    _warn_about_unused_options(args, restaurant)
+    _warn_about_unused_stars(args)
     return request
 
 

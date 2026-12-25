@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -12,6 +11,7 @@ from smart_buffet.domain.errors import ValidationError
 
 # Not a setting on purpose: there is no login yet, so only this computer may connect (D-56).
 HOST = "127.0.0.1"
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,8 +31,11 @@ class Settings:
         if seed not in ("true", "false"):
             raise ValidationError("SMART_BUFFET_SEED_DEMO", "must be true or false")
         level = env.get("SMART_BUFFET_LOG_LEVEL", "INFO").upper()
-        if level not in logging.getLevelNamesMapping():
-            raise ValidationError("SMART_BUFFET_LOG_LEVEL", "must be a logging level")
+        # NOTSET is left out: the web server would then trace whole requests, addresses included.
+        if level not in LOG_LEVELS:
+            raise ValidationError(
+                "SMART_BUFFET_LOG_LEVEL", f"must be one of {', '.join(LOG_LEVELS)}"
+            )
         database = env.get("SMART_BUFFET_DB")
         return cls(
             database=Path(database).expanduser() if database else default_database(),

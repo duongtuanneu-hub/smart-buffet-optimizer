@@ -1,16 +1,41 @@
 # Backend
 
-Lõi Python của Smart Buffet Optimizer. Hiện dùng qua dòng lệnh; API và giao diện web chưa có.
+Backend Python của Smart Buffet Optimizer: API FastAPI, lưu trữ SQLite và dòng lệnh. **Chỉ chạy trên máy cá nhân:** API chưa có đăng nhập, nên luôn nghe ở `127.0.0.1` và không có tùy chọn đổi (D-56).
 
-Cần Python 3.11 trở lên. Không cần cài thêm thư viện nào.
+Cần Python 3.11 trở lên. Dòng lệnh và lõi tính toán không cần thư viện nào; API cần cài thêm.
 
-## Chạy
-
-Từ thư mục gốc của repo:
+## Chạy API
 
 ```bash
 cd backend
-export PYTHONPATH=src
+python3 -m venv .venv
+.venv/bin/python -m pip install -c requirements.lock -e ".[api,dev]"
+.venv/bin/smart-buffet serve
+```
+
+Mở http://127.0.0.1:8000/docs để xem và thử mọi endpoint. Lần chạy đầu tạo database và thêm hai nhà hàng mẫu; chạy lại không tạo trùng và không ghi đè chỗ bạn đã sửa.
+
+Demo 14 bước, từ tạo nhà hàng đến khởi động lại, dùng database tạm riêng:
+
+```bash
+.venv/bin/python -m examples.api_demo
+```
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+| :--- | :--- | :--- |
+| `SMART_BUFFET_DB` | `~/.smart-buffet/smart_buffet.sqlite3` | File database |
+| `SMART_BUFFET_PORT` | `8000` | Cổng, từ 1024 đến 65535 |
+| `SMART_BUFFET_SEED_DEMO` | `true` | `false`: không thêm nhà hàng mẫu |
+| `SMART_BUFFET_LOG_LEVEL` | `INFO` | Mức log |
+
+Endpoint, ý nghĩa từng trường và mã lỗi: [tài liệu API](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md).
+
+**Database:** ứng dụng tự nâng cấp cấu trúc khi có phiên bản mới, không bao giờ tự xóa hay tạo lại file đang có. Muốn sao lưu thì tắt ứng dụng rồi chép file. Hồ sơ người ăn (sức ăn, dị ứng, sở thích) chỉ nằm trong từng request, không được lưu và không vào log.
+
+## Dòng lệnh
+
+```bash
+export PYTHONPATH=src                               # không cần nếu đã cài như trên
 
 python3 -m smart_buffet list                        # nhà hàng, vé, mã món, người ăn mẫu
 python3 -m smart_buffet evaluate                    # vé Premium, 450 g, cách ăn Cân bằng
@@ -21,30 +46,20 @@ python3 -m smart_buffet compare --capacity 600      # Premium so với Standard
 python3 -m smart_buffet what-if --to-capacity 300 --to-price 500000
 ```
 
-### Hỏi nhà hàng về dị ứng
+Các lệnh này đọc dữ liệu mẫu, không đọc database của API. Thêm `--json` để lấy kết quả dạng JSON, `--help` để xem đủ tùy chọn. Tham số gõ trên dòng lệnh có thể còn trong lịch sử của terminal.
 
-Kết quả hiện một câu đáng hỏi nhất. Có câu trả lời thì chạy lại, thứ tự được tính lại:
+Kết quả hiện một câu đáng hỏi nhà hàng nhất. Có câu trả lời thì chạy lại, thứ tự được tính lại:
 
 ```bash
-python3 -m smart_buffet evaluate --restaurant chua-hoi --allergen crustaceans
 python3 -m smart_buffet evaluate --restaurant chua-hoi --allergen crustaceans \
   --answer "Sashimi cá hồi:crustaceans=khong"
 ```
 
 Câu trả lời là `co`, `khong` hoặc `khong-ro`, chỉ dùng cho lần chạy đó. `--answered precooked` để không nhắc lại một câu hỏi chung.
 
-Thêm `--json` để lấy kết quả dạng JSON, `--help` để xem đủ tùy chọn.
+## File CSV thực đơn
 
-Muốn có lệnh `smart-buffet` ngắn gọn thì cài vào môi trường ảo:
-
-```bash
-python3 -m venv .venv && .venv/bin/python -m pip install -e .
-.venv/bin/smart-buffet evaluate
-```
-
-## Đánh giá thực đơn của bạn
-
-Tạo file CSV, mã UTF-8. Ô giá hoặc khối lượng chưa biết thì để trống.
+Mã UTF-8. Ô giá hoặc khối lượng chưa biết thì để trống.
 
 ```csv
 ten_mon,nhom,gia_kg,gram_phan,ty_le_an_duoc
@@ -55,20 +70,35 @@ Rau muống xào,rau,40000,80,100
 
 `nhom` là một trong: `giap_xac`, `nhuyen_the`, `ca`, `thit`, `rau`, `tinh_bot`, `dimsum`, `trang_mieng`. `gram_phan` là khối lượng khi mua, gồm cả vỏ và xương. Cột `ty_le_an_duoc` (phần trăm) có thể bỏ, khi đó tính là 100.
 
-```bash
-python3 -m smart_buffet evaluate-csv --file menu.csv --price 399000 --tax 8
-```
+- API: gửi file tới `/menu-previews/csv` để xem trước, rồi gửi các món đã xem tới `/restaurants/{id}/dishes` để lưu.
+- Dòng lệnh: `python3 -m smart_buffet evaluate-csv --file menu.csv --price 399000 --tax 8`
 
-Món nhập từ CSV chưa có câu trả lời nào về dị ứng, nên người khai dị ứng sẽ thấy các món đó bị loại. `--avoid`, `--like`, `--rate` và `--answer` nhận tên món hoặc mã món.
+Món nhập từ CSV chưa có câu trả lời nào về dị ứng, nên người khai dị ứng sẽ thấy các món đó bị loại.
 
 ## Kiểm thử
 
 ```bash
-cd backend
-PYTHONPATH=src python3 -m unittest
+PYTHONPATH=src python3 -m unittest           # chưa cài thư viện thì phần API được bỏ qua
+.venv/bin/python -m unittest                 # đủ cả API
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
 ```
 
-Bộ test gồm 54 test vector ở `docs/sprint/data/`, 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp, số liệu của prototype, cổng dị ứng, nhập dữ liệu sai và dòng lệnh.
+GitHub Actions chạy tất cả trên Python 3.11 đến 3.14, thêm demo, khởi động server thật và kiểm tra lỗ hổng của thư viện: [backend.yml](../.github/workflows/backend.yml).
+
+## Hiệu năng
+
+`PYTHONPATH=src python3 -m benchmarks.benchmark_engine`, đo trên Mac chip Apple, Python 3.14. "Slider" là tính lại cả ba cách ăn; "đầy đủ" có thêm câu hỏi và lý do không chọn từng món.
+
+| Số món | Chưa hỏi dị ứng | Sức ăn | Slider, trước → sau | Đầy đủ, trước → sau |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 | 20% | 450 g | 157 → 35 ms | 425 → 57 ms |
+| 100 | 20% | 450 g | 1.056 → 87 ms | 3.158 → 151 ms |
+| 200 | 20% | 800 g | 4.151 → 157 ms | 14.051 → 296 ms |
+| 500 | 0% | 450 g | 264 → 105 ms | 10.814 → 187 ms |
+
+Cột "trước" đo một lần, khi máy đang chạy bốn phép đo cùng lúc, nên có thể cao hơn thực tế. Đây là thời gian tính của một người trên một máy, chưa phải load test nhiều người dùng.
+
+Trước đây mỗi món chưa hỏi và mỗi món không được chọn đều phải giải lại cả bài toán. Nay một lần giải được dùng lại cho mọi câu hỏi "nếu thêm món này". Bảng tính chỉ sống trong một request, không dùng chung giữa người dùng.
 
 ## Cấu trúc
 
@@ -76,21 +106,23 @@ Bộ test gồm 54 test vector ở `docs/sprint/data/`, 400 thực đơn ngẫu 
 | :--- | :--- | :--- |
 | `domain` | Nhà hàng, vé, món, hồ sơ người ăn, validation | – |
 | `engine` | Lọc dị ứng, tối ưu, kết luận, so sánh, câu hỏi | `domain` |
-| `application` | Các việc người dùng làm: hỏi ý kiến, what-if, sửa thực đơn | `domain`, `engine` |
-| `infrastructure` | Đọc JSON, CSV; lưu trong bộ nhớ | `domain` |
-| `presentation.py`, `cli.py` | Câu chữ tiếng Việt, JSON, dòng lệnh | Mọi phần trên |
+| `application` | Các việc người dùng làm: hỏi ý kiến, what-if, sửa và nhập thực đơn; khai báo nơi lưu cần có gì | `domain`, `engine` |
+| `infrastructure` | SQLite và migration, đọc JSON, CSV, nơi lưu trong bộ nhớ | `domain`, `application` |
+| `presentation.py` | Câu chữ tiếng Việt và JSON của kết quả, dùng chung cho API và dòng lệnh | Các phần trên |
+| `api`, `cli.py` | FastAPI và dòng lệnh | Mọi phần trên |
 
-Luồng dữ liệu: file dữ liệu → `Restaurant` → lọc món theo hồ sơ → tối ưu ở ba kịch bản giá → so với giá vé → kết luận và câu hỏi.
+Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo hồ sơ → tối ưu ở ba kịch bản giá → so với giá vé → kết luận và câu hỏi.
 
-- **Tham số còn chờ PO** nằm hết ở [policy.py](src/smart_buffet/engine/policy.py), ghi rõ mã P-xx.
+- **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/engine/policy.py), ghi rõ mã P-xx.
 - **Dữ liệu mẫu** ở [demo_catalog.json](src/smart_buffet/data/demo_catalog.json). Nhà hàng và câu trả lời dị ứng là hư cấu.
-- **Hồ sơ người ăn** chỉ sống trong một lần chạy, không được lưu và không vào log. Tham số gõ trên dòng lệnh có thể còn trong lịch sử của terminal.
+- **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/application/ports.py).
+- **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.
 
 ## Giới hạn
 
-- Sửa món và ghi câu trả lời dị ứng đã có trong `application`, nhưng chưa có lệnh, vì chưa có nơi lưu lâu dài (P-09).
-- Thông báo lỗi dữ liệu còn bằng tiếng Anh, ví dụ `profile.capacity_g: must be from 150 to 800`.
-- Thực đơn rất lớn tính chậm: 200 món, 100 món chưa hỏi dị ứng, sức ăn 800 g có thể mất vài giây.
+- Chưa có tài khoản, nên chưa được mở ra mạng LAN hay internet. Câu trả lời dị ứng ghi vào nhà hàng dùng chung cho mọi người dùng database đó.
+- Thông báo lỗi dữ liệu còn bằng tiếng Anh, ví dụ `must be from 150 to 800`.
 - Chưa có AI, đọc văn bản dán vào hay lấy thực đơn từ website.
-- Với Cân bằng và Theo sở thích, bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món. Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
+- Bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món (D-59). Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.
+- Chưa kiểm trên Windows.

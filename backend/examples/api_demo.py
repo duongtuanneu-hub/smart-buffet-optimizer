@@ -16,6 +16,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from smart_buffet.api.app import create_app
+from smart_buffet.presentation import exact_money, money
 from smart_buffet.settings import Settings
 
 MENU = """ten_mon,nhom,gia_kg,gram_phan,ty_le_an_duoc
@@ -65,7 +66,8 @@ def run_demo(database: Path, say: Callable[[str], None] = print) -> None:
                 {"name": "Premium", "list_price": 399000, "tax_percent": 8},
             )
         )
-        say(f"4. Hai vé: {standard['payable_price']:,}đ và {premium['payable_price']:,}đ")
+        prices = [exact_money(tier["payable_price"]) for tier in (standard, premium)]
+        say(f"4. Hai vé: {prices[0]} và {prices[1]}")
 
         preview = call(
             "POST", "menu-previews/csv", files={"file": ("menu.csv", MENU.encode(), "text/csv")}
@@ -97,8 +99,8 @@ def run_demo(database: Path, say: Callable[[str], None] = print) -> None:
         check([s["style"] for s in styles] == ["balanced", "max_value", "personalized"], "3 cách")
         say("7-8. Không dị ứng, 450 g:")
         for style in styles:
-            value = style["reference_value"]["base"]
-            say(f"     {style['style']}: {style['verdict_label']}, giá trị {value:,}đ")
+            value = money(style["reference_value"]["base"])
+            say(f"     {style['style']}: {style['verdict_label']}, giá trị khoảng {value}")
 
         versus = call("POST", "comparisons", json={**ticket, "other_tier_id": standard["id"]})
         say(f"9. Premium so với Standard: {versus['outcome']}")
@@ -119,11 +121,12 @@ def run_demo(database: Path, say: Callable[[str], None] = print) -> None:
         crab = f"{home}/dishes/{ids['Ghẹ hấp']}/allergens/crustaceans"
         call("PUT", crab, 409, json={"status": "not_reported"})
         answers = 0
+        names = {dish_id: name for name, dish_id in ids.items()}
         while advice["questions"][0]["topic"] == "allergens":
             dish_id = advice["questions"][0]["dish_ids"][0]
             answer = "contains" if dish_id == ids["Há cảo"] else "not_reported"
             address = f"{home}/dishes/{dish_id}/allergens/crustaceans"
-            call("PUT", address, json={"status": answer})
+            call("PUT", address, json={"status": answer, "asked_name": names[dish_id]})
             answers += 1
             advice = call("POST", "advice", json=ticket)
         shown = {item["dish_id"] for item in advice["evaluation"]["menu"]}

@@ -111,6 +111,14 @@ def notes(evaluation: Evaluation) -> list[str]:
         item.dish.precooked_price for item in evaluation.items
     ):
         result.append(LIVE_NOTE)
+    if evaluation.assumptions.precooked and not any(
+        status.dish.precooked_price for status in evaluation.menu.statuses
+    ):
+        result.append("Không món nào có giá hàng hấp sẵn nên giả định đó không có tác dụng.")
+    if evaluation.profile.capacity_g % evaluation.curve.step_g:
+        result.append(
+            f"Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính."
+        )
     if evaluation.near_threshold:
         result.append("Sát ngưỡng: thay đổi nhỏ về giá hoặc khẩu phần có thể làm đổi kết luận.")
     if evaluation.uncounted:
@@ -387,8 +395,6 @@ def evaluation_text(evaluation: Evaluation) -> str:
         f"  Cách ăn: {STYLES[evaluation.style]}, sức ăn {evaluation.profile.capacity_g} g",
     ]
     lines += [f"  - {gap_text(evaluation, gap)}" for gap in evaluation.gaps]
-    if evaluation.profile.capacity_g % evaluation.curve.step_g:
-        lines.append(f"  Sức ăn được làm tròn xuống bội số của {evaluation.curve.step_g} g để tính")
     if not evaluation.has_usable_dishes:
         lines.append(f"  Giá vé phải trả: {exact_money(evaluation.price)}")
         lines.append("  Giá trị tham chiếu: chưa có món nào dùng được để tính")

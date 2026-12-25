@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import subprocess
 import sys
@@ -348,13 +349,23 @@ class Integrity(DatabaseCase):
             self.store.get("mau")
         self.assertFalse(self.path.exists())
 
+    @unittest.skipIf(os.name == "nt", "Windows has no such permissions")
+    def test_only_the_owner_can_read_the_files(self):
+        with closing(sqlite3.connect(self.path)) as connection:
+            connection.execute("SELECT count(*) FROM dishes").fetchone()
+            files = list(self.path.parent.iterdir())
+            self.assertGreater(len(files), 1)
+            for file in files:
+                self.assertEqual(file.stat().st_mode & 0o077, 0, file.name)
+
     def test_nothing_about_a_diner_has_a_place_here(self):
         columns = {row[1] for table in TABLES for row in self.sql(f"PRAGMA table_info({table})")}
         self.assertFalse(columns & {"capacity_g", "stars", "profile", "avoided", "diner"})
 
     def test_an_update_cannot_rename_the_restaurant(self):
-        with self.assertRaises(ValueError):
-            self.store.update("mau", lambda r: replace(r, name="Khác"))
+        for store in (self.store, InMemoryRestaurants(CATALOG.restaurants)):
+            with self.assertRaises(ValueError):
+                store.update("mau", lambda r: replace(r, name="Khác"))
 
 
 if __name__ == "__main__":

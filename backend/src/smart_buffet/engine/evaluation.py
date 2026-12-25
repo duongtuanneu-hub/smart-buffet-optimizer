@@ -405,10 +405,9 @@ class MealTables:
         return limit if dish.max_portions is None else min(limit, dish.max_portions)
 
     def _range(self, low: float, base: float, high: float) -> ValueRange:
-        if self.is_plain_value:
-            return ValueRange(low, base, high)
-        # These styles rank by score, not money, so the cautious menu can come out worth more
-        # than the base one. Widen the range so that it always contains the base value.
+        # The cautious scenario can come out worth more than the base one: its smaller portions may
+        # fit where the real one does not, and some styles rank by score, not money. Such luck is
+        # no evidence for the ticket, so the range always contains the base value.
         return ValueRange(min(low, base), base, max(high, base))
 
     def _knapsack(self, scenario: Scenario) -> Knapsack:
@@ -625,14 +624,19 @@ class Evaluator:
         if not missing:
             return None
         unverified = len(menu.dishes(Eligibility.UNVERIFIED))
-        valued = len(tables.dishes) + len(menu.dishes(Eligibility.UNANSWERED)) + unverified
-        if valued < self.policy.min_valued_share * (valued + missing):
+        unanswered = len(menu.dishes(Eligibility.UNANSWERED))
+
+        def too_few(valued: int) -> bool:
+            return valued < self.policy.min_valued_share * (valued + missing)
+
+        if too_few(len(tables.dishes) + unanswered + unverified):
             return DataGap.TOO_FEW_VALUED_DISHES
         # "It does contain that" takes a dish off this diner's menu. If such answers could leave
         # too few valued dishes, the verdict already depends on them (D-59).
-        valued -= unverified
-        if valued < self.policy.min_valued_share * (valued + missing):
+        if too_few(len(tables.dishes) + unanswered):
             return DataGap.ALLERGENS_UNVERIFIED
+        if too_few(len(tables.dishes)):
+            return DataGap.ALLERGENS_UNANSWERED
         if tables.most_filled_g() < self.policy.min_filled_share * tables.capacity_g:
             return DataGap.CAPACITY_NOT_FILLED
         return None

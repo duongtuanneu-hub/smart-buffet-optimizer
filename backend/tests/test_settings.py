@@ -30,6 +30,7 @@ class FromEnvironment(unittest.TestCase):
             ("SMART_BUFFET_PORT", "²"),
             ("SMART_BUFFET_SEED_DEMO", "maybe"),
             ("SMART_BUFFET_LOG_LEVEL", "loud"),
+            ("SMART_BUFFET_LOG_LEVEL", "NOTSET"),
         ):
             with self.subTest(value), self.assertRaises(ValidationError) as caught:
                 Settings.from_env({name: value})

@@ -157,6 +157,14 @@ class AllergenAnswerIn(ApiModel):
         description="`contains` có; `not_reported` nhà hàng nói không dùng, vẫn có thể nhiễm "
         "chéo; `unanswered` nhà hàng không trả lời được"
     )
+    asked_name: Name | None = Field(
+        default=None,
+        description="Tên món lúc hỏi. Nên luôn gửi: món đã bị đổi tên thì câu trả lời bị từ chối "
+        "(409), không gán nhầm cho món mới",
+    )
+    asked_group: DishGroup | None = Field(
+        default=None, description="Nhóm món lúc hỏi, dùng như `asked_name`"
+    )
 
 
 # -- Stored data: responses --------------------------------------------------------------------

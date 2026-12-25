@@ -57,7 +57,11 @@ def install(app: FastAPI) -> None:
 def _expected(request: Request, error: Exception) -> Response:
     message = str(error)
     if isinstance(error, ValidationError):
-        return error_response(422, "validation_error", error.message, error.field)
+        # The models say `tier.dish_ids`; in the request that field is just `dish_ids`.
+        field = error.field
+        for model in ("restaurant.", "tier.", "dish."):
+            field = field.removeprefix(model)
+        return error_response(422, "validation_error", error.message, field)
     if isinstance(error, NotFoundError):
         return error_response(404, "not_found", message)
     if isinstance(error, DuplicateDishesError):

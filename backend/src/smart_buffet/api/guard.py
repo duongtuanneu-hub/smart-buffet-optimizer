@@ -39,6 +39,9 @@ def denial(scope: Scope) -> tuple[str, str] | None:
     if not client or not _is_loopback(client[0]):
         return "not_local", "only this computer may use the API"
     headers = Headers(scope=scope)
+    if "forwarded" in headers or "x-forwarded-for" in headers:
+        # A proxy on this computer makes everybody behind it look local.
+        return "not_local", "the API does not work behind a proxy"
     host = headers.get("host", "")
     # A foreign name that resolves to 127.0.0.1 would let its web page read everything.
     if host.rpartition(":")[0] not in LOCAL_NAMES and host not in LOCAL_NAMES:

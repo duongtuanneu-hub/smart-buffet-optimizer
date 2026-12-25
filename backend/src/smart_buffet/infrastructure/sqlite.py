@@ -7,6 +7,7 @@ class with the same four methods.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from collections import defaultdict
@@ -86,10 +87,13 @@ class SqliteRestaurants:
         """Never deletes or resets an existing file."""
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            # An existing file is left as it is. A new one is empty and only its owner may read it;
+            # SQLite gives the files it adds next to it the same permissions.
+            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         except OSError as error:
-            raise StorageError("the folder of the database cannot be created") from error
+            raise StorageError("the database file cannot be created or opened") from error
         restaurants = cls(path, busy_timeout_s)
-        with _storage_errors(), restaurants._connection("rwc") as connection:
+        with _storage_errors(), restaurants._connection() as connection:
             migrate(connection)
             _use_wal(connection, busy_timeout_s)
         return restaurants
@@ -162,10 +166,10 @@ class SqliteRestaurants:
     # -- Connections ---------------------------------------------------------------------------
 
     @contextmanager
-    def _connection(self, mode: Literal["rw", "rwc"] = "rw") -> Iterator[sqlite3.Connection]:
-        """`rw` fails when the file is gone, instead of quietly starting with an empty one."""
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        """Fails when the file is gone, instead of quietly starting with an empty one."""
         connection = sqlite3.connect(
-            f"{self._uri}?mode={mode}",
+            f"{self._uri}?mode=rw",
             uri=True,
             timeout=self._busy_timeout_s,
             isolation_level=None,  # transactions are opened and closed explicitly below

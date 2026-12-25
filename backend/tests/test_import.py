@@ -1,5 +1,6 @@
 """Saving dishes a restaurant may already have (D-57)."""
 
+import time
 import unittest
 
 from smart_buffet.application.menu_editor import (
@@ -79,6 +80,23 @@ class Importing(unittest.TestCase):
         result = self.save(DishEntry(crab.name, crab.group, price, on_duplicate=UPDATE))[0]
         self.assertEqual(result.changed, ())
         self.assertEqual(self.stored("ghe"), crab)
+
+    def test_confirming_a_group_is_reported_as_a_change(self):
+        guess = self.stored("chao-tom")
+        self.assertFalse(guess.classification_confirmed)
+        with self.assertRaises(DuplicateDishesError) as caught:
+            self.save(DishEntry(guess.name, guess.group))
+        change = caught.exception.conflicts[0].would_change
+        self.assertEqual(change, ("classification_confirmed",))
+
+    def test_an_endless_name_is_refused_quickly(self):
+        name = "a" + "\u0315\u0300" * 100_000  # takes minutes to normalise
+        started = time.perf_counter()
+        menu = parse_csv_menu(f"ten_mon,nhom,gia_kg,gram_phan\n{name[:100_000]},thit,1,1\n".encode())
+        with self.assertRaises(ValidationError):
+            self.save(DishEntry(name, DishGroup.MEAT))
+        self.assertLess(time.perf_counter() - started, 1)
+        self.assertEqual((menu.dishes, len(menu.errors)), ((), 1))
 
     def test_an_update_of_the_group_asks_about_allergens_again(self):
         self.save(DishEntry(self.rib.name, DishGroup.DIMSUM, on_duplicate=UPDATE))

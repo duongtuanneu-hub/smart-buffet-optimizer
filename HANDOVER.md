@@ -14,28 +14,30 @@ Không có.
 
 | Mục | Giá trị |
 | :--- | :--- |
-| Branch | `feature/15-python-core`, Issue [#15](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/15) |
-| Base | `feature/13-interactive-prototypes` (PR [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14)). Merge #14 trước, rồi đổi base của PR này sang `main` |
+| Branch | `feature/17-fastapi-sqlite`, Issue [#17](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/17), PR [#18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) |
+| Thứ tự merge | [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14) → [#16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) → #18. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main` |
 | Chưa commit | Không có. `SBO_VISUAL_REVIEW.zip` là file riêng của PO: không commit, không xóa |
 
 ## Đã xong
 
-Lõi Python ở `backend/`, chạy từ đầu đến cuối qua dòng lệnh, đã theo D-48 đến D-51. Cách chạy và cấu trúc: [backend/README.md](backend/README.md).
+Backend chạy từ đầu đến cuối: 14 endpoint, SQLite, dòng lệnh, demo 14 bước, CI. Cách chạy, cấu trúc, số đo và giới hạn: [backend/README.md](backend/README.md).
 
 ## Việc tiếp theo
 
-1. PO duyệt [đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md).
-2. Làm nơi lưu SQLite, lệnh sửa thực đơn, rồi API. Chưa viết phần nào trước khi có duyệt.
+1. PO review và merge ba PR theo thứ tự trên.
+2. Giao diện web: chờ PO chốt P-28 (framework) và P-37 (hướng thị giác).
+3. Đọc văn bản, URL và AI local: chờ P-11, P-12.
 
 ## Blocker
 
-- API và database chờ PO duyệt P-09, P-14, P-15, P-19.
+- Claude Code không cài được thư viện và không gọi được localhost trên máy PO, nên phần API chỉ được chạy trên GitHub Actions (B-04).
 
 ## Đối chiếu khi tiếp quản
 
 ```bash
 git status --short && git branch --show-current && git log --oneline -8
 cd backend && PYTHONPATH=src python3 -m unittest
+gh run list --branch feature/17-fastapi-sqlite --limit 3
 ```
 
 Kết quả lệch với bảng trên thì tin Git và sửa lại file này.

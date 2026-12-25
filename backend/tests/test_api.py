@@ -4,6 +4,7 @@ import importlib.util
 import json
 import logging
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -97,7 +98,13 @@ class Contract(ApiCase):
                     self.assertTrue(problem["schema"]["$ref"].endswith("/ErrorOut"))
 
     def test_documentation_opens_and_its_examples_work(self):
-        self.assertEqual(self.api.get("http://127.0.0.1:8000/docs").status_code, 200)
+        page = self.api.get("http://127.0.0.1:8000/docs")
+        self.assertEqual(page.status_code, 200)
+        policy = page.headers["content-security-policy"]
+        self.assertIn("connect-src 'self';", policy)
+        for address in re.findall(r"https://[^\"' ]+", page.text):
+            self.assertIn(address, policy)
+            self.assertRegex(address, r"@\d+\.\d+\.\d+/")
         spec = self.ok("GET", "http://127.0.0.1:8000/openapi.json")
         for path, body in (
             ("advice", "AdviceIn"),
@@ -188,7 +195,7 @@ class Flow(ApiCase):
         self.error("DELETE", f"restaurants/{mine}/dishes/ghe", 404, "not_found")
         body = {"name": "Vé", "list_price": 1, "dish_ids": ["ghe"]}
         self.error(
-            "POST", f"restaurants/{mine}/tiers", 422, "validation_error", "tier.dish_ids", json=body
+            "POST", f"restaurants/{mine}/tiers", 422, "validation_error", "dish_ids", json=body
         )
 
     def test_duplicates_are_reported_then_decided(self):
@@ -242,6 +249,19 @@ class AllergySafety(ApiCase):
         }
         self.assertEqual(reasons["ghe"], "contains_allergen")
 
+    def test_a_late_answer_does_not_stick_to_a_renamed_dish(self):
+        path = "restaurants/mau/dishes/suon-heo"
+        dishes = self.ok("GET", "restaurants/mau")["dishes"]
+        old = next(d for d in dishes if d["id"] == "suon-heo")
+        answer = {
+            "status": "not_reported",
+            "asked_name": old["name"],
+            "asked_group": old["group"],
+        }
+        self.ok("PUT", f"{path}/allergens/crustaceans", json=answer)
+        self.ok("PATCH", path, json={"name": "Sườn sốt tôm"})
+        self.error("PUT", f"{path}/allergens/crustaceans", 409, "conflict", json=answer)
+
     def test_unverified_is_not_an_answer(self):
         address = "restaurants/mau/dishes/suon-heo/allergens/crustaceans"
         self.error("PUT", address, 422, "validation_error", "status", json={"status": "unverified"})
@@ -290,7 +310,7 @@ class BadInput(ApiCase):
             (("advice", {**TICKET, "answered": ["allergens"]}), "answered[0]"),
             (("comparisons", {**TICKET, "other_tier_id": "premium"}), "other_tier_id"),
             (("what-ifs", {**TICKET, "changes": {"payable_price": 0}}), "changes.payable_price"),
-            (("restaurants", {"name": " \u200b "}), "restaurant.name"),
+            (("restaurants", {"name": " \u200b "}), "name"),
             (("restaurants", {"name": "x" * 201}), "name"),
             (("restaurants/mau/tiers", {"name": "V", "list_price": 1.5}), "list_price"),
             (("restaurants/mau/dishes", {"dishes": []}), "dishes"),
@@ -382,6 +402,8 @@ class Guard(ApiCase):
         self.ok("GET", "restaurants", headers={"host": "localhost:8000"})
 
     def test_other_computers_are_refused(self):
+        for header in ("X-Forwarded-For", "Forwarded"):
+            self.error("GET", "restaurants", 403, "not_local", headers={header: "x"})
         self.api = self.start(client="192.168.1.20")
         self.error("GET", "restaurants", 403, "not_local")
 

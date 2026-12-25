@@ -121,6 +121,15 @@ def record_allergen_answer(
 ) -> DishOut:
     """Chỉ ghi điều nhà hàng nói về món, không ghi ai hỏi.
 
-    Món đã biết là có chất đó thì không nhận câu trả lời ngược lại (409).
+    Món đã biết là có chất đó thì không nhận câu trả lời ngược lại (409). Món đã đổi tên hoặc
+    nhóm so với `asked_name`, `asked_group` thì cũng trả 409, phải hỏi lại.
     """
-    return DishOut.of(editor.record_allergen_answer(restaurant_id, dish_id, group, body.status))
+    dish = editor.record_allergen_answer(
+        restaurant_id,
+        dish_id,
+        group,
+        body.status,
+        asked_name=body.asked_name,
+        asked_group=body.asked_group,
+    )
+    return DishOut.of(dish)

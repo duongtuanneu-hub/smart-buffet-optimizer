@@ -1,6 +1,7 @@
-"""Builds the web application: `uvicorn --factory smart_buffet.api.app:create_app`.
+"""Builds the web application.
 
-Normally started with `python -m smart_buffet serve`, which only listens on this computer.
+Start it with `python -m smart_buffet serve` only: that listens on this computer alone and keeps
+addresses out of the log. Other ways of starting it do not promise that.
 """
 
 from __future__ import annotations
@@ -10,7 +11,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import HTMLResponse
 
 from smart_buffet import __version__
 from smart_buffet.api import errors
@@ -38,6 +41,15 @@ Vé buffet này có đáng với bạn không, trước khi mua?
 - Tham số của bộ tính và bộ giá mẫu là **tạm thời**, chưa được duyệt cho sản phẩm thật.
 """
 
+# The page at /docs shares its origin with the API, so it could read whatever is typed there. One
+# exact version, which the CDN never changes, and no connection to anywhere but this server.
+SWAGGER = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui"
+DOCS_POLICY = (
+    f"default-src 'none'; script-src 'unsafe-inline' {SWAGGER}-bundle.js; "
+    f"style-src 'unsafe-inline' {SWAGGER}.css; img-src data:; connect-src 'self'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+
 health_router = APIRouter(tags=["Hệ thống"])
 
 
@@ -60,9 +72,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         description=DESCRIPTION,
         lifespan=lifespan,
+        docs_url=None,  # replaced below
         redoc_url=None,
-        responses={422: {"model": ErrorOut}, 503: {"model": ErrorOut}},
+        responses={status: {"model": ErrorOut} for status in (403, 413, 422, 503)},
     )
+
+    @app.get("/docs", include_in_schema=False)
+    def documentation() -> HTMLResponse:
+        page = get_swagger_ui_html(
+            openapi_url="/openapi.json",
+            title=app.title,
+            swagger_js_url=f"{SWAGGER}-bundle.js",
+            swagger_css_url=f"{SWAGGER}.css",
+            swagger_favicon_url="data:,",
+        )
+        page.headers["Content-Security-Policy"] = DOCS_POLICY
+        return page
+
     errors.install(app)
     app.add_middleware(RequestGuard, max_body_bytes=MAX_BODY_BYTES)
     for router in (

@@ -40,8 +40,13 @@ class InMemoryRestaurants:
 
     def update(self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]) -> Restaurant:
         with self._lock:
-            changed = change(self.get(restaurant_id))
-            if changed.id != restaurant_id:
-                raise ValueError("a restaurant keeps its id")
+            before = self.get(restaurant_id)
+            changed = change(before)
+            if (changed.id, changed.name, changed.is_sample) != (
+                before.id,
+                before.name,
+                before.is_sample,
+            ):
+                raise ValueError("only dishes and ticket tiers can be updated")
             self._by_id[restaurant_id] = changed
             return changed
