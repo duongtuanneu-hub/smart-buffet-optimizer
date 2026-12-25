@@ -23,17 +23,19 @@ Cập nhật: 2026-12-25
 
 | Phần | Trạng thái |
 | :--- | :--- |
-| Domain, tối ưu ba phong cách ăn, kết luận, khoảng giá trị, điểm hòa vốn | Xong, có test |
+| Domain, tối ưu ba phong cách ăn, kết luận, khoảng giá trị, điểm hòa vốn ổn định và đầu tiên (D-48) | Xong, có test |
+| Mặc định Cân bằng, kèm Giá trị cao nhất để đối chiếu (D-49); sao cho từng món (D-50) | Xong, có test |
+| Thử từng món chưa xác minh dị ứng, xếp lại câu hỏi sau mỗi câu trả lời (D-51) | Xong, có test |
 | So sánh hạng vé, thử thay đổi, câu hỏi cho nhà hàng, giải thích | Xong, có test |
 | Loại món theo dị ứng, mặc định từ chối (D-16) | Xong, có test. Món thuộc nhóm giáp xác, nhuyễn thể, cá luôn được coi là có chất đó, kể cả khi có câu trả lời ngược lại; PO xác nhận cùng P-17 (BR-29) |
 | Import CSV có xem trước; sửa và xóa món | Xong trong lõi. Sửa và xóa chưa có lệnh để dùng |
 | Lưu dữ liệu | Chỉ đọc file JSON và giữ trong bộ nhớ; database chờ P-09 |
 | API, giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ PO duyệt API và P-11, P-12, P-28 |
-| Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm, lấy từ prototype; chờ P-10, P-17, P-31 |
+| Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm, lấy từ prototype; chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
 
-**Test:** PASS, 82 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
+**Test:** PASS, 98 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
 
-**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Đã sửa lỗi nặng và các lỗi vừa; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
+**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Review thứ hai trên bản sửa `10d7a6a`: 8 lỗi, không có món chưa xác minh nào lọt vào kết quả; đã sửa cả 8. Đã sửa lỗi nặng và các lỗi vừa của vòng đầu; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
 
 **NOT VERIFIED:** cài bằng `pip install -e .`, lệnh `smart-buffet`, chạy trên Windows, khả năng bắt lỗi của bộ test (mutation testing bị chặn quyền).
 
@@ -77,7 +79,7 @@ Cập nhật: 2026-12-25
 
 ## Việc tiếp theo
 
-1. PO review và merge PR #14. PO gửi nội dung bốn quyết định P-40 và mô tả Premium Minimalism (P-37).
+1. PO review và merge PR #14.
 2. PO duyệt [đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md). Sau đó làm nơi lưu SQLite, lệnh sửa thực đơn và API. PO quyết định stack giao diện (P-28), mức dùng ảnh và landing page (P-39).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.

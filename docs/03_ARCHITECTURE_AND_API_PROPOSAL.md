@@ -2,7 +2,7 @@
 
 Ngày 2026-12-25. **Đề xuất của AI, chờ PO duyệt.** Duyệt tài liệu này là chốt P-09, P-14, P-15 và P-19 theo cột "Đề xuất" ở mục 1. Phần lõi Python (`backend/`) đã chạy và không phụ thuộc các lựa chọn này.
 
-Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md) khi được duyệt; đã tính D-30 đến D-35 và D-46.
+Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md) khi được duyệt; đã tính D-30 đến D-35, D-46 và D-48 đến D-52.
 
 ## 1. Cần PO chốt
 
@@ -35,7 +35,7 @@ Tiền tố `/api/v1`. "Lõi đã có" nghĩa là phần xử lý đã chạy v�
 | POST | `/menu-previews/text` | Đọc văn bản dán vào | Chờ P-11 |
 | POST | `/menu-previews/url` | Đọc từ một website (D-31) | Chờ P-12 |
 | POST | `/advice` | Kết luận, thực đơn, cách ăn khác, câu hỏi, giải thích | Đã có |
-| POST | `/evaluations` | Chỉ kết luận, đủ nhanh cho slider sức ăn (D-32) | Đã có |
+| POST | `/evaluations` | Kết quả cả ba cách ăn, không kèm câu hỏi và giải thích; đủ nhanh cho slider sức ăn (D-32) và chỉnh sao từng món (D-50) | Đã có |
 | POST | `/comparisons` | So hai hạng vé (D-34) | Đã có |
 | POST | `/what-ifs` | Thử thay đổi mà không lưu | Đã có |
 
@@ -54,13 +54,17 @@ Các endpoint tính toán dùng `POST` để dị ứng không nằm trên URL h
     "stars": {"muc": 5}
   },
   "style": "balanced",
-  "assumptions": {"precooked": false, "max_portions": 3}
+  "assumptions": {"precooked": false, "max_portions": 3},
+  "answered": ["price_includes"]
 }
 ```
 
-- `capacity_g`: 150 đến 800. `stars`: 1 đến 5, món không nhắc tới là 3.
-- `style`: `max_value`, `balanced`, `personalized`; bỏ trống thì dùng mặc định.
+- `capacity_g`: 150 đến 800. `stars`: 1 đến 5 cho từng món (D-50), món không nhắc tới là 3.
+- `style`: `max_value`, `balanced`, `personalized`; bỏ trống thì dùng `balanced` (D-49).
 - `assumptions`: có thể bỏ.
+- `answered`: câu hỏi chung đã hỏi rồi, có thể bỏ. Gồm `precooked`, `portion_limit`, `price_includes`.
+
+Câu trả lời về dị ứng được ghi bằng `PUT .../allergens/{group}`, sau đó gọi lại `/advice` để có thứ tự câu hỏi mới (D-51).
 
 Response giống hệt kết quả của `python3 -m smart_buffet evaluate --json`. Các trường chính:
 
@@ -74,8 +78,9 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 | `evaluation.margin`, `break_even_g`, `sensitivity` | Chênh lệch, điểm hòa vốn, mức đổi giá làm đổi kết luận. `sensitivity` là `null` khi `provisional` |
 | `evaluation.menu` | Món, số phần, gram, giá trị, nguồn giá, độ tin cậy |
 | `evaluation.not_usable` | Món bị loại và lý do |
-| `other_styles` | Kết luận của hai cách ăn còn lại (D-46) |
-| `questions` | Câu hỏi cho nhà hàng, xếp theo mức ảnh hưởng (D-35) |
+| `evaluation.first_break_even_g` | Điểm hòa vốn đầu tiên, chỉ hiện trong phân tích chuyên sâu; `break_even_g` là điểm ổn định (D-48) |
+| `other_styles` | Kết luận, giá trị, khoảng, điểm hòa vốn của hai cách ăn còn lại. Giá trị cao nhất đứng đầu để đối chiếu, trừ khi đang chọn chính nó (D-49) |
+| `questions` | Câu hỏi cho nhà hàng, câu ảnh hưởng nhất đứng đầu. Giao diện hiện câu đầu, gập các câu còn lại (D-35, D-51) |
 | `not_chosen` | Giá trị đổi bao nhiêu nếu bắt buộc có món đó |
 
 ## 4. Lỗi
@@ -94,7 +99,13 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 - Lỗi không bao giờ lặp lại giá trị người dùng gửi, vì đó có thể là thông tin dị ứng. Phải thay cách báo lỗi mặc định của FastAPI.
 - "Chưa đủ dữ liệu" và "Không đáng" là kết quả bình thường, trả 200.
 
-## 5. Thứ tự làm sau khi duyệt
+## 5. Điểm PO nên biết
+
+- **Câu trả lời dị ứng dùng chung:** không có tài khoản thì câu trả lời ghi vào một nhà hàng sẽ áp dụng cho mọi người dùng ứng dụng đó. Chấp nhận được khi chạy trên máy cá nhân; trước khi mở công khai phải chốt cùng P-29 và P-32.
+- **Chưa có quyền sửa dữ liệu:** các endpoint `POST`, `PATCH`, `PUT`, `DELETE` không có đăng nhập. Chỉ an toàn khi ứng dụng chạy cục bộ.
+- **D-51 thử từng món và tất cả cùng lúc,** không thử mọi nhóm món vì số tổ hợp quá lớn.
+
+## 6. Thứ tự làm sau khi duyệt
 
 1. Nơi lưu bằng SQLite và lệnh sửa thực đơn.
 2. Endpoint đọc và tính toán, rồi endpoint sửa thực đơn.

@@ -20,7 +20,7 @@ Không có.
 
 ## Đã xong
 
-Lõi Python ở `backend/`, chạy từ đầu đến cuối qua dòng lệnh. Cách chạy và cấu trúc: [backend/README.md](backend/README.md).
+Lõi Python ở `backend/`, chạy từ đầu đến cuối qua dòng lệnh, đã theo D-48 đến D-51. Cách chạy và cấu trúc: [backend/README.md](backend/README.md).
 
 ## Việc tiếp theo
 
@@ -30,7 +30,6 @@ Lõi Python ở `backend/`, chạy từ đầu đến cuối qua dòng lệnh. C
 ## Blocker
 
 - API và database chờ PO duyệt P-09, P-14, P-15, P-19.
-- Chờ PO gửi nội dung bốn quyết định P-40 và mô tả Premium Minimalism (P-37): PO đã nhắc tới, repo chưa có.
 
 ## Đối chiếu khi tiếp quản
 

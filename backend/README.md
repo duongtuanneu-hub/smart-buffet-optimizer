@@ -13,12 +13,25 @@ cd backend
 export PYTHONPATH=src
 
 python3 -m smart_buffet list                        # nhà hàng, vé, mã món, người ăn mẫu
-python3 -m smart_buffet evaluate --explain          # đánh giá vé Premium, 450 g
-python3 -m smart_buffet evaluate --style personalized --like "Mực nướng sa tế"
+python3 -m smart_buffet evaluate                    # vé Premium, 450 g, cách ăn Cân bằng
+python3 -m smart_buffet evaluate --explain          # thêm phân tích chuyên sâu
+python3 -m smart_buffet evaluate --style personalized --rate "Mực nướng sa tế=5"
 python3 -m smart_buffet evaluate --diner di-ung-giap-xac
 python3 -m smart_buffet compare --capacity 600      # Premium so với Standard
 python3 -m smart_buffet what-if --to-capacity 300 --to-price 500000
 ```
+
+### Hỏi nhà hàng về dị ứng
+
+Kết quả hiện một câu đáng hỏi nhất. Có câu trả lời thì chạy lại, thứ tự được tính lại:
+
+```bash
+python3 -m smart_buffet evaluate --restaurant chua-hoi --allergen crustaceans
+python3 -m smart_buffet evaluate --restaurant chua-hoi --allergen crustaceans \
+  --answer "Sashimi cá hồi:crustaceans=khong"
+```
+
+Câu trả lời là `co`, `khong` hoặc `khong-ro`, chỉ dùng cho lần chạy đó. `--answered precooked` để không nhắc lại một câu hỏi chung.
 
 Thêm `--json` để lấy kết quả dạng JSON, `--help` để xem đủ tùy chọn.
 
@@ -46,7 +59,7 @@ Rau muống xào,rau,40000,80,100
 python3 -m smart_buffet evaluate-csv --file menu.csv --price 399000 --tax 8
 ```
 
-Món nhập từ CSV chưa có câu trả lời nào về dị ứng, nên người khai dị ứng sẽ thấy các món đó bị loại. `--avoid` và `--like` nhận tên món hoặc mã món.
+Món nhập từ CSV chưa có câu trả lời nào về dị ứng, nên người khai dị ứng sẽ thấy các món đó bị loại. `--avoid`, `--like`, `--rate` và `--answer` nhận tên món hoặc mã món.
 
 ## Kiểm thử
 
@@ -79,4 +92,5 @@ Luồng dữ liệu: file dữ liệu → `Restaurant` → lọc món theo hồ 
 - Thông báo lỗi dữ liệu còn bằng tiếng Anh, ví dụ `profile.capacity_g: must be from 150 to 800`.
 - Thực đơn rất lớn tính chậm: 200 món, 100 món chưa hỏi dị ứng, sức ăn 800 g có thể mất vài giây.
 - Chưa có AI, đọc văn bản dán vào hay lấy thực đơn từ website.
+- Với Cân bằng và Theo sở thích, bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món. Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.
