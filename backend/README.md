@@ -13,7 +13,7 @@ python3 -m venv .venv
 .venv/bin/smart-buffet serve
 ```
 
-Mở http://127.0.0.1:8000/docs để xem và thử mọi endpoint. Lần chạy đầu tạo database và thêm hai nhà hàng mẫu; chạy lại không tạo trùng và không ghi đè chỗ bạn đã sửa.
+Mở http://127.0.0.1:8000/docs để xem và thử mọi endpoint. Trang này tải Swagger UI từ CDN nên cần internet; API thì không cần. Lần chạy đầu tạo database và thêm hai nhà hàng mẫu; chạy lại không tạo trùng và không ghi đè chỗ bạn đã sửa.
 
 Demo 14 bước, từ tạo nhà hàng đến khởi động lại, dùng database tạm riêng:
 
@@ -92,9 +92,9 @@ GitHub Actions chạy tất cả trên Python 3.11 đến 3.14, thêm demo, kh�
 | Số món | Chưa hỏi dị ứng | Sức ăn | Slider, trước → sau | Đầy đủ, trước → sau |
 | ---: | ---: | ---: | ---: | ---: |
 | 30 | 20% | 450 g | 157 → 35 ms | 425 → 57 ms |
-| 100 | 20% | 450 g | 1.056 → 87 ms | 3.158 → 151 ms |
-| 200 | 20% | 800 g | 4.151 → 157 ms | 14.051 → 296 ms |
-| 500 | 0% | 450 g | 264 → 105 ms | 10.814 → 187 ms |
+| 100 | 20% | 450 g | 1.056 → 88 ms | 3.158 → 151 ms |
+| 200 | 20% | 800 g | 4.151 → 159 ms | 14.051 → 292 ms |
+| 500 | 0% | 450 g | 264 → 105 ms | 10.814 → 189 ms |
 
 Cột "trước" đo một lần, khi máy đang chạy bốn phép đo cùng lúc, nên có thể cao hơn thực tế. Đây là thời gian tính của một người trên một máy, chưa phải load test nhiều người dùng.
 
@@ -125,4 +125,7 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 - Chưa có AI, đọc văn bản dán vào hay lấy thực đơn từ website.
 - Bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món (D-59). Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.
+- Một câu trả lời dị ứng không đưa kết luận này sang kết luận khác, nhưng có thể đưa về "Chưa đủ dữ liệu".
+- Xóa món rồi tạo lại cùng tên thì mất điều đã biết về dị ứng: món mới là chưa xác minh, vẫn bị loại cho tới khi có câu trả lời.
+- Đổi giá món thì giá hàng hấp sẵn của món đó bị xóa, và API chưa có chỗ nhập lại.
 - Chưa kiểm trên Windows.

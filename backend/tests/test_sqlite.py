@@ -216,6 +216,21 @@ class Concurrency(DatabaseCase):
                 MenuEditor(store).create_restaurant("Mới")
             self.assertEqual(store.get("mau"), CATALOG.restaurants[0])
 
+    def test_opening_again_keeps_the_lock_of_a_running_write(self):
+        self.open()
+        attempt = (
+            "import sqlite3, sys;"
+            "sqlite3.connect(sys.argv[1], timeout=0, isolation_level=None).execute('BEGIN IMMEDIATE')"
+        )
+        with closing(sqlite3.connect(self.path, isolation_level=None)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(StorageBusyError):
+                self.open(busy_timeout_s=0)
+            other = subprocess.run(
+                [sys.executable, "-c", attempt, str(self.path)], capture_output=True, timeout=60
+            )
+            self.assertIn(b"database is locked", other.stderr)
+
     def test_opening_waits_for_whoever_blocks_the_switch_to_wal(self):
         self.open()
         self.sql("PRAGMA journal_mode = DELETE")

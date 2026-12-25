@@ -51,7 +51,7 @@ jobs:
           grep -o 'class="opblock opblock-[a-z]*"' "$RUNNER_TEMP/docs.html" | sort | uniq -c
           test "$(grep -o 'class="opblock opblock-[a-z]*"' "$RUNNER_TEMP/docs.html" | wc -l)" -eq 14
           ss -ltn | grep ':8000'
-          ! ss -ltn | grep -E '(0\.0\.0\.0|\*|\[::\]):8000'
+          if ss -ltn | grep -E '(0\.0\.0\.0|\*|\[::\]):8000'; then exit 1; fi
           kill %1
 
   quality:

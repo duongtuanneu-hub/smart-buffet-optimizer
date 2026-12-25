@@ -347,19 +347,17 @@ class SharedTables(unittest.TestCase):
                     # D-59: or answers of "it contains that" would leave too few valued dishes.
                     usable = len(result.menu.dishes(Eligibility.ELIGIBLE))
                     missing = len(result.menu.dishes(Eligibility.MISSING_DATA))
-                    now, without_unverified, without_both = (
+                    now, all_refused, unanswered_refused = (
                         10 * valued >= 7 * (valued + missing)
                         for valued in (
                             usable + len(unanswered) + len(unverified),
-                            usable + len(unanswered),
                             usable,
+                            usable + len(unverified),
                         )
                     )
-                    if result.passed < 3 and now:
-                        if not without_unverified:
-                            first = True
-                        elif not without_both:
-                            second = True
+                    if result.passed < 3 and now and not all_refused:
+                        first = first or bool(unverified)
+                        second = second or not unanswered_refused
                     self.assertEqual(DataGap.ALLERGENS_UNVERIFIED in result.gaps, first)
                     self.assertEqual(DataGap.ALLERGENS_UNANSWERED in result.gaps, second)
                     blocked += first or second

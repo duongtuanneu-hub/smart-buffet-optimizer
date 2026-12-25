@@ -87,9 +87,12 @@ class SqliteRestaurants:
         """Never deletes or resets an existing file."""
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            # An existing file is left as it is. A new one is empty and only its owner may read it;
-            # SQLite gives the files it adds next to it the same permissions.
-            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
+            # A new file is empty and only its owner may read it; SQLite gives the files it adds
+            # next to it the same permissions. O_EXCL: opening and closing an existing file here
+            # would drop the locks this process holds on it.
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600))
+        except FileExistsError:
+            pass
         except OSError as error:
             raise StorageError("the database file cannot be created or opened") from error
         restaurants = cls(path, busy_timeout_s)
