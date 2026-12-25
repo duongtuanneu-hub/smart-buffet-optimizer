@@ -37,10 +37,13 @@
     { id: "khong_bo", name: "Không ăn thịt bò", tag: "bo" },
     { id: "khong_song", name: "Không ăn đồ sống", tag: "song" }
   ];
+  /* Phong cách ăn (D-46). Mỗi phong cách có kết luận riêng. Thêm phong cách chỉ cần thêm một dòng ở đây.
+     when: vế "nếu..." trong câu giải thích. rule: cách engine chọn món, bỏ trống là cộng thẳng giá trị.
+       decay: phần lặp lại thứ k của một món nhân decay^(k-1); minVeg: gram rau tối thiểu; stars: hệ số cho món thích và món thường */
   var MODES = [
-    { id: "max_value", name: "Giá trị cao nhất", en: "Max Value", desc: "Ưu tiên món có giá trị nguyên liệu tham chiếu cao, trong sức ăn của bạn." },
-    { id: "balanced", name: "Cân bằng", en: "Balanced", desc: "Nhiều món khác nhau và có rau. Lặp lại một món thì điểm giảm dần." },
-    { id: "personalized", name: "Theo sở thích", en: "Personalized", desc: "Ưu tiên món bạn đánh dấu yêu thích, kể cả khi giá trị thấp hơn." }
+    { id: "max_value", name: "Giá trị cao nhất", en: "Max Value", when: "ưu tiên món giá trị nhất", desc: "Ưu tiên món có giá trị nguyên liệu tham chiếu cao, trong sức ăn của bạn.", rule: {} },
+    { id: "balanced", name: "Cân bằng", en: "Balanced", when: "ăn cân bằng nhiều món", desc: "Nhiều món khác nhau và có rau. Lặp lại một món thì điểm giảm dần.", rule: { decay: 0.6, minVeg: 80 } },
+    { id: "personalized", name: "Theo sở thích", en: "Personalized", when: "ưu tiên món bạn thích", desc: "Ưu tiên món bạn đánh dấu yêu thích, kể cả khi giá trị thấp hơn.", rule: { decay: 0.8, stars: { like: 5, normal: 3 } } }
   ];
 
   var HS = { label: "haisanbiendong.vn", url: "https://haisanbiendong.vn/", observed: "2026-12-23" };
@@ -124,7 +127,7 @@
         base: { name: "Cơ sở", price: 1, portion: 1, ratio: 1 },
         high: { name: "Lạc quan", price: 1.5, portion: 1.25, ratio: 0.8 }
       },
-      balanced: { decay: 0.6, minVeg: 80 }, personalized: { decay: 0.8, like: 5, normal: 3 }
+      defaultMode: "max_value"
     },
     assumptions: [
       { text: "Khối lượng mỗi phần và tối đa 3 phần mỗi món là giả định, chưa cân thực tế.", ref: "P-10" },
@@ -132,6 +135,7 @@
       { text: "Mỗi nhóm món tối đa 250 g, để thực đơn không dồn vào một nhóm.", ref: "P-10" },
       { text: "Khoảng thận trọng đến lạc quan đổi cùng lúc giá, khối lượng phần và tỷ lệ ăn được. Đây không phải xác suất.", ref: "D-15" },
       { text: "Cách xếp mức kết luận theo số kịch bản đạt giá vé là bản nháp.", ref: "P-17" },
+      { text: "Điểm hòa vốn là lượng ăn mà từ đó trở lên luôn đạt giá vé, tính riêng cho từng phong cách ăn.", ref: "P-40" },
       { text: "Sửa tên hoặc nhóm của món thì xác nhận dị ứng cũ mất hiệu lực.", ref: "P-32" },
       { text: "Món chưa có giá được nhập giá bằng tay trong prototype này.", ref: "P-34" }
     ],

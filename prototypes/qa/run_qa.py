@@ -39,7 +39,8 @@ BROWSERS = [
 CONCEPTS = [("a", "Men Ngọc", "concept-a-men-ngoc"), ("b", "Đường Hòa Vốn", "concept-b-duong-hoa-von"), ("c", "Cân Đồng Hồ", "concept-c-can-dong-ho"), ("d", "Concept D", "concept-d-culinary")]
 SCREENS = ["home", "restaurant", "menu", "profile", "optimize", "results", "whatif", "compare"]
 ONLY = {"d": ["results"]}  # concept chỉ có một phần màn hình
-D_RUNS = 104  # Concept D: 4 cỡ × 2 nền × (7 trạng thái + 2 hộp thoại mở + 2 hộp thoại đóng + 1 thanh kéo + 1 lượt ghi câu trả lời)
+D_RUNS = 120  # Concept D: 4 cỡ × 2 nền × (9 trạng thái + 2 hộp thoại mở + 2 hộp thoại đóng + 1 thanh kéo + 1 lượt ghi câu trả lời)
+STYLE_CHECKS = 31  # A, B, C: 2 trường hợp × (1 kiểm dữ liệu thử + 2 lần đổi × 2 phép thử); D: 1
 # Những chỗ đã sửa bố cục mà máy không tự kết luận được, cần nhìn ảnh: (concept, màn hình, rộng, cao, mở mục lục)
 EXTRA = [("c", "compare", 390, 844, False), ("c", "compare", 768, 1024, False), ("a", "home", 1024, 768, False), ("a", "home", 1280, 800, False), ("a", "home", 768, 1024, True), ("a", "home", 640, 900, True), ("b", "compare", 768, 1024, False)]
 
@@ -228,6 +229,7 @@ def placeholders(page, rows):
     Ghi thẳng vào rows để phần đã đo không mất nếu bước sau lỗi. Mỗi trạng thái mở lại trang nên màu không bị cũ."""
     states = [(w, t, t, "&profile=p1", False) for w in (375, 390, 768, 1024, 1440) for t in ("light", "dark")]
     states += [(w, "dark", "dark, chưa đủ dữ liệu", "&profile=p2&restaurant=chua-hoi", False) for w in (390, 1440)]
+    states += [(w, "light", "light, ăn cân bằng", "&profile=p1&mode=balanced", False) for w in (375, 1440)]
     states += [(1440, "light", "light, sau khi đổi cỡ", "&profile=p1", True)]
     for name, folder, screen in (("Men Ngọc", "concept-a-men-ngoc", "menu"), ("Đường Hòa Vốn", "concept-b-duong-hoa-von", "restaurant"), ("Đường Hòa Vốn", "concept-b-duong-hoa-von", "menu")):
         for width, theme, state, query, resize in states:
@@ -286,6 +288,33 @@ def fonts(page, rows, checked):
     for _, name, _ in CONCEPTS:
         if not checked.get(name):
             raise RuntimeError("Không đọc được font của " + name)
+
+
+def styles(page, rows):
+    """Đổi phong cách ăn ngay trên màn Kết quả (D-46), gồm ca một phong cách kết luận được còn phong cách kia chưa đủ dữ liệu.
+
+    Trang phải hiện đúng kết luận của phong cách vừa chọn, chỗ chọn vẫn còn và giữ focus. Concept D có phép thử riêng ở concept-d.js."""
+    for key, name, folder in CONCEPTS:
+        page.size(1440, 900, 1)
+        page.open(folder + "/index.html", "?profile=p1&tier=premium&mode=%s&theme=light#/results" % ("personalized" if key == "d" else "max_value"), "window.SBO && SBO.screen() === 'results' && document.querySelector('main h1')")
+        if key == "d":  # không có chỗ đánh dấu món thích nên phải về phong cách mặc định
+            rows.append({"ok": bool(page.js("SBO.store.get().mode === SBO.data.settings.defaultMode")), "what": name + ": Theo sở thích mà chưa có món thích thì về phong cách mặc định"})
+            continue
+        for case, allergies, capacity in (("đủ dữ liệu", "[]", 450), ("một phong cách chưa đủ dữ liệu", "['nhuyen_the']", 480)):
+            for ok, what in page.js("""(async () => {
+                const wait = () => new Promise(r => setTimeout(r, 400)), out = [], S = SBO.store;
+                const pick = id => document.querySelector(`main [name="rmode"][value="${id}"], main [name="mode-store"][value="${id}"], main [data-act="mode"][data-id="${id}"]`);
+                S.set({ mode: 'max_value', allergies: %s, capacity: %d }); SBO.go('home'); await wait(); SBO.go('results'); await wait();
+                out.push([S.result().known && S.result().modes.balanced.known === !S.get().allergies.length, 'dữ liệu thử đúng như dự kiến']);
+                for (const id of ['balanced', 'max_value']) {
+                    const el = pick(id); if (!el) { out.push([false, 'không có chỗ chọn ' + id]); break; }
+                    el.focus(); el.click(); await wait();
+                    const now = pick(id), label = S.result().verdict.label, h1 = document.querySelector('main h1').textContent;
+                    out.push([S.get().mode === id && h1.includes(label), id + ': tiêu đề “' + h1 + '” phải có “' + label + '”']);
+                    out.push([!!now && (now.checked || now.getAttribute('aria-pressed') === 'true') && document.activeElement === now, id + ': chỗ chọn còn đó, đúng mục và giữ focus']);
+                }
+                return out; })()""" % (allergies, capacity)):
+                rows.append({"ok": bool(ok), "what": "%s, %s, %s" % (name, case, what)})
 
 
 def concept_d(page, folder, out):
@@ -467,10 +496,10 @@ def verdict(result):
     test = result["selftest"]
     bad_shots = [s for s in result["screenshots"] if not s["ok"]]
     d = result["conceptD"]
-    fails = test["totals"]["failKinds"] + len(result["console"]) + len(result["fonts"]) + sum(1 for p in result["placeholders"] if p["state"] == "fail")
+    fails = test["totals"]["failKinds"] + len(result["console"]) + len(result["fonts"]) + sum(1 for p in result["placeholders"] if p["state"] == "fail") + sum(1 for s in result["styles"] if not s["ok"])
     fails += len(d.get("problems", [])) + sum(1 for c in d.get("checks", []) if not c["ok"])
     unsure = len(d.get("unknown", [])) + len(reconcile(result)[1]) + len(bad_shots) + sum(1 for p in result["placeholders"] if p["state"] == "unknown") + len(result["skipped"])
-    if not test["complete"] or any(p["runsDone"] != p["runsExpected"] for p in test["parts"]) or len(test["parts"]) != len(CONCEPTS) + 1 or d.get("runs") != D_RUNS:
+    if not test["complete"] or any(p["runsDone"] != p["runsExpected"] for p in test["parts"]) or len(test["parts"]) != len(CONCEPTS) + 1 or d.get("runs") != D_RUNS or len(result["styles"]) != STYLE_CHECKS:
         unsure += 1
     return "FAIL" if fails else "NOT VERIFIED" if unsure else "PASS"
 
@@ -488,7 +517,8 @@ def markdown(r):
     d = r["conceptD"]
     good, bad = [c for c in d.get("checks", []) if c["ok"]], [c for c in d.get("checks", []) if not c["ok"]] + d.get("problems", [])
     out += ["| Placeholder, đo bằng DevTools | %d | %d | %d |" % (ph.count("pass"), ph.count("fail"), ph.count("unknown")),
-            "| Concept D, trạng thái và thao tác | %d | %d | %d |" % (len(good), len(bad), len(d.get("unknown", []))), "",
+            "| Concept D, trạng thái và thao tác | %d | %d | %d |" % (len(good), len(bad), len(d.get("unknown", []))),
+            "| Đổi phong cách ăn ở màn Kết quả | %d | %d | %d |" % (sum(s["ok"] for s in r["styles"]), sum(not s["ok"] for s in r["styles"]), max(0, STYLE_CHECKS - len(r["styles"]))), "",
             "| Phần | Kết quả | Lượt | Contrast đạt | Trượt | Chưa đo được |", "| :--- | :--- | ---: | ---: | ---: | ---: |"]
     for p in t["parts"]:
         out.append("| %s | %s | %d/%d | %d | %d | %d |" % (p["name"], p["state"], p["runsDone"], p["runsExpected"], p["contrast"]["pass"], p["contrast"]["fail"], p["contrast"]["unknown"]))
@@ -503,9 +533,9 @@ def markdown(r):
 
     section("FAIL", ["- " + x for x in t["calculations"] if x.startswith("FAIL")] + ["- %s, mức %s: %s, %d lần (%s)" % (p["name"], f["severity"], f["what"], len(f["where"]), places(f["where"])) for p in t["parts"] for f in p["found"]] +
             ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(ratio)s" % p for p in r["placeholders"] if p["state"] == "fail"] +
-            ["- Concept D, %(where)s: %(what)s" % x for x in bad] + ["- Chữ bị vá bằng font khác: %s, %s, “%s” dùng %s" % (f["concept"], f["screen"], f["text"], " và ".join(f["fonts"])) for f in r["fonts"]])
+            ["- Concept D, %(where)s: %(what)s" % x for x in bad] + ["- Đổi phong cách ăn, %(what)s" % s for s in r["styles"] if not s["ok"]] + ["- Chữ bị vá bằng font khác: %s, %s, “%s” dùng %s" % (f["concept"], f["screen"], f["text"], " và ".join(f["fonts"])) for f in r["fonts"]])
     section("Font tiếng Việt", ["- %s: đã kiểm %d đoạn chữ" % item for item in r["fontsChecked"].items()] + ["", "Phạm vi: mọi màn hình với hồ sơ mẫu, thêm thực đơn, kết quả và so sánh với hồ sơ dị ứng, 1440px, nền sáng. Chưa gồm hộp thoại. Dấu đặt lệch trong cùng một font phải nhìn ảnh."])
-    section("Concept D", ["- %d/%d lượt ở 4 cỡ màn hình và 2 nền: 7 trạng thái kết luận, 2 hộp thoại, thanh kéo bằng phím, ghi câu trả lời dị ứng và đổi vé" % (d["runs"], D_RUNS), "- Contrast đạt %(pass)d, trượt %(fail)d, chưa đo được %(unknown)d" % d["text"], "- %d ảnh trong thư mục `concept-d/`, cần nhìn bằng mắt" % len(d["images"])] if d.get("text") else [])
+    section("Concept D", ["- %d/%d lượt ở 4 cỡ màn hình và 2 nền: 9 trạng thái kết luận, 2 hộp thoại, thanh kéo bằng phím, ghi câu trả lời dị ứng, đổi phong cách ăn và đổi vé" % (d["runs"], D_RUNS), "- Contrast đạt %(pass)d, trượt %(fail)d, chưa đo được %(unknown)d" % d["text"], "- %d ảnh trong thư mục `concept-d/`, cần nhìn bằng mắt" % len(d["images"])] if d.get("text") else [])
     section("Lỗi console và exception", ["- %(kind)s ở %(page)s, %(times)d lần: %(text)s" % x for x in r["console"]])
     section("Chưa đo được bằng máy", ["- %s: %s%s" % (i["part"], i["what"], ", %d lần (%s)" % (len(i["where"]), places(i["where"])) if i["where"] else "") for i in open_items] +
             ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(why)s" % p for p in r["placeholders"] if p["state"] == "unknown"] + ["- Concept D, %(where)s: %(what)s" % x for x in d.get("unknown", [])] + ["- Không chụp được %(file)s: %(why)s" % s for s in r["screenshots"] if not s["ok"]] + ["- " + s for s in r["skipped"]])
@@ -530,7 +560,7 @@ def main():
         return 2
 
     began, clock, profile = time.monotonic(), time.time(), tempfile.mkdtemp(prefix="sbo-qa-")
-    result = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "placeholders": [], "screenshots": [], "skipped": [], "console": [], "planted": 0, "fonts": [], "fontsChecked": {}, "conceptD": {}, "git": git_state()}
+    result = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "placeholders": [], "screenshots": [], "skipped": [], "console": [], "planted": 0, "fonts": [], "fontsChecked": {}, "conceptD": {}, "styles": [], "git": git_state()}
     chrome = None
 
     def save():
@@ -565,6 +595,7 @@ def main():
         save()
         later_step("Đo placeholder bằng DevTools", lambda: placeholders(page, result["placeholders"]))
         later_step("Kiểm tra font", lambda: fonts(page, result["fonts"], result["fontsChecked"]))
+        later_step("Thử đổi phong cách ăn", lambda: styles(page, result["styles"]))
         later_step("Thử Concept D", lambda: concept_d(page, out / "concept-d", result["conceptD"]))
         if options.no_screenshots:
             result["skipped"].append("Không chụp ảnh theo yêu cầu")

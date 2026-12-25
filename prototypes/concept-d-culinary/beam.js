@@ -52,7 +52,7 @@
   /* Đường giá trị theo sức ăn: dải từ mức thấp đến mức cao, đường tạm tính, giá vé và mức ăn đang chọn */
   SBO.drawCurve = function (box, r) {
     var W = Math.floor(box.clientWidth), H = W < 560 ? 250 : 320, L = 58, R = 12, T = 16, B = 34, g = r.curve.grams, n = g.length - 1, S = SBO.data.settings; if (W < 200) return;
-    var top = Math.max(r.curve.high[n], r.price * 1.15), step = top > 1600000 ? 500000 : top > 800000 ? 400000 : 200000, X = function (v) { return L + v / S.curveMax * (W - L - R); }, Y = function (v) { return H - B - v / top * (H - T - B); };
+    var top = Math.max(Math.max.apply(null, r.curve.high), r.price * 1.15), step = top > 1600000 ? 500000 : top > 800000 ? 400000 : 200000, X = function (v) { return L + v / S.curveMax * (W - L - R); }, Y = function (v) { return H - B - v / top * (H - T - B); };
     function line(a) { return a.map(function (v, i) { return (i ? "L" : "M") + X(g[i]).toFixed(1) + " " + Y(v).toFixed(1); }).join(""); }
     box.textContent = "";
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true", class: "curve" }, box), back = r.curve.low.map(function (v, i) { return "L" + X(g[i]).toFixed(1) + " " + Y(v).toFixed(1); }).reverse().join("");

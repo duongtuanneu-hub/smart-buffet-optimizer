@@ -138,7 +138,9 @@
   /* ---------- Cân: mỗi màn hình một vai ---------- */
   var arts = function (r) { return solid(r) ? r.menu.items.slice(0, 5).map(function (x) { return CDH.artOf(x.dish); }) : []; };
   function passNote(r) {
-    if (r.breakEven.base == null) return "Không hòa vốn trong khoảng đang xét.";
+    var be = r.breakEven.base;
+    if (r.ceiling.base >= r.price && (be == null || r.capacity < be)) return "Đạt giá vé ở mức ăn này, nhưng ở vài mức cao hơn thì lại chưa đạt.";
+    if (be == null) return "Không hòa vốn trong khoảng đang xét.";
     return r.capacity >= r.breakEven.base ? (r.passed === 3 ? "Cả ba kịch bản đạt giá vé, chỉ tính nguyên liệu." : "Qua điểm hòa vốn cơ sở, nhưng kịch bản thận trọng chưa đạt.") : "Điểm hòa vốn cơ sở: " + r.breakEven.base + " g.";
   }
   function read(big, small, note) { setHtml("#readout", '<p class="read-big">' + big + '</p><p class="read-small">' + small + "</p>" + (note ? '<p class="read-note">' + note + "</p>" : "")); }
@@ -247,12 +249,12 @@
       '<section class="band"><h2>Một phần ghẹ còn bao nhiêu khi bỏ vỏ?</h2><p>Bấm vào một món. Cân nhận cả phần, rồi kim lùi về đúng phần ăn được. Khối lượng mỗi phần là giả định.</p><ul class="heap">' + heapDishes().map(function (x) {
         return '<li><button type="button" class="heap-item" data-act="heap" data-id="' + h(x.id) + '" data-k="heap-' + h(x.id) + '" aria-pressed="false">' + CDH.food(CDH.artOf(x)) + "<span>" + h(x.name) + "</span></button></li>";
       }).join("") + '</ul><div id="heap-out" class="heap-out"></div></section>' +
-      '<section class="band"><h2>Đổi người, giữ nguyên tấm vé</h2><p>Bấm một hồ sơ mẫu để đặt lên cân, với vé ' + h(S.tier().name) + " " + F.money(S.tier().price) + '.</p><ul class="people">' + homePeople() + "</ul></section>";
+      '<section class="band"><h2>Đổi người, giữ nguyên tấm vé</h2><p>Bấm một hồ sơ mẫu để đặt lên cân, với vé ' + h(S.tier().name) + " " + F.money(S.tier().price) + ", tính theo cách ăn “" + h(mode(S.get().mode).name) + '”.</p><ul class="people">' + homePeople() + "</ul></section>";
   };
   function heapDishes() { return ["ghe", "tom-su", "hau", "ngao", "suon-heo", "cua"].map(function (id) { return S.dish(id); }).filter(function (x) { return x && x.portionG && x.portionG < DISH_SPAN; }); }
   function homePeople() {
     return D.profiles.map(function (p) {
-      var r = E.evaluate(S.input(null, { capacity: p.capacity, allergies: p.allergies, avoid: [], likes: [], diets: [], mode: "max_value" }));
+      var r = E.evaluate(S.input(null, { capacity: p.capacity, allergies: p.allergies, avoid: [], likes: [], diets: [] }));
       return '<li><button type="button" class="person" data-act="home-profile" data-id="' + p.id + '" data-k="hp-' + p.id + '"><b>' + h(p.name) + "</b><span>" + h(p.desc) + "</span><strong>" + h(verdictLabel(r)) + "</strong></button></li>";
     }).join("");
   }
@@ -488,7 +490,7 @@
     refresh(); announce(verdictLine());
   };
   CHANGES.toggle = function (el) { S.toggle(el.dataset.key, el.value); refresh(); var r = S.result(); announce(r.counts.eligible + " món dùng được, " + r.excluded.length + " món bị loại."); };
-  CHANGES.mode = function (el) { if (el.dataset.scope === "sim") S.setSim({ mode: el.value }); else S.set({ mode: el.value }); refresh(); announce("Chế độ " + mode(el.value).name); };
+  CHANGES.mode = function (el) { if (el.dataset.scope === "sim") S.setSim({ mode: el.value }); else S.set({ mode: el.value }); refresh(); announce("Cách ăn " + mode(el.value).name + ". " + verdictLine()); };
 
   VIEWS.profile = function () {
     var st = S.get();
@@ -496,7 +498,7 @@
       profileButtons("profile", S.customized() ? "" : st.profileId) + '<div class="tray">' + capCtl("store", "Bạn thường ăn được bao nhiêu?", "Mức mẫu là giả định. Tính theo gram ăn được, không gồm vỏ và xương. Bạn cũng có thể kéo kim đỏ.") + '</div><div id="prof-out" class="tally"></div>' +
       '<fieldset class="field"><legend>Bạn dị ứng với gì?</legend><p class="help">Món chưa xác minh bị loại mặc định. Thông tin này không được lưu và mất khi tải lại trang. Luôn hỏi lại nhà hàng, vì món có thể nhiễm chéo trong bếp.</p>' + checks("allergies", D.allergens, st.allergies, "store") + "</fieldset>" +
       '<fieldset class="field"><legend>Chế độ ăn</legend>' + checks("diets", D.diets, st.diets, "store") + "</fieldset>" + prefs("store") +
-      '<fieldset class="field"><legend>Cân ghép thực đơn theo hướng nào?</legend>' + modeRadios("store", st.mode) + "</fieldset>";
+      '<fieldset class="field"><legend>Bạn định ăn theo cách nào?</legend>' + modeRadios("store", st.mode) + "</fieldset>";
   };
   OUT.profile = function () {
     markProfiles("profile", S.customized() ? "" : S.get().profileId);
@@ -514,7 +516,7 @@
       ["Để riêng món chưa rõ", (S.get().allergies.length ? open + " món chưa xác minh dị ứng, " : "Bạn chưa khai dị ứng, ") + r.missing.length + " món thiếu dữ liệu hoặc nhãn"],
       ["Cân qua ba kịch bản", r.counts.eligible + " món, mức thận trọng, cơ sở và lạc quan"],
       ["Tìm điểm hòa vốn", "Dò từ 0 đến " + SET.curveMax + " g, mỗi nấc " + SET.step + " g"],
-      ["Ghép thực đơn", solid(r) ? "Chế độ " + mode(r.mode).name.toLowerCase() + ": " + r.menu.portions + " phần, " + r.menu.grams + " g" : r.known ? "Dừng lại: chưa có món nào tính được" : "Dừng lại: thông tin còn thiếu có thể làm đổi kết luận"]
+      ["Ghép thực đơn", solid(r) ? "Cách ăn " + mode(r.mode).name.toLowerCase() + ": " + r.menu.portions + " phần, " + r.menu.grams + " g" : r.known ? "Dừng lại: chưa có món nào tính được" : "Dừng lại: thông tin còn thiếu có thể làm đổi kết luận"]
     ];
   }
   VIEWS.optimize = function () {
@@ -552,15 +554,19 @@
     return '<details class="fold" data-d="src"><summary>Nguồn và giả định</summary><p class="kinds">' + kind("sourced") + " giá có trang tham chiếu. " + kind("assumption") + " con số bản mẫu tự đặt. " + kind("user") + " số bạn gõ vào. " + kind("unverified") + " chưa có câu trả lời.</p>" +
       (used.length ? "<ul>" + used.map(function (x) { return "<li>" + h(x.name) + ": " + (x.pricePerKg ? F.money(x.pricePerKg) + "/kg" : "chưa có giá") + ", " + (x.source ? h(x.source.label) + " (" + h(x.source.observed.split("-").reverse().join("/")) + ")" : KINDS[x.priceKind][1].toLowerCase()) + ".</li>"; }).join("") + "</ul>" : "") + "<h3>Giả định đang dùng</h3><ul>" + D.assumptions.map(function (a) { return "<li>" + h(a.text) + ' <small>(' + h(a.ref) + ")</small></li>"; }).join("") + "</ul></details>";
   }
+  /* Chọn phong cách ăn. Có cả ở trang chưa đủ dữ liệu, vì phong cách kia có thể đã kết luận được */
+  function styleField(r) {
+    var first = D.modes[0], best = r.modes[first.id].value;
+    return '<fieldset class="field"><legend>Bạn định ăn theo cách nào?</legend>' + modeRadios("store", r.mode, function (md) { var v = r.modes[md.id]; return "<span>Kết luận: " + h(v.verdict.label) + "</span>" + (v.known ? "<span>" + F.money(v.value) + ", " + v.grams + " g, " + v.portions + " phần</span><span>So với giá vé: " + F.signed(F.gap(r.price, v.value)) + "</span>" + (md === first ? "" : "<span>So với " + h(first.name.toLowerCase()) + ": " + F.signed(F.gap(best, v.value)) + "</span>") : ""); }) + '<p class="help">Mỗi cách ăn có kết luận riêng. Đổi cách ăn thì kim, vạch hòa vốn và mọi con số trong trang đổi theo.</p></fieldset>';
+  }
   VIEWS.results = function () {
     var r = S.result(), t = S.tier(), c = r.ceiling, m = r.menu, b = r.breakEven, s = r.sensitivity;
-    var head = '<div class="signboard"><h1><span>Vé ' + h(t.name) + " " + F.money(r.price) + " với bạn</span> <strong>" + h(verdictLabel(r)) + "</strong></h1><p>" + h(verdictText(r)) + "</p>" + (r.near && solid(r) ? '<p class="near"><b>Sát ngưỡng.</b> Có kịch bản chỉ lệch giá vé trong khoảng 5%, nên một thay đổi nhỏ cũng có thể đổi kết luận.</p>' : "") + "</div>";
-    if (!solid(r)) return head + '<section class="plain"><h2>Vì sao cân chưa trả lời</h2><ul class="reasons">' + reasonsOf(r).map(function (x) { return "<li>" + h(x) + "</li>"; }).join("") + "</ul><p>Vì vậy trang này không đưa ra giá trị, khoảng hay điểm hòa vốn.</p>" + '<div class="row">' + btn("verify", verifyLabel(r), "btn-main") + "</div></section>" + '<section class="tray"><h2>Hỏi nhà hàng trước khi mua</h2>' + qList() + "</section>" + excludedHtml(r) + sourcesHtml(r);
-    var best = r.modes.max_value.value;
+    var head = '<div class="signboard"><h1><span>Vé ' + h(t.name) + " " + F.money(r.price) + ", ăn theo cách “" + h(mode(r.mode).name) + "”</span> <strong>" + h(verdictLabel(r)) + "</strong></h1><p>" + h(verdictText(r)) + "</p>" + (r.near && solid(r) ? '<p class="near"><b>Sát ngưỡng.</b> Có kịch bản chỉ lệch giá vé trong khoảng 5%, nên một thay đổi nhỏ cũng có thể đổi kết luận.</p>' : "") + "</div>";
+    if (!solid(r)) return head + '<section class="plain"><h2>Vì sao cân chưa trả lời</h2><ul class="reasons">' + reasonsOf(r).map(function (x) { return "<li>" + h(x) + "</li>"; }).join("") + "</ul><p>Vì vậy trang này không đưa ra giá trị, khoảng hay điểm hòa vốn.</p>" + '<div class="row">' + btn("verify", verifyLabel(r), "btn-main") + "</div></section>" + (r.choosable ? styleField(r) : "") + '<section class="tray"><h2>Hỏi nhà hàng trước khi mua</h2>' + qList() + "</section>" + excludedHtml(r) + sourcesHtml(r);
     return head + '<dl class="figures"><div><dt>Giá vé thực trả</dt><dd>' + F.money(r.price) + '</dd></div><div class="fig-main"><dt>Giá trị nguyên liệu tham chiếu, mức cơ sở</dt><dd>' + F.money(c.base) + "</dd></div><div><dt>Khoảng thận trọng đến lạc quan</dt><dd>" + F.money(c.low) + " – " + F.money(c.high) + '</dd></div></dl><p class="help">Khoảng này không phải xác suất. Giá trị ước tính làm tròn tới nghìn đồng.</p>' +
       '<section class="plain"><h2>Thực đơn đề xuất trong ' + r.capacity + " g</h2>" + (m.warning ? '<p class="notebox">' + h(m.warning) + "</p>" : "") +
       (m.items.length ? '<table class="bill"><thead><tr><th scope="col">Món</th><th scope="col">Phần</th><th scope="col">Ăn được</th><th scope="col">Giá trị</th></tr></thead><tbody>' + m.items.map(function (x) { return '<tr><th scope="row"><div class="bill-dish">' + food(x.dish) + "<span>" + h(x.dish.name) + " " + kind(x.dish.priceKind) + "</span></div></th><td>" + x.portions + "</td><td>" + F.grams(x.grams) + "</td><td>" + F.money(x.value) + "</td></tr>"; }).join("") + '</tbody><tfoot><tr><th scope="row">Cộng</th><td>' + m.portions + "</td><td>" + F.grams(m.grams) + "</td><td>" + F.money(m.value) + "</td></tr></tfoot></table>" : "<p>Không ghép được món nào với hồ sơ này.</p>") + "</section>" +
-      '<fieldset class="field"><legend>Đổi cách ghép thực đơn</legend>' + modeRadios("store", r.mode, function (md) { var v = r.modes[md.id]; return "<span>" + F.money(v.value) + ", " + v.grams + " g, " + v.portions + " phần</span><span>So với giá vé: " + F.signed(v.diff) + "</span><span>" + (md.id === "max_value" ? "Mốc để so ba chế độ" : "So với giá trị cao nhất: " + F.signed(v.value - best)) + "</span>"; }) + '<p class="help">Kết luận luôn dùng mức cao nhất có thể trong sức ăn của bạn, nên đổi chế độ không làm đổi kết luận.</p></fieldset>' +
+      styleField(r) +
       '<section class="plain"><h2>Vì sao ra kết luận này</h2><ul class="reasons"><li>' + r.passed + " trên 3 kịch bản đạt giá vé " + F.money(r.price) + ". " + h(verdictText(r)) + "</li>" + (m.items[0] ? "<li>Món góp nhiều giá trị nhất là " + h(m.items[0].dish.name) + ": " + F.money(m.items[0].value) + " trong " + F.grams(m.items[0].grams) + ".</li>" : "") + "<li>" + r.counts.eligible + " trên " + r.counts.total + " món được đưa lên cân.</li></ul>" +
       '<h3>Điểm hòa vốn theo từng kịch bản</h3><dl class="spec"><div><dt>Thận trọng</dt><dd>' + beText(b.low) + "</dd></div><div><dt>Cơ sở</dt><dd>" + beText(b.base) + "</dd></div><div><dt>Lạc quan</dt><dd>" + beText(b.high) + '</dd></div></dl><p class="help">Khoảng đang xét là 0 đến ' + SET.curveMax + " g. Đây là mốc để đọc vé, không phải mục tiêu để ăn thêm.</p>" +
       "<h3>Nếu giá nguyên liệu khác đi</h3><ul class=\"reasons\">" + (s.downTo ? "<li>Mọi giá cùng thay đổi " + F.pct(s.downPct) + " thì kết luận thành “" + h(s.downTo.label) + "”.</li>" : "") + (s.upTo && s.upPct != null ? "<li>Mọi giá cùng thay đổi " + F.pct(s.upPct) + " thì kết luận thành “" + h(s.upTo.label) + "”.</li>" : "") + (!s.downTo && s.upPct == null ? "<li>Chưa có món nào để thử thay đổi giá.</li>" : "") + "</ul></section>" +
@@ -590,9 +596,9 @@
     return "<h1>Thử thay đổi, xem kim lệch đi đâu</h1><p>Kim mờ và vạch nét đứt là hồ sơ hiện tại. Kim đỏ và thẻ vàng là phương án đang thử.</p>" +
       '<div class="field"><h2 class="legendish">Thử như một người khác</h2>' + profileButtons("sim-profile", triedId()) + '<p class="help">Lấy sức ăn và dị ứng của hồ sơ đó. Dị ứng bạn đã khai luôn được giữ; chế độ ăn và sở thích của bạn không đổi.</p></div>' +
       '<div class="tray panel">' + capCtl("sim", "Sức ăn thử") + '<div class="with-knob">' + knobSvg() + priceCtl() + "</div>" +
-      '<fieldset class="lever"><legend>Chế độ ghép thực đơn</legend><div class="lever-slot" data-pos="' + D.modes.map(function (m) { return m.id; }).indexOf(simVal("mode")) + '"><i class="lever-grip" aria-hidden="true"></i>' + D.modes.map(function (m) { return '<label><input type="radio" name="mode-sim" value="' + m.id + '" data-change="mode" data-scope="sim" data-k="mode-' + m.id + '"' + (m.id === simVal("mode") ? " checked" : "") + "><span>" + h(m.name) + "</span></label>"; }).join("") + "</div></fieldset>" +
+      '<fieldset class="lever"><legend>Cách ăn, mỗi cách có kết luận riêng</legend><div class="lever-slot" data-pos="' + D.modes.map(function (m) { return m.id; }).indexOf(simVal("mode")) + '"><i class="lever-grip" aria-hidden="true"></i>' + D.modes.map(function (m) { return '<label><input type="radio" name="mode-sim" value="' + m.id + '" data-change="mode" data-scope="sim" data-k="mode-' + m.id + '"' + (m.id === simVal("mode") ? " checked" : "") + "><span>" + h(m.name) + "</span></label>"; }).join("") + "</div></fieldset>" +
       '<label class="flip"><input type="checkbox" role="switch" data-change="precooked" data-k="precooked"' + (simVal("precooked") ? " checked" : "") + '><i aria-hidden="true"></i><span><b>Ghẹ, cua là hàng hấp sẵn</b><small>Dùng giá hàng hấp sẵn thay cho giá hàng sống.</small></span></label></div>' +
-      '<section id="sim-out" class="plain"></section><div class="row">' + btn("sim-apply", "Áp dụng vào hồ sơ", "btn-main") + btn("sim-reset", "Đặt lại", "btn-quiet") + '</div><p class="help">Áp dụng sẽ ghi sức ăn, sở thích và cách ghép thực đơn vào hồ sơ của phiên này. Dị ứng của người đang thử được thêm vào, dị ứng bạn đã khai không bị gỡ. Chế độ ăn giữ nguyên. Giá vé và loại hàng ghẹ, cua không được áp dụng.</p>' + prefs("sim");
+      '<section id="sim-out" class="plain"></section><div class="row">' + btn("sim-apply", "Áp dụng vào hồ sơ", "btn-main") + btn("sim-reset", "Đặt lại", "btn-quiet") + '</div><p class="help">Áp dụng sẽ ghi sức ăn, sở thích và cách ăn vào hồ sơ của phiên này. Dị ứng của người đang thử được thêm vào, dị ứng bạn đã khai không bị gỡ. Chế độ ăn giữ nguyên. Giá vé và loại hàng ghẹ, cua không được áp dụng.</p>' + prefs("sim");
   };
   function pair(name, a, b) { return '<tr' + (a === b ? "" : ' class="is-diff"') + '><th scope="row">' + name + "</th><td>" + a + "</td><td>" + b + (a === b ? "" : '<span class="sr"> (đã đổi)</span>') + "</td></tr>"; }
   OUT.whatif = function () {

@@ -20,7 +20,7 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
 <body>
 <main>
 <h1>Tự kiểm tra prototype</h1>
-<p>Phần một kiểm tra phép tính. Phần hai mở thật 25 màn hình ở 5 độ rộng và 2 theme, lặp lại ở trạng thái chưa đủ dữ liệu, đổi cỡ khi màn hình đang mở, thử việc tự chuyển trang ở màn Tính toán, rồi mở trang so sánh (338 lượt). Tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. NOT VERIFIED là phần máy không đo được và cần nhìn bằng mắt. Nếu tab bị ẩn, bài kiểm tra tạm dừng rồi chạy lại đúng lượt bị gián đoạn. Bạn có thể cuộn trang thoải mái. Trang không đo dialog, thông báo, trạng thái hover và mục lục của Men Ngọc. Kết quả không thay cho việc nhìn và dùng thử.</p>
+<p>Phần một kiểm tra phép tính. Phần hai mở thật 25 màn hình ở 5 độ rộng và 2 theme, lặp lại với cách ăn Cân bằng và ở trạng thái chưa đủ dữ liệu, đổi cỡ khi màn hình đang mở, thử việc tự chuyển trang ở màn Tính toán, rồi mở trang so sánh (388 lượt). Tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. NOT VERIFIED là phần máy không đo được và cần nhìn bằng mắt. Nếu tab bị ẩn, bài kiểm tra tạm dừng rồi chạy lại đúng lượt bị gián đoạn. Bạn có thể cuộn trang thoải mái. Trang không đo dialog, thông báo, trạng thái hover và mục lục của Men Ngọc. Kết quả không thay cho việc nhìn và dùng thử.</p>
 <p><button id="run">Chạy phần hai</button><button id="again" hidden>Chạy lại lượt chưa xác minh</button><button id="copy">Chép báo cáo</button><button id="save">Tải báo cáo JSON</button> <span id="copied" role="status"></span></p>
 <p id="sum" role="status"></p>
 <h2>Phép tính</h2><ul id="unit"></ul>
@@ -60,6 +60,60 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     var veg = nine.concat(["rau-muong", "rau-cu"].map(function (id) { return SBO.by(D.dishes, id); })), b = E.evaluate({ dishes: veg, price: 675000, capacity: 450 });
     eq("TV-50 Max Value, Balanced", [b.modes.max_value.value, b.modes.balanced.value].map(Math.round), [793275, 635104]);
     eq("Tổng gram khớp thực đơn", b.modes.balanced.items.reduce(function (n, x) { return n + x.grams; }, 0), b.modes.balanced.grams);
+  });
+  /* D-46: mỗi phong cách ăn có kết luận riêng. Số kỳ vọng lấy từ một mô hình viết riêng bằng Python, không chép từ engine này */
+  var eleven = nine.concat(["rau-muong", "rau-cu"].map(function (id) { return SBO.by(D.dishes, id); }));
+  function by(mode, o) { return E.evaluate(Object.assign({ dishes: eleven, price: 675000, capacity: 450, mode: mode }, o)); }
+  function be3(r) { return [r.breakEven.low, r.breakEven.base, r.breakEven.high]; }
+  test("phong cách ăn", function () {
+    var m = by("max_value"), b = by("balanced"), s = b.sensitivity;
+    eq("Hai phong cách trái chiều", [m.verdict.code, b.verdict.code], ["lean_worth", "lean_not"]);
+    eq("Khoảng giá trị của Cân bằng", r0(b.ceiling), [292475, 635104, 1190820]);
+    eq("Hòa vốn của từng phong cách", [be3(m), be3(b)], [[null, 360, 180], [null, 495, 290]]);
+    eq("Độ nhạy của Cân bằng", [s.downPct.toFixed(1), s.upPct.toFixed(1)], ["-43.3", "6.3"]);
+    eq("Kết quả của một phong cách không phụ thuộc phong cách đang chọn", [r0(m.modes.balanced.ceiling), m.modes.balanced.verdict.code, r0(b.modes.max_value.ceiling), b.modes.max_value.verdict.code], [r0(b.ceiling), b.verdict.code, r0(m.ceiling), m.verdict.code]);
+    eq("Mặc định vẫn là Giá trị cao nhất", E.evaluate({ dishes: eleven, price: 675000, capacity: 450 }).mode, "max_value");
+    var c = E.contrast(m.menu, b.menu), ids = function (a) { return a.map(function (x) { return x.dish.id; }); };
+    eq("Giải thích chênh lệch giữa hai bữa", [c.valueGap, ids(c.less).indexOf("ghe") >= 0, ids(c.more).indexOf("rau-muong") >= 0], [-158000, true, true]);
+    eq("Vé 420.000đ", [by("max_value", { price: 420000 }), by("balanced", { price: 420000 })].map(function (r) { return [r.verdict.code, r.near]; }), [["worth", true], ["lean_worth", false]]);
+    eq("Vé 650.000đ, Cân bằng sát ngưỡng", [by("balanced", { price: 650000 }).verdict.code, by("balanced", { price: 650000 }).near], ["lean_not", true]);
+    eq("Vé 1.200.000đ", [by("max_value", { price: 1200000 }).verdict.code, by("balanced", { price: 1200000 }).verdict.code], ["lean_not", "not_worth"]);
+    eq("Cân bằng quanh điểm hòa vốn, chạm rồi tụt trước 495 g", [465, 470, 480, 485, 490, 495, 500].map(function (g) { return by("balanced", { capacity: g }).passed; }), [1, 2, 1, 2, 1, 2, 2]);
+    eq("Không có món rau thì Cân bằng cảnh báo", [Math.round(ev({ mode: "balanced" }).ceiling.base), !!ev({ mode: "balanced" }).menu.warning, !!b.menu.warning], [723148, true, false]);
+    eq("Mỗi món một phần", r0(by("balanced", { maxPortions: 1 }).ceiling), [195365, 406448, 762090]);
+    eq("Ghẹ, cua hấp sẵn", r0(by("balanced", { precooked: true }).ceiling), [197720, 402379, 754461]);
+    var big = { dishes: [Object.assign({}, SBO.by(D.dishes, "suon-heo"), { portionG: 300, edibleRatio: 1, pricePerKg: 1500000 })], price: 200000, capacity: 450 };
+    eq("Giá trị cao nhất giữ nguyên cách tính cũ khi khẩu phần rất lớn", [r0(E.evaluate(big).ceiling), E.evaluate(big).verdict.code], [[219375, 0, 0], "lean_not"]);
+    var al = E.evaluate({ dishes: S.dishes("premium"), price: 220000, capacity: 450, allergies: ["giap_xac"], mode: "balanced" });
+    eq("Đã đạt cả ba kịch bản nhưng món chưa xác minh có thể kéo xuống thì chưa kết luận", [al.passed, al.verdict.code], [3, "insufficient"]);
+    eq("Thực đơn trống", D.modes.map(function (x) { return E.evaluate({ dishes: [], price: 675000, capacity: 450, mode: x.id }).verdict.code; }), D.modes.map(function () { return "insufficient"; }));
+  });
+  test("phong cách ăn, tính chất chung", function () {
+    var bad = [];
+    for (var g = D.settings.minCapacity; g <= D.settings.maxCapacity; g += 50) {
+      var r = by("max_value", { capacity: g });
+      D.modes.forEach(function (m) {
+        var x = r.modes[m.id], c = x.ceiling, k = g / D.settings.step;
+        if (!(c.low <= c.base && c.base <= c.high) || c.base > r.ceiling.base + 0.01 || x.value !== c.base || x.grams > g || x.curve.base[k] !== c.base) bad.push(m.id + " " + g);
+        if (x.breakEven.base != null && x.curve.base.slice(x.breakEven.base / D.settings.step).some(function (v) { return v < 675000; })) bad.push("hòa vốn " + m.id + " " + g);
+      });
+    }
+    eq("Không phong cách nào vượt Giá trị cao nhất, khoảng luôn đúng thứ tự, từ điểm hòa vốn trở lên luôn đạt giá vé", bad, []);
+    D.modes.push({ id: "thu", name: "Thử", when: "thử", desc: "", rule: { decay: 0.9 } });
+    try { var t = by("thu"); eq("Thêm một phong cách chỉ bằng một dòng dữ liệu", [t.mode, t.known, t.menu.name, Object.keys(t.modes).length], ["thu", true, "Thử", 4]); } finally { D.modes.pop(); }
+  });
+  test("phong cách ăn, trạng thái chung", function () {
+    var got = {};
+    D.profiles.forEach(function (p) { D.tiers.forEach(function (t) { got[p.id + " " + t.id] = E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: p.capacity, allergies: p.allergies, mode: "balanced" }).verdict.code; }); });
+    eq("Kết luận sáu tổ hợp khi ăn Cân bằng", got, { "p1 standard": "not_worth", "p1 premium": "lean_not", "p2 standard": "not_worth", "p2 premium": "lean_not", "p3 standard": "not_worth", "p3 premium": "lean_not" });
+    try {
+      S.reset(); S.set({ mode: "balanced" }); eq("So sánh p1 theo Cân bằng", [S.compare().code, S.compare().mode, S.compare().standard.mode], ["none", "balanced", "balanced"]);
+      S.toggle("allergies", "sua"); S.set({ mode: "max_value" }); eq("Đổi phong cách không làm mất dị ứng", S.get().allergies, ["sua"]); S.toggle("allergies", "sua");
+      S.set({ mode: "balanced" }); S.setProfile("p3"); eq("Đổi hồ sơ mẫu giữ phong cách ăn", [S.get().mode, S.get().capacity], ["balanced", 300]);
+      S.setSim({ mode: "max_value" }); eq("Thử phong cách khác không đụng kết quả thật", [S.simResult().mode, S.result().mode], ["max_value", "balanced"]); S.resetSim();
+      S.setProfile("p1"); S.set({ mode: "max_value", capacity: 480, allergies: ["nhuyen_the"] }); eq("Một phong cách kết luận được, phong cách kia thì chưa", [S.result().modes.max_value.known, S.result().modes.balanced.known], [true, false]);
+      S.setProfile("p2", { confirmed: true }); S.set({ restaurantId: "chua-hoi" }); eq("Chưa hỏi dị ứng thì phong cách nào cũng chưa kết luận", D.modes.map(function (m) { return S.result().modes[m.id].known; }), D.modes.map(function () { return false; }));
+    } finally { S.reset(); }
   });
   test("hồ sơ", function () {
     var got = {};
@@ -331,6 +385,10 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     async function open(id, again) { if (again || x.redo) { x.set({ screen: id === "home" ? "restaurant" : "home" }); await wait(120); } /* concept chỉ có một màn bỏ qua lệnh này: trang vẽ lại theo dữ liệu, không theo màn */ x.since = performance.now(); x.set({ screen: id }); await wait(420); }
     async function sweep(width, state) { for (var s = 0; s < SCREENS.length; s++) await (function (id) { var n = 0; return x.audit(id, width, state, tick, function () { return open(id, n++ > 0); }); })(SCREENS[s].id); }
     for (var i = 0; i < WIDTHS.length; i++) for (var t = 0; t < 2; t++) { x.f.style.width = WIDTHS[i] + "px"; x.set({ theme: THEMES[t] }); await wait(350); await sweep(WIDTHS[i], THEMES[t]); }
+    /* Phong cách ăn khác mặc định: thực đơn dài hơn, có cảnh báo, kết luận khác (D-46) */
+    x.set({ theme: "light", mode: "balanced" });
+    for (var b = 0; b < 2; b++) { x.f.style.width = [375, 1440][b] + "px"; await wait(350); await sweep([375, 1440][b], "light, ăn cân bằng"); }
+    x.set({ theme: "dark", mode: D.settings.defaultMode }); await wait(350);
     x.set({ restaurant: "chua-hoi", profile: "p2" });
     for (var j = 0; j < 2; j++) { x.f.style.width = [390, 1440][j] + "px"; await wait(200); await sweep([390, 1440][j], "dark, chưa đủ dữ liệu"); }
     /* Đổi cỡ khi màn hình đang mở: vòng trên chỉ đổi cỡ ở trang chủ hoặc trang so sánh, nên không chạm tới biểu đồ của các màn khác */
@@ -358,8 +416,8 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     var li = document.createElement("li"); li.className = kind === "FAIL" ? "fail" : "nv"; li.textContent = kind + " " + text; $(kind === "NOTE" ? "notes" : "ui").appendChild(li); lines.push(kind + " " + text);
   }
   /* Một phần chỉ PASS khi đủ số lượt, không có lỗi và không có gì chưa đo được */
-  /* Mỗi màn hình 13 lượt: 5 bề rộng × 2 nền, 2 lượt thiếu dữ liệu, 1 lượt đổi cỡ. Màn Tính toán thêm 1 lượt tự chuyển trang */
-  function expected(c) { if (c.id === "portal") return 10; var s = SBO.screensOf(c.id); return s.length * 13 + (SBO.by(s, "optimize") ? 1 : 0); }
+  /* Mỗi màn hình 15 lượt: 5 bề rộng × 2 nền, 2 lượt ăn cân bằng, 2 lượt thiếu dữ liệu, 1 lượt đổi cỡ. Màn Tính toán thêm 1 lượt tự chuyển trang */
+  function expected(c) { if (c.id === "portal") return 10; var s = SBO.screensOf(c.id); return s.length * 15 + (SBO.by(s, "optimize") ? 1 : 0); }
   function stateOf(c) { return Object.keys(c.found).length ? "FAIL" : Object.keys(c.unknown).length || c.count !== expected(c) ? "NOT VERIFIED" : "PASS"; }
   function report() {
     return { version: 3, complete: finished, userAgent: navigator.userAgent, devicePixelRatio: devicePixelRatio, window: [innerWidth, innerHeight], seconds: clock(), totals: totals(),
@@ -404,7 +462,7 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     eq("Chạy lại chỉ thay lượt gián đoạn, giữ lỗi cũ", [m.count, m.runs.length, Object.keys(m.found), Object.keys(m.unknown), m.text.pass], [2, 2, ["Lỗi cũ"], [], 10]);
   });
   test("số lượt cần chạy", function () {
-    eq("Ba concept đủ 105 lượt, concept một màn 13 lượt", SBO.ALL.map(expected), [105, 105, 105, 13]);
+    eq("Ba concept đủ 121 lượt, concept một màn 15 lượt", SBO.ALL.map(expected), [121, 121, 121, 15]);
     eq("Danh sách màn của từng concept", SBO.ALL.map(function (c) { return SBO.screensOf(c.id).length; }), [8, 8, 8, 1]);
   });
   var finished = false;

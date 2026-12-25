@@ -41,10 +41,10 @@
   }
   function profileFields(id) {
     var p = SBO.by(D.profiles, id) || D.profiles[0];
-    return { profileId: p.id, capacity: p.capacity, allergies: p.allergies.slice(), avoid: [], likes: [], diets: [], mode: "max_value" };
+    return { profileId: p.id, capacity: p.capacity, allergies: p.allergies.slice(), avoid: [], likes: [], diets: [] };
   }
   function initial() {
-    var s = { restaurantId: "mau", tierId: "premium", theme: "light", maxPortions: D.settings.maxPortions, precooked: false, menus: freshMenus(), sim: null };
+    var s = { restaurantId: "mau", tierId: "premium", theme: "light", maxPortions: D.settings.maxPortions, precooked: false, mode: D.settings.defaultMode, menus: freshMenus(), sim: null };
     return Object.assign(s, profileFields("p1"));
   }
   var state = initial(), subs = [], cache = {}, edited = false, own = []; /* own: dị ứng người dùng tự khai, phân biệt với dị ứng có sẵn của hồ sơ mẫu */
@@ -79,11 +79,11 @@
     },
     dishes: function (tierId) { var m = menuRec(), ids = m[tierId || state.tierId]; return m.dishes.filter(function (x) { return ids.indexOf(x.id) >= 0; }); },
     dish: function (id) { return SBO.by(menuRec().dishes, id); },
-    /* Hồ sơ mẫu thay toàn bộ hồ sơ. Nếu vì thế mất dị ứng người dùng tự khai thì phải nói rõ và cho hoàn tác */
+    /* Hồ sơ mẫu thay toàn bộ hồ sơ, trừ phong cách ăn: nó quyết định kết luận nên chỉ đổi khi người dùng tự chọn. Nếu vì thế mất dị ứng người dùng tự khai thì phải nói rõ và cho hoàn tác */
     setProfile: function (id, opt) {
       var next = SBO.by(D.profiles, id); if (!next) return;
       var old = {}, preset = store.profile().allergies;
-      ["profileId", "capacity", "allergies", "avoid", "likes", "diets", "mode"].forEach(function (k) { old[k] = state[k]; });
+      ["profileId", "capacity", "allergies", "avoid", "likes", "diets"].forEach(function (k) { old[k] = state[k]; });
       var lost = state.allergies.filter(function (a) { return (preset.indexOf(a) < 0 || own.indexOf(a) >= 0) && next.allergies.indexOf(a) < 0; });
       own = own.filter(function (a) { return next.allergies.indexOf(a) >= 0; });
       state.sim = null; store.set(profileFields(id));
@@ -263,7 +263,8 @@
       if (m.theme === "dark" || m.theme === "light") p.theme = m.theme;
       if (SBO.by(D.restaurants, m.restaurant)) p.restaurantId = m.restaurant;
       if (SBO.by(D.tiers, m.tier)) p.tierId = m.tier;
-      var data = p.restaurantId || p.tierId || m.profile;
+      if (SBO.by(D.modes, m.mode)) p.mode = m.mode;
+      var data = p.restaurantId || p.tierId || p.mode || m.profile;
       if (Object.keys(p).length) store.set(p);
       if (m.profile && m.profile !== state.profileId) store.setProfile(m.profile);
       var move = SBO.by(SBO.screensOf(current), m.screen) && m.screen !== SBO.screen();

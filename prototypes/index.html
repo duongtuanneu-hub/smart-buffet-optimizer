@@ -151,7 +151,7 @@ td{width:21%}
       </tbody></table></div>
 
     <div class="engine"><h2>Cùng đầu vào, cùng kết quả</h2>
-    <p class="sub">Bảng này được tính ngay khi mở trang, bằng engine mô phỏng mà mọi concept dùng. Con số là giá trị nguyên liệu tham chiếu ở kịch bản cơ sở, không phải giá trị trải nghiệm.</p>
+    <p class="sub">Bảng này được tính ngay khi mở trang, bằng engine mô phỏng mà mọi concept dùng. Mỗi phong cách ăn có kết luận riêng; “Theo sở thích” không có ở đây vì hồ sơ mẫu chưa đánh dấu món thích. Con số là giá trị nguyên liệu tham chiếu ở kịch bản cơ sở, không phải giá trị trải nghiệm.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Kết quả theo hồ sơ"><table id="engineTable"></table></div></div>
   </div></section>
 </main>
@@ -268,7 +268,7 @@ td{width:21%}
   $("engineTable").innerHTML = '<thead><tr><th scope="col">Hồ sơ mẫu</th>' + D.tiers.map(function (t) { return '<th scope="col">' + t.name + ", vé " + F.num(t.price) + "đ</th>"; }).join("") + "</tr></thead><tbody>" + D.profiles.map(function (p) {
     return '<tr><th scope="row">' + SBO.esc(p.name) + "<br>" + p.capacity + " g</th>" + D.tiers.map(function (t) {
       var r = SBO.engine.evaluate({ dishes: SBO.store.dishes(t.id), price: t.price, capacity: p.capacity, allergies: p.allergies });
-      return "<td>" + SBO.esc(r.verdict.label) + (r.near ? ", sát ngưỡng" : "") + (r.known ? "<br>" + F.money(r.ceiling.base) + ", khoảng " + F.money(r.ceiling.low) + " đến " + F.money(r.ceiling.high) : "") + "</td>";
+      return "<td>" + D.modes.filter(function (m) { return !m.rule.stars; }).map(function (m) { var x = r.modes[m.id]; return "<b>" + m.name + ":</b> " + SBO.esc(x.verdict.label) + (x.near ? ", sát ngưỡng" : "") + (x.known ? "<br>" + F.money(x.ceiling.base) + ", khoảng " + F.money(x.ceiling.low) + " đến " + F.money(x.ceiling.high) : ""); }).join("<br>") + "</td>";
     }).join("") + "</tr>";
   }).join("") + "</tbody>";
 

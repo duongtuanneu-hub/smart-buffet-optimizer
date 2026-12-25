@@ -24,14 +24,14 @@
     return { grams: round5(buy * Math.min(1, dish.edibleRatio * s.ratio)), value: (price * s.price * buy) / 1000 };
   }
 
+  function better(score, value, cur) {
+    return !cur || score > cur.score + 1e-6 || (Math.abs(score - cur.score) <= 1e-6 && value > cur.value + 1e-6);
+  }
   /* Quy hoạch động theo nhóm. best[w] = phương án tốt nhất dùng ĐÚNG w bước 5 g.
      opt: capacity, scenario, precooked, decay, minVeg, starsOf, maxPortions */
   function solve(dishes, opt) {
     var W = Math.floor(opt.capacity / STEP), CAP = Math.floor(S.groupCap / STEP);
     var decay = opt.decay || 1, maxP = opt.maxPortions || S.maxPortions;
-    function better(score, value, cur) {
-      return !cur || score > cur.score + 1e-6 || (Math.abs(score - cur.score) <= 1e-6 && value > cur.value + 1e-6);
-    }
     var total = new Array(W + 1); total[0] = { score: 0, value: 0, picks: null };
     D.groups.forEach(function (g) {
       var items = dishes.filter(function (x) { return x.group === g.id; });
@@ -77,13 +77,40 @@
     return out.sort(function (a, b) { return b.value - a.value; });
   }
 
-  function ceilings(dishes, o) {
-    var r = {};
-    ["low", "base", "high"].forEach(function (s) {
-      var x = solve(dishes, { capacity: o.capacity, scenario: s, precooked: o.precooked, maxPortions: o.maxPortions }).best;
-      r[s] = x ? x.value : 0;
-    });
-    return r;
+  function modeOf(id) { return D.modes.filter(function (m) { return m.id === id; })[0]; }
+  /* Bữa mà một phong cách chọn ở mỗi mức sức ăn: at[w] là bữa có điểm cao nhất trong w bước 5 g.
+     Không đủ rau để đạt mức tối thiểu thì bỏ mức đó và đánh dấu short */
+  function plans(dishes, rule, o, scenario, capacity) {
+    function run(cap, minVeg, short) {
+      var at = [], best = null, table = solve(dishes, { capacity: cap, scenario: scenario, precooked: o.precooked, maxPortions: o.maxPortions, decay: rule.decay, minVeg: minVeg,
+        starsOf: rule.stars && function (x) { return o.likes.indexOf(x.id) >= 0 ? rule.stars.like : rule.stars.normal; } }).table;
+      for (var w = 0; w < table.length; w++) {
+        if (table[w] && better(table[w].score, table[w].value, best)) best = { score: table[w].score, value: table[w].value, picks: table[w].picks, grams: w * STEP, short: short };
+        at.push(best);
+      }
+      return at;
+    }
+    var veg = rule.minVeg && dishes.some(function (x) { return x.group === "rau"; }) ? rule.minVeg : 0, at = run(capacity, veg, !!rule.minVeg && !veg), none = 0;
+    while (none < at.length && !at[none]) none++;
+    return none ? run((none - 1) * STEP, 0, true).concat(at.slice(none)) : at;
+  }
+  /* Ba kịch bản của một phong cách, từ 0 g tới capacity. Phong cách có quy tắc riêng chọn món theo điểm, không theo tiền,
+     nên có menu mà mức thận trọng lại nhỉnh hơn mức cơ sở. Khi đó nới khoảng ra cho chứa mức cơ sở. Max Value (rule trống) giữ nguyên số tính được */
+  function curves(dishes, rule, o, capacity) {
+    var ranked = Object.keys(rule).length > 0, low = plans(dishes, rule, o, "low", capacity), base = plans(dishes, rule, o, "base", capacity), high = plans(dishes, rule, o, "high", capacity);
+    return { plans: base, value: {
+      grams: base.map(function (x, i) { return i * STEP; }), base: base.map(function (x) { return x.value; }),
+      low: low.map(function (x, i) { return ranked ? Math.min(x.value, base[i].value) : x.value; }), high: high.map(function (x, i) { return ranked ? Math.max(x.value, base[i].value) : x.value; })
+    } };
+  }
+  function pointAt(value, i) { return { low: value.low[i], base: value.base[i], high: value.high[i] }; }
+  function rangeOf(dishes, rule, o) { var v = curves(dishes, rule, o, o.capacity).value; return pointAt(v, v.base.length - 1); }
+  /* Lượng ăn nhỏ nhất mà từ đó trở lên luôn đạt giá vé. Với Max Value đây cũng là lần đầu chạm giá vé (BR-23). Phong cách khác đổi món khi sức ăn đổi,
+     nên giá trị có thể chạm giá vé rồi tụt xuống; lấy lần chạm đầu sẽ hứa quá sớm. Chờ P-40 */
+  function breakEvenOf(values, price) {
+    var i = values.length;
+    while (i > 0 && values[i - 1] > 0 && values[i - 1] >= price) i--;
+    return i < values.length ? i * STEP : null;
   }
   function passedCount(c, price) { return (c.low >= price) + (c.base >= price) + (c.high >= price); }
 
@@ -108,11 +135,13 @@
   }
   function allergenName(id) { var a = D.allergens.filter(function (x) { return x.id === id; })[0]; return a ? a.name : id; }
 
-  /* input: { dishes, price, capacity, allergies, avoid, likes, diets, mode, precooked, maxPortions } */
+  /* input: { dishes, price, capacity, allergies, avoid, likes, diets, mode, precooked, maxPortions }
+     Kết luận, khoảng giá trị (ceiling), điểm hòa vốn, độ nhạy và đường cong ở kết quả đều thuộc phong cách mode.
+     modes[id] có cùng bộ số đó cho từng phong cách, chỉ tính khi được đọc tới. */
   function evaluate(input) {
     var o = {
       dishes: input.dishes, price: input.price, capacity: input.capacity, allergies: input.allergies || [], avoid: input.avoid || [],
-      likes: input.likes || [], diets: input.diets || [], mode: input.mode || "max_value", precooked: !!input.precooked, maxPortions: input.maxPortions || S.maxPortions
+      likes: input.likes || [], diets: input.diets || [], mode: input.mode || S.defaultMode, precooked: !!input.precooked, maxPortions: input.maxPortions || S.maxPortions
     };
     var A = [], B = [], K = [], U = [], excluded = [];
     o.dishes.forEach(function (dish) {
@@ -121,59 +150,71 @@
       if (c.cls === "B") B.push(dish); if (c.cls === "K") K.push(dish); if (c.cls === "U") U.push(dish);
     });
 
-    /* Đường cong giá trị theo sức ăn (Max Value), dùng cho điểm hòa vốn */
-    var curve = { grams: [], low: [], base: [], high: [] }, breakEven = { low: null, base: null, high: null };
-    ["low", "base", "high"].forEach(function (s) {
-      var t = solve(A, { capacity: S.curveMax, scenario: s, precooked: o.precooked, maxPortions: o.maxPortions }).table, m = 0;
-      for (var w = 0; w <= S.curveMax / STEP; w++) {
-        if (t[w] && t[w].value > m) m = t[w].value;
-        if (s === "low") curve.grams.push(w * STEP);
-        curve[s].push(m);
-        if (breakEven[s] == null && m >= o.price && m > 0) breakEven[s] = w * STEP;
-      }
-    });
-    var ix = Math.floor(o.capacity / STEP), ceil = { low: curve.low[ix], base: curve.base[ix], high: curve.high[ix] };
-    var passed = passedCount(ceil, o.price), verdict = BY_PASSED[passed], insufficient = [];
-
-    if (!o.dishes.length) insufficient.push("Thực đơn chưa có món nào.");
-    else if (passed < 3) {
-      if (B.length || K.length) {
-        var alt = passedCount(ceilings(A.concat(B, K), o), o.price);
-        if (alt !== passed) {
-          if (B.length) insufficient.push(B.length + " món chưa xác minh dị ứng với nhà hàng, và câu trả lời có thể làm đổi kết luận.");
-          if (K.length) insufficient.push(K.length + " món nhà hàng không trả lời được về thành phần.");
+    /* Món đủ dữ liệu có đủ để xét không. Đây là chuyện của thực đơn, không phụ thuộc phong cách ăn */
+    var thin = null;
+    function tooThin() {
+      if (thin == null) {
+        thin = "";
+        if (U.length) {
+          var priced = A.length + B.length, all = priced + U.length, maxFill = 0;
+          solve(A, { capacity: o.capacity, scenario: "base", precooked: o.precooked, maxPortions: o.maxPortions }).table.forEach(function (x, w) { if (x) maxFill = w * STEP; });
+          if (priced / all < 0.7) thin = "Chỉ " + priced + " trên " + all + " món có đủ giá và khối lượng tham chiếu.";
+          else if (maxFill < 0.8 * o.capacity) thin = "Các món đủ dữ liệu chưa lấp được 80% sức ăn bạn chọn.";
         }
       }
-      if (U.length) {
-        var priced = A.length + B.length, all = priced + U.length;
-        var fill = solve(A, { capacity: o.capacity, scenario: "base", precooked: o.precooked, maxPortions: o.maxPortions }).table, maxFill = 0;
-        fill.forEach(function (x, w) { if (x) maxFill = w * STEP; });
-        if (priced / all < 0.7) insufficient.push("Chỉ " + priced + " trên " + all + " món có đủ giá và khối lượng tham chiếu.");
-        else if (maxFill < 0.8 * o.capacity) insufficient.push("Các món đủ dữ liệu chưa lấp được 80% sức ăn bạn chọn.");
-      }
+      return thin;
     }
-    if (insufficient.length) verdict = VERDICTS.insufficient;
-    var known = verdict.code !== "insufficient";
-    var near = known && ["low", "base", "high"].some(function (s) { return Math.abs(ceil[s] / o.price - 1) <= 0.05; });
-
-    var modes = {};
-    D.modes.forEach(function (m) {
-      var opt = { capacity: o.capacity, scenario: "base", precooked: o.precooked, maxPortions: o.maxPortions }, warning = null, r;
-      if (m.id === "balanced") { opt.decay = S.balanced.decay; opt.minVeg = S.balanced.minVeg; }
-      if (m.id === "personalized") { opt.decay = S.personalized.decay; opt.starsOf = function (x) { return o.likes.indexOf(x.id) >= 0 ? S.personalized.like : S.personalized.normal; }; }
-      r = solve(A, opt);
-      var veg = A.some(function (x) { return x.group === "rau"; });
-      if (m.id === "balanced" && (!r.best || !veg)) { opt.minVeg = 0; r = solve(A, opt); warning = "Không đủ rau để đạt tối thiểu 80 g."; }
-      var items = unpack(r.best);
-      modes[m.id] = { id: m.id, items: items, value: r.best ? r.best.value : 0, grams: r.grams, portions: items.reduce(function (n, x) { return n + x.portions; }, 0), diff: (r.best ? r.best.value : 0) - o.price, warning: warning };
-    });
+    function assess(m) {
+      var c = curves(A, m.rule, o, S.curveMax), ix = Math.floor(o.capacity / STEP), range = pointAt(c.value, ix), plan = c.plans[ix], items = unpack(plan);
+      var passed = passedCount(range, o.price), reasons = [];
+      if (!o.dishes.length) reasons.push("Thực đơn chưa có món nào.");
+      else {
+        /* Xét cả khi đã đạt cả ba kịch bản: với Max Value thêm món không bao giờ làm giảm giá trị, phong cách khác thì có thể */
+        if ((B.length || K.length) && passedCount(rangeOf(A.concat(B, K), m.rule, o), o.price) !== passed) {
+          if (B.length) reasons.push(B.length + " món chưa xác minh dị ứng với nhà hàng, và câu trả lời có thể làm đổi kết luận.");
+          if (K.length) reasons.push(K.length + " món nhà hàng không trả lời được về thành phần.");
+        }
+        if (passed < 3 && tooThin()) reasons.push(tooThin());
+      }
+      var known = !reasons.length;
+      return {
+        id: m.id, name: m.name, verdict: known ? BY_PASSED[passed] : VERDICTS.insufficient, known: known, reasons: reasons, passed: passed, ceiling: range, curve: c.value,
+        near: known && ["low", "base", "high"].some(function (s) { return Math.abs(range[s] / o.price - 1) <= 0.05; }),
+        breakEven: { low: breakEvenOf(c.value.low, o.price), base: breakEvenOf(c.value.base, o.price), high: breakEvenOf(c.value.high, o.price) },
+        sensitivity: sensitivity(range, o.price, passed),
+        items: items, value: plan.value, grams: plan.grams, portions: items.reduce(function (n, x) { return n + x.portions; }, 0), diff: plan.value - o.price,
+        warning: plan.short && items.length ? "Không đủ rau để đạt tối thiểu " + m.rule.minVeg + " g." : null
+      };
+    }
+    var modes = {}, done = {};
+    D.modes.forEach(function (m) { Object.defineProperty(modes, m.id, { enumerable: true, get: function () { return done[m.id] || (done[m.id] = assess(m)); } }); });
+    var on = modes[o.mode];
 
     return {
-      verdict: verdict, known: known, reasons: insufficient, near: near, passed: passed, price: o.price, capacity: o.capacity, mode: o.mode,
-      ceiling: ceil, breakEven: breakEven, curve: curve, modes: modes, menu: modes[o.mode],
+      verdict: on.verdict, known: on.known, reasons: on.reasons, near: on.near, passed: on.passed, price: o.price, capacity: o.capacity, mode: o.mode,
+      ceiling: on.ceiling, breakEven: on.breakEven, curve: on.curve, sensitivity: on.sensitivity, modes: modes, menu: on,
+      /* Có nên mời chọn phong cách không. Khi mọi món còn chờ nhà hàng, lựa chọn vẫn có thể đổi giữa "chưa đủ dữ liệu" và "không đáng" */
+      get choosable() { return A.length > 0 || D.modes.some(function (m) { return modes[m.id].verdict !== on.verdict; }); },
       excluded: excluded, unverified: B, unanswered: K, missing: U, eligible: A,
-      counts: { total: o.dishes.length, eligible: A.length, unverified: B.length + K.length, missing: U.length },
-      sensitivity: sensitivity(ceil, o.price, passed), input: o
+      counts: { total: o.dishes.length, eligible: A.length, unverified: B.length + K.length, missing: U.length }, input: o
+    };
+  }
+
+  /* Bữa b khác bữa a ở món nào, để giải thích vì sao hai phong cách ra hai kết luận */
+  function contrast(a, b) {
+    var by = {};
+    function add(items, sign) {
+      items.forEach(function (x) {
+        var y = by[x.dish.id] || (by[x.dish.id] = { dish: x.dish, portions: 0, grams: 0, value: 0 });
+        y.portions += sign * x.portions; y.grams += sign * x.grams; y.value += sign * x.value;
+      });
+    }
+    add(a.items, -1); add(b.items, 1);
+    var list = Object.keys(by).map(function (k) { return by[k]; });
+    return {
+      valueGap: SBO.fmt.gap(a.value, b.value),
+      less: list.filter(function (x) { return x.portions < 0; }).sort(function (x, y) { return x.value - y.value; }),
+      more: list.filter(function (x) { return x.portions > 0; }).sort(function (x, y) { return y.grams - x.grams; })
     };
   }
 
@@ -186,24 +227,25 @@
 
   /* Câu hỏi cho nhà hàng, xếp theo ảnh hưởng. Không đưa ra con số tính trên món chưa xác minh. */
   function questions(result) {
-    var o = result.input, out = [];
+    var o = result.input, rule = modeOf(result.mode).rule, out = [];
+    function ifSo(change, dishes) { return rangeOf(dishes || result.eligible, rule, Object.assign({}, o, change)); }
     var gains = result.unverified.map(function (dish) {
-      var c = ceilings(result.eligible.concat([dish]), o);
+      var c = ifSo({}, result.eligible.concat([dish]));
       return { dish: dish, gain: c.base - result.ceiling.base };
-    }).sort(function (a, b) { return b.gain - a.gain; });
+    }).sort(function (a, b) { return Math.abs(b.gain) - Math.abs(a.gain); }); /* phong cách khác Max Value có thể giảm khi thêm món */
     var names = o.allergies.map(allergenName).join(", ").toLowerCase();
     gains.slice(0, 3).forEach(function (g) {
-      out.push({ id: "al-" + g.dish.id, type: "allergen", dishId: g.dish.id, priority: g.gain > 1 ? "Cao" : "Thấp", text: "Món " + g.dish.name + " có dùng hoặc chế biến chung với " + names + " không?",
-        why: g.gain > 1 ? "Món này đang bị loại vì chưa xác minh. Câu trả lời có thể làm đổi giá trị tham chiếu." : "Món này đang bị loại vì chưa xác minh." });
+      out.push({ id: "al-" + g.dish.id, type: "allergen", dishId: g.dish.id, priority: Math.abs(g.gain) > 1 ? "Cao" : "Thấp", text: "Món " + g.dish.name + " có dùng hoặc chế biến chung với " + names + " không?",
+        why: Math.abs(g.gain) > 1 ? "Món này đang bị loại vì chưa xác minh. Câu trả lời có thể làm đổi giá trị tham chiếu." : "Món này đang bị loại vì chưa xác minh." });
     });
     if (gains.length > 3) out.push({ id: "al-rest", type: "allergen", priority: "Thấp", text: "Còn " + (gains.length - 3) + " món khác chưa xác minh " + names + ". Nhà hàng có danh sách thành phần không?", why: "Một danh sách chung nhanh hơn hỏi từng món." });
     if (!o.precooked && result.eligible.some(function (x) { return x.altPricePerKg; })) {
-      var c2 = ceilings(result.eligible, { capacity: o.capacity, precooked: true, maxPortions: o.maxPortions }), v2 = BY_PASSED[passedCount(c2, o.price)];
+      var c2 = ifSo({ precooked: true }), v2 = BY_PASSED[passedCount(c2, o.price)];
       out.push({ id: "live", type: "quality", priority: result.known && v2.code !== result.verdict.code ? "Cao" : "Trung bình", text: "Ghẹ và cua là hàng sống hay hàng hấp sẵn?",
         why: result.known && v2.code !== result.verdict.code ? "Nếu là hàng hấp sẵn, kết luận đổi thành “" + v2.label + "”." : "Giá hai loại chênh nhau nhiều." });
     }
     if (o.maxPortions > 1 && result.eligible.length) {
-      var c3 = ceilings(result.eligible, { capacity: o.capacity, precooked: o.precooked, maxPortions: 1 }), v3 = BY_PASSED[passedCount(c3, o.price)], ch = result.known && v3.code !== result.verdict.code;
+      var c3 = ifSo({ maxPortions: 1 }), v3 = BY_PASSED[passedCount(c3, o.price)], ch = result.known && v3.code !== result.verdict.code;
       out.push({ id: "limit", type: "portion", priority: ch ? "Cao" : "Trung bình", text: "Có món nào giới hạn số phần mỗi khách không?", why: ch ? "Nếu mỗi món chỉ được một phần, kết luận đổi thành “" + v3.label + "”." : "Prototype đang giả định tối đa " + o.maxPortions + " phần mỗi món." });
     }
     var noGram = result.missing.filter(function (x) { return !x.portionG; }); /* chỉ hỏi gram ở món thật sự thiếu gram; món thiếu giá hoặc nhãn thì trả lời gram không giúp gì */
@@ -213,9 +255,9 @@
     return out.map(function (q, i) { q._i = i; return q; }).sort(function (a, b) { return rank[a.priority] - rank[b.priority] || a._i - b._i; });
   }
 
-  /* So sánh hai hạng vé cùng một hồ sơ. a = Standard, b = Premium */
+  /* So sánh hai hạng vé cùng một hồ sơ và cùng một phong cách ăn. a = Standard, b = Premium */
   function compare(a, b) {
-    var dPrice = b.price - a.price, dValue = b.ceiling.base - a.ceiling.base, r = { standard: a, premium: b, priceDiff: dPrice, valueDiff: dValue };
+    var dPrice = b.price - a.price, dValue = b.ceiling.base - a.ceiling.base, by = "Tính theo cách ăn “" + modeOf(a.mode).name + "”. ", r = { mode: a.mode, standard: a, premium: b, priceDiff: dPrice, valueDiff: dValue };
     r.valueGap = SBO.fmt.gap(a.ceiling.base, b.ceiling.base); /* chỉ để hiển thị; kết luận dùng số chưa làm tròn */
     var ma = a.ceiling.base - a.price, mb = b.ceiling.base - b.price;
     r.margins = { standard: ma, premium: mb };
@@ -226,11 +268,11 @@
       r.text = "Hạng " + [ready(a) ? null : "Standard", ready(b) ? null : "Premium"].filter(Boolean).join(" và ") + " còn thiếu thông tin có thể làm đổi kết luận. Hỏi nhà hàng trước khi so hai hạng.";
     } else if (a.verdict.level <= 2 && b.verdict.level <= 2) {
       r.code = "none"; r.title = "Cả hai hạng đều không đáng với hồ sơ này";
-      r.text = "Xét riêng giá trị nguyên liệu, không hạng nào đạt giá vé ở kịch bản cơ sở. Bạn có thể cân nhắc gọi món lẻ hoặc chọn nơi khác. Ăn nhiều hơn bình thường không phải là lời giải.";
+      r.text = by + "Xét riêng giá trị nguyên liệu, không hạng nào đạt giá vé ở kịch bản cơ sở. Bạn có thể cân nhắc gọi món lẻ hoặc chọn nơi khác. Ăn nhiều hơn bình thường không phải là lời giải.";
     } else {
       r.code = mb >= ma ? "premium" : "standard";
       r.title = mb >= ma ? "Nâng lên Premium hợp lý hơn với hồ sơ này" : "Standard hợp lý hơn với hồ sơ này";
-      r.text = "Premium " + (dPrice >= 0 ? "đắt hơn " : "rẻ hơn ") + SBO.fmt.money(Math.abs(dPrice)) + " và giá trị tham chiếu cơ sở " + (dValue >= 0 ? "cao hơn " : "thấp hơn ") + SBO.fmt.money(Math.abs(r.valueGap)) + ". Đây chỉ là giá trị nguyên liệu, chưa tính phục vụ hay trải nghiệm.";
+      r.text = by + "Premium " + (dPrice >= 0 ? "đắt hơn " : "rẻ hơn ") + SBO.fmt.money(Math.abs(dPrice)) + " và giá trị tham chiếu cơ sở " + (dValue >= 0 ? "cao hơn " : "thấp hơn ") + SBO.fmt.money(Math.abs(r.valueGap)) + ". Đây chỉ là giá trị nguyên liệu, chưa tính phục vụ hay trải nghiệm.";
     }
     return r;
   }
@@ -292,5 +334,5 @@
     return { rows: rows, skipped: [], errors: errors };
   }
 
-  SBO.engine = { VERDICTS: VERDICTS, evaluate: evaluate, compare: compare, questions: questions, solve: solve, portionOf: portionOf, classify: classify, allergenName: allergenName, suggestLabel: suggestLabel, newDish: newDish, parseText: parseText, parseCsv: parseCsv, plain: plain };
+  SBO.engine = { VERDICTS: VERDICTS, evaluate: evaluate, contrast: contrast, modeOf: modeOf, compare: compare, questions: questions, solve: solve, portionOf: portionOf, classify: classify, allergenName: allergenName, suggestLabel: suggestLabel, newDish: newDish, parseText: parseText, parseCsv: parseCsv, plain: plain };
 })();

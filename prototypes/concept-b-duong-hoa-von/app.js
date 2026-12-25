@@ -21,7 +21,7 @@
   function profileChanges() {
     const s = st().sim || {}, list = (a) => a.slice().sort().join(), out = [];
     if ("capacity" in s && s.capacity !== st().capacity) out.push("sức ăn");
-    if ("mode" in s && s.mode !== st().mode) out.push("kiểu thực đơn");
+    if ("mode" in s && s.mode !== st().mode) out.push("phong cách ăn");
     if ("likes" in s && list(s.likes) !== list(st().likes)) out.push("món thích");
     if ("avoid" in s && list(s.avoid) !== list(st().avoid)) out.push("món không ăn");
     return out;
@@ -66,7 +66,7 @@
   const headHtml = (title, text) => `<header class="head"><h1>${title}</h1>${text ? `<p>${text}</p>` : ""}</header>`;
   function sentence(r) {
     if (!ok(r)) return esc(why(r) + " " + advice(r));
-    return `Với ${F.grams(r.capacity)} và vé ${price(r.price)}, nếu chọn các món giá trị cao nhất, nguyên liệu bạn ăn có giá trị tham chiếu khoảng ${value(r.ceiling.base)}. Ước tính thận trọng là ${F.money(r.ceiling.low)}, lạc quan là ${F.money(r.ceiling.high)}.`;
+    return `Với ${F.grams(r.capacity)} và vé ${price(r.price)}, nếu ${engine.modeOf(r.mode).when}, nguyên liệu bạn ăn có giá trị tham chiếu khoảng ${value(r.ceiling.base)}. Ước tính thận trọng là ${F.money(r.ceiling.low)}, lạc quan là ${F.money(r.ceiling.high)}.`;
   }
   const strip = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent; };
   const groupName = (id) => { const g = SBO.by(D.groups, id); return g ? g.name : id; };
@@ -122,14 +122,14 @@
 
   /* ================= Biểu đồ dùng chung ================= */
   const chartBlock = (id) => `<div id="${id}"></div><p class="chnote" id="${id}-n"></p><div id="${id}-t"></div>`;
-  const beText = (g) => (g == null ? "không gặp trong 0–900 g" : F.grams(g));
+  const beText = (g) => (g == null ? "chưa đạt đều trong 0–900 g" : F.grams(g));
   function chartDesc(r) {
     if (!ok(r)) return "Chưa đủ dữ liệu nên không vẽ đường giá trị. Đường giá vé ở mức " + F.money(r.price) + ".";
     return `Giá trị nguyên liệu tham chiếu theo sức ăn từ 0 đến 900 g, so với giá vé ${F.money(r.price)}. Tại ${F.grams(r.capacity)}: thận trọng ${F.money(r.ceiling.low)}, cơ sở ${F.money(r.ceiling.base)}, lạc quan ${F.money(r.ceiling.high)}. Điểm hòa vốn cơ sở: ${beText(r.breakEven.base)}. Có bảng số bên dưới.`;
   }
   function chartNote(r) {
     if (!ok(r)) return "Không vẽ đường giá trị khi câu trả lời còn thiếu có thể làm đổi kết luận.";
-    const b = r.breakEven, first = b.base == null ? "Đường cơ sở không gặp giá vé trong khoảng 0 đến 900 g." : `Đường cơ sở gặp giá vé ở ${F.grams(b.base)}; đường lạc quan: ${beText(b.high)}; đường thận trọng: ${beText(b.low)}.`;
+    const b = r.breakEven, first = b.base == null ? "Đường cơ sở chưa đạt giá vé ổn định trong khoảng 0 đến 900 g." : `Đường cơ sở đạt giá vé từ ${F.grams(b.base)}; đường lạc quan: ${beText(b.high)}; đường thận trọng: ${beText(b.low)}.`;
     return first + " Qua điểm hòa vốn chưa có nghĩa là đáng, vì kết luận xét cả ba đường. Vùng tô là khoảng ước tính, không phải xác suất.";
   }
   function chartTable(r) {
@@ -184,7 +184,7 @@
       <div class="two">${ctl("cap", shown().capacity)}${ctl("price", shown().price)}</div>
       <div class="row" id="h-pre"></div></div>
       <section class="sec"><h2>Cùng một nhà hàng, mỗi người một câu trả lời</h2><p>Ba hồ sơ mẫu, tính trên thực đơn của ${esc(store.restaurant().name)}. Vé đắt hơn không mặc định tốt hơn, và thiếu dữ liệu thì không kết luận.</p><div id="h-people"><p class="sub">Đang tính sáu trường hợp…</p></div></section>
-      <section class="sec"><h2>Cách đọc biểu đồ</h2><div class="two gapt"><p><b class="v">Ba đường xanh</b> là giá trị nguyên liệu tham chiếu của những gì bạn ăn được, theo ước tính thận trọng, cơ sở và lạc quan. Đường đi ngang dần vì mỗi món và mỗi nhóm món đều có giới hạn.</p><p><b class="t">Đường đỏ mận</b> là giá vé thực trả. Cả ba đường xanh đạt giá vé tại sức ăn của bạn thì kết luận là “Đáng”. Không đường nào đạt thì “Không đáng”.</p></div></section>`,
+      <section class="sec"><h2>Cách đọc biểu đồ</h2><div class="two gapt"><p><b class="v">Ba đường xanh</b> là giá trị nguyên liệu tham chiếu của những gì bạn ăn được, theo ước tính thận trọng, cơ sở và lạc quan. Đường đi ngang dần vì mỗi món và mỗi nhóm món đều có giới hạn, và có thể tụt nhẹ ở chỗ bữa ăn đổi món.</p><p><b class="t">Đường đỏ mận</b> là giá vé thực trả. Cả ba đường xanh đạt giá vé tại sức ăn của bạn thì kết luận là “Đáng”. Không đường nào đạt thì “Không đáng”.</p></div></section>`,
     mount() {
       mountChart("h-chart", true); this.refresh([]);
       later(() => { if (!ui.people) ui.people = peopleTable(); put($("#h-people"), ui.people); }, 60);
@@ -202,10 +202,10 @@
   };
   function peopleTable() {
     const cell = (p, t) => {
-      const r = engine.evaluate(store.input(t.id, { capacity: p.capacity, allergies: p.allergies, avoid: [], likes: [], diets: [], mode: "max_value" }));
+      const r = engine.evaluate(store.input(t.id, { capacity: p.capacity, allergies: p.allergies, avoid: [], likes: [], diets: [] }));
       return `<td data-l="${t.name}">${rmark(r, 30)}<b>${lab(r)}</b></td>`;
     };
-    return `<table class="ledger people"><thead><tr><th scope="col">Người ăn</th>${D.tiers.map((t) => `<th scope="col">${t.name}, ${price(t.price)}</th>`).join("")}</tr></thead><tbody>${D.profiles.map((p) => `<tr><th scope="row"><b>${esc(p.name)}</b><br><span class="small sub">${esc(p.desc)}</span></th>${D.tiers.map((t) => cell(p, t)).join("")}</tr>`).join("")}</tbody></table>`;
+    return `<p class="small sub">Tính theo cách ăn “${engine.modeOf(st().mode).name}”.</p><table class="ledger people"><thead><tr><th scope="col">Người ăn</th>${D.tiers.map((t) => `<th scope="col">${t.name}, ${price(t.price)}</th>`).join("")}</tr></thead><tbody>${D.profiles.map((p) => `<tr><th scope="row"><b>${esc(p.name)}</b><br><span class="small sub">${esc(p.desc)}</span></th>${D.tiers.map((t) => cell(p, t)).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
   /* ================= 2. Nhà hàng và vé ================= */
@@ -369,7 +369,7 @@
         const check = (key, id, label, small) => `<label class="opt"><input type="checkbox" data-tog="${key}" value="${id}" data-k="${key}-${id}"${s[key].indexOf(id) >= 0 ? " checked" : ""}><b>${label}</b>${small ? `<small>${small}</small>` : ""}</label>`;
         put($("#p-rest"), `<section><h2>Dị ứng</h2><div class="note"><b>Món chưa xác minh sẽ bị loại.</b> <span>Khai báo ở đây không được lưu. Luôn hỏi lại nhà hàng trước khi ăn, vì món vẫn có thể nhiễm chéo.</span></div><fieldset class="gapt"><legend class="vh">Bạn dị ứng với</legend>${D.allergens.map((a) => check("allergies", a.id, a.name, a.hint)).join("")}</fieldset><p class="gapt" id="p-cnt"><b>${r.counts.eligible} trên ${r.counts.total} món được tính</b> với khai báo này.</p></section>
           <section><h2>Chế độ ăn</h2><fieldset><legend class="vh">Chế độ ăn</legend>${D.diets.map((d) => check("diets", d.id, d.name)).join("")}</fieldset></section>
-          <section><h2>Bạn muốn thực đơn theo hướng nào?</h2><fieldset><legend class="vh">Cách tối ưu</legend>${D.modes.map((m) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" data-k="mode-${m.id}"${s.mode === m.id ? " checked" : ""}><b>${m.name}</b><small>${m.desc}</small></label>`).join("")}</fieldset></section>
+          <section><h2>Bạn định ăn theo cách nào?</h2><fieldset><legend class="vh">Phong cách ăn</legend>${D.modes.map((m) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" data-k="mode-${m.id}"${s.mode === m.id ? " checked" : ""}><b>${m.name}</b><small>${m.desc}</small></label>`).join("")}</fieldset></section>
           <section><h2>Khẩu vị</h2><details data-k="taste"><summary>Món thích và món không ăn <span class="sub">(${s.likes.length} thích, ${s.avoid.length} không ăn)</span></summary><div class="in"><p class="small sub">Món thích chỉ ảnh hưởng tới cách “Theo sở thích”. Món không ăn bị loại ở mọi cách.</p><ul class="taste c2 gapt">${tasteList(s.likes, s.avoid, "pt")}</ul></div></details></section>`);
       }
       const n = { a: r.counts.eligible, b: r.counts.unverified, u: r.counts.missing }; n.x = r.counts.total - n.a - n.b - n.u;
@@ -388,7 +388,7 @@
       const list = [
         `Đọc ${r.counts.total} món của vé ${store.tier().name}, giữ ${r.counts.eligible} món${why ? `, tạm loại ${why}` : ""}`,
         `Ước tính thận trọng: giá bằng ${Math.round(S.scenarios.low.price * 100)}%, phần nhỏ hơn`, "Ước tính cơ sở: giá và khẩu phần tham chiếu", `Ước tính lạc quan: giá bằng ${Math.round(S.scenarios.high.price * 100)}%, phần lớn hơn`,
-        `Đặt giá vé ${F.money(r.price)} lên biểu đồ`, `So ba ước tính với giá vé tại ${F.grams(r.capacity)} và xếp ${D.modes.length} kiểu thực đơn`
+        `Đặt giá vé ${F.money(r.price)} lên biểu đồ`, `So ba ước tính với giá vé tại ${F.grams(r.capacity)} và xếp ${D.modes.length} phong cách ăn`
       ];
       return `<header class="head"><h1 id="o-h">Đang dựng đường hòa vốn</h1><p>Mô phỏng trên trình duyệt, không có AI chạy.</p></header><div class="opti"><div><ol class="steps">${list.map((t) => `<li>${t}</li>`).join("")}</ol><div class="row" id="o-act"><button type="button" class="btn p" data-go="results" data-k="o-go">Bỏ qua, xem kết quả</button><button type="button" class="btn" data-go="profile">Quay lại chỉnh hồ sơ</button></div></div><div id="o-chart" class="gapt"></div></div>`;
     },
@@ -431,28 +431,34 @@
       const r = base(), nav = stepnav();
       if (!ok(r)) return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${r.known ? "Không món nào đủ điều kiện để tính với hồ sơ này" : "Thông tin còn thiếu có thể làm đổi kết luận"}, nên trang này không đưa ra con số giá trị hay điểm hòa vốn.</p>${allergyNote()}</div></div>
         <section class="note"><h2>Vì sao</h2><p class="gapt">${esc(why(r))}</p><div class="row gapt"><button type="button" class="btn p" data-act="toverify">Mở thực đơn để cập nhật</button><button type="button" class="btn" data-go="profile">Xem lại hồ sơ</button></div></section>
+        ${r.choosable ? `<section class="sec"><h2>Phong cách ăn</h2><p>Mỗi phong cách có kết luận riêng.</p><div class="modes" id="r-modes" role="group" aria-label="Phong cách ăn">${modesHtml(r)}</div></section>` : ""}
         <section class="sec"><h2>Hỏi nhà hàng trước khi mua</h2>${questionsHtml()}</section>
         <section class="sec"><details><summary>${excludedSum(r)}</summary><div class="in">${excludedList(r)}</div></details><details><summary>Nguồn và giả định</summary><div class="in">${sourcesHtml(r)}</div></details></section>${nav}`;
-      return `<div class="verd">${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${near(r)} ${esc(r.verdict.text)}</p><p>${sentence(r)}</p>${allergyNote()}</div></div>
+      return `<div class="verd" id="r-verd">${verdHtml(r)}</div>
         ${chartBlock("r-chart")}<div class="row gapt"><button type="button" class="btn" data-go="whatif">Thử sức ăn hoặc giá vé khác</button><button type="button" class="btn" data-go="compare">So với hạng vé kia</button></div>
-        <section class="sec"><h2>Vì sao: từng món góp bao nhiêu</h2><p>Thực đơn đề xuất ở ước tính cơ sở, trong ${F.grams(r.capacity)}. Đây là một cách ăn để so với giá vé, không phải mức cần đạt.</p><div class="modes" id="r-modes" role="group" aria-label="Kiểu thực đơn"></div><div id="r-sum"></div></section>
+        <section class="sec"><h2>Vì sao: từng món góp bao nhiêu</h2><p>Mỗi phong cách ăn có thực đơn và kết luận riêng. Chọn một cách, cả trang tính lại theo cách đó. Thực đơn ở ước tính cơ sở, trong ${F.grams(r.capacity)}. Đây là một cách ăn để so với giá vé, không phải mức cần đạt.</p><div class="modes" id="r-modes" role="group" aria-label="Phong cách ăn"></div><div id="r-sum"></div></section>
         <section class="sec"><details open><summary>Giá nguyên liệu lệch bao nhiêu thì kết luận đổi</summary><div class="in" id="r-sens"></div></details>
-        <details open><summary>Câu hỏi cho nhà hàng</summary><div class="in">${questionsHtml()}</div></details>
+        <details open><summary>Câu hỏi cho nhà hàng</summary><div class="in" id="r-qs">${questionsHtml()}</div></details>
         <details><summary>${excludedSum(r)}</summary><div class="in">${r.excluded.length ? excludedList(r) : "<p>Không có món nào bị loại.</p>"}</div></details>
         <details><summary>Nguồn và giả định</summary><div class="in">${sourcesHtml(r)}</div></details></section>${nav}`;
     },
     mount() {
       if (!ok(base())) return;
-      mountChart("r-chart"); paintChart("r-chart", base()); this.refresh();
+      mountChart("r-chart"); this.refresh();
       watch($("#r-sum"), paintSum); watch($("#r-sens"), paintRuler);
     },
     refresh() {
       const r = base(), box = $("#r-modes"); if (!ok(r) || !box) return;
-      const top = r.modes.max_value.value;
-      put(box, D.modes.map((m) => { const x = r.modes[m.id]; return `<button type="button" data-act="mode" data-id="${m.id}" data-k="mo-${m.id}" aria-pressed="${r.mode === m.id}"><b>${m.name}</b><span class="n">${F.money(x.value)}</span><small>${m.desc} So với vé: ${F.signed(x.diff)}${m.id === "max_value" ? "" : `; so với cách đầu: ${F.signed(x.value - top)}`}.${x.warning ? " " + esc(x.warning) : ""}</small></button>`; }).join("") + '<p class="small sub gapt">Kết luận ở đầu trang luôn dựa trên giá trị cao nhất có thể trong sức ăn của bạn, nên không đổi theo kiểu thực đơn.</p>');
-      paintSum();
+      put($("#r-verd"), verdHtml(r)); paintChart("r-chart", r); put($("#r-qs"), questionsHtml()); put(box, modesHtml(r));
+      paintSum(); paintRuler();
     }
   };
+  /* Chọn phong cách ăn. Có cả ở trang chưa đủ dữ liệu, vì phong cách kia có thể đã kết luận được */
+  const modesHtml = (r) => {
+    const first = D.modes[0].id, top = r.modes[first].value;
+    return D.modes.map((m) => { const x = r.modes[m.id]; return `<button type="button" data-act="mode" data-id="${m.id}" data-k="mo-${m.id}" aria-pressed="${r.mode === m.id}"><b>${m.name}</b><span class="n">${x.known ? F.money(x.value) : ""}</span><small><b>${x.verdict.label}.</b> ${m.desc}${x.known ? ` So với vé: ${F.signed(F.gap(r.price, x.value))}${m.id === first ? "" : `; so với cách đầu: ${F.signed(F.gap(top, x.value))}`}.` : ""}${x.warning ? " " + esc(x.warning) : ""}</small></button>`; }).join("");
+  };
+  const verdHtml = (r) => `${rmark(r, 64)}<h1>${lab(r)}</h1><div class="txt"><p>${near(r)} ${esc(r.verdict.text)}</p><p>${sentence(r)}</p>${allergyNote()}</div>`;
   /* Một thanh xếp chồng: mỗi đoạn là một món, vạch đứt là giá vé */
   function paintSum() {
     const r = base(), m = r.menu, box = $("#r-sum"); if (!box || !ok(r)) return;
@@ -500,21 +506,21 @@
       syncCtl("cap", r.capacity); syncCtl("price", r.price); paintBA(b, r); paintMap();
       if (ui.live) return;
       const mode = simVal("mode"), max = simVal("maxPortions"), pre = store.dishes().some((x) => x.altPricePerKg), al = st().allergies;
-      put($("#w-opt"), `<div><h3>Kiểu thực đơn</h3><div class="pick gapt" role="group" aria-label="Kiểu thực đơn">${D.modes.map((m) => `<button type="button" data-act="simmode" data-id="${m.id}" data-k="sm-${m.id}" aria-pressed="${mode === m.id}">${m.name}</button>`).join("")}</div></div>
+      put($("#w-opt"), `<div><h3>Phong cách ăn</h3><div class="pick gapt" role="group" aria-label="Phong cách ăn">${D.modes.map((m) => `<button type="button" data-act="simmode" data-id="${m.id}" data-k="sm-${m.id}" aria-pressed="${mode === m.id}">${m.name}</button>`).join("")}</div></div>
         <div><h3>Số phần tối đa mỗi món</h3><div class="pick gapt" role="group" aria-label="Số phần tối đa mỗi món">${[1, 2, 3].map((n) => `<button type="button" data-act="simmax" data-id="${n}" data-k="sx-${n}" aria-pressed="${max === n}">${n} phần</button>`).join("")}</div></div>
         <label class="sw-row"><b>Ghẹ, cua là hàng hấp sẵn</b><input type="checkbox" role="switch" data-sim="precooked" data-k="pre"${simVal("precooked") ? " checked" : ""}><small>${pre ? "Giá tham chiếu của hàng hấp sẵn thấp hơn nhiều so với hàng sống." : "Thực đơn này không có ghẹ hoặc cua, nên công tắc không làm đổi kết quả."}</small></label>
         ${al.length ? `<p class="small sub">Dị ứng đã khai (${allergyNames(al)}) vẫn áp dụng trong bản thử.</p>` : ""}
-        <div class="wi-act"><button type="button" class="btn p" data-act="simapply"${profileChanges().length ? "" : " disabled"}>Áp dụng vào hồ sơ</button><button type="button" class="btn" data-act="simreset"${on ? "" : " disabled"}>Đặt lại</button><p class="small sub">Áp dụng sức ăn, sở thích và kiểu thực đơn. Giá vé, số phần tối đa và loại hàng chỉ để thử, không được áp dụng.</p></div>`);
+        <div class="wi-act"><button type="button" class="btn p" data-act="simapply"${profileChanges().length ? "" : " disabled"}>Áp dụng vào hồ sơ</button><button type="button" class="btn" data-act="simreset"${on ? "" : " disabled"}>Đặt lại</button><p class="small sub">Áp dụng sức ăn, sở thích và phong cách ăn. Giá vé, số phần tối đa và loại hàng chỉ để thử, không được áp dụng.</p></div>`);
       put($("#w-taste"), tasteList(simVal("likes"), simVal("avoid"), "wt"));
     }
   };
   function paintBA(a, b) {
     const both = ok(a) && ok(b), m = (r, fn) => (ok(r) ? fn(r) : "Chưa có số"), dm = (x, y) => (F.gap(x, y) === 0 ? "Không đổi" : F.signed(F.gap(x, y)));
     const row = (n, x, y, d) => `<tr><th scope="row">${n}</th><td class="n">${x}</td><td class="n">${y}</td><td class="n chg">${d}</td></tr>`;
-    const be = (r) => (r.breakEven.base == null ? "Không gặp" : F.grams(r.breakEven.base)), dg = (x, y) => (x === y ? "Không đổi" : x == null || y == null ? "Đổi" : (y > x ? "+" : "−") + F.grams(Math.abs(y - x)));
+    const be = (r) => (r.breakEven.base == null ? "Chưa đạt" : F.grams(r.breakEven.base)), dg = (x, y) => (x === y ? "Không đổi" : x == null || y == null ? "Đổi" : (y > x ? "+" : "−") + F.grams(Math.abs(y - x)));
     const KEY = [["low", "Thận trọng"], ["base", "Cơ sở"], ["high", "Lạc quan"]];
     put($("#w-tab"), `<p><b>${lab(a) === lab(b) ? `Kết luận vẫn là “${lab(b)}”` : `Kết luận đổi từ “${lab(a)}” thành “${lab(b)}”`}</b>${b.near && ok(b) ? ", sát ngưỡng" : ""}.${ok(b) ? "" : " " + esc(why(b))}</p><div class="scroll"><table class="ledger ba gapt"><thead><tr><th scope="col">So sánh</th><th scope="col" class="n">Hiện tại</th><th scope="col" class="n">Bản thử</th><th scope="col" class="n">Chênh</th></tr></thead><tbody>
-      ${row("Giá vé", F.money(a.price), F.money(b.price), dm(a.price, b.price))}${row("Sức ăn", F.grams(a.capacity), F.grams(b.capacity), dg(a.capacity, b.capacity))}
+      ${row("Phong cách ăn", `<span class="wr">${engine.modeOf(a.mode).name}</span>`, `<span class="wr">${engine.modeOf(b.mode).name}</span>`, a.mode === b.mode ? "Không đổi" : "Đổi")}${row("Giá vé", F.money(a.price), F.money(b.price), dm(a.price, b.price))}${row("Sức ăn", F.grams(a.capacity), F.grams(b.capacity), dg(a.capacity, b.capacity))}
       ${KEY.map((k) => row(k[1], m(a, (r) => F.money(r.ceiling[k[0]])), m(b, (r) => F.money(r.ceiling[k[0]])), both ? dm(a.ceiling[k[0]], b.ceiling[k[0]]) : "Không so")).join("")}
       ${row("Hòa vốn cơ sở", m(a, be), m(b, be), both ? dg(a.breakEven.base, b.breakEven.base) : "Không so")}${row("Thực đơn đề xuất", m(a, (r) => F.money(r.menu.value)), m(b, (r) => F.money(r.menu.value)), both ? dm(a.menu.value, b.menu.value) : "Không so")}</tbody></table></div>`);
   }
@@ -568,7 +574,7 @@
     step(el) { const c = el.closest("[data-ctl]").dataset.ctl, now = c === "cap" ? shown().capacity : shown().price; setCtl(c, now + +el.dataset.d * CTL[c].big, true); },
     begin() {
       const s = st().sim, keep = s && ["capacity", "likes", "avoid", "mode"].some((k) => k in s && String(s[k]) !== String(st()[k]));
-      if (keep) { store.applySim(); SBO.toast("Đã đưa sức ăn, sở thích và kiểu thực đơn của bản thử vào hồ sơ. Giá vé lấy theo hạng bạn chọn.", { key: "sim" }); } else store.resetSim();
+      if (keep) { store.applySim(); SBO.toast("Đã đưa sức ăn, sở thích và phong cách ăn của bản thử vào hồ sơ. Giá vé lấy theo hạng bạn chọn.", { key: "sim" }); } else store.resetSim();
       SBO.go("restaurant");
     },
     /* Hồ sơ mẫu thay cả phần dị ứng, nên hỏi lại nếu người dùng đã tự khai */
@@ -617,7 +623,7 @@
       p[key] = has ? list.filter((x) => x !== id) : list.concat(id); if (!has) p[other] = simVal(other).filter((x) => x !== id);
       ui.say = true; store.setSim(p);
     },
-    mode(el) { store.set({ mode: el.dataset.id }); },
+    mode(el) { ui.say = true; store.set({ mode: el.dataset.id }); },
     hot(el) { setHot(el.dataset.hot, true); },
     copyq(el) { copy(ui.qs[+el.dataset.i].text); },
     copyall() { copy(ui.qs.map((q) => "- " + q.text).join("\n")); },
@@ -694,7 +700,7 @@
   /* ================= Vòng cập nhật ================= */
   store.subscribe((state, keys) => {
     if (keys.some((k) => k !== "sim" && k !== "theme")) baseRes = null;
-    if (keys.some((k) => k === "menus" || k === "restaurantId" || k === "reset")) ui.people = null;
+    if (keys.some((k) => k === "menus" || k === "restaurantId" || k === "mode" || k === "reset")) ui.people = null;
     pend = (pend || []).concat(keys);
     if (!frame) frame = requestAnimationFrame(flush);
   });
@@ -704,6 +710,11 @@
     if (keys.every((k) => k === "theme")) { $$('[data-act="theme"]').forEach((b) => { b.textContent = st().theme === "dark" ? "Dùng nền sáng" : "Dùng nền tối"; }); return; }
     /* Hoàn tác xóa món từ toast có thể xảy ra ở màn hình khác: dựng lại màn đang mở */
     if ((ui.screen === "results" || ui.screen === "optimize") && keys.some((k) => k !== "sim" && k !== "theme" && k !== "mode")) { render(ui.screen); return; }
+    /* Đổi phong cách ăn có thể đi từ có kết luận sang chưa đủ dữ liệu hoặc ngược lại: hai trang khác hẳn nhau nên phải dựng lại */
+    if (ui.screen === "results" && !(ok(base()) && $("#r-verd"))) {
+      render("results"); const b = $(`[data-k="mo-${st().mode}"]`); if (b) b.focus({ preventScroll: true });
+      say(engine.modeOf(st().mode).name + ": " + lab(base()) + "."); return;
+    }
     paintBar();
     const v = VIEWS[ui.screen]; if (v.refresh) v.refresh(keys);
     if (ui.say) { ui.say = false; const r = shown(); say(lab(r) + ". " + strip(sentence(r))); }

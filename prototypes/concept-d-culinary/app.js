@@ -33,12 +33,19 @@
 
   /* ---- Lời giải thích ---- */
   function lead(r) {
-    if (hopeless(r)) return r.counts.unverified + " món đang chờ xác minh dị ứng. Dù nhà hàng xác nhận hết, giá trị vẫn chưa đạt giá vé.";
+    if (hopeless(r)) return r.counts.unverified + " món đang chờ xác minh dị ứng. Dù nhà hàng xác nhận hết, ăn theo cách “" + r.menu.name + "” vẫn chưa đạt giá vé.";
     if (!usable(r)) return r.known ? "Cả " + r.counts.total + " món đang nằm ngoài phép tính, nên trang này không đưa ra con số nào." : "Phần còn thiếu có thể làm đổi câu trả lời, nên trang này không đưa ra con số nào.";
-    if (r.verdict.level >= 3 && balance(r) < 0) return (r.verdict.code === "worth" ? "Xét riêng giá trị món, ưu tiên món giá trị nhất thì đạt giá vé kể cả khi giá và khẩu phần thấp hơn dự tính." : "Nếu ưu tiên món giá trị nhất, giá trị món cao hơn giá vé.") + " Ăn cân bằng thì kém giá vé " + F.money(-balance(r)) + ".";
-    return { worth: "Xét riêng giá trị món, ưu tiên món giá trị nhất thì đạt giá vé kể cả khi giá và khẩu phần thấp hơn dự tính.", lean_worth: "Nếu ưu tiên món giá trị nhất, giá trị món cao hơn giá vé. Giá và khẩu phần thấp hơn dự tính thì chưa đạt.", lean_not: "Xét riêng giá trị món, ưu tiên món giá trị nhất cũng chỉ đạt giá vé khi giá và khẩu phần cao hơn dự tính.", not_worth: "Xét riêng giá trị món, dù ưu tiên món giá trị nhất và giá, khẩu phần cao hơn dự tính, vẫn chưa đạt giá vé." }[r.verdict.code];
+    return "Nếu " + SBO.engine.modeOf(r.mode).when + ", giá trị món " + { worth: "đạt giá vé kể cả khi giá và khẩu phần thấp hơn dự tính.", lean_worth: "đạt giá vé. Giá và khẩu phần thấp hơn dự tính thì chưa đạt.", lean_not: "chỉ đạt giá vé khi giá và khẩu phần cao hơn dự tính.", not_worth: "vẫn chưa đạt giá vé, dù giá và khẩu phần cao hơn dự tính." }[r.verdict.code];
   }
-  function balance(r) { return F.gap(r.price, r.modes.balanced.value); }
+  /* Phong cách dựa trên món thích chỉ có nghĩa khi đã có món thích, mà trang này không có chỗ đánh dấu */
+  function offered(m) { return !m.rule.stars || S.get().likes.length > 0; }
+  function others(r) { return D.modes.filter(function (m) { return m.id !== r.mode && offered(m); }).map(function (m) { return r.modes[m.id]; }); }
+  /* Hai phong cách trái chiều thì nói ngay dưới chỗ chọn vì sao, bằng món khác nhau nhiều nhất giữa hai bữa */
+  function versus(r) {
+    var o = usable(r) && others(r).filter(function (m) { return m.known && m.verdict.code !== r.verdict.code; })[0]; if (!o) return "";
+    var c = SBO.engine.contrast(r.menu, o), g = c.valueGap, names = function (a, n) { return list(a.slice(0, n).map(function (x) { return lower(x.dish.name); })); };
+    return "“" + o.name + "” chủ yếu " + [c.less.length ? "bớt " + names(c.less, 2) : "", c.more.length ? "thêm " + names(c.more, 1) : ""].filter(Boolean).join(", ") + (g ? ", nên giá trị món " + (g < 0 ? "giảm " : "tăng ") + F.money(Math.abs(g)) : "") + ".";
+  }
   /* Nói rõ mức nào sát giá vé. Chỉ ghi "sát nút" bên cạnh một số chênh lớn thì đọc như mâu thuẫn */
   function close(r) {
     var x = [["mức thấp", r.ceiling.low], ["mức tạm tính", r.ceiling.base], ["mức cao", r.ceiling.high]].map(function (c) { return { name: c[0], g: F.gap(r.price, c[1]) }; }).sort(function (a, b) { return Math.abs(a.g) - Math.abs(b.g); })[0];
@@ -46,15 +53,17 @@
   }
   function why(r) {
     if (!usable(r)) return r.known ? outGroups(r).map(function (g) { return g.code === "avoid" && g.list.length === r.counts.total ? "Bạn đã đánh dấu không ăn cả " + r.counts.total + " món." : g.list.length + " món " + g.why + "."; }) : r.reasons;
-    var m = r.modes.max_value; if (!m.items.length) return ["Chưa xếp được món nào trong " + F.grams(r.capacity) + "."];
-    var top = m.items.slice(0, 3), sum = top.reduce(function (n, x) { return n + F.gap(0, x.value); }, 0), bal = balance(r), low = F.gap(r.price, r.ceiling.low); /* cộng số đã làm tròn để khớp danh sách món bên dưới */
-    return [(m.grams < 0.8 * r.capacity ? "Chỉ còn " + r.counts.eligible + " món tính được, đủ cho " + F.grams(m.grams) + ". " : "") + (top.length === m.items.length && top.length < 2 ? "Giá trị đến từ " + lower(top[0].dish.name) + ", " + F.money(sum) + "." : top.map(function (x, i) { return i ? lower(x.dish.name) : x.dish.name; }).join(", ").replace(/, ([^,]*)$/, " và $1") + " chiếm " + F.money(sum) + " trong tổng " + F.money(m.value) + " giá trị món."), r.verdict.level >= 3 && bal < 0 ? "Nếu tính ở mức thấp, giá trị món " + (low < 0 ? "chỉ " + F.money(r.ceiling.low) + ", thấp hơn giá vé " + F.money(-low) : "vẫn được " + F.money(r.ceiling.low)) + "." : "Nếu xếp bữa cân bằng" + (r.modes.balanced.warning ? "" : ", có rau") + ", giá trị " + (bal ? (bal < 0 ? "thấp hơn" : "cao hơn") + " giá vé " + F.money(Math.abs(bal)) : "bằng giá vé") + "."];
+    var m = r.menu; if (!m.items.length) return ["Chưa xếp được món nào trong " + F.grams(r.capacity) + "."];
+    var top = m.items.slice(0, 3), sum = top.reduce(function (n, x) { return n + F.gap(0, x.value); }, 0); /* cộng số đã làm tròn để khớp danh sách món bên dưới */
+    return [(m.grams < 0.8 * r.capacity ? "Chỉ còn " + r.counts.eligible + " món tính được, đủ cho " + F.grams(m.grams) + ". " : "") + (top.length === m.items.length && top.length < 2 ? "Giá trị đến từ " + lower(top[0].dish.name) + ", " + F.money(sum) + "." : top.map(function (x, i) { return i ? lower(x.dish.name) : x.dish.name; }).join(", ").replace(/, ([^,]*)$/, " và $1") + " chiếm " + F.money(sum) + " trong tổng " + F.money(m.value) + " giá trị món.")].concat(others(r).filter(function (m) { return m.verdict.code === r.verdict.code; }).slice(0, 1).map(function (m) { return "Ăn theo cách “" + m.name + "” cũng cho kết luận này, giá trị món khoảng " + F.money(m.value) + "."; }));
   }
   /* Thay đổi có thật trong phép tính, câu có thể hỏi nhà hàng đứng trước */
   function changes(r) {
     if (!usable(r)) return [];
     var s = r.sensitivity, b = r.breakEven.base, out = questions().filter(function (q) { return /kết luận đổi/.test(q.why); }).map(whyOf);
-    if (b != null && b <= r.capacity && b > D.settings.minCapacity) out.push("Mức tạm tính chỉ đạt giá vé nếu bạn vốn ăn thoải mái từ " + F.grams(b) + " trở lên. Đừng xem đây là mức cần ăn cho đủ.");
+    /* Phong cách ăn đổi món theo sức ăn, nên có mức chạm giá vé rồi lại tụt. Khi đó không được nói là đã chắc đạt */
+    if (r.ceiling.base >= r.price && (b == null || b > r.capacity)) out.unshift("Giá trị món đạt giá vé ở mức ăn này, nhưng ở vài mức ăn cao hơn món được chọn đổi và giá trị lại dưới giá vé." + (b == null ? "" : " Từ " + F.grams(b) + " trở lên mới đạt đều, và đó không phải mức cần ăn."));
+    else if (b != null && b <= r.capacity && b > D.settings.minCapacity) out.push("Mức tạm tính chỉ đạt giá vé nếu bạn vốn ăn thoải mái từ " + F.grams(b) + " trở lên. Đừng xem đây là mức cần ăn cho đủ.");
     if (s.downTo && s.downPct != null) out.push("Nếu giá nguyên liệu thực tế thấp hơn " + pct(s.downPct) + " so với mức đang dùng, kết luận đổi thành “" + s.downTo.label + "”.");
     if (s.upTo && s.upPct != null) out.push("Nếu giá nguyên liệu thực tế cao hơn " + pct(s.upPct) + " so với mức đang dùng, kết luận đổi thành “" + s.upTo.label + "”.");
     return out;
@@ -65,7 +74,7 @@
     if (hopeless(r)) return { text: "Xem hạng vé còn lại hoặc chọn nơi khác.", a: [cmp, cfg] };
     if (!usable(r) && !r.counts.unverified && r.counts.missing) return { text: "Các món còn lại thiếu giá hoặc khối lượng nên vé này chưa đánh giá được. Thử xem hạng vé hoặc hồ sơ khác.", a: [cfg, cmp] };
     if (!usable(r)) return r.counts.unverified ? { text: "Hỏi nhà hàng trước khi mua. Ghi lại từng câu trả lời, kết quả sẽ được tính lại.", a: [ask, cfg] } : { text: "Xem lại hồ sơ hoặc chọn vé khác.", a: [cfg] };
-    if (r.verdict.level <= 2) return S.compare().code === "none" ? { text: "Ở cả hai hạng, mức tạm tính đều chưa đạt giá vé. Bạn có thể so với giá gọi món lẻ hoặc thử nơi khác, đừng cố ăn thêm.", a: [{ act: "setup", label: "Đổi nhà hàng hoặc hồ sơ" }, cmp] } : { text: "Xem hạng vé còn lại trước khi quyết định. Đừng ăn quá sức để bù giá vé.", a: [cmp, ask] };
+    if (r.verdict.level <= 2) return S.compare().code === "none" ? { text: "Ăn theo cách “" + r.menu.name + "” thì cả hai hạng đều chưa đạt giá vé ở mức tạm tính. Bạn có thể so với giá gọi món lẻ hoặc thử nơi khác, đừng cố ăn thêm.", a: [{ act: "setup", label: "Đổi nhà hàng hoặc hồ sơ" }, cmp] } : { text: "Xem hạng vé còn lại trước khi quyết định. Đừng ăn quá sức để bù giá vé.", a: [cmp, ask] };
     return { text: "Hỏi trước khi mua: “" + q.text + "”" + (/kết luận đổi/.test(q.why) ? " Câu trả lời có thể làm đổi kết luận." : ""), a: [ask, cmp] };
   }
   function outGroups(r) {
@@ -76,15 +85,16 @@
   /* ---- Khung trang, dựng một lần để thanh kéo không bị thay giữa lúc đang kéo ---- */
   function skeleton() {
     var s = D.settings;
-    return '<section class="hero" id="hero"><div class="h-head"><p class="ctx"><span id="ctx"></span> <button type="button" class="link" data-act="setup" aria-haspopup="dialog" aria-label="Đổi vé hoặc hồ sơ">Đổi</button></p><h1 id="verdict"></h1><p class="lead" id="lead"></p><p class="h-al" id="h-al" hidden></p><p class="gap" id="gap"></p></div>' +
+    return '<section class="hero" id="hero"><div class="h-head"><p class="ctx"><span id="ctx"></span> <button type="button" class="link" data-act="setup" aria-haspopup="dialog" aria-label="Đổi vé hoặc hồ sơ">Đổi</button></p>' +
+      '<fieldset class="modes" id="modes"><legend>Bạn định ăn theo cách nào?</legend><div>' + D.modes.map(function (m) { return '<label id="m-' + m.id + '"><input type="radio" name="mode" value="' + m.id + '" data-ch="mode"><span><b>' + E(m.name) + '</b><small id="mv-' + m.id + '"></small></span></label>'; }).join("") + '</div><p id="modes-why"></p></fieldset><h1 id="verdict"></h1><p class="lead" id="lead"></p><p class="h-al" id="h-al" hidden></p><p class="gap" id="gap"></p></div>' +
       '<div class="scene" id="scene" data-bleed aria-hidden="true"></div>' +
       /* Trên điện thoại: việc nên làm, cán cân, rồi giải thích. Từ tablet: cán cân trước, ba cột sau. Cán cân không có gì để focus nên thứ tự phím không đổi */
       '<div class="h-why"><div class="next"><h2>Nên làm gì tiếp</h2><p id="next"></p><p class="acts" id="acts"></p></div><div class="why-box"><h2>Vì sao</h2><div id="why"></div></div><div id="chg-box"><h2>Khi nào kết luận đổi</h2><div id="chg"></div></div></div>' +
       '<div class="h-beam" id="h-beam"><div id="beam"></div><dl class="cases" id="cases"></dl></div><p class="fine" id="caveat">Giá trị món tính theo giá nguyên liệu tham chiếu. Đạt giá vé chưa có nghĩa là đáng: phục vụ, không gian và sở thích của bạn chưa được tính ở đây.<span id="ai-note" hidden> Ảnh món ở đầu trang có ảnh tạo bằng AI, chỉ để minh họa.</span></p></section>' +
       '<section class="eat" aria-label="Sức ăn"><div class="eat-in"><div class="eat-head"><label for="cap">Sức ăn của bạn trong một bữa</label><output id="cap-out" for="cap" aria-live="off"></output></div>' +
       '<div class="slide" id="slide"><input type="range" id="cap" aria-describedby="be" min="' + s.minCapacity + '" max="' + s.maxCapacity + '" step="' + s.step + '"><span class="be" id="be"></span></div><p class="eat-now" id="eat-now"></p>' +
-      '<p class="fine">Chỉ tính phần ăn được, không gồm vỏ và xương. Chọn mức bạn ăn thấy dễ chịu. <span id="be-note">Mốc bằng giá vé không phải lượng cần ăn: nếu phải cố mới tới, vé này không hợp với bạn.</span> <button type="button" class="link" id="cap-back" data-act="cap-back" hidden></button></p></div></section>' +
-      '<section class="menu" aria-labelledby="menu-h"><div class="sec-head"><h2 id="menu-h">Bữa gợi ý</h2><fieldset class="modes"><legend class="vh">Cách xếp bữa</legend>' + D.modes.filter(function (m) { return m.id !== "personalized"; }).map(function (m) { return '<label><input type="radio" name="mode" value="' + m.id + '" data-ch="mode"><span>' + E(m.name) + "</span></label>"; }).join("") + '</fieldset></div><p class="sum" id="menu-sum"></p><p class="warn" id="menu-al" hidden></p><ul class="dishes" id="dishes" role="list"></ul></section>' +
+      '<p class="fine">Chỉ tính phần ăn được, không gồm vỏ và xương. Chọn mức bạn ăn thấy dễ chịu. <span id="be-note">Mốc đạt giá vé không phải lượng cần ăn: nếu phải cố mới tới, vé này không hợp với bạn.</span> <button type="button" class="link" id="cap-back" data-act="cap-back" hidden></button></p></div></section>' +
+      '<section class="menu" aria-labelledby="menu-h"><div class="sec-head"><h2 id="menu-h">Bữa gợi ý</h2></div><p class="sum" id="menu-sum"></p><p class="warn" id="menu-al" hidden></p><ul class="dishes" id="dishes" role="list"></ul></section>' +
       '<section class="ask" id="ask" aria-labelledby="ask-h"><div><h2 id="ask-h" tabindex="-1">Hỏi nhà hàng trước khi mua</h2><p>Câu quan trọng nhất ở trên cùng.</p><p class="acts"><button type="button" class="btn" data-act="copy">Sao chép các câu hỏi</button></p></div><div><ol id="qs" role="list"></ol><div class="known"><h3>Bạn đã biết câu trả lời?</h3><p class="fine">Ghi lại, kết quả đổi ngay.</p>' +
       known("live", "Ghẹ và cua là", [["", "Chưa biết, đang tạm tính là hàng sống"], ["0", "Hàng sống"], ["1", "Hàng hấp sẵn"]]) + known("limit", "Mỗi món được lấy", [["", "Chưa biết, đang tạm tính tối đa " + s.maxPortions + " phần"], [String(s.maxPortions), "Ít nhất " + s.maxPortions + " phần"], ["1", "Một phần"]]) + '<div id="noted"></div></div></div></section>' +
       '<section class="deep" aria-labelledby="deep-h"><h2 id="deep-h">Xem kỹ phép tính</h2>' +
@@ -98,6 +108,10 @@
     var ok = usable(r), t = S.tier(), g = diff(r);
     html("ctx", E("Vé " + t.name + ", " + S.restaurant().name + ", ") + '<span class="nw">' + E("sức ăn " + F.grams(r.capacity)) + "</span>");
     $("h-al").hidden = !r.input.allergies.length; $("h-al").textContent = "Đã bỏ món có " + list(allergies()) + " và món chưa hỏi rõ." + (ok ? " Món còn lại chưa chắc an toàn với bạn, hãy hỏi lại nhà hàng." : "");
+    /* Mỗi phong cách ghi sẵn kết luận của nó, để thấy ngay lựa chọn này có làm đổi câu trả lời không */
+    var styles = D.modes.filter(offered); $("modes").hidden = !r.choosable || styles.length < 2 || !styles.some(function (m) { return r.modes[m.id].known; });
+    D.modes.forEach(function (m) { var on = styles.indexOf(m) >= 0; $("m-" + m.id).hidden = !on; $("m-" + m.id).querySelector("input").checked = m.id === r.mode; if (on) $("mv-" + m.id).textContent = r.modes[m.id].verdict.label; });
+    $("modes-why").textContent = versus(r);
     $("hero").dataset.side = !ok ? "none" : g < 0 ? "below" : "above";
     $("verdict").textContent = title(r); html("lead", (ok && r.near ? "<b>" + E(close(r)) + "</b> " : "") + E(lead(r)));
     html("gap", ok ? "<b>" + (g ? F.signed(g) : "0đ") + "</b> <span><strong>so với giá vé, ước tính</strong> Giá trị món khoảng " + F.money(r.ceiling.base) + ", vé " + F.money(r.price) + ". Chưa tính phục vụ và sở thích của bạn.</span>" : "");
@@ -107,8 +121,8 @@
     if (+cap.value !== r.capacity) cap.value = r.capacity;
     cap.setAttribute("aria-valuetext", r.capacity + " gram"); $("slide").style.setProperty("--p", pos(r.capacity)); $("cap-out").textContent = F.grams(r.capacity);
     var show = ok && b != null && b >= s.minCapacity && b <= s.maxCapacity; $("be").hidden = $("be-note").hidden = !show; if (!show) $("be").textContent = "";
-    if (show) { $("be").style.setProperty("--b", pos(b)); $("be").classList.toggle("end", pos(b) > 0.5); $("be").textContent = "Bằng giá vé: " + F.grams(b); }
-    html("eat-now", "<b>" + E(title(r)) + "</b>" + (ok ? ", " + (g ? F.signed(g) : "0đ") + " so với giá vé" : ""));
+    if (show) { $("be").style.setProperty("--b", pos(b)); $("be").classList.toggle("end", pos(b) > 0.5); $("be").textContent = (r.ceiling.base >= r.price && b > r.capacity ? "Đạt đều từ " : "Đạt giá vé từ ") + F.grams(b); }
+    html("eat-now", (ok ? E(r.menu.name) + ": " : "") + "<b>" + E(title(r)) + "</b>" + (ok ? ", " + (g ? F.signed(g) : "0đ") + " so với giá vé" : ""));
     var home = S.profile().capacity, back = $("cap-back"); back.hidden = home === r.capacity; back.textContent = "Về " + F.grams(home) + " của hồ sơ";
   }
   function paintScene(r) {
@@ -129,8 +143,7 @@
     $("chg-box").hidden = !ch.length; html("chg", ch.slice(0, 2).map(function (x) { return "<p>" + E(x) + "</p>"; }).join(""));
     $("next").textContent = nx.text; html("acts", nx.a.map(function (a, i) { return '<button type="button" class="btn' + (i ? " line" : "") + '" data-act="' + a.act + '">' + E(a.label) + "</button>"; }).join(""));
 
-    document.querySelectorAll('input[name="mode"]').forEach(function (x) { x.checked = x.value === r.mode; });
-    $("menu-sum").textContent = !ok || !m.items.length ? "Chưa có bữa nào để gợi ý. Món chưa xác minh hoặc thiếu dữ liệu không được đưa vào đây." : m.portions + " phần, " + F.grams(m.grams) + " ăn được, trị giá khoảng " + F.money(m.value) + ". " + (m.warning ? m.warning + " " : "") + (r.mode === "max_value" ? "Đây là cách tính mức cao nhất để kết luận, không phải thực đơn nên ăn." : "Cách xếp này không làm đổi kết luận.") + " Tiền từng món đã làm tròn. Ảnh chỉ minh họa, món thật có thể khác.";
+    $("menu-sum").textContent = !ok || !m.items.length ? "Chưa có bữa nào để gợi ý. Món chưa xác minh hoặc thiếu dữ liệu không được đưa vào đây." : m.portions + " phần, " + F.grams(m.grams) + " ăn được, trị giá khoảng " + F.money(m.value) + ". " + (m.warning ? m.warning + " " : "") + (r.mode === "max_value" ? "Đây là cách tính mức cao nhất, không phải thực đơn nên ăn." : SBO.engine.modeOf(r.mode).desc + " Kết luận ở đầu trang tính trên bữa này.") + " Tiền từng món đã làm tròn. Ảnh chỉ minh họa, món thật có thể khác.";
     $("menu-h").textContent = ok && r.mode === "max_value" ? "Món tạo nên giá trị" : "Bữa gợi ý"; /* cách tính mức cao nhất không phải bữa nên ăn, nên không gọi là gợi ý */
     var al = r.input.allergies.length > 0; $("menu-al").hidden = !al || !ok; $("menu-al").textContent = "Bạn khai dị ứng " + list(allergies()) + ". Các món dưới đây chỉ là món nhà hàng nói không dùng chất đó, vẫn có thể nhiễm chéo khi chế biến. Hãy xác nhận lại tại quầy trước khi ăn.";
     $("dishes").dataset.n = m.items.length; html("dishes", !ok ? "" : m.items.map(function (x, i) { return '<li><button type="button" class="dish" data-act="dish" data-id="' + E(x.dish.id) + '" aria-haspopup="dialog">' + plate(x.dish, "", i ? "item" : m.items.length === 3 || m.items.length === 4 ? "first" : "lead") + '<span class="d-t"><b>' + E(x.dish.name) + "</b><small>" + x.portions + " phần, " + F.grams(x.grams) + (x.dish.priceKind === "assumption" ? ", giá giả định" : "") + (!photo(x.dish.id) ? ", chưa có ảnh" : photo(x.dish.id).ai ? ", ảnh tạo bằng AI" : "") + '</small></span><span class="d-v">' + F.money(x.value) + "</span></button></li>"; }).join(""));
@@ -141,8 +154,8 @@
     var done = Object.keys(noted).filter(function (k) { return noted[k].restaurant === st.restaurantId && st.allergies.indexOf(noted[k].a) >= 0; }); html("noted", done.length ? "<h4>Câu trả lời dị ứng bạn đã ghi</h4><ul>" + done.map(function (k) { var n = noted[k], d = S.dish(n.id); return '<li><button type="button" class="link" data-act="dish" data-id="' + E(n.id) + '" aria-haspopup="dialog">' + E(d.name) + "</button> <span>" + E(SBO.engine.allergenName(n.a)) + ": " + E(lower(SAID[d.allergens[n.a]])) + "</span></li>"; }).join("") + "</ul>" : "");
     $("d-curve").hidden = !ok; $("d-all").hidden = !ok;
     if (ok) {
-      var be = r.breakEven, at = function (v) { return v == null ? "không tới trong " + F.grams(D.settings.curveMax) : F.grams(v); };
-      $("curve-t").textContent = "Đường đậm là mức tạm tính, dải màu là khoảng từ mức thấp đến mức cao. Giá trị bằng giá vé ở: mức thấp " + at(be.low) + ", tạm tính " + at(be.base) + ", mức cao " + at(be.high) + ". Các mốc này để tham khảo, không phải lượng nên ăn.";
+      var be = r.breakEven, at = function (v) { return v == null ? "chưa có trong " + F.grams(D.settings.curveMax) : F.grams(v); };
+      $("curve-t").textContent = "Đường đậm là mức tạm tính, dải màu là khoảng từ mức thấp đến mức cao. Ăn từ mức nào trở lên thì đạt giá vé: mức thấp " + at(be.low) + ", tạm tính " + at(be.base) + ", mức cao " + at(be.high) + ". Các mốc này để tham khảo, không phải lượng nên ăn.";
       html("all-b", "<ul>" + ch.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ul>"); if ($("d-curve").open) SBO.drawCurve($("curve-box"), r);
     }
     paintCompare(); $("out-n").textContent = r.excluded.length + " món không được tính";
@@ -150,11 +163,11 @@
     var by = {}; r.eligible.forEach(function (d) { var k = d.source ? d.source.label : d.priceKind === "user" ? "Bạn nhập" : "Giả định, chưa có nguồn"; by[k] = (by[k] || 0) + 1; });
     html("src-b", "<h3>Giá nguyên liệu</h3><ul>" + (Object.keys(by).map(function (k) { return "<li>" + E(k) + ": " + by[k] + " món</li>"; }).join("") || "<li>Chưa có món nào được tính.</li>") + "</ul><h3>Giả định</h3><ul>" + D.assumptions.filter(function (a) { return a.ref !== "P-34"; }).map(function (a) { return "<li>" + E(st.precooked && /hàng sống/.test(a.text) ? "Ghẹ và cua đang được tính theo giá hàng hấp sẵn, theo câu trả lời của bạn." : st.maxPortions === 1 && /phần mỗi món/.test(a.text) ? "Mỗi món tính một phần, theo câu trả lời của bạn. Khối lượng mỗi phần là giả định, chưa cân thực tế." : a.text.replace("Khoảng thận trọng đến lạc quan", "Khoảng từ mức thấp đến mức cao")) + "</li>"; }).join("") + "</ul><p>Trang này không dùng AI để tính. Nhãn món do AI gợi ý trong dữ liệu mẫu là mô phỏng, và món đó bị loại cho tới khi có người xác nhận.</p>");
 
-    var now = title(r) + (ok ? ", " + F.signed(diff(r)) + " so với giá vé" : ""); if (said && said !== now) { if (document.querySelector("dialog[open]")) pend = now; else $("live").textContent = now; } said = now; /* sau hộp thoại, vùng #live không được đọc: để dành tới lúc đóng */
+    var now = (ok ? r.menu.name + ": " : "") + title(r) + (ok ? ", " + F.signed(diff(r)) + " so với giá vé" : ""); if (said && said !== now) { if (document.querySelector("dialog[open]")) pend = now; else $("live").textContent = now; } said = now; /* sau hộp thoại, vùng #live không được đọc: để dành tới lúc đóng */
   }
   function paintCompare() {
     var c = S.compare();
-    html("cmp-b", "<h3>" + E(c.code === "none" ? "Ở cả hai hạng, mức tạm tính đều chưa đạt giá vé" : c.title) + "</h3><p>" + E(c.code === "none" ? "Bạn có thể so với giá gọi món lẻ hoặc chọn nơi khác. Ăn nhiều hơn bình thường không phải là lời giải." : c.text.replace("giá trị tham chiếu cơ sở", "giá trị món tạm tính")) + '</p><div class="two">' + [["standard", c.standard], ["premium", c.premium]].map(function (x) {
+    html("cmp-b", "<h3>" + E(c.code === "none" ? "Ở cả hai hạng, mức tạm tính đều chưa đạt giá vé" : c.title) + "</h3><p>" + E(c.code === "none" ? "Tính theo cách ăn “" + SBO.engine.modeOf(c.mode).name + "”. Bạn có thể so với giá gọi món lẻ hoặc chọn nơi khác. Ăn nhiều hơn bình thường không phải là lời giải." : c.text.replace("giá trị tham chiếu cơ sở", "giá trị món tạm tính")) + '</p><div class="two">' + [["standard", c.standard], ["premium", c.premium]].map(function (x) {
       var r = x[1], t = S.tier(x[0]), on = S.get().tierId === x[0];
       return "<div><h4>Vé " + t.name + ", " + F.money(t.price) + '</h4><p class="two-v">' + E(title(r)) + "</p>" + (usable(r) ? "<p>Giá trị món tạm tính " + F.money(r.ceiling.base) + ", " + F.signed(diff(r)) + " so với giá vé.</p>" : "<p>Chưa có con số để so.</p>") + (on ? '<p class="fine">Bạn đang xem vé này.</p>' : '<button type="button" class="btn line" data-act="tier" data-id="' + x[0] + '">Xem vé ' + t.name + "</button>") + "</div>";
     }).join("") + "</div>");
@@ -219,6 +232,8 @@
   SBO.start({
     concept: "d",
     onTheme: function (t) { $("theme-btn").textContent = t === "dark" ? "Nền sáng" : "Nền tối"; },
-    render: function () { clearTimeout(timer); said = ""; $("main").innerHTML = skeleton(); if (new URLSearchParams(location.search).get("mo") === "1") document.querySelectorAll(".deep details").forEach(function (d) { d.open = true; }); /* ?mo=1: mở sẵn mọi phần giải thích */ beam = SBO.Beam($("beam")); width = innerWidth; paint(); }
+    render: function () {
+      var m = SBO.engine.modeOf(S.get().mode); if (!offered(m)) { S.set({ mode: D.settings.defaultMode }); SBO.toast("Cách ăn “" + m.name + "” cần món bạn đánh dấu thích, nên trang này đang tính theo “" + SBO.engine.modeOf(D.settings.defaultMode).name + "”.", { key: "mode" }); }
+      clearTimeout(timer); said = ""; $("main").innerHTML = skeleton(); if (new URLSearchParams(location.search).get("mo") === "1") document.querySelectorAll(".deep details").forEach(function (d) { d.open = true; }); /* ?mo=1: mở sẵn mọi phần giải thích */ beam = SBO.Beam($("beam")); width = innerWidth; paint(); }
   });
 })();
