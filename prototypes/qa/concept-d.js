@@ -56,7 +56,10 @@
     is(document.querySelector("#acts button").getBoundingClientRect().top < innerHeight * 1.5, "nút việc nên làm tiếp cách màn hình đầu không quá nửa màn hình");
     is(!/an toàn cho bạn|chắc chắn đáng/i.test($("main").innerText), "không hứa món an toàn hay vé chắc chắn đáng");
     await Promise.all([].map.call(document.images, function (i) { i.loading = "eager"; return i.decode().catch(function () {}); }));
-    is((document.images.length > 0 || !ok) && [].every.call(document.images, function (i) { return i.naturalWidth === 720 && SBO.PHOTOS[i.getAttribute("src").replace(/^art\/|\.jpg$/g, "")]; }), "mọi ảnh món tải được và có ghi nguồn");
+    is((document.images.length > 0 || !ok) && [].every.call(document.images, function (i) { return i.naturalWidth > 0 && SBO.PHOTOS[(i.getAttribute("src").match(/^art\/([a-z0-9-]+)-v\d+-\d+\.webp$/) || [])[1]]; }), "mọi ảnh món tải được và có ghi nguồn");
+    is(document.querySelectorAll("#scene img, #dishes img").length === shownDishes().filter(function (id) { return SBO.PHOTOS[id]; }).length, "món có ảnh thì ảnh hiện ra, không rơi về đĩa trống");
+    /* Đủ nét tới 1,5 lần điểm ảnh, trừ khi đã là cỡ lớn nhất đang có */
+    is([].filter.call(document.images, function (i) { return i.clientWidth > 0; }).every(function (i) { var all = i.srcset.match(/\d+(?=w)/g).map(Number), got = +(i.currentSrc.match(/-(\d+)\.webp$/) || [])[1]; return got >= i.clientWidth * Math.min(devicePixelRatio, 1.5) * 0.95 || got === Math.max.apply(null, all); }), "ảnh món đủ nét ở cỡ đang hiện");
     await document.fonts.ready; var faces = Array.from(document.fonts); /* FontFaceSet không có length, phải đổi sang mảng */
     is(faces.filter(function (f) { return f.status === "loaded"; }).length >= 4 && !faces.some(function (f) { return f.status === "error"; }), "font đi kèm tải được");
     is(!ok || $("gap").getBoundingClientRect().bottom <= $("h-beam").getBoundingClientRect().top + 1, "số chênh lệch đứng trước cán cân");
@@ -94,6 +97,14 @@
     var one = document.querySelector('[name="k-limit"][value="1"]'); one.scrollIntoView({ block: "center", behavior: "instant" }); await wait(80); var y = one.getBoundingClientRect().top; one.click(); await wait(80);
     c.push([S.get().maxPortions === 1 && Math.abs(one.getBoundingClientRect().top - y) < 2, "Chọn một phần mỗi món, trang không nhảy khỏi nút vừa bấm"]);
     var live = document.querySelector('[name="k-live"][value="0"]'); live.click(); await wait(80); c.push([live.checked && !/hàng sống hay hàng hấp sẵn/.test($("qs").textContent) && !S.get().precooked, "Đã biết là hàng sống: câu hỏi đó rời danh sách"]);
+    /* Ảnh hỏng thành đĩa trống; ảnh AI phải được ghi rõ là AI; món thiếu ảnh có lời giải thích. Sự kiện lỗi được giả lập để không sinh lỗi console */
+    var pic = document.querySelector("#dishes .plate img"); c.push([!!pic, "Có ảnh món để thử"]); if (!pic) return { checks: c, audit: SBO.audit() };
+    var box = pic.closest(".plate"), dish = pic.closest("[data-id]"), key = dish.dataset.id, was = SBO.PHOTOS[key];
+    pic.dispatchEvent(new Event("error")); c.push([box.classList.contains("is-empty") && !box.querySelector("img"), "Ảnh tải lỗi thì hiện đĩa trống"]);
+    async function caption() { dish.click(); await wait(400); var t = document.querySelector("dialog[open] .cap").textContent; document.querySelector("dialog[open]").close(); await wait(300); return t; }
+    c.push([/Chưa tải được/.test(await caption()), "Ảnh tải lỗi thì hộp thoại không ghi công ảnh"]); delete was.broken;
+    SBO.PHOTOS[key] = Object.assign({}, was, { ai: true, by: "thử" }); c.push([/tạo bằng AI/.test(await caption()), "Hộp thoại ghi rõ ảnh tạo bằng AI"]);
+    delete SBO.PHOTOS[key]; c.push([/Chưa có ảnh/.test(await caption()), "Hộp thoại nói rõ khi món chưa có ảnh"]); SBO.PHOTOS[key] = was;
     $("d-cmp").open = true; document.querySelector('#cmp-b [data-act="tier"]').click(); await wait(80); c.push([S.get().tierId === "standard" && dong(document.querySelector(".bm-price").textContent) === S.tier().price, "Đổi hạng vé, giá trên cân đổi theo"]);
     return { checks: c, audit: SBO.audit() };
   }
