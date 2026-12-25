@@ -119,7 +119,9 @@ class AgainstBruteForce(unittest.TestCase):
 
     def test_ties_go_to_what_is_listed_first(self):
         for groups in ("xx", "xy"):
-            items = [Item(name, group, 100, 50, 1) for name, group in zip("ab", groups, strict=True)]
+            items = [
+                Item(name, group, 100, 50, 1) for name, group in zip("ab", groups, strict=True)
+            ]
             for order in (items, items[::-1]):
                 with self.subTest(groups=groups, first=order[0].id):
                     self.assertEqual(solve(order, 50, step=5)[-1].portions(), {order[0].id: 1})

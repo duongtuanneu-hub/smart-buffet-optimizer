@@ -116,17 +116,11 @@ def _require_number(value: object, field_name: str, *, above: float, at_most: fl
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise ValidationError(field_name, "must be a number")
     if not above < value <= at_most:  # also False for NaN
-        raise ValidationError(
-            field_name, f"must be greater than {above:g} and at most {at_most:g}"
-        )
+        raise ValidationError(field_name, f"must be greater than {above:g} and at most {at_most:g}")
 
 
 def require_int(value: object, field_name: str, *, minimum: int, maximum: int) -> None:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int)
-        or not minimum <= value <= maximum
-    ):
+    if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
         raise ValidationError(field_name, f"must be a whole number from {minimum} to {maximum}")
 
 
@@ -291,7 +285,9 @@ class Restaurant:
 
     def with_dish(self, changed: Dish) -> Restaurant:
         self.dish(changed.id)
-        return replace(self, dishes=tuple(changed if d.id == changed.id else d for d in self.dishes))
+        return replace(
+            self, dishes=tuple(changed if d.id == changed.id else d for d in self.dishes)
+        )
 
     def without_dish(self, dish_id: str) -> Restaurant:
         self.dish(dish_id)

@@ -435,9 +435,7 @@ class MealTables:
             plans = [plan for plan in relaxed if plan is not None] + plans
         return plans, [index < missed for index in range(len(plans))]
 
-    def _values_adding_each(
-        self, dishes: Sequence[Dish], scenario: Scenario
-    ) -> dict[str, float]:
+    def _values_adding_each(self, dishes: Sequence[Dish], scenario: Scenario) -> dict[str, float]:
         found: dict[str, float] = {}
         waiting = self._items(dishes, scenario)
         for floor in self._floors:
@@ -529,9 +527,7 @@ class Evaluator:
     ) -> tuple[Verdict, float]:
         """Verdict and base value under other assumptions, without the rest of an evaluation."""
         menu, profile = evaluation.menu, evaluation.profile
-        tables = self._tables(
-            menu, profile, evaluation.style, assumptions, profile.capacity_g
-        )
+        tables = self._tables(menu, profile, evaluation.style, assumptions, profile.capacity_g)
         value = tables.curve()[0].at(profile.capacity_g)
         gaps = self._gap_finder(menu, value, tables)(evaluation.price)
         return _verdict_of(value, evaluation.price, gaps), value.base
@@ -544,9 +540,7 @@ class Evaluator:
         assumptions: MealAssumptions,
     ) -> ValueRange:
         """Value of a hypothetical menu. Callers must never show it if it uses unverified dishes."""
-        tables = MealTables(
-            self.policy, dishes, profile, style, assumptions, profile.capacity_g
-        )
+        tables = MealTables(self.policy, dishes, profile, style, assumptions, profile.capacity_g)
         return tables.curve()[0].at(profile.capacity_g)
 
     def value_change_if_included(self, evaluation: Evaluation, dish: Dish) -> float | None:

@@ -167,17 +167,13 @@ class AgainstFullSolves(unittest.TestCase):
                         menu, price, person, style, assumptions
                     )
                     usable = evaluation.menu.dishes(Eligibility.ELIGIBLE)
-                    waiting = evaluation.menu.dishes(
-                        Eligibility.UNVERIFIED, Eligibility.UNANSWERED
-                    )
+                    waiting = evaluation.menu.dishes(Eligibility.UNVERIFIED, Eligibility.UNANSWERED)
                     given = (person, style, assumptions)
                     self.assertClose(evaluation.value, self.value(usable, *given))
                     self.assertClose(
                         tables.value_with_all(waiting), self.value((*usable, *waiting), *given)
                     )
-                    for dish, value in zip(
-                        waiting, tables.values_with_each(waiting), strict=True
-                    ):
+                    for dish, value in zip(waiting, tables.values_with_each(waiting), strict=True):
                         self.assertClose(value, self.value((*usable, dish), *given))
                         added += 1
 
@@ -322,9 +318,7 @@ class SharedTables(unittest.TestCase):
                     self.assertEqual(evaluation.curve, only_usable.curve)
                     self.assertEqual(evaluation.items, only_usable.items)
                     # Asking the hypothetical questions first must not change the real answers.
-                    waiting = evaluation.menu.dishes(
-                        Eligibility.UNVERIFIED, Eligibility.UNANSWERED
-                    )
+                    waiting = evaluation.menu.dishes(Eligibility.UNVERIFIED, Eligibility.UNANSWERED)
                     tables.value_with_all(waiting)
                     tables.values_with_each(waiting)
                     self.assertEqual(tables.curve()[0], evaluation.curve)

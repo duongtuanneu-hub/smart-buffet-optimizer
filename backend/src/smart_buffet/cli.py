@@ -8,6 +8,7 @@ import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from smart_buffet import presentation as show
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
@@ -142,7 +143,9 @@ def _dish_ids(restaurant: Restaurant, mentioned: Sequence[str]) -> list[str]:
     """People type names; ids work too. An unknown one passes through and is rejected later."""
     found = []
     for text in mentioned:
-        ids = {d.id for d in restaurant.dishes if d.id == text or name_key(d.name) == name_key(text)}
+        ids = {
+            d.id for d in restaurant.dishes if d.id == text or name_key(d.name) == name_key(text)
+        }
         if len(ids) > 1:
             # Guessing could leave a dish the diner cannot eat on the menu.
             raise ValidationError("dish", "is the id of one dish and the name of another")
@@ -174,16 +177,13 @@ def _record_answers(
         if answer not in ANSWERS or group not in set(AllergenGroup):
             raise ValidationError("answer", f"must look like MÓN:CHẤT={'|'.join(ANSWERS)}")
         dish_id = _dish_ids(restaurant, [dish.strip()])[0]
-        editor.record_allergen_answer(
-            restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer]
-        )
+        editor.record_allergen_answer(restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer])
     return restaurants.get(restaurant.id)
 
 
 def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant) -> None:
-    styles = {args.style, getattr(args, "to_style", None)} - {None} or {
-        DEFAULT_POLICY.default_style
-    }
+    named = [EatingStyle(s) for s in (args.style, getattr(args, "to_style", None)) if s]
+    styles = named or [DEFAULT_POLICY.default_style]
     rated = args.like or args.rate or getattr(args, "to_rate", None)
     if rated and not any(DEFAULT_POLICY.styles[s].preference_strength for s in styles):
         print(
@@ -197,9 +197,7 @@ def _warn_about_unused_options(args: argparse.Namespace, restaurant: Restaurant)
         )
 
 
-def _profile(
-    args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant
-) -> DinerProfile:
+def _profile(args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant) -> DinerProfile:
     capacity, allergens = DEFAULT_CAPACITY_G, set(args.allergen)
     if args.diner:
         sample = next((d.profile for d in catalog.sample_diners if d.id == args.diner), None)
@@ -230,7 +228,7 @@ def _request(
     return request
 
 
-def _print(args: argparse.Namespace, data: dict, text: str) -> None:
+def _print(args: argparse.Namespace, data: dict[str, Any], text: str) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else text)
 
 

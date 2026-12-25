@@ -399,17 +399,13 @@ class EvaluationsIn(ApiModel):
             tier_id=self.tier_id,
             profile=self.profile.profile(),
             style=self.style,
-            assumptions=MealAssumptions(
-                self.assumptions.precooked, self.assumptions.max_portions
-            ),
+            assumptions=MealAssumptions(self.assumptions.precooked, self.assumptions.max_portions),
         )
 
 
 class AdviceIn(EvaluationsIn):
     answered: list[
-        Literal[
-            QuestionTopic.PRECOOKED, QuestionTopic.PORTION_LIMIT, QuestionTopic.PRICE_INCLUDES
-        ]
+        Literal[QuestionTopic.PRECOOKED, QuestionTopic.PORTION_LIMIT, QuestionTopic.PRICE_INCLUDES]
     ] = Field(default=[], max_length=3, description="Câu hỏi chung đã hỏi rồi")
 
 

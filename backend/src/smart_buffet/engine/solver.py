@@ -113,9 +113,7 @@ def _portion_options(item: Item, step: int, decay: float) -> list[_Option]:
     return options
 
 
-def _add_item(
-    table: _Table, item: Item, step: int, decay: float, required: bool = False
-) -> _Table:
+def _add_item(table: _Table, item: Item, step: int, decay: float, required: bool = False) -> _Table:
     # A required item has no "zero portions" option.
     result = (
         _impossible(len(table.scores))

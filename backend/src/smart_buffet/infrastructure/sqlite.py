@@ -8,6 +8,7 @@ class with the same four methods.
 from __future__ import annotations
 
 import sqlite3
+import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -56,6 +57,23 @@ def _storage_errors() -> Iterator[None]:
         raise StorageError("the database cannot be read or written") from error
 
 
+def _use_wal(connection: sqlite3.Connection, timeout_s: float) -> None:
+    """Readers and a writer do not block each other. The setting stays in the file.
+
+    When two processes switch at the same moment, SQLite reports "busy" at once instead of
+    honouring the connection's timeout, so the waiting is done here.
+    """
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            connection.execute("PRAGMA journal_mode = WAL")
+            return
+        except sqlite3.OperationalError as error:
+            if error.sqlite_errorcode & 0xFF not in _BUSY_CODES or time.monotonic() >= deadline:
+                raise
+        time.sleep(0.02)
+
+
 class SqliteRestaurants:
     """Use `SqliteRestaurants.open`, which creates or upgrades the file first."""
 
@@ -73,8 +91,7 @@ class SqliteRestaurants:
         restaurants = cls(path, busy_timeout_s)
         with _storage_errors(), restaurants._connection("rwc") as connection:
             migrate(connection)
-            # Readers and a writer do not block each other. The setting stays in the file.
-            connection.execute("PRAGMA journal_mode = WAL")
+            _use_wal(connection, busy_timeout_s)
         return restaurants
 
     # -- RestaurantRepository ------------------------------------------------------------------
@@ -128,9 +145,7 @@ class SqliteRestaurants:
             )
             _save_contents(connection, None, restaurant)
 
-    def update(
-        self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]
-    ) -> Restaurant:
+    def update(self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]) -> Restaurant:
         # IMMEDIATE takes the write lock before reading: nobody can change what `change` sees.
         with self._transaction("IMMEDIATE") as connection:
             before = _load(connection, restaurant_id)
@@ -163,9 +178,7 @@ class SqliteRestaurants:
             connection.close()
 
     @contextmanager
-    def _transaction(
-        self, kind: Literal["DEFERRED", "IMMEDIATE"]
-    ) -> Iterator[sqlite3.Connection]:
+    def _transaction(self, kind: Literal["DEFERRED", "IMMEDIATE"]) -> Iterator[sqlite3.Connection]:
         """Commits at the end. Any exception rolls everything back."""
         with _storage_errors(), self._connection() as connection:
             connection.execute(f"BEGIN {kind}")

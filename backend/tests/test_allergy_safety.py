@@ -142,7 +142,6 @@ class Wording(unittest.TestCase):
         asked = [q.dishes[0].id for q in questions if q.topic is QuestionTopic.ALLERGENS]
         self.assertEqual(asked, ["oc-huong", "ca-hoi", "ngao"])
 
-
     def test_the_dish_that_blocks_the_verdict_is_asked_about_first(self):
         # Portions of 300 g break the 250 g cap in the base scenario, but fit in the low one.
         def dish(name, group, price, grams, **answers):

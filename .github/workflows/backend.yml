@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e ".[api,dev]"
+      - run: python -m pip install -c requirements.lock -e ".[api,dev]"
       - run: python -m pip freeze --exclude-editable
       - run: python -W error::ResourceWarning -m unittest
       - run: python -m examples.api_demo
@@ -61,7 +61,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install -e ".[api,dev]" pip-audit pip-licenses
+      - run: python -m pip install -c requirements.lock -e ".[api,dev]"
+      - run: python -m pip install pip-audit pip-licenses
       - run: ruff check --output-format=concise .
         if: always()
       - run: ruff format --diff .

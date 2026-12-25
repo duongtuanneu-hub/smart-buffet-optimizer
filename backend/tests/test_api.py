@@ -187,23 +187,25 @@ class Flow(ApiCase):
         self.error("PATCH", f"restaurants/{mine}/dishes/ghe", 404, "not_found", json={"name": "X"})
         self.error("DELETE", f"restaurants/{mine}/dishes/ghe", 404, "not_found")
         body = {"name": "Vé", "list_price": 1, "dish_ids": ["ghe"]}
-        self.error("POST", f"restaurants/{mine}/tiers", 422, "validation_error", "tier.dish_ids", json=body)
+        self.error(
+            "POST", f"restaurants/{mine}/tiers", 422, "validation_error", "tier.dish_ids", json=body
+        )
 
     def test_duplicates_are_reported_then_decided(self):
         rib = next(d for d in CATALOG.restaurants[0].dishes if d.id == "suon-heo")
         entry = {"name": rib.name, "group": "dimsum"}
         path = "restaurants/mau/dishes"
         before = self.ok("GET", "restaurants/mau")
-        error = self.error("POST", path, 409, "duplicate_dishes", "dishes", json={"dishes": [entry]})
+        error = self.error(
+            "POST", path, 409, "duplicate_dishes", "dishes", json={"dishes": [entry]}
+        )
         self.assertEqual(error["conflicts"][0]["existing_dish_id"], "suon-heo")
         self.assertIn("crustaceans", error["conflicts"][0]["answers_to_ask_again"])
         self.ok("POST", path, json={"dishes": [{**entry, "on_duplicate": "skip"}]})
         self.assertEqual(self.ok("GET", "restaurants/mau"), before)
         result = self.ok("POST", path, json={"dishes": [{**entry, "on_duplicate": "update"}]})
         self.assertEqual(result["results"][0]["outcome"], "updated")
-        dish = next(
-            d for d in self.ok("GET", "restaurants/mau")["dishes"] if d["id"] == "suon-heo"
-        )
+        dish = next(d for d in self.ok("GET", "restaurants/mau")["dishes"] if d["id"] == "suon-heo")
         self.assertEqual((dish["group"], dish["allergens"]), ("dimsum", {}))
 
 
@@ -235,7 +237,9 @@ class AllergySafety(ApiCase):
             self.error("PUT", address, 409, "conflict", json={"status": status})
         self.ok("PATCH", "restaurants/mau/dishes/ghe", json={"group": "dimsum", "name": "Há cảo"})
         self.error("PUT", address, 409, "conflict", json={"status": "not_reported"})
-        reasons = {d["dish_id"]: d["reason"] for d in self.advice("mau")["evaluation"]["not_usable"]}
+        reasons = {
+            d["dish_id"]: d["reason"] for d in self.advice("mau")["evaluation"]["not_usable"]
+        }
         self.assertEqual(reasons["ghe"], "contains_allergen")
 
     def test_unverified_is_not_an_answer(self):
@@ -291,8 +295,14 @@ class BadInput(ApiCase):
             (("restaurants/mau/tiers", {"name": "V", "list_price": 1.5}), "list_price"),
             (("restaurants/mau/dishes", {"dishes": []}), "dishes"),
             (("restaurants/mau/dishes", {"dishes": [dish] * 501}), "dishes"),
-            (("restaurants/mau/dishes", {"dishes": [{**dish, "portion_g": 0}]}), "dishes[0].portion_g"),
-            (("restaurants/mau/dishes", {"dishes": [{**dish, "tier_ids": ["x"]}]}), "dishes[0].tier_ids"),
+            (
+                ("restaurants/mau/dishes", {"dishes": [{**dish, "portion_g": 0}]}),
+                "dishes[0].portion_g",
+            ),
+            (
+                ("restaurants/mau/dishes", {"dishes": [{**dish, "tier_ids": ["x"]}]}),
+                "dishes[0].tier_ids",
+            ),
         ):
             with self.subTest(field=field, path=path):
                 self.error("POST", path, 422, "validation_error", field, json=body)
@@ -388,9 +398,7 @@ class Privacy(ApiCase):
         super().setUp()
         self.records = []
         handler = logging.Handler(level=logging.DEBUG)
-        handler.emit = lambda record: self.records.append(
-            logging.Formatter().format(record)
-        )
+        handler.emit = lambda record: self.records.append(logging.Formatter().format(record))
         root = logging.getLogger()
         level = root.level
         root.addHandler(handler)
@@ -424,7 +432,7 @@ class Privacy(ApiCase):
             response = self.api.get(path)
             self.assertGreaterEqual(response.status_code, 400)
             self.assertNotIn(secret, response.text)
-        self.assertIn("/api/v1/advice 422", self.log())
+        self.assertIn("POST /advice 422", self.log())
         self.assertNotIn(secret, self.log())
 
     def test_calculations_leave_no_trace_of_the_diner(self):

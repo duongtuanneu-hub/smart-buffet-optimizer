@@ -24,9 +24,7 @@ class Comparison:
 
 def _comparable(evaluation: Evaluation) -> bool:
     """A ticket whose every dish still waits for an answer has a verdict on its price at most."""
-    return evaluation.is_conclusive and (
-        evaluation.has_usable_dishes or not evaluation.uncounted
-    )
+    return evaluation.is_conclusive and (evaluation.has_usable_dishes or not evaluation.uncounted)
 
 
 def larger_margin(first: float, second: float) -> ComparisonOutcome:

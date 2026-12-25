@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query, Request, Response
 
@@ -28,8 +28,8 @@ router = APIRouter(prefix="/restaurants", tags=["Nhà hàng"])
 
 RestaurantId = Annotated[Id, Path(examples=["mau"])]
 DishId = Annotated[Id, Path(examples=["muc"])]
-NOT_FOUND = {404: {"model": ErrorOut}}
-CONFLICT = {409: {"model": ErrorOut}}
+NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}}
+CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorOut}}
 
 
 @router.get("", summary="Danh sách nhà hàng, xếp theo tên")
@@ -123,6 +123,4 @@ def record_allergen_answer(
 
     Món đã biết là có chất đó thì không nhận câu trả lời ngược lại (409).
     """
-    return DishOut.of(
-        editor.record_allergen_answer(restaurant_id, dish_id, group, body.status)
-    )
+    return DishOut.of(editor.record_allergen_answer(restaurant_id, dish_id, group, body.status))

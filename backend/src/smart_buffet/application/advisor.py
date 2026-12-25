@@ -25,7 +25,7 @@ class TicketRequest:
     tier_id: str
     profile: DinerProfile
     style: EatingStyle | None = None
-    assumptions: MealAssumptions = MealAssumptions()
+    assumptions: MealAssumptions = field(default_factory=MealAssumptions)
     answered: frozenset[QuestionTopic] = frozenset()  # general questions not to ask again
 
 
@@ -82,9 +82,7 @@ class TicketAdvisor:
         )
         chosen = {item.dish.id for item in evaluation.items}
         left_out = [
-            dish
-            for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE)
-            if dish.id not in chosen
+            dish for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE) if dish.id not in chosen
         ]
         changes = self._evaluator.value_changes_if_included(evaluation, left_out, tables)
         not_chosen = tuple(

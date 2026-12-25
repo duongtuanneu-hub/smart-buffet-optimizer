@@ -38,9 +38,7 @@ class InMemoryRestaurants:
                 raise ConflictError("a restaurant with this id or name already exists")
             self._by_id[restaurant.id] = restaurant
 
-    def update(
-        self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]
-    ) -> Restaurant:
+    def update(self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]) -> Restaurant:
         with self._lock:
             changed = change(self.get(restaurant_id))
             if changed.id != restaurant_id:

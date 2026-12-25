@@ -132,6 +132,6 @@ def _reason(problem: Mapping[str, Any]) -> str:
             return "has characters that are not allowed"
         case "value_error":
             return str(limits["error"])  # written in schemas.py, without the value
-        case kind if kind.endswith("_type") or kind.endswith("_parsing"):
+        case kind if kind.endswith(("_type", "_parsing")):
             return "has the wrong type"
     return "is not valid"

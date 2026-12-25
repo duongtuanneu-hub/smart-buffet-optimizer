@@ -96,9 +96,7 @@ class Importing(unittest.TestCase):
 
     def test_create_needs_a_free_name(self):
         def entry(new_name):
-            return DishEntry(
-                self.rib.name, DishGroup.MEAT, on_duplicate=CREATE, new_name=new_name
-            )
+            return DishEntry(self.rib.name, DishGroup.MEAT, on_duplicate=CREATE, new_name=new_name)
 
         with self.assertRaises(ValidationError) as caught:
             self.save(entry(None))

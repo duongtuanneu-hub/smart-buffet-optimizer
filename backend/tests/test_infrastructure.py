@@ -71,7 +71,7 @@ class JsonCatalog(unittest.TestCase):
                 parse_catalog(json.dumps(data))
         repeated = DEMO.replace('"contains": [', '"contains": [], "contains": [', 1)
         huge = DEMO.replace("598000", "9" * 5000, 1)
-        self.assertTrue(DEMO != repeated and DEMO != huge)
+        self.assertNotIn(DEMO, (repeated, huge))
         for text in ("", "[]", "{", "[" * 100_000, repeated, huge):
             with self.subTest(text[:5]), self.assertRaises(ValidationError):
                 parse_catalog(text)

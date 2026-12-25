@@ -45,9 +45,7 @@ def classify(dish: Dish, profile: DinerProfile) -> DishStatus:
     declared = {group: dish.allergen_status(group) for group in sorted(profile.allergens)}
     contained = tuple(g for g, status in declared.items() if status is AllergenStatus.CONTAINS)
     if contained:
-        return DishStatus(
-            dish, Eligibility.EXCLUDED, ExclusionReason.CONTAINS_ALLERGEN, contained
-        )
+        return DishStatus(dish, Eligibility.EXCLUDED, ExclusionReason.CONTAINS_ALLERGEN, contained)
     if not dish.classification_confirmed:
         return DishStatus(
             dish, Eligibility.MISSING_DATA, ExclusionReason.CLASSIFICATION_UNCONFIRMED

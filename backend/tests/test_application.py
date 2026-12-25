@@ -187,9 +187,7 @@ class Editing(unittest.TestCase):
             with self.assertRaises(ConflictError):
                 self.editor.record_allergen_answer("mau", "ghe", CRUSTACEANS, answer)
         with self.assertRaises(ValidationError):
-            self.editor.record_allergen_answer(
-                "mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED
-            )
+            self.editor.record_allergen_answer("mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED)
 
     def test_moving_a_dish_out_of_shellfish_keeps_the_allergen(self):
         dish = Dish("x", "Há cảo tôm", DishGroup.CRUSTACEAN)

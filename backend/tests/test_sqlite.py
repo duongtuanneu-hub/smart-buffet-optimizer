@@ -215,6 +215,21 @@ class Concurrency(DatabaseCase):
                 MenuEditor(store).create_restaurant("Mới")
             self.assertEqual(store.get("mau"), CATALOG.restaurants[0])
 
+    def test_opening_waits_for_whoever_blocks_the_switch_to_wal(self):
+        self.open()
+        self.sql("PRAGMA journal_mode = DELETE")
+        reader = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
+        with closing(reader):
+            reader.execute("BEGIN")
+            reader.execute("SELECT count(*) FROM dishes").fetchone()
+            with self.assertRaises(StorageBusyError):
+                self.open(busy_timeout_s=0.05)
+            release = threading.Timer(0.3, reader.execute, ["COMMIT"])
+            release.start()
+            self.open()
+            release.join()
+        self.assertEqual(self.sql("PRAGMA journal_mode"), [("wal",)])
+
     def test_processes_starting_together_create_one_database(self):
         code = (
             "import sys; from pathlib import Path;"
@@ -334,9 +349,7 @@ class Integrity(DatabaseCase):
         self.assertFalse(self.path.exists())
 
     def test_nothing_about_a_diner_has_a_place_here(self):
-        columns = {
-            row[1] for table in TABLES for row in self.sql(f"PRAGMA table_info({table})")
-        }
+        columns = {row[1] for table in TABLES for row in self.sql(f"PRAGMA table_info({table})")}
         self.assertFalse(columns & {"capacity_g", "stars", "profile", "avoided", "diner"})
 
     def test_an_update_cannot_rename_the_restaurant(self):

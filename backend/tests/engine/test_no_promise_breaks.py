@@ -43,7 +43,9 @@ class Sensitivity(unittest.TestCase):
         stated = left_out = 0
         for _ in range(80):
             menu = [
-                d.without_answers().with_allergen(MILK, rng.choice([FREE, FREE, UNVERIFIED, UNKNOWN]))
+                d.without_answers().with_allergen(
+                    MILK, rng.choice([FREE, FREE, UNVERIFIED, UNKNOWN])
+                )
                 for d in rng.sample(dishes, 9)
             ]
             person, price = diner(300, MILK), rng.randrange(60_000, 400_000, 1000)
@@ -91,9 +93,7 @@ class ThinData(unittest.TestCase):
         self.assertEqual(result.gaps, (DataGap.ALLERGENS_UNVERIFIED,))
 
     def test_a_dish_nobody_could_answer_about_still_has_a_price(self):
-        menu = [
-            d.with_allergen(MILK, UNKNOWN) if d.id.startswith("u") else d for d in self.menu()
-        ]
+        menu = [d.with_allergen(MILK, UNKNOWN) if d.id.startswith("u") else d for d in self.menu()]
         result = Evaluator().evaluate(menu, 900_000, diner(450, MILK))
         self.assertNotIn(DataGap.TOO_FEW_VALUED_DISHES, result.gaps)
 
