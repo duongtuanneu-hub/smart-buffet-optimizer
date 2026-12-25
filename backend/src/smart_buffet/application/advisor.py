@@ -1,0 +1,170 @@
+"""Answers the diner's questions about tickets."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+
+from smart_buffet.application.ports import RestaurantRepository
+from smart_buffet.domain.errors import ValidationError
+from smart_buffet.domain.models import DinerProfile, Dish, Restaurant, TicketTier
+from smart_buffet.engine.comparison import Comparison, compare
+from smart_buffet.engine.eligibility import Eligibility
+from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions
+from smart_buffet.engine.policy import EatingStyle
+from smart_buffet.engine.questions import Question, QuestionTopic, questions_for
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class TicketRequest:
+    restaurant_id: str
+    tier_id: str
+    profile: DinerProfile
+    style: EatingStyle | None = None
+    assumptions: MealAssumptions = MealAssumptions()
+    answered: frozenset[QuestionTopic] = frozenset()  # general questions not to ask again
+
+
+@dataclass(frozen=True, slots=True)
+class Changes:
+    """A what-if. None keeps the current value; `stars` only changes the dishes it names."""
+
+    capacity_g: int | None = None
+    payable_price: int | None = None
+    style: EatingStyle | None = None
+    max_portions: int | None = None
+    precooked: bool | None = None
+    stars: Mapping[str, int] = field(default_factory=dict, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class NotChosen:
+    dish: Dish
+    value_change: float | None  # None: one portion does not fit
+
+
+@dataclass(frozen=True, slots=True)
+class Advice:
+    restaurant: Restaurant
+    tier: TicketTier
+    evaluation: Evaluation
+    other_styles: tuple[Evaluation, ...] = ()
+    questions: tuple[Question, ...] = ()
+    not_chosen: tuple[NotChosen, ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class WhatIf:
+    before: Evaluation
+    after: Evaluation
+
+
+class TicketAdvisor:
+    def __init__(self, restaurants: RestaurantRepository, evaluator: Evaluator | None = None):
+        self._restaurants = restaurants
+        self._evaluator = evaluator or Evaluator()
+
+    def advise(self, request: TicketRequest) -> Advice:
+        """The full answer: verdict, other styles, questions, and why dishes were left out."""
+        restaurant, tier = self._find(request)
+        evaluation, *others = self.evaluate_styles(request)
+        chosen = {item.dish.id for item in evaluation.items}
+        not_chosen = tuple(
+            NotChosen(dish, self._evaluator.value_change_if_included(evaluation, dish))
+            for dish in evaluation.menu.dishes(Eligibility.ELIGIBLE)
+            if dish.id not in chosen
+        )
+        questions = questions_for(evaluation, self._evaluator, request.answered)
+        return Advice(restaurant, tier, evaluation, tuple(others), questions, not_chosen)
+
+    def evaluate_styles(self, request: TicketRequest) -> tuple[Evaluation, ...]:
+        """Every style, the chosen one first, then Max Value as the reference (D-49).
+
+        For redrawing the result while a capacity slider or a dish's stars change (D-32, D-50).
+        """
+        restaurant, tier = self._find(request)
+        chosen = request.style or self._evaluator.policy.default_style
+        styles = [chosen, *(style for style in EatingStyle if style is not chosen)]
+        return tuple(
+            self._evaluate(restaurant, tier, replace(request, style=style)) for style in styles
+        )
+
+    def evaluate(self, request: TicketRequest) -> Evaluation:
+        """The verdict of one style."""
+        restaurant, tier = self._find(request)
+        return self._evaluate(restaurant, tier, request)
+
+    def compare(self, request: TicketRequest, other_tier_id: str) -> Comparison:
+        """Dishes the diner mentioned may exist in only one of the two tiers (P-35)."""
+        if other_tier_id == request.tier_id:
+            raise ValidationError("other_tier_id", "must be a different ticket tier")
+        return compare(
+            self.evaluate(request), self.evaluate(replace(request, tier_id=other_tier_id))
+        )
+
+    def what_if(self, request: TicketRequest, changes: Changes) -> WhatIf:
+        """Tries other conditions. Neither the request nor the restaurant is modified."""
+        restaurant, tier = self._find(request)
+        profile, assumptions = request.profile, request.assumptions
+        if changes.capacity_g is not None:
+            profile = replace(profile, capacity_g=changes.capacity_g)
+        if changes.stars:
+            profile = replace(profile, stars={**profile.stars, **changes.stars})
+        if changes.max_portions is not None:
+            assumptions = replace(assumptions, max_portions=changes.max_portions)
+        if changes.precooked is not None:
+            assumptions = replace(assumptions, precooked=changes.precooked)
+        changed = replace(
+            request,
+            profile=profile,
+            assumptions=assumptions,
+            style=changes.style or request.style,
+        )
+        self._check_profile(restaurant, profile)
+        return WhatIf(
+            before=self._evaluate(restaurant, tier, request),
+            after=self._evaluate(restaurant, tier, changed, price=changes.payable_price),
+        )
+
+    def _find(self, request: TicketRequest) -> tuple[Restaurant, TicketTier]:
+        restaurant = self._restaurants.get(request.restaurant_id)
+        self._check_profile(restaurant, request.profile)
+        return restaurant, restaurant.tier(request.tier_id)
+
+    def _check_profile(self, restaurant: Restaurant, profile: DinerProfile) -> None:
+        policy = self._evaluator.policy
+        if not policy.min_capacity_g <= profile.capacity_g <= policy.max_capacity_g:
+            raise ValidationError(
+                "profile.capacity_g",
+                f"must be from {policy.min_capacity_g} to {policy.max_capacity_g}",
+            )
+        if not profile.mentioned_dish_ids <= {dish.id for dish in restaurant.dishes}:
+            raise ValidationError("profile", "mentions a dish this restaurant does not have")
+
+    def _evaluate(
+        self,
+        restaurant: Restaurant,
+        tier: TicketTier,
+        request: TicketRequest,
+        price: int | None = None,
+    ) -> Evaluation:
+        started = time.perf_counter()
+        evaluation = self._evaluator.evaluate(
+            restaurant.menu(tier),
+            tier.payable_price if price is None else price,
+            request.profile,
+            request.style,
+            request.assumptions,
+        )
+        # Only catalogue ids and timing. A verdict next to a profile is personal.
+        logger.info(
+            "evaluated restaurant=%s tier=%s in %.0f ms",
+            restaurant.id,
+            tier.id,
+            (time.perf_counter() - started) * 1000,
+        )
+        return evaluation

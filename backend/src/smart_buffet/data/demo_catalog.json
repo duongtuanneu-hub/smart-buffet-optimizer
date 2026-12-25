@@ -1,0 +1,661 @@
+{
+  "format_version": 1,
+  "notice": "Nhà hàng, thực đơn, người ăn và mọi câu trả lời về dị ứng đều hư cấu. Khối lượng phần là giả định. Bộ giá chưa được duyệt (P-27). Không dùng để quyết định ăn uống khi bị dị ứng.",
+  "dishes": [
+    {
+      "id": "tom-su",
+      "name": "Tôm sú nướng muối ớt",
+      "group": "crustacean",
+      "portion_g": 38,
+      "edible_ratio": 0.45,
+      "contains": [
+        "crustaceans"
+      ],
+      "price": {
+        "price_per_kg": 598000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "ghe",
+      "name": "Ghẹ hấp sả",
+      "group": "crustacean",
+      "portion_g": 125,
+      "edible_ratio": 0.35,
+      "contains": [
+        "crustaceans"
+      ],
+      "price": {
+        "price_per_kg": 769000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      },
+      "precooked_price": {
+        "price_per_kg": 349000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "source_label": "Giá ghẹ hấp sẵn, từ một cửa hàng",
+        "observed_on": "2026-12-23"
+      }
+    },
+    {
+      "id": "cua",
+      "name": "Cua hấp bia",
+      "group": "crustacean",
+      "portion_g": 100,
+      "edible_ratio": 0.3,
+      "contains": [
+        "crustaceans"
+      ],
+      "price": {
+        "price_per_kg": 698000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      },
+      "precooked_price": {
+        "price_per_kg": 269000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "source_label": "Giá cua hấp sẵn, từ một cửa hàng",
+        "observed_on": "2026-12-23"
+      }
+    },
+    {
+      "id": "hau",
+      "name": "Hàu nướng mỡ hành",
+      "group": "mollusc",
+      "portion_g": 100,
+      "edible_ratio": 0.25,
+      "contains": [
+        "molluscs"
+      ],
+      "price": {
+        "price_per_kg": 89000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "oc-huong",
+      "name": "Ốc hương sốt trứng muối",
+      "group": "mollusc",
+      "portion_g": 100,
+      "edible_ratio": 0.45,
+      "contains": [
+        "molluscs"
+      ],
+      "price": {
+        "price_per_kg": 598000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "ngao",
+      "name": "Ngao hấp Thái",
+      "group": "mollusc",
+      "portion_g": 150,
+      "edible_ratio": 0.35,
+      "contains": [
+        "molluscs"
+      ],
+      "price": {
+        "price_per_kg": 269000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "muc",
+      "name": "Mực nướng sa tế",
+      "group": "mollusc",
+      "portion_g": 60,
+      "edible_ratio": 0.7,
+      "contains": [
+        "molluscs"
+      ],
+      "price": {
+        "price_per_kg": 498000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "ca-hoi",
+      "name": "Sashimi cá hồi",
+      "group": "fish",
+      "portion_g": 45,
+      "edible_ratio": 1.0,
+      "contains": [
+        "fish"
+      ],
+      "price": {
+        "price_per_kg": 1290000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "haisanbiendong.vn",
+        "source_url": "https://haisanbiendong.vn/"
+      }
+    },
+    {
+      "id": "suon-heo",
+      "name": "Sườn heo nướng mật ong",
+      "group": "meat",
+      "portion_g": 100,
+      "edible_ratio": 0.7,
+      "contains": [],
+      "price": {
+        "price_per_kg": 176190,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "vietnambiz.vn (giá 30/06/2026)",
+        "source_url": "https://vietnambiz.vn/"
+      }
+    },
+    {
+      "id": "rau-muong",
+      "name": "Rau muống xào tỏi",
+      "group": "vegetable",
+      "portion_g": 80,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 40000,
+        "provenance": "assumption"
+      }
+    },
+    {
+      "id": "rau-cu",
+      "name": "Rau củ luộc",
+      "group": "vegetable",
+      "portion_g": 80,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 40000,
+        "provenance": "assumption"
+      }
+    },
+    {
+      "id": "ba-chi-bo",
+      "name": "Ba chỉ bò nướng",
+      "group": "meat",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 365400,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "ba-chi-heo",
+      "name": "Ba chỉ heo quay",
+      "group": "meat",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 167016,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "canh-ga",
+      "name": "Cánh gà chiên mắm",
+      "group": "meat",
+      "portion_g": 80,
+      "edible_ratio": 0.65,
+      "contains": [
+        "fish"
+      ],
+      "price": {
+        "price_per_kg": 109800,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "uc-ga",
+      "name": "Gà xiên nướng",
+      "group": "meat",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 99805,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "ngheu",
+      "name": "Nghêu nướng phô mai",
+      "group": "mollusc",
+      "portion_g": 120,
+      "edible_ratio": 0.35,
+      "contains": [
+        "molluscs",
+        "milk"
+      ],
+      "price": {
+        "price_per_kg": 83666,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "ca-ngu",
+      "name": "Cá ngừ áp chảo",
+      "group": "fish",
+      "portion_g": 45,
+      "edible_ratio": 1.0,
+      "contains": [
+        "fish"
+      ],
+      "price": {
+        "price_per_kg": 463333,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "nam-kim-cham",
+      "name": "Nấm kim châm nướng",
+      "group": "vegetable",
+      "portion_g": 50,
+      "edible_ratio": 0.85,
+      "contains": [],
+      "price": {
+        "price_per_kg": 73333,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "cai-thao",
+      "name": "Cải thảo nhúng lẩu",
+      "group": "vegetable",
+      "portion_g": 80,
+      "edible_ratio": 0.94,
+      "contains": [],
+      "price": {
+        "price_per_kg": 33625,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "com-rang",
+      "name": "Cơm rang trứng",
+      "group": "starch",
+      "portion_g": 100,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 25000,
+        "provenance": "assumption"
+      }
+    },
+    {
+      "id": "mi-xao",
+      "name": "Mì xào rau",
+      "group": "starch",
+      "portion_g": 100,
+      "edible_ratio": 1.0,
+      "contains": [],
+      "price": {
+        "price_per_kg": 35000,
+        "provenance": "assumption"
+      }
+    },
+    {
+      "id": "ha-cao",
+      "name": "Há cảo tôm",
+      "group": "dimsum",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [
+        "crustaceans"
+      ],
+      "price": {
+        "price_per_kg": 298000,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "banh-bao",
+      "name": "Bánh bao kim sa",
+      "group": "dimsum",
+      "portion_g": 50,
+      "edible_ratio": 1.0,
+      "contains": [
+        "milk"
+      ]
+    },
+    {
+      "id": "banh-flan",
+      "name": "Bánh flan",
+      "group": "dessert",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [
+        "milk"
+      ],
+      "price": {
+        "price_per_kg": 146574,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "dua-hau",
+      "name": "Dưa hấu",
+      "group": "dessert",
+      "portion_g": 120,
+      "edible_ratio": 0.6,
+      "contains": [],
+      "price": {
+        "price_per_kg": 22950,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "kem",
+      "name": "Kem dừa",
+      "group": "dessert",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [
+        "milk"
+      ],
+      "price": {
+        "price_per_kg": 242881,
+        "provenance": "sourced",
+        "confidence": "low",
+        "observed_on": "2026-12-23",
+        "source_label": "Trung vị trong bảng giá tham chiếu (docs/sprint/data/food_reference.csv)"
+      }
+    },
+    {
+      "id": "chao-tom",
+      "name": "Chạo tôm bọc mía",
+      "group": "meat",
+      "portion_g": 60,
+      "edible_ratio": 1.0,
+      "contains": [
+        "crustaceans"
+      ],
+      "classification_confirmed": false
+    },
+    {
+      "id": "chao-tom-hum",
+      "name": "Cháo tôm hùm",
+      "group": "starch",
+      "portion_g": 150,
+      "edible_ratio": 1.0,
+      "contains": [
+        "crustaceans"
+      ],
+      "classification_confirmed": false
+    }
+  ],
+  "restaurants": [
+    {
+      "id": "mau",
+      "name": "Nhà hàng Mẫu",
+      "is_sample": true,
+      "tiers": [
+        {
+          "id": "standard",
+          "name": "Standard",
+          "list_price": 425000,
+          "tax_percent": 8,
+          "dish_ids": [
+            "tom-su",
+            "hau",
+            "muc",
+            "ngheu",
+            "suon-heo",
+            "ba-chi-bo",
+            "ba-chi-heo",
+            "canh-ga",
+            "uc-ga",
+            "rau-muong",
+            "rau-cu",
+            "nam-kim-cham",
+            "cai-thao",
+            "com-rang",
+            "mi-xao",
+            "banh-flan",
+            "dua-hau",
+            "chao-tom"
+          ]
+        },
+        {
+          "id": "premium",
+          "name": "Premium",
+          "list_price": 625000,
+          "tax_percent": 8,
+          "dish_ids": [
+            "tom-su",
+            "ghe",
+            "cua",
+            "hau",
+            "oc-huong",
+            "ngao",
+            "muc",
+            "ca-hoi",
+            "suon-heo",
+            "rau-muong",
+            "rau-cu",
+            "ba-chi-bo",
+            "ba-chi-heo",
+            "canh-ga",
+            "uc-ga",
+            "ca-ngu",
+            "nam-kim-cham",
+            "cai-thao",
+            "com-rang",
+            "mi-xao",
+            "ha-cao",
+            "banh-bao",
+            "banh-flan",
+            "dua-hau",
+            "kem",
+            "chao-tom",
+            "chao-tom-hum"
+          ]
+        }
+      ],
+      "not_reported": {
+        "crustaceans": [
+          "hau",
+          "oc-huong",
+          "ngao",
+          "muc",
+          "ca-hoi",
+          "suon-heo",
+          "rau-muong",
+          "rau-cu",
+          "ba-chi-heo",
+          "uc-ga",
+          "ngheu",
+          "nam-kim-cham",
+          "cai-thao",
+          "com-rang",
+          "banh-flan",
+          "dua-hau"
+        ],
+        "molluscs": [
+          "tom-su",
+          "ghe",
+          "cua",
+          "ca-hoi",
+          "suon-heo",
+          "rau-muong",
+          "rau-cu",
+          "ba-chi-heo",
+          "uc-ga",
+          "nam-kim-cham",
+          "cai-thao",
+          "com-rang",
+          "banh-flan",
+          "dua-hau"
+        ],
+        "fish": [
+          "dua-hau"
+        ],
+        "milk": [
+          "ca-ngu",
+          "dua-hau"
+        ],
+        "peanuts": [
+          "ca-ngu",
+          "dua-hau"
+        ]
+      }
+    },
+    {
+      "id": "chua-hoi",
+      "name": "Nhà hàng Mẫu 2 (chưa hỏi dị ứng)",
+      "is_sample": true,
+      "tiers": [
+        {
+          "id": "standard",
+          "name": "Standard",
+          "list_price": 425000,
+          "tax_percent": 8,
+          "dish_ids": [
+            "tom-su",
+            "hau",
+            "muc",
+            "ngheu",
+            "suon-heo",
+            "ba-chi-bo",
+            "ba-chi-heo",
+            "canh-ga",
+            "uc-ga",
+            "rau-muong",
+            "rau-cu",
+            "nam-kim-cham",
+            "cai-thao",
+            "com-rang",
+            "mi-xao",
+            "banh-flan",
+            "dua-hau",
+            "chao-tom"
+          ]
+        },
+        {
+          "id": "premium",
+          "name": "Premium",
+          "list_price": 625000,
+          "tax_percent": 8,
+          "dish_ids": [
+            "tom-su",
+            "ghe",
+            "cua",
+            "hau",
+            "oc-huong",
+            "ngao",
+            "muc",
+            "ca-hoi",
+            "suon-heo",
+            "rau-muong",
+            "rau-cu",
+            "ba-chi-bo",
+            "ba-chi-heo",
+            "canh-ga",
+            "uc-ga",
+            "ca-ngu",
+            "nam-kim-cham",
+            "cai-thao",
+            "com-rang",
+            "mi-xao",
+            "ha-cao",
+            "banh-bao",
+            "banh-flan",
+            "dua-hau",
+            "kem",
+            "chao-tom",
+            "chao-tom-hum"
+          ]
+        }
+      ],
+      "not_reported": {}
+    }
+  ],
+  "sample_diners": [
+    {
+      "id": "an-vua",
+      "name": "Ăn vừa",
+      "capacity_g": 450,
+      "allergens": []
+    },
+    {
+      "id": "di-ung-giap-xac",
+      "name": "Dị ứng giáp xác",
+      "capacity_g": 450,
+      "allergens": [
+        "crustaceans"
+      ]
+    },
+    {
+      "id": "an-it",
+      "name": "Ăn ít",
+      "capacity_g": 300,
+      "allergens": []
+    }
+  ]
+}

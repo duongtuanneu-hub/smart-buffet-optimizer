@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-24. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
 
-Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây được triển khai. Tiến độ nằm ở [PROGRESS](../PROGRESS.md).
+Cột "Trạng thái" nói về quyết định của PO, không nói đã lập trình hay chưa. Phần đã lập trình nằm ở [PROGRESS](../PROGRESS.md).
 
 ## 1. Cách đọc
 
@@ -66,15 +66,15 @@ Một người có thể thuộc nhiều nhóm. Tài khoản và phân quyền n
 
 | ID | Yêu cầu | Trạng thái | Quyết định | Chi tiết còn chờ |
 | :--- | :--- | :--- | :--- | :--- |
-| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized. Giá trị, khoảng, điểm hòa vốn và kết luận tính riêng theo chế độ người dùng chọn | Confirmed, chờ chi tiết | D-03, D-21, D-46 | P-10, P-31, P-40 |
+| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized. Giá trị, khoảng, điểm hòa vốn và kết luận tính riêng theo chế độ người dùng chọn. Mặc định Balanced, hiển thị kèm kết quả Max Value để đối chiếu. Người dùng chỉnh được mức yêu thích từng món, không vượt qua ràng buộc dị ứng | Confirmed, chờ chi tiết | D-03, D-21, D-46, D-49, D-50 | P-10, P-31 |
 | FR-13 | Đưa ra kết luận về vé theo các mức đã chọn | Confirmed, chờ chi tiết | D-19 | P-17 |
-| FR-14 | Tính điểm hoà vốn | Confirmed | D-21 | – |
+| FR-14 | Tính điểm hòa vốn đầu tiên và ổn định; ưu tiên hiển thị điểm ổn định, điểm đầu tiên nằm trong phân tích chuyên sâu | Confirmed | D-21, D-48 | – |
 | FR-15 | Phân tích độ nhạy giá | Confirmed | D-21 | – |
 | FR-16 | Giải thích kết quả | Confirmed | D-21 | – |
 | FR-17 | Có sức ăn mặc định, tùy chỉnh được và ghi rõ là giả định | Confirmed | D-18 | – |
 | FR-18 | Slider sức ăn tương tác; thay đổi thì kết quả phân tích được cập nhật | Confirmed, chờ chi tiết | D-32 | P-28 |
 | FR-19 | So sánh hai hạng vé theo cùng một hồ sơ người dùng | Confirmed, chờ chi tiết | D-34 | P-35 |
-| FR-20 | Gợi ý câu hỏi cần xác minh với nhà hàng, ưu tiên theo mức ảnh hưởng tới quyết định mua vé | Confirmed, chờ chi tiết | D-35 | P-33 |
+| FR-20 | Gợi ý câu hỏi cần xác minh với nhà hàng, ưu tiên theo mức ảnh hưởng tới quyết định mua vé. Phân tích từng món chưa xác minh dị ứng; mặc định hiện một câu quan trọng nhất; tính lại thứ tự sau mỗi câu trả lời | Confirmed, chờ chi tiết | D-35, D-51 | P-33 |
 
 ### 4.4. Phần lõi suy ra từ quyết định
 
@@ -96,6 +96,7 @@ Các mục "Định hướng" chưa có ngưỡng đo. Ngưỡng chỉ được 
 | NFR-02 | Explainability: người dùng hiểu vì sao có kết luận | Định hướng | Vision; tính năng tương ứng là FR-16 |
 | NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework và mức độ từng hạng mục chờ P-28. Cách làm design system đã chốt | D-38, D-40; Vision; D-28 |
 | NFR-04 | Maintainability, scalability: thêm nhà hàng, nguồn dữ liệu và tính năng mà không viết lại lõi | Định hướng | Vision |
+| NFR-08 | Premium Minimalism: tối giản giao diện, thao tác, nội dung; progressive disclosure; không hy sinh accessibility, tính minh bạch và an toàn dị ứng | Confirmed | D-52 |
 | NFR-05 | Resilience: chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng | Định hướng | Vision; CLAUDE mục 7 |
 | NFR-06 | Production readiness: chạy ổn định, có test | Định hướng | Vision |
 | NFR-07 | Logic nghiệp vụ có test, gồm cả trường hợp lỗi | Định hướng | CLAUDE mục 9 |
@@ -203,5 +204,9 @@ P-08, P-14, P-21 và P-30 thuộc kế hoạch và cách làm việc, không ph�
 | D-35 | OBJ-03, FR-20, mục 3 |
 | D-36 | BC-10 |
 | D-37 | SP-09 |
+| D-48 | FR-14 |
+| D-49, D-50 | FR-12 |
+| D-51 | FR-20 |
+| D-52 | NFR-08 |
 
 Không đưa vào bảng: D-02 và D-06 đã được thay; D-09 và D-10 về cách thực hiện và lịch sử; D-20 và D-25 chỉ là baseline tham khảo.
