@@ -82,6 +82,35 @@ textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-s
     S.toggle("allergies", "sua"); var u = SBO.conceptUrl("b"); eq("URL không chứa dị ứng tự khai", [/sua|allerg/i.test(u), /lost=1/.test(u)], [false, true]); S.reset();
     eq("Không ghi thêm vào localStorage, sessionStorage", stored(), before);
   });
+  /* Thông báo là chỗ duy nhất để hoàn tác và khôi phục dị ứng, nên việc gộp thông báo không được làm mất nút nào */
+  test("thông báo", function () {
+    function shown() { return [].map.call(document.querySelectorAll(".sbo-toast"), function (t) { return t.querySelector("span").textContent; }); }
+    function press(i) { document.querySelectorAll(".sbo-toast")[i].querySelector("button").click(); }
+    function clear() { [].forEach.call(document.querySelectorAll(".sbo-toast"), function (t) { t.querySelector("button:last-child").click(); }); }
+    try {
+      clear(); SBO.toast("Đã chép"); SBO.toast("Đã chép"); eq("Hai thông báo trùng chữ gộp làm một", shown().length, 1); clear();
+      var undone = []; ["Premium", "Standard"].forEach(function (t) { SBO.toast("Đã xóa ghẹ", { action: "Hoàn tác", onAction: function () { undone.push(t); } }); });
+      eq("Trùng chữ nhưng còn nút hoàn tác thì giữ cả hai", shown().length, 2); press(0); eq("Nút hoàn tác đầu vẫn đúng việc của nó", undone, ["Premium"]); clear();
+      SBO.toast("Bản 1", { key: "x" }); SBO.toast("Bản 2", { key: "x" }); eq("Cùng khóa thì bản mới thay bản cũ", shown(), ["Bản 2"]); clear();
+      var remind = function (n) { SBO.toast("Nhắc dị ứng " + n, { action: "Khôi phục", sticky: true }); }; remind(1); remind(2);
+      SBO.toast("một"); SBO.toast("hai"); SBO.toast("ba"); eq("Lời nhắc dị ứng không bị thông báo khác đẩy ra", shown(), ["Nhắc dị ứng 1", "Nhắc dị ứng 2", "ba"]);
+    } finally { clear(); }
+  });
+  test("không mất dị ứng tự khai", function () {
+    function shown() { return [].map.call(document.querySelectorAll(".sbo-toast span"), function (t) { return t.textContent; }).join(" "); }
+    function clear() { [].forEach.call(document.querySelectorAll(".sbo-toast"), function (t) { t.querySelector("button:last-child").click(); }); }
+    try {
+      clear(); S.reset(); S.setProfile("p2"); S.setProfile("p1"); eq("Chỉ đổi qua lại hồ sơ mẫu thì không nhắc", shown(), "");
+      S.toggle("allergies", "giap_xac"); S.setProfile("p2"); S.setProfile("p1"); eq("Tự khai giáp xác, qua hồ sơ có sẵn giáp xác rồi về: vẫn được nhắc", /giáp xác/.test(shown()), true); clear();
+      S.toggle("allergies", "dau_phong"); S.setProfile("p2"); S.toggle("allergies", "sua"); S.setProfile("p3"); eq("Đổi hồ sơ mẫu hai lần: nhắc đủ cả hai chất", [/đậu phộng/.test(shown()), /sữa/.test(shown())], [true, true]); clear();
+      S.reset(); S.toggle("allergies", "sua"); S.setProfile("p2"); S.toggle("allergies", "ca"); document.querySelector(".sbo-toast button").click();
+      eq("Khôi phục hồ sơ cũ vẫn giữ dị ứng vừa khai thêm", S.get().allergies, ["sua", "ca"]);
+    } finally { clear(); S.reset(); }
+  });
+  test("câu hỏi khối lượng", function () {
+    function asks(portionG) { return E.questions(Object.assign({}, S.result(), { missing: [{ id: "x", name: "Món thử", portionG: portionG }] })).some(function (q) { return q.id === "missing"; }); }
+    eq("Chỉ hỏi gram khi món thật sự thiếu gram", [asks(null), asks(60)], [true, false]);
+  });
   test("biên", function () {
     eq("Menu rỗng", E.evaluate({ dishes: [], price: 1e5, capacity: 450 }).verdict.code, "insufficient");
     eq("Né hết món", E.evaluate({ dishes: nine, price: 675000, capacity: 450, avoid: nine.map(function (x) { return x.id; }) }).verdict.code, "not_worth");

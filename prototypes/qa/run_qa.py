@@ -39,7 +39,7 @@ BROWSERS = [
 CONCEPTS = [("a", "Men Ngọc", "concept-a-men-ngoc"), ("b", "Đường Hòa Vốn", "concept-b-duong-hoa-von"), ("c", "Cân Đồng Hồ", "concept-c-can-dong-ho"), ("d", "Concept D", "concept-d-culinary")]
 SCREENS = ["home", "restaurant", "menu", "profile", "optimize", "results", "whatif", "compare"]
 ONLY = {"d": ["results"]}  # concept chỉ có một phần màn hình
-D_RUNS = 78  # Concept D: 3 cỡ × 2 nền × (7 trạng thái + 2 hộp thoại mở + 2 hộp thoại đóng + 1 thanh kéo + 1 lượt ghi câu trả lời)
+D_RUNS = 104  # Concept D: 4 cỡ × 2 nền × (7 trạng thái + 2 hộp thoại mở + 2 hộp thoại đóng + 1 thanh kéo + 1 lượt ghi câu trả lời)
 # Những chỗ đã sửa bố cục mà máy không tự kết luận được, cần nhìn ảnh: (concept, màn hình, rộng, cao, mở mục lục)
 EXTRA = [("c", "compare", 390, 844, False), ("c", "compare", 768, 1024, False), ("a", "home", 1024, 768, False), ("a", "home", 1280, 800, False), ("a", "home", 768, 1024, True), ("a", "home", 640, 900, True), ("b", "compare", 768, 1024, False)]
 
@@ -313,7 +313,7 @@ def concept_d(page, folder, out):
         for kind in ("keyDown", "keyUp"):
             page.call("Input.dispatchKeyEvent", {"type": kind, "key": name, "code": name, "windowsVirtualKeyCode": number})
 
-    for width, height in ((375, 812), (768, 1024), (1440, 900)):
+    for width, height in ((375, 812), (600, 900), (768, 1024), (1440, 900)):  # 600: cán cân hẹp nhưng dài nhất, nơi thanh dễ cắt qua nhãn
         for theme in ("light", "dark"):
             where = "%d %s" % (width, theme)
             page.size(width, height, 2 if width < 1000 else 1)
@@ -324,6 +324,14 @@ def concept_d(page, folder, out):
                 page.js("window.scrollTo({top: 0, behavior: 'instant'})")
                 time.sleep(0.2)  # chỉ để ảnh rõ
                 shot("d-trang-thai-%d-%d-%s" % (number, width, theme))
+            # Cả trang với mọi phần giải thích đang mở và bữa cân bằng: ảnh để người xem đánh giá, không cộng vào số lượt đo
+            page.js("SBO_D.wide()")
+            for number in range(1, 13):
+                time.sleep(0.35)  # ảnh món nạp khi cuộn tới
+                shot("d-mo-het-%d-%s-p%d" % (width, theme, number))
+                before, after = page.js("(() => { const y = scrollY; window.scrollTo({ top: y + innerHeight * 0.85, behavior: 'instant' }); return [y, scrollY]; })()")
+                if after <= before + 1:
+                    break
             for act in ("setup", "dish"):
                 keep(page.js("SBO_D.dialog('%s')" % act), where)
                 shot("d-hop-thoai-%s-%d-%s" % (act, width, theme))
@@ -335,6 +343,9 @@ def concept_d(page, folder, out):
                 key("ArrowLeft", 37)
             keep(page.js("SBO_D.slid(%d, %d)" % (start, start - 100)), where)
             keep(page.js("SBO_D.answers()"), where)  # đổi dữ liệu dị ứng của trang nên phải chạy cuối
+            page.js("SBO_D.recorded()")
+            time.sleep(0.4)
+            shot("d-cau-tra-loi-da-ghi-%d-%s" % (width, theme))
 
 
 def reconcile(result):
@@ -494,7 +505,7 @@ def markdown(r):
             ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(ratio)s" % p for p in r["placeholders"] if p["state"] == "fail"] +
             ["- Concept D, %(where)s: %(what)s" % x for x in bad] + ["- Chữ bị vá bằng font khác: %s, %s, “%s” dùng %s" % (f["concept"], f["screen"], f["text"], " và ".join(f["fonts"])) for f in r["fonts"]])
     section("Font tiếng Việt", ["- %s: đã kiểm %d đoạn chữ" % item for item in r["fontsChecked"].items()] + ["", "Phạm vi: mọi màn hình với hồ sơ mẫu, thêm thực đơn, kết quả và so sánh với hồ sơ dị ứng, 1440px, nền sáng. Chưa gồm hộp thoại. Dấu đặt lệch trong cùng một font phải nhìn ảnh."])
-    section("Concept D", ["- %d/%d lượt ở 3 cỡ màn hình và 2 nền: 7 trạng thái kết luận, 2 hộp thoại, thanh kéo bằng phím, ghi câu trả lời dị ứng và đổi vé" % (d["runs"], D_RUNS), "- Contrast đạt %(pass)d, trượt %(fail)d, chưa đo được %(unknown)d" % d["text"], "- %d ảnh trong thư mục `concept-d/`, cần nhìn bằng mắt" % len(d["images"])] if d.get("text") else [])
+    section("Concept D", ["- %d/%d lượt ở 4 cỡ màn hình và 2 nền: 7 trạng thái kết luận, 2 hộp thoại, thanh kéo bằng phím, ghi câu trả lời dị ứng và đổi vé" % (d["runs"], D_RUNS), "- Contrast đạt %(pass)d, trượt %(fail)d, chưa đo được %(unknown)d" % d["text"], "- %d ảnh trong thư mục `concept-d/`, cần nhìn bằng mắt" % len(d["images"])] if d.get("text") else [])
     section("Lỗi console và exception", ["- %(kind)s ở %(page)s, %(times)d lần: %(text)s" % x for x in r["console"]])
     section("Chưa đo được bằng máy", ["- %s: %s%s" % (i["part"], i["what"], ", %d lần (%s)" % (len(i["where"]), places(i["where"])) if i["where"] else "") for i in open_items] +
             ["- Placeholder %(concept)s, %(screen)s, %(width)s, %(at)s, ô %(field)s: %(why)s" % p for p in r["placeholders"] if p["state"] == "unknown"] + ["- Concept D, %(where)s: %(what)s" % x for x in d.get("unknown", [])] + ["- Không chụp được %(file)s: %(why)s" % s for s in r["screenshots"] if not s["ok"]] + ["- " + s for s in r["skipped"]])
@@ -518,7 +529,7 @@ def main():
         print("BLOCKED: không tìm thấy Google Chrome trong thư mục Applications.")
         return 2
 
-    began, profile = time.monotonic(), tempfile.mkdtemp(prefix="sbo-qa-")
+    began, clock, profile = time.monotonic(), time.time(), tempfile.mkdtemp(prefix="sbo-qa-")
     result = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "placeholders": [], "screenshots": [], "skipped": [], "console": [], "planted": 0, "fonts": [], "fontsChecked": {}, "conceptD": {}, "git": git_state()}
     chrome = None
 
@@ -538,7 +549,7 @@ def main():
     try:
         chrome = Chrome(binary, profile)
         result["browser"] = chrome.call("Browser.getVersion", timeout=60)["product"]
-        print("Đang chạy trên %s. Khoảng vài phút, bạn có thể làm việc khác." % result["browser"])
+        print("Đang chạy trên %s, khoảng 10 phút. Bạn có thể làm việc khác, nhưng đừng gập máy: máy ngủ thì phải chạy lại." % result["browser"])
         page = Page(chrome)
         result["selftest"], text = run_selftest(page, options.dpr, options.minutes)
         out = QA / "out" / datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -560,6 +571,10 @@ def main():
         else:
             later_step("Chụp ảnh", lambda: screenshots(page, out / "screenshots", result["screenshots"]))
         later_step("Đọc lỗi console", collect)
+        # Đồng hồ monotonic của macOS đứng khi máy ngủ, đồng hồ thường thì không. Chỉ thêm lời giải thích: FAIL đã ghi vẫn là FAIL
+        asleep = (time.time() - clock) - (time.monotonic() - began)
+        if asleep > 20:
+            result["skipped"].append("Máy ngủ khoảng %d phút trong lúc chạy, nên mọi số đo của lần này không đủ tin cậy. Hãy mở nắp máy, cắm sạc rồi chạy lại" % max(1, round(asleep / 60)))
         if git_state() != result["git"]:
             result["skipped"].append("Mã trong prototypes/ đổi trong lúc chạy, nên báo cáo không gắn được với một phiên bản. Hãy chạy lại")
         save()
