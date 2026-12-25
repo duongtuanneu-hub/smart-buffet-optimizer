@@ -206,7 +206,8 @@
       var c3 = ceilings(result.eligible, { capacity: o.capacity, precooked: o.precooked, maxPortions: 1 }), v3 = BY_PASSED[passedCount(c3, o.price)], ch = result.known && v3.code !== result.verdict.code;
       out.push({ id: "limit", type: "portion", priority: ch ? "Cao" : "Trung bình", text: "Có món nào giới hạn số phần mỗi khách không?", why: ch ? "Nếu mỗi món chỉ được một phần, kết luận đổi thành “" + v3.label + "”." : "Prototype đang giả định tối đa " + o.maxPortions + " phần mỗi món." });
     }
-    if (result.missing.length) out.push({ id: "missing", type: "data", priority: "Trung bình", text: "Một phần " + result.missing.slice(0, 2).map(function (x) { return x.name; }).join(", ") + " khoảng bao nhiêu gram?", why: result.missing.length + " món chưa được tính vì thiếu dữ liệu." });
+    var noGram = result.missing.filter(function (x) { return !x.portionG; }); /* chỉ hỏi gram ở món thật sự thiếu gram; món thiếu giá hoặc nhãn thì trả lời gram không giúp gì */
+    if (noGram.length) out.push({ id: "missing", type: "data", priority: "Trung bình", text: "Một phần " + noGram.slice(0, 2).map(function (x) { return x.name; }).join(", ") + " khoảng bao nhiêu gram?", why: noGram.length + " món chưa được tính vì thiếu khối lượng." });
     out.push({ id: "tax", type: "price", priority: "Thấp", text: "Giá vé đã gồm thuế, phí phục vụ và nước uống chưa?", why: "Mọi so sánh ở đây dùng giá thực trả đã gồm 8% thuế." });
     var rank = { "Cao": 0, "Trung bình": 1, "Thấp": 2 };
     return out.map(function (q, i) { q._i = i; return q; }).sort(function (a, b) { return rank[a.priority] - rank[b.priority] || a._i - b._i; });

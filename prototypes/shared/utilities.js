@@ -47,7 +47,7 @@
     var s = { restaurantId: "mau", tierId: "premium", theme: "light", maxPortions: D.settings.maxPortions, precooked: false, menus: freshMenus(), sim: null };
     return Object.assign(s, profileFields("p1"));
   }
-  var state = initial(), subs = [], cache = {}, edited = false;
+  var state = initial(), subs = [], cache = {}, edited = false, own = []; /* own: dị ứng người dùng tự khai, phân biệt với dị ứng có sẵn của hồ sơ mẫu */
   function emit(keys) { if (keys.indexOf("menus") >= 0) edited = true; cache = {}; subs.slice().forEach(function (f) { f(state, keys); }); }
   function memo(key, fn) { return key in cache ? cache[key] : (cache[key] = fn()); }
   function menuRec() { return state.menus[state.restaurantId]; }
@@ -84,15 +84,21 @@
       var next = SBO.by(D.profiles, id); if (!next) return;
       var old = {}, preset = store.profile().allergies;
       ["profileId", "capacity", "allergies", "avoid", "likes", "diets", "mode"].forEach(function (k) { old[k] = state[k]; });
-      var lost = state.allergies.filter(function (a) { return preset.indexOf(a) < 0 && next.allergies.indexOf(a) < 0; });
+      var lost = state.allergies.filter(function (a) { return (preset.indexOf(a) < 0 || own.indexOf(a) >= 0) && next.allergies.indexOf(a) < 0; });
+      own = own.filter(function (a) { return next.allergies.indexOf(a) >= 0; });
       state.sim = null; store.set(profileFields(id));
-      if (lost.length && !(opt && opt.confirmed)) SBO.toast("Hồ sơ mẫu đã thay phần bạn khai dị ứng " + lost.map(SBO.engine.allergenName).join(", ").toLowerCase() + ".", { action: "Khôi phục", sticky: true, onAction: function () { store.set(old); render(SBO.screen()); } });
+      if (lost.length && !(opt && opt.confirmed)) SBO.toast("Hồ sơ mẫu đã thay phần bạn khai dị ứng " + lost.map(SBO.engine.allergenName).join(", ").toLowerCase() + ".", { action: "Khôi phục", sticky: true, onAction: function () {
+        /* Khôi phục hồ sơ cũ nhưng giữ mọi dị ứng khai thêm từ lúc đó: chỉ có thể thừa, không được thiếu */
+        own = own.concat(lost); old.allergies = old.allergies.concat(state.allergies.filter(function (a) { return old.allergies.indexOf(a) < 0 && (own.indexOf(a) >= 0 || store.profile().allergies.indexOf(a) < 0); }));
+        store.set(old); render(SBO.screen());
+      } });
     },
     toggle: function (key, id) { /* key: allergies | avoid | likes | diets */
       var has = state[key].indexOf(id) >= 0, p = {};
       p[key] = has ? state[key].filter(function (x) { return x !== id; }) : state[key].concat(id);
       if (!has && key === "avoid") p.likes = state.likes.filter(function (x) { return x !== id; });
       if (!has && key === "likes") p.avoid = state.avoid.filter(function (x) { return x !== id; });
+      if (key === "allergies") own = has ? own.filter(function (x) { return x !== id; }) : own.concat(id);
       store.set(p); return !has;
     },
     addDish: function (dish, tierId) { var m = menuRec(); m.dishes.push(dish); m[tierId || state.tierId].push(dish.id); emit(["menus"]); return dish; },
@@ -128,7 +134,7 @@
     simResult: function () { return memo("sim", function () { return SBO.engine.evaluate(store.input(state.tierId, state.sim || {})); }); },
     /* Giá vé, loại hàng và số phần tối đa giả định không thuộc hồ sơ nên không được áp dụng */
     applySim: function () { var s = state.sim || {}, p = { sim: null }; ["capacity", "likes", "avoid", "mode"].forEach(function (k) { if (k in s) p[k] = s[k]; }); store.set(p); },
-    reset: function () { var t = state.theme; state = initial(); state.theme = t; edited = false; emit(["reset"]); }
+    reset: function () { var t = state.theme; state = initial(); state.theme = t; edited = false; own = []; emit(["reset"]); }
   });
 
   /* ---- Điều hướng: #/home … #/compare ---- */
@@ -173,7 +179,7 @@
     store.subscribe(function (st, keys) { if (keys.indexOf("theme") >= 0) theme(); report(); });
     window.addEventListener("hashchange", function () { render(SBO.screen()); });
     theme(); render(SBO.screen());
-    if (q.get("lost") === "1") SBO.toast("Dị ứng, sở thích và thay đổi thực đơn bạn tự nhập không được chuyển giữa các concept. Hãy khai lại nếu cần.", { sticky: true });
+    if (q.get("lost") === "1") SBO.toast("Dị ứng, sở thích và thay đổi thực đơn bạn tự nhập không được chuyển giữa các concept. Hãy khai lại nếu cần.", { key: "concept-lost", sticky: true });
   };
   SBO.conceptUrl = function (id, screen) {
     var c = SBO.by(SBO.ALL, id), p = store.profile(), q = new URLSearchParams({ profile: state.profileId, restaurant: state.restaurantId, tier: state.tierId, mode: state.mode, cap: state.capacity, theme: state.theme });
@@ -195,15 +201,27 @@
   };
   function closeDialogs() { Array.prototype.forEach.call(document.querySelectorAll("dialog.sbo-dialog[open]"), function (d) { d.close(); }); }
 
-  /* ---- Toast. SBO.toast("Đã xóa", { action: "Hoàn tác", onAction, sticky }) ---- */
+  /* ---- Toast. SBO.toast("Đã xóa", { key, action: "Hoàn tác", onAction, sticky }) ---- */
   SBO.toast = function (text, o) {
     /* Dialog đang mở nằm ở top layer và làm phần còn lại inert, nên thông báo phải nằm trong dialog đó */
     o = o || {}; var open = document.querySelectorAll("dialog[open]"), host = open.length ? open[open.length - 1] : document.body, box = document.querySelector(".sbo-toasts");
     if (box && box.parentElement !== host) host.appendChild(box);
     if (!box) { box = document.createElement("div"); box.className = "sbo-toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); host.appendChild(box); }
-    while (box.children.length > 1) box.firstChild.remove();
-    var t = document.createElement("div"); t.className = "sbo-toast"; var s = document.createElement("span"); s.textContent = text; t.appendChild(s);
+    function drop(c) { if (c._sboKill) c._sboKill(); else c.remove(); }
+    Array.prototype.slice.call(box.children).forEach(function (c) {
+      var sp = c.querySelector("span"), sameKey = o.key && c.dataset.toastKey === o.key, sameText = !o.key && !o.action && !c.dataset.toastKey && !c.dataset.undo && sp && sp.textContent === text; /* thông báo còn nút hoàn tác thì không gộp, kể cả khi trùng chữ */
+      if (sameKey || sameText) drop(c);
+    });
+    /* Giữ tối đa hai thông báo, nhưng không bao giờ tự gỡ thông báo sticky: đó là chỗ duy nhất khôi phục dị ứng vừa mất */
+    var old = Array.prototype.filter.call(box.children, function (c) { return c.dataset.sticky !== "1"; });
+    while (old.length && box.children.length > 1) drop(old.shift());
+    var t = document.createElement("div"); t.className = "sbo-toast";
+    if (o.key) t.dataset.toastKey = o.key;
+    if (o.sticky) t.dataset.sticky = "1";
+    if (o.action) t.dataset.undo = "1";
+    var s = document.createElement("span"); s.textContent = text; t.appendChild(s);
     function kill() { clearTimeout(timer); t.remove(); }
+    t._sboKill = kill;
     function btn(label, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = function () { kill(); if (fn) fn(); }; t.appendChild(b); }
     if (o.action) btn(o.action, o.onAction); btn("Đóng");
     box.appendChild(t); var timer = o.sticky ? 0 : setTimeout(kill, o.action ? 9000 : 5000);

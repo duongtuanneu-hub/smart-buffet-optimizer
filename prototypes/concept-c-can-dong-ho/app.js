@@ -437,7 +437,7 @@
     var out = r.excluded.filter(function (x) { return x.dish.id === id; })[0];
     return "Món chưa được tính: " + (out ? out.reason.charAt(0).toLowerCase() + out.reason.slice(1) : "không thuộc hạng vé đang chọn") + ".";
   }
-  ACTS["label-ok"] = function () { var id = openDlg.id; S.confirmLabel(id); refresh(); dlgBody(dishBody(S.dish(id)), "dish-edit-foot"); SBO.toast("Đã xác nhận nhãn. " + countedText(id)); };
+  ACTS["label-ok"] = function () { var id = openDlg.id; S.confirmLabel(id); refresh(); dlgBody(dishBody(S.dish(id)), "dish-edit-foot"); SBO.toast("Đã xác nhận nhãn. " + countedText(id), { key: "label:" + id }); };
   function editHtml(v, er) { return '<form data-submit="dish-save" novalidate>' + dishFields(v, er, "e", !!openDlg.id) + (openDlg.id ? '<p class="help">Đổi tên hoặc nhóm thì xác nhận dị ứng cũ mất hiệu lực. Đổi giá thì giá được ghi là “Bạn nhập”.</p>' : "") + '<div class="row"><button type="submit" class="btn" data-k="e-save">' + (openDlg.id ? "Lưu món" : "Thêm món") + "</button>" + btn(openDlg.id ? "edit-back" : "dlg-close", "Hủy", "btn-quiet") + "</div></form>"; }
   ACTS["dish-edit"] = function () {
     var x = S.dish(openDlg.id);
@@ -575,7 +575,7 @@
       try { var sel = window.getSelection(), rg = document.createRange(); rg.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(rg); ok = document.execCommand("copy"); } catch (e) { ok = false; }
       SBO.toast(ok ? "Đã sao chép." : "Trình duyệt chặn sao chép. Văn bản đã được bôi chọn, hãy bấm Cmd+C hoặc Ctrl+C.");
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { SBO.toast("Đã sao chép."); }, fallback); else fallback();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { SBO.toast("Đã sao chép.", { key: "copy" }); }, fallback); else fallback();
   }
   ACTS.copy = function (b) { var el = document.getElementById(b.dataset.for); copyText(el.textContent, el); };
   ACTS["copy-all"] = function () { copyText(S.questions().map(function (q, i) { return i + 1 + ". " + q.text; }).join("\n"), $(".asks")); };
@@ -616,7 +616,7 @@
     S.setSim({ capacity: p.capacity, allergies: mine.concat(p.allergies.filter(function (x) { return mine.indexOf(x) < 0; })), tried: p.id }); refresh(); announce("Thử như hồ sơ " + p.name + ". " + verdictLine());
   };
   CHANGES.precooked = function (el) { S.setSim({ precooked: el.checked }); announce(verdictLine()); };
-  ACTS["sim-reset"] = function () { S.resetSim(); refresh(); SBO.toast("Đã đặt lại về hồ sơ hiện tại."); announce(verdictLine()); };
+  ACTS["sim-reset"] = function () { S.resetSim(); refresh(); SBO.toast("Đã đặt lại về hồ sơ hiện tại.", { key: "sim" }); announce(verdictLine()); };
   ACTS["sim-apply"] = function () {
     var s = S.sim(), mine = S.get().allergies.slice(), adds = (s.allergies || []).filter(function (x) { return mine.indexOf(x) < 0; });
     var same = function (x, y) { return Array.isArray(x) ? String(x.slice().sort()) === String(y.slice().sort()) : x === y; };
@@ -625,7 +625,7 @@
     /* Dị ứng chỉ được thêm vào hồ sơ, không bao giờ bị gỡ khi áp dụng một phương án thử */
     var p = SBO.by(D.profiles, triedId()), all = mine.concat(adds);
     S.applySim(); if (adds.length) S.set({ allergies: all }); if (p && same(all, p.allergies)) S.set({ profileId: p.id });
-    refresh(); SBO.toast("Đã áp dụng vào hồ sơ. Dị ứng đang tính: " + allergyNames(all).toLowerCase() + ". Chế độ ăn giữ nguyên, giá vé và loại hàng trở về như cũ."); announce(verdictLine());
+    refresh(); SBO.toast("Đã áp dụng vào hồ sơ. Dị ứng đang tính: " + allergyNames(all).toLowerCase() + ". Chế độ ăn giữ nguyên, giá vé và loại hàng trở về như cũ.", { key: "sim" }); announce(verdictLine());
   };
 
   /* ================= 8. So sánh ================= */

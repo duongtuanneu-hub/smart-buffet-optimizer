@@ -376,7 +376,7 @@
     S.setAllergen(el.dataset.id, el.dataset.v, el.value); el.closest(".al").className = "al al-" + el.value;
     $("dd-state").textContent = dishState(S.dish(el.dataset.id)); refresh();
   };
-  ACT["label-ok"] = function (el) { var id = el.dataset.id; S.confirmLabel(id); shut(); refresh(); var d = S.dish(id); SBO.toast("Đã xác nhận nhãn của " + d.name + "." + (d.pricePerKg ? "" : " Món vẫn thiếu giá nên chưa được tính.")); };
+  ACT["label-ok"] = function (el) { var id = el.dataset.id; S.confirmLabel(id); shut(); refresh(); var d = S.dish(id); SBO.toast("Đã xác nhận nhãn của " + d.name + "." + (d.pricePerKg ? "" : " Món vẫn thiếu giá nên chưa được tính."), { key: "label:" + id }); };
   ACT["dish-del"] = function (el) {
     var id = el.dataset.id, d = S.dish(id), undo = S.removeDish(id); shut(); ui.pick = null; refresh(); focusRow(id);
     SBO.toast("Đã xóa " + d.name + " khỏi " + S.tier().name + ".", { action: "Hoàn tác", onAction: function () { undo(); ui.pick = id; if (cur !== "optimize") refresh(); if (cur === "menu") focusRow(id); } });
@@ -518,7 +518,7 @@
     function manual() {
       SBO.dialog({ title: "Chép câu hỏi", body: '<div class="fld"><label for="copy-t">Trình duyệt chặn sao chép tự động. Nội dung đã được chọn, nhấn Cmd+C hoặc Ctrl+C.</label><textarea id="copy-t" rows="9" readonly>' + E(text) + "</textarea></div>", onOpen: function () { var t = $("copy-t"); t.focus(); t.select(); } });
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { SBO.toast("Đã sao chép các câu hỏi."); }, manual); else manual();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { SBO.toast("Đã sao chép các câu hỏi.", { key: "copy" }); }, manual); else manual();
   };
   ACT.verify = function (el) { if (el.dataset.id) S.set({ tierId: el.dataset.id, sim: null }); ui.q = ""; ui.group = "all"; ui.flag = S.result().unverified.length || S.result().unanswered.length ? "unverified" : S.result().missing.length ? "missing" : "all"; SBO.go("menu"); };
   function outList(r) {
@@ -644,8 +644,8 @@
     p[o] = has(mine, id) ? other : other.filter(function (x) { return x !== id; });
     S.setSim(p); tastePaint(p.likes, p.avoid); wiSoon(true);
   };
-  ACT["wi-reset"] = function () { S.resetSim(); refresh(); $("wcap").focus({ preventScroll: true }); SBO.toast("Đã đặt lại như hồ sơ."); };
-  ACT["wi-apply"] = function () { S.applySim(); refresh(); $("wcap").focus({ preventScroll: true }); SBO.toast("Đã áp dụng sức ăn, sở thích và cách xếp vào hồ sơ. Giá vé và loại hàng giữ nguyên.", { action: "Xem kết quả", onAction: function () { SBO.go("results"); } }); };
+  ACT["wi-reset"] = function () { S.resetSim(); refresh(); $("wcap").focus({ preventScroll: true }); SBO.toast("Đã đặt lại như hồ sơ.", { key: "sim" }); };
+  ACT["wi-apply"] = function () { S.applySim(); refresh(); $("wcap").focus({ preventScroll: true }); SBO.toast("Đã áp dụng sức ăn, sở thích và cách xếp vào hồ sơ. Giá vé và loại hàng giữ nguyên.", { key: "sim", action: "Xem kết quả", onAction: function () { SBO.go("results"); } }); };
 
   /* ================= 8. So sánh ================= */
   function cmpPage(t, r, only, both, max) {

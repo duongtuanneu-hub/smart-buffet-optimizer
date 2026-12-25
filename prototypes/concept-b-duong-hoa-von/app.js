@@ -157,7 +157,7 @@
   };
   const nameOf = (id) => SBO.by(SBO.SCREENS, id).name;
   const cur = (on) => (on ? ' aria-current="page"' : "");
-  const conceptLinks = () => SBO.CONCEPTS.filter((c) => c.id !== "b").map((c) => `<a class="xlink" data-concept="${c.id}" href="#">Concept ${c.name}</a>`).join("") + '<a class="xlink" href="../index.html">Trang so sánh ba concept</a>';
+  const conceptLinks = () => SBO.CONCEPTS.filter((c) => c.id !== "b").map((c) => `<a class="xlink" data-concept="${c.id}" href="#">Concept ${c.name}</a>`).join("") + '<a class="xlink" href="../index.html">Trang so sánh các concept</a>';
   const themeBtn = () => `<button type="button" data-act="theme" data-k="theme">${st().theme === "dark" ? "Dùng nền sáng" : "Dùng nền tối"}</button>`;
   function paintNav() {
     const li = (id) => `<li><button type="button" data-go="${id}" data-k="nav-${id}"${cur(ui.screen === id)}>${nameOf(id)}</button></li>`;
@@ -557,7 +557,7 @@
   function copy(text) {
     const fallback = () => SBO.dialog({ title: "Sao chép câu hỏi", body: `<p>Trình duyệt không cho chép tự động. Nội dung đã được chọn sẵn, hãy nhấn Command C hoặc Ctrl C.</p><textarea class="gapt" readonly aria-label="Câu hỏi cho nhà hàng">${esc(text)}</textarea>`, onOpen: (el) => { const t = $("textarea", el); t.focus(); t.select(); } });
     if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
-    navigator.clipboard.writeText(text).then(() => SBO.toast("Đã sao chép."), fallback);
+    navigator.clipboard.writeText(text).then(() => SBO.toast("Đã sao chép.", { key: "copy" }), fallback);
   }
   let countTimer = 0;
   function listMenu(count) { VIEWS.menu.refresh(); if (count) { clearTimeout(countTimer); countTimer = setTimeout(() => { if (ui.screen === "menu") say(ui.menu.found ? ui.menu.found + " món khớp." : "Không có món nào khớp."); }, 500); } }
@@ -568,7 +568,7 @@
     step(el) { const c = el.closest("[data-ctl]").dataset.ctl, now = c === "cap" ? shown().capacity : shown().price; setCtl(c, now + +el.dataset.d * CTL[c].big, true); },
     begin() {
       const s = st().sim, keep = s && ["capacity", "likes", "avoid", "mode"].some((k) => k in s && String(s[k]) !== String(st()[k]));
-      if (keep) { store.applySim(); SBO.toast("Đã đưa sức ăn, sở thích và kiểu thực đơn của bản thử vào hồ sơ. Giá vé lấy theo hạng bạn chọn."); } else store.resetSim();
+      if (keep) { store.applySim(); SBO.toast("Đã đưa sức ăn, sở thích và kiểu thực đơn của bản thử vào hồ sơ. Giá vé lấy theo hạng bạn chọn.", { key: "sim" }); } else store.resetSim();
       SBO.go("restaurant");
     },
     /* Hồ sơ mẫu thay cả phần dị ứng, nên hỏi lại nếu người dùng đã tự khai */
@@ -602,7 +602,7 @@
     confirm(el) {
       const id = el.dataset.id; store.confirmLabel(id);
       if (store.dish(id).pricePerKg) say("Đã xác nhận nhãn.");
-      else SBO.toast("Đã xác nhận nhãn. Món vẫn chưa được tính vì chưa có giá.", { action: "Nhập giá", onAction: () => openForm(id) });
+      else SBO.toast("Đã xác nhận nhãn. Món vẫn chưa được tính vì chưa có giá.", { key: "label:" + id, action: "Nhập giá", onAction: () => openForm(id) });
     },
     del(el) {
       const id = el.dataset.id, x = store.dish(id), dlg = el.closest("dialog"), tier = store.tier(); if (dlg) dlg.close();
@@ -633,7 +633,7 @@
     simapply() {
       const what = profileChanges(); if (!what.length) return;
       store.applySim(); $("#cap-r").focus({ preventScroll: true });
-      SBO.toast(`Đã áp dụng vào hồ sơ: ${what.join(", ")}. Giá vé và các giả định khác trở về như cũ.`);
+      SBO.toast(`Đã áp dụng vào hồ sơ: ${what.join(", ")}. Giá vé và các giả định khác trở về như cũ.`, { key: "sim" });
     },
     restart() { Object.assign(ui, freshInput(), { people: null, own: {} }); store.reset(); SBO.go("home"); }
   };

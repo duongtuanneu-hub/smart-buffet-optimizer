@@ -44,7 +44,7 @@
   ];
 
   var HS = { label: "haisanbiendong.vn", url: "https://haisanbiendong.vn/", observed: "2026-12-23" };
-  var CSV = { label: "Trung vị trong food_reference.csv", url: null, observed: "2026-12-23" };
+  var CSV = { label: "Trung vị trong bảng giá tham chiếu", url: null, observed: "2026-12-23" };
 
   /* d(id, tên, nhóm, art, giá/kg, gram mua mỗi phần, tỷ lệ ăn được, nguồn, xác nhận [giáp xác, nhuyễn thể, cá, sữa, đậu phộng], tags, mô tả, thêm)
      Mã xác nhận: c = có, k = không ghi nhận, u = chưa rõ */
