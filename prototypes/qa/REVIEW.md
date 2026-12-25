@@ -205,3 +205,21 @@ Một subagent độc lập đọc bản cuối của `AGENTS.md`, `CLAUDE.md`, 
 | Lệnh kiểm tra mã bỏ sót file mới; hai quy tắc chung nằm ở file riêng | Low | Đã sửa cả hai |
 
 Phần sửa do người viết tự kiểm tra. Chưa kiểm chứng việc nạp quy tắc trong phiên thật của Codex và Antigravity.
+
+## Vòng 10: hệ thống ảnh món (D-45)
+
+Hai subagent độc lập: một người xem ảnh, prompt và giấy phép (13 ảnh gốc, bảng so sánh trước và sau của cả 24 ảnh, hai ảnh chụp giao diện cũ); một người đọc mã và chạy công cụ trên bản sao. **Review của AI, không thay duyệt của PO. Chưa ai xem bản mới trong trình duyệt.**
+
+| Finding | Mức | Xử lý |
+| :--- | :--- | :--- |
+| Prompt vẽ khẩu phần lớn hơn dữ liệu, ví dụ hai con ghẹ cho phần 125 g | High | Viết lại cả 28 mô tả theo một phần |
+| "Satay" dễ ra sốt đậu phộng | High | Ghi rõ sa tế Việt Nam, không đậu phộng |
+| Prompt tự mâu thuẫn; có nguyên liệu ngoài mô tả món | Medium | Đã sửa; món trắng dùng đĩa men ngọc |
+| Phân loại quá nhẹ tay cho cá hồi, rau muống, mực | Medium | Hạ bậc cả ba |
+| CC BY thiếu tên tác phẩm | Medium | Thêm cho tám ảnh, công cụ bắt buộc phải có |
+| Một file hỏng làm kẹt ảnh khác; ảnh mới đè ảnh đã duyệt; xóa ảnh cũ trước khi ghi catalog | Medium | Đã sửa, thử lại trên bản sao |
+| Phép thử "ảnh tải được" có thể đạt sai khi ảnh lỗi bị gỡ khỏi trang | Medium | Đếm đủ ảnh theo từng món |
+| Không ghi rõ ảnh nào tạo bằng AI ở đầu trang và danh sách món | Medium | Ghi ở từng món và ngay dưới phần kết luận |
+| Kiểm tra metadata, chọn cỡ ảnh, ghi công ảnh không tải được | Low | Đã sửa |
+
+Chỉnh màu ảnh cũ chỉ tốt hơn một chút và **không** giải quyết được việc thiếu đồng nhất. Phần sửa sau review do người viết tự kiểm tra.

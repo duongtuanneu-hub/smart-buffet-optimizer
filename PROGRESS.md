@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-12-25
 
-**Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, D-42, D-43). Quy tắc chung cho nhiều AI: D-44.
-**Trạng thái:** Đủ ba concept A, B, C (8 màn hình) và Concept D (một màn Kết quả, đã thiết kế lại với font nhúng và ảnh có giấy phép). QA tự động **PASS** cho mã ở commit `04c3a6e6`, lần chạy `20261225-074346`. Hai reviewer AI độc lập chấm D **81 và 79/100** trên ảnh thật, trước lượt sửa mới nhất; mục tiêu 90 của D-42 chưa đạt. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
+**Giai đoạn hiện tại:** Phase 2B, interactive prototypes (D-41, D-42, D-43). Quy tắc chung cho nhiều AI: D-44. Nguồn ảnh món: D-45.
+**Trạng thái:** Đủ ba concept A, B, C (8 màn hình) và Concept D (một màn Kết quả, đã thiết kế lại với font nhúng và ảnh có giấy phép). QA tự động PASS cho commit `04c3a6e6`, nhưng hệ thống ảnh của D đã đổi sau đó nên **bản hiện tại NOT VERIFIED**. Hai reviewer AI độc lập chấm D **81 và 79/100** trên ảnh thật, trước lượt sửa mới nhất; mục tiêu 90 của D-42 chưa đạt. Chưa có source code ứng dụng. **Phần thiết kế API, kiến trúc của Phase 2 chưa bắt đầu và chỉ bắt đầu khi PO cho phép.**
 
 ## Tổng quan
 
@@ -25,7 +25,7 @@ Cập nhật: 2026-12-25
 | Dữ liệu, engine mô phỏng, trạng thái phiên (`prototypes/shared`) | Đã viết. Sửa mới: gộp thông báo trùng, chỉ hỏi gram ở món thiếu gram |
 | Portal, selftest, runner | Selftest 338 lượt. Runner thêm 104 lượt riêng cho D, tự nhận ra khi máy ngủ |
 | Concept A, B, C | Đủ 8 màn hình mỗi concept; PASS ở `20261225-074346` |
-| Concept D | Một màn Kết quả, 24 ảnh có giấy phép, 4 món dùng đĩa trống; PASS ở `20261225-074346`, chưa chấm lại thẩm mỹ |
+| Concept D | Một màn Kết quả, 24 ảnh chụp có giấy phép, 4 món dùng đĩa trống. Hệ thống ảnh mới (metadata, WebP nhiều cỡ, luồng duyệt) NOT VERIFIED trong trình duyệt. Chưa ảnh nào đạt trọn [chuẩn hình ảnh](docs/design/FOOD_ART_DIRECTION.md) |
 | Independent review | Chín vòng. [REVIEW](prototypes/qa/REVIEW.md), [TEST_RESULTS](prototypes/qa/TEST_RESULTS.md), [VISUAL_AUDIT](prototypes/qa/VISUAL_AUDIT.md) |
 | Pull Request | Liên kết với Issue #13 |
 
@@ -58,8 +58,8 @@ Cập nhật: 2026-12-25
 
 ## Việc tiếp theo
 
-1. Khi PO yêu cầu: chấm lại thẩm mỹ Concept D trên ảnh của lần chạy `20261225-074346`.
-2. PO xem bốn concept và quyết định hướng thiết kế (P-37), stack (P-28), nguồn ảnh và landing page (P-39). Ba điểm dùng chung còn chờ ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
+1. PO tạo thử 4 ảnh theo [prompt](docs/design/FOOD_IMAGE_PROMPTS.md), agent duyệt, rồi làm 24 ảnh còn lại. PO chạy lại QA; sau đó chấm lại Concept D.
+2. PO xem bốn concept và quyết định hướng thiết kế (P-37), stack (P-28), mức dùng ảnh và landing page (P-39). Ba điểm dùng chung còn chờ ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-14**, **P-29**, và cho phép bắt đầu Phase 2 (gồm spike ở [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md), mục 6).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 

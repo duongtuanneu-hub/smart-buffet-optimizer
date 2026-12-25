@@ -30,6 +30,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-42 | 2026-12-24 | Thử nghiệm **Concept D, Premium Culinary Intelligence**, chỉ một màn hình Kết quả: kế thừa bản sắc ẩm thực của Men Ngọc, cách giải thích dữ liệu của Đường Hòa Vốn, chiếc cân của Cân Đồng Hồ khi có giá trị UX. Mục tiêu chất lượng thị giác từ 90/100, chấm có evidence | Là thử nghiệm để so sánh, **không** phải chọn hướng thiết kế. P-37, P-28, P-39 vẫn mở. Không đổi business rules. Giữ nguyên ba concept A, B, C |
 | D-43 | 2026-12-24 | Với Concept D: cho phép **nhúng font mã nguồn mở** hỗ trợ đủ tiếng Việt, miễn phí thương mại, self-hosted, lưu đủ license; và **dùng ảnh món từ nguồn hợp lệ**, miễn phí thương mại, không dùng asset chưa xác minh quyền | Chỉ áp dụng cho thử nghiệm D. Nguồn và mức dùng ảnh trong MVP vẫn chờ P-39. P-37, P-28 vẫn mở |
 | D-44 | 2026-12-25 | Chọn **phương án A, Multi-Agent Governance**: một bộ quy tắc thống nhất cho Claude Code, Antigravity, Codex và AI khác sau này. `AGENTS.md` là nguồn quy tắc chung duy nhất; `CLAUDE.md` và `GEMINI.md` nạp hoặc dẫn về đó, chỉ giữ điểm riêng của từng công cụ, không hướng dẫn vượt sandbox; `HANDOVER.md` dùng để bàn giao | Bổ sung D-27: Claude Code vẫn là trợ lý chính, quyền quyết định của PO không đổi. Không chốt pending decision nào |
+| D-45 | 2026-12-25 | Nguồn ảnh món: chọn **phương án D, kết hợp** ảnh thật có quyền sử dụng phù hợp và ảnh tạo bằng AI (ComfyUI trên máy nếu model đủ điều kiện thương mại, hoặc ChatGPT Images do PO tạo theo prompt). Theo một chuẩn hình ảnh chung, có metadata và giấy phép từng ảnh, ghi rõ ảnh minh họa và ảnh AI, chi phí phát sinh 0 đồng | Giải quyết **phần nguồn ảnh** của P-39. Landing page và mức dùng ảnh trong MVP vẫn chờ. P-37 vẫn mở. Chuẩn: [Food Art Direction](docs/design/FOOD_ART_DIRECTION.md) |
 
 ## 3. Quyết định trước đó
 
@@ -87,7 +88,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-37 | Hướng thiết kế: Men Ngọc, Đường Hoà Vốn hay Cân Đồng Hồ. Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
-| P-39 | Nguồn và mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không | Thiết kế UX |
+| P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
 
 ### Requires technical validation
 

@@ -150,7 +150,7 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 | Chủ đề | Mục chờ | Yêu cầu liên quan |
 | :--- | :--- | :--- |
 | Framework và mức độ frontend trong MVP | P-28 | FR-18, NFR-03 |
-| Hướng thiết kế hình ảnh; nguồn ảnh món ăn và landing page | P-37, P-39 | NFR-03 |
+| Hướng thiết kế hình ảnh; mức dùng ảnh món và landing page (nguồn ảnh đã chốt ở D-45) | P-37, P-39 | NFR-03 |
 | Slider **sở thích**, khác slider sức ăn; còn trong phạm vi, được phép cắt nếu cần (D-24) | P-31 | FR-12 |
 | Kiến trúc, database và tổ chức router | P-09 | FR-01 |
 | Response Schema có bắt buộc cho mọi endpoint không | P-15 | FR-01 |

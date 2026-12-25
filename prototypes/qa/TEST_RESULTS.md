@@ -2,7 +2,7 @@
 
 Cập nhật 2026-12-25. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái: PASS cho mã prototype ở commit `04c3a6e6`**, lần chạy `20261225-074346`. Kết quả hết hiệu lực khi mã trong `prototypes/` thay đổi ([AGENTS](../../AGENTS.md), mục 10). Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
+**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS gần nhất là `20261225-074346`, cho commit `04c3a6e6`. Sau đó hệ thống ảnh của Concept D đã đổi (D-45): WebP nhiều cỡ, đĩa trống mới, xử lý ảnh lỗi, nhãn ảnh AI, và phép thử cho các phần này. Cần chạy lại runner. Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
 
 ## Vòng 9: PASS, PO chạy trên mã đã commit
 
