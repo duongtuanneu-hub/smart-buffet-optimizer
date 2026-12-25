@@ -1,45 +1,61 @@
-# 03 — Đề xuất kiến trúc và API
+# 03 — Kiến trúc và API
 
-Ngày 2026-12-25. **Đề xuất của AI, chờ PO duyệt.** Duyệt tài liệu này là chốt P-09, P-14, P-15 và P-19 theo cột "Đề xuất" ở mục 1. Phần lõi Python (`backend/`) đã chạy và không phụ thuộc các lựa chọn này.
+**PO đã duyệt ngày 2026-12-25, kèm điều kiện (D-53 đến D-60).** Tên file giữ nguyên để không hỏng liên kết. Chi tiết từng trường nằm trong OpenAPI tại `/docs` khi chạy ứng dụng; tài liệu này chỉ ghi phần quan trọng. Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md).
 
-Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md) khi được duyệt; đã tính D-30 đến D-35, D-46 và D-48 đến D-52.
+## 1. Kiến trúc
 
-## 1. Cần PO chốt
+Một ứng dụng, chia lớp. Mỗi lớp chỉ biết các lớp bên trên nó trong bảng ở [backend/README.md](../backend/README.md).
 
-| Mã | Câu hỏi | Đề xuất | Vì sao | Nếu chọn khác |
-| :--- | :--- | :--- | :--- | :--- |
-| P-09 | Kiến trúc | Một ứng dụng, chia lớp như `backend/` hiện có; mỗi nhóm endpoint một router | Lõi đã tách khỏi web và database, thêm tính năng không phải viết lại | – |
-| P-09 | Database | SQLite, dùng `sqlite3` có sẵn của Python | 0 đồng, không cần server, đủ cho giai đoạn đầu. Nơi lưu nằm sau một interface nên đổi sang PostgreSQL chỉ thay một module | PostgreSQL ngay: phải có server, vướng P-29 |
-| P-14 | Kiểm thử API khi AI không cài được thư viện | PO cài thư viện một lần vào `backend/.venv`. AI chạy test bằng `TestClient`, không mở cổng mạng. PO tự mở trang `/docs` khi nghiệm thu | Không phải nới quyền sandbox | PO tự chạy mọi test API |
-| P-15 | Response Schema | Bắt buộc cho mọi endpoint có nội dung trả về | Hợp đồng rõ, FastAPI tự kiểm và tự sinh tài liệu | – |
-| P-19 | Lưu hồ sơ người ăn | Không lưu. Hồ sơ chỉ nằm trong thân request | Dị ứng là thông tin sức khỏe; lưu thì cần tài khoản và bảo vệ | Lưu trên máy người dùng, thuộc phần giao diện |
+| Việc | Cách làm | Quyết định |
+| :--- | :--- | :--- |
+| Lưu trữ | SQLite, thư viện `sqlite3` có sẵn. Chỉ `infrastructure` biết SQL, sau interface `RestaurantRepository` gồm bốn hàm | D-53 |
+| Ghi dữ liệu | Đọc, sửa, ghi trong một transaction giữ khóa ghi, nên hai lần sửa cùng lúc không đè nhau | D-53 |
+| Phiên bản database | Mỗi thay đổi cấu trúc là một file SQL đánh số, chạy trọn vẹn hoặc không chạy. File đã có không bao giờ bị xóa hay làm lại | D-53 |
+| Hồ sơ người ăn | Chỉ nằm trong thân request | D-56 |
+| Ai gọi được | Chỉ máy này. Từ chối địa chỉ ngoài loopback, tên miền lạ và yêu cầu ghi từ website khác | D-56 |
+| Tham số bộ tính | Một file `engine/policy.py`, ghi rõ là tạm | D-60 |
 
-Thư viện cần thêm: `fastapi`, `uvicorn`, `python-multipart` (nhận file CSV), và `httpx` cho test. Đều là open-source, miễn phí. Phiên bản và license kiểm lại lúc cài.
+Chuyển sang PostgreSQL nghĩa là viết một lớp khác có cùng bốn hàm và bộ migration của nó.
 
 ## 2. Endpoint
 
-Tiền tố `/api/v1`. "Lõi đã có" nghĩa là phần xử lý đã chạy và có test, chỉ thiếu lớp web.
+Tiền tố `/api/v1`.
 
-| Method | Đường dẫn | Việc | Lõi |
+| Method | Đường dẫn | Việc | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| GET | `/health` | Ứng dụng còn chạy không | – |
-| GET | `/restaurants` | Danh sách | Đã có |
-| POST | `/restaurants` | Tạo nhà hàng | Model đã có |
-| GET | `/restaurants/{id}` | Hạng vé và thực đơn, kèm nguồn giá | Đã có |
-| POST | `/restaurants/{id}/tiers` | Tạo hạng vé | Model đã có |
-| POST | `/restaurants/{id}/dishes` | Lưu các món đã xem trước hoặc nhập tay | Chờ P-32 (nhập lại món trùng) |
-| PATCH | `/restaurants/{id}/dishes/{dish_id}` | Sửa món (D-33) | Đã có |
-| DELETE | `/restaurants/{id}/dishes/{dish_id}` | Xóa món (D-33) | Đã có |
-| PUT | `/restaurants/{id}/dishes/{dish_id}/allergens/{group}` | Ghi câu trả lời của nhà hàng | Đã có |
-| POST | `/menu-previews/csv` | Đọc thử CSV, chưa lưu | Đã có |
+| GET | `/health` | Ứng dụng còn chạy không | Có |
+| GET | `/restaurants` | Danh sách | Có |
+| POST | `/restaurants` | Tạo nhà hàng | Có |
+| GET | `/restaurants/{id}` | Hạng vé và thực đơn, kèm nguồn giá | Có |
+| POST | `/restaurants/{id}/tiers` | Tạo hạng vé | Có |
+| POST | `/restaurants/{id}/dishes` | Lưu các món đã xem trước hoặc nhập tay; tất cả hoặc không gì cả | Có |
+| PATCH | `/restaurants/{id}/dishes/{dish_id}` | Sửa món (D-33) | Có |
+| DELETE | `/restaurants/{id}/dishes/{dish_id}` | Xóa món (D-33) | Có |
+| PUT | `/restaurants/{id}/dishes/{dish_id}/allergens/{group}` | Ghi câu trả lời của nhà hàng | Có |
+| POST | `/menu-previews/csv` | Đọc thử CSV, chưa lưu | Có |
 | POST | `/menu-previews/text` | Đọc văn bản dán vào | Chờ P-11 |
 | POST | `/menu-previews/url` | Đọc từ một website (D-31) | Chờ P-12 |
-| POST | `/advice` | Kết luận, thực đơn, cách ăn khác, câu hỏi, giải thích | Đã có |
-| POST | `/evaluations` | Kết quả cả ba cách ăn, không kèm câu hỏi và giải thích; đủ nhanh cho slider sức ăn (D-32) và chỉnh sao từng món (D-50) | Đã có |
-| POST | `/comparisons` | So hai hạng vé (D-34) | Đã có |
-| POST | `/what-ifs` | Thử thay đổi mà không lưu | Đã có |
+| POST | `/advice` | Kết luận, thực đơn, cách ăn khác, câu hỏi, giải thích | Có |
+| POST | `/evaluations` | Kết quả cả ba cách ăn, không kèm câu hỏi và giải thích; đủ nhanh cho slider sức ăn (D-32) và chỉnh sao từng món (D-50) | Có |
+| POST | `/comparisons` | So hai hạng vé (D-34) | Có |
+| POST | `/what-ifs` | Thử thay đổi mà không lưu | Có |
+
+`GET /restaurants` có `limit` (1 đến 100, mặc định 20) và `offset`, trả thêm `total`.
 
 Các endpoint tính toán dùng `POST` để dị ứng không nằm trên URL hay log.
+
+### Nhập trùng món (D-57)
+
+Trùng nghĩa là cùng tên, không phân biệt hoa thường và khoảng trắng. Mỗi món gửi lên có `on_duplicate`:
+
+| Giá trị | Kết quả khi nhà hàng đã có món đó |
+| :--- | :--- |
+| `report` (mặc định) | Trả 409 `duplicate_dishes`, không lưu món nào. Danh sách ghi món cũ, các trường sẽ đổi và các câu trả lời dị ứng sẽ mất hiệu lực |
+| `skip` | Giữ nguyên món cũ |
+| `update` | Sửa món cũ. Ô bỏ trống giữ giá trị cũ; không gỡ món khỏi hạng vé nào |
+| `create` | Tạo món khác, phải có `new_name` chưa dùng |
+
+Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58).
 
 ## 3. Request và response của `/advice`
 
@@ -88,17 +104,19 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 ## 4. Lỗi
 
 ```json
-{"error": {"code": "validation_error", "field": "profile.capacity_g", "message": "must be from 150 to 800"}}
+{"error": {"code": "validation_error", "field": "profile.capacity_g", "message": "must be at least 150"}}
 ```
 
 | HTTP | Khi nào |
 | :--- | :--- |
+| 403 | Từ máy khác, tên miền lạ, hoặc yêu cầu ghi từ website khác |
 | 404 | Không có nhà hàng, hạng vé hoặc món |
-| 409 | Trái với điều đã ghi, ví dụ báo "không có" cho chất mà món đã biết là có |
+| 409 | Trái với điều đã ghi: báo "không có" cho chất mà món đã biết là có, trùng tên, nhập trùng món |
 | 413, 415 | File quá 2 MB, sai loại |
 | 422 | Dữ liệu sai quy tắc |
+| 503 | Database đang bận hoặc không đọc được |
 
-- Lỗi không bao giờ lặp lại giá trị người dùng gửi, vì đó có thể là thông tin dị ứng. Phải thay cách báo lỗi mặc định của FastAPI.
+- Lỗi không bao giờ lặp lại giá trị người dùng gửi, vì đó có thể là thông tin dị ứng. Tên trường lạ cũng không được nhắc lại.
 - "Chưa đủ dữ liệu" và "Không đáng" là kết quả bình thường, trả 200.
 
 ## 5. Điểm PO nên biết
@@ -107,9 +125,8 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 - **Chưa có quyền sửa dữ liệu:** các endpoint `POST`, `PATCH`, `PUT`, `DELETE` không có đăng nhập. Chỉ an toàn khi ứng dụng chạy cục bộ.
 - **D-51 thử từng món và tất cả cùng lúc,** không thử mọi nhóm món vì số tổ hợp quá lớn.
 
-## 6. Thứ tự làm sau khi duyệt
+## 6. Bước tiếp theo
 
-1. Nơi lưu bằng SQLite và lệnh sửa thực đơn.
-2. Endpoint đọc và tính toán, rồi endpoint sửa thực đơn.
-3. Giao diện web, sau khi chốt P-28 và P-37.
-4. Đọc văn bản và URL, AI local, sau khi chốt P-11 và P-12.
+1. Giao diện web, sau khi chốt P-28 và P-37.
+2. Đọc văn bản và URL, AI local, sau khi chốt P-11 và P-12.
+3. Mở công khai: cần đăng nhập, quyền sửa dữ liệu, nơi chạy (P-29) và quyết định mới thay D-56.
