@@ -2,9 +2,22 @@
 
 Cập nhật 2026-12-25. Chỉ ghi thứ đã chạy thật.
 
-**Trạng thái: bản hiện tại NOT VERIFIED.** Lần PASS gần nhất là `20261225-095911`, cho commit `06d7d656`. Sau đó engine dùng chung và cả bốn concept đã đổi để mỗi phong cách ăn có kết luận riêng (D-46). Kết quả PASS đó **không** áp dụng cho mã mới. Cần chạy lại runner. Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
+**Trạng thái: PASS cho commit `f80b9b8`**, là bản prototype cuối cùng. Prototype đã đóng băng (D-47). Những phần runner không bao phủ nằm ở mục "Chưa kiểm chứng".
 
-## Phép thử mới cho D-46, chưa chạy
+## Vòng 11: PASS, chạy hai lần trên mã đã commit
+
+Commit `f80b9b80f551ecb26de79b5f60a81f4658d4a2eb`, không có thay đổi chưa commit, lần chạy `20261225-105731` và `20261225-113724`, mỗi lần 658 giây, Chrome 159.0.8154.113. Hai lần cho cùng số liệu dưới đây, đối chiếu với `report.md` và `report.json`.
+
+| Hạng mục | Đạt | Trượt | Đã đo bù bằng DevTools | Chưa đo được |
+| :--- | ---: | ---: | ---: | ---: |
+| Lượt màn hình, tổng 388 | 343 | 0 | 45 | 0 |
+| Concept D: 120 lượt, phép thử trạng thái và thao tác | 1.944 | 0 | – | 0 |
+| Concept D: contrast | 23.728 | 0 | – | 0 |
+| Đổi phong cách ăn ở màn Kết quả | 31 | 0 | – | 0 |
+
+Phép tính và bộ đo: 115 đạt, 0 trượt, 1 dòng ghi chung về placeholder đã được đo bù. Không có lỗi console. **Ảnh của hai lần chạy này chưa được chấm lại về thẩm mỹ**, và không chấm thêm vì prototype đã đóng băng.
+
+## Phép thử mới cho D-46, chạy lần đầu ở vòng 11
 
 - Selftest: ba nhóm phép thử "phong cách ăn". Có trường hợp hai kết luận trái chiều, sát ngưỡng, điểm hòa vốn, sức ăn quanh chỗ giá trị chạm giá vé rồi tụt, không có rau, giới hạn phần, thực đơn trống, dị ứng chưa hỏi, đổi hồ sơ, thử thay đổi, và thêm một phong cách bằng dữ liệu.
 - Số kỳ vọng được tính lại bằng một mô hình Python viết riêng, không chạy mã JavaScript của prototype.

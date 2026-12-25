@@ -10,45 +10,33 @@ Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
-## Trạng thái
+## Trạng thái của nhánh này
 
 | Mục | Giá trị |
 | :--- | :--- |
 | Branch | `feature/13-interactive-prototypes` |
-| PR | [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14), Issue #13, chờ PO |
-| Commit đã kiểm thử | `06d7d656655db1acdf6e5820e2600366ce33bd5a`, PASS, lần chạy `20261225-095911` |
-| Commit sau đó | Engine và bốn concept đổi theo D-46, thêm phép thử, nên bản hiện tại **NOT VERIFIED** |
+| PR | [#14](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/14), Issue #13, chờ PO review và merge |
+| Commit đã kiểm thử | `f80b9b80f551ecb26de79b5f60a81f4658d4a2eb`, PASS, lần chạy `20261225-113724`. Sau đó chỉ sửa tài liệu |
 | Chưa commit | Không có. `SBO_VISUAL_REVIEW.zip` là file riêng của PO: không commit, không xóa |
 
 ## Đã xong
 
-- Prototype A, B, C, D, portal và QA runner.
-- Bộ quy tắc chung cho nhiều AI (D-44).
-- Kết luận riêng cho từng phong cách ăn (D-46): engine, A, B, C, D, portal, phép thử. Đã review độc lập bằng cách đọc mã.
-- Hệ thống ảnh món (D-45): chuẩn hình ảnh, metadata, công cụ dựng, 28 prompt. Tạo ảnh bằng ComfyUI: BLOCKED với Claude Code (không có GPU, lệnh chạy model bị từ chối).
+Phase 2B kết thúc, prototype A, B, C, D đóng băng (D-47). Không sửa tiếp giao diện, ảnh món hay chạy lại visual audit.
 
-## Đang dở
+## Đang làm ở nơi khác
 
-Không có.
+Sản phẩm chính thức viết bằng Python, trên nhánh và PR riêng, lấy nhánh này làm base cho tới khi PR #14 được merge. Đọc `HANDOVER.md` của nhánh đó.
 
 ## Blocker
 
-- Chờ PO: chi tiết của D-46 (P-40), chọn hướng thiết kế (P-37), mức dùng ảnh (P-39) và ba điểm dùng chung ở [REVIEW](prototypes/qa/REVIEW.md), vòng 7.
-
-## Bước tiếp theo
-
-1. PO chạy lại QA. Đọc báo cáo, xem ảnh màn Kết quả ở hai phong cách, rồi chấm lại Concept D.
-2. Ảnh món để xử lý riêng sau, theo `docs/design/FOOD_IMAGE_PROMPTS.md`.
-3. Không bắt đầu Phase 2 khi PO chưa cho phép.
+- Chờ PO gửi nội dung bốn quyết định P-40 và mô tả Premium Minimalism (P-37): PO đã nhắc tới, repo chưa có.
 
 ## Đối chiếu khi tiếp quản
 
 ```bash
 git status --short && git branch --show-current && git log --oneline -5
 git fetch origin
-git rev-list --left-right --count origin/feature/13-interactive-prototypes...HEAD
-git diff --stat 06d7d656 -- prototypes ':(exclude)*.md'
-git status --short prototypes
+git diff --stat f80b9b8 -- prototypes ':(exclude)*.md'
 ```
 
-`0 0` nghĩa là local khớp remote. Hai lệnh cuối không in gì thì mã prototype vẫn đúng bản đã PASS. Hiện chúng có in, vì D-46. Kết quả lệch với bảng trên thì tin Git và sửa lại file này.
+Lệnh cuối không in gì thì mã prototype vẫn đúng bản đã PASS. Kết quả lệch với bảng trên thì tin Git và sửa lại file này.

@@ -2,6 +2,8 @@
 
 Ba concept giao diện và một thử nghiệm một màn hình (Concept D, D-42) để Product Owner trải nghiệm và chọn hướng thiết kế (P-37). Đây là prototype: không phải mã production, không chốt framework, kiến trúc hay business rule nào.
 
+> **Đã đóng băng (D-47, 2026-12-25).** Không phát triển tiếp. Sản phẩm chính thức viết riêng bằng Python; prototype chỉ còn để tham khảo giao diện và đối chiếu kết quả engine.
+
 ## Mở
 
 ```bash
