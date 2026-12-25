@@ -75,13 +75,15 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 | `evaluation.gaps` | Vì sao chưa kết luận được |
 | `evaluation.provisional` | `true` khi chưa đủ dữ liệu: các số bên dưới chỉ tính trên món đủ thông tin, không được trình bày như kết quả |
 | `evaluation.reference_value` | Giá trị thấp, cơ sở, cao. `null` khi chưa có món nào dùng được, không phải 0 |
-| `evaluation.margin`, `break_even_g`, `sensitivity` | Chênh lệch, điểm hòa vốn, mức đổi giá làm đổi kết luận. `sensitivity` là `null` khi `provisional` |
+| `evaluation.margin`, `break_even_g`, `sensitivity` | Chênh lệch, điểm hòa vốn, mức đổi giá làm đổi kết luận. Kết luận sau khi đổi giá có thể là `insufficient_data`. `sensitivity` là `null` khi `provisional` |
 | `evaluation.menu` | Món, số phần, gram, giá trị, nguồn giá, độ tin cậy |
 | `evaluation.not_usable` | Món bị loại và lý do |
 | `evaluation.first_break_even_g` | Điểm hòa vốn đầu tiên, chỉ hiện trong phân tích chuyên sâu; `break_even_g` là điểm ổn định (D-48) |
-| `other_styles` | Kết luận, giá trị, khoảng, điểm hòa vốn của hai cách ăn còn lại. Giá trị cao nhất đứng đầu để đối chiếu, trừ khi đang chọn chính nó (D-49) |
+| `other_styles` | Kết luận, giá trị, khoảng, điểm hòa vốn của hai cách ăn còn lại. Giá trị cao nhất đứng đầu để đối chiếu, trừ khi đang chọn chính nó (D-49). Các số là `null` khi cách ăn đó chưa đủ dữ liệu |
 | `questions` | Câu hỏi cho nhà hàng, câu ảnh hưởng nhất đứng đầu. Giao diện hiện câu đầu, gập các câu còn lại (D-35, D-51) |
 | `not_chosen` | Giá trị đổi bao nhiêu nếu bắt buộc có món đó |
+
+`/comparisons` và `/what-ifs` trả hai `evaluation` như trên, kèm `reference`: cùng phép tính theo Giá trị cao nhất, `null` khi đang chọn chính nó (D-49).
 
 ## 4. Lỗi
 

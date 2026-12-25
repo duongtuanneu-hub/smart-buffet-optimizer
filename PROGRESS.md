@@ -33,9 +33,9 @@ Cập nhật: 2026-12-25
 | API, giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ PO duyệt API và P-11, P-12, P-28 |
 | Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm, lấy từ prototype; chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
 
-**Test:** PASS, 98 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
+**Test:** PASS, 104 test trên Python 3.14.0 và 3.11.15 (`PYTHONPATH=src python3 -m unittest` trong `backend/`). Gồm 54 test vector và 400 thực đơn ngẫu nhiên đối chiếu với cách thử mọi tổ hợp.
 
-**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Review thứ hai trên bản sửa `10d7a6a`: 8 lỗi, không có món chưa xác minh nào lọt vào kết quả; đã sửa cả 8. Đã sửa lỗi nặng và các lỗi vừa của vòng đầu; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
+**Review độc lập (của AI, không thay việc duyệt của PO):** hai review trên `76a12b7`. Bộ tính: không có lỗi nặng, khớp cách thử mọi tổ hợp ở 6.000 bài ngẫu nhiên. Phần nhập dữ liệu và trình bày: 1 lỗi nặng về dị ứng, 9 lỗi vừa. Review thứ hai trên bản sửa `10d7a6a`: 8 lỗi, không có món chưa xác minh nào lọt vào kết quả; đã sửa cả 8. Review thứ ba trên `894b6ae`: D-16 đạt ở khoảng 19.000 thực đơn ngẫu nhiên; 6 lỗi vừa và nhỏ, đã sửa cả 6; bản sửa này có test nhưng chưa được review lại. Đã sửa lỗi nặng và các lỗi vừa của vòng đầu; phần còn lại ghi ở Giới hạn trong [backend/README.md](backend/README.md).
 
 **NOT VERIFIED:** cài bằng `pip install -e .`, lệnh `smart-buffet`, chạy trên Windows, khả năng bắt lỗi của bộ test (mutation testing bị chặn quyền).
 
