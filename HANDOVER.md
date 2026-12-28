@@ -6,7 +6,7 @@ Cập nhật: 2026-12-28, Claude Code
 
 ## Đang giữ việc
 
-Claude Code | toàn bộ repo, trừ `prototypes/` | 2026-12-28, sprint Data Integrity & Release Readiness | không chạy QA prototype
+Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
@@ -15,21 +15,20 @@ Claude Code | toàn bộ repo, trừ `prototypes/` | 2026-12-28, sprint Data Int
 | Mục | Giá trị |
 | :--- | :--- |
 | Branch | `feature/21-web-frontend`, Issue [#21](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/21), PR [#23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23). Đã chứa cả nhánh của #22 và #24 |
-| Thứ tự merge | #14 → #16 → #18 → #22 → #24 → #23. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main` |
-| Chưa commit | `backend/src/smart_buffet/cli.py`: một dòng thông báo khi `serve` khởi động (chỉ tới `/` thay vì `/docs`). Quy tắc `Bash(*.py *)` của Claude Code chặn `git add` file này; PO tự add, hoặc bỏ đi cũng không sao |
+| Thứ tự merge | #14 → #16 → #18 → #22 → #24 → #23 → #26, dùng **merge commit**. Cách kiểm tra sau mỗi lần: `HANDOVER.md` ở nhánh của #26 |
 | File của PO | `SBO_VISUAL_REVIEW.zip`: không commit, không xóa |
 
 ## Việc tiếp theo
 
 1. PO review và merge theo thứ tự trên.
 2. PO xem đề xuất P-10, P-17, P-27 ở [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md), rồi đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md).
-3. Review lại lượt sửa giao diện cuối `65e42ab`.
+3. Lượt sửa `65e42ab` đã được review độc lập; năm điểm tìm ra được sửa ở `ac02f8d`. Bản sửa này có test, chưa được review lại.
 4. Thống nhất quy tắc loại dòng giá, rồi lập bộ giá mới có ghi cỡ và dạng hàng.
-5. Nhỏ, chưa làm: kiểm hash của Swagger UI ở `/docs`; ghim GitHub Actions theo SHA; ghim `nodejs-wheel`; hash cho thư viện Python; `AGENTS.md` mục 4 còn ghi P-28 chưa chốt (cần PO đồng ý để sửa quy tắc).
+5. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses`; hash cho thư viện Python. Đã xong: hash của Swagger UI, ghim GitHub Actions theo SHA.
 
 ## Blocker
 
-- Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện và cài đặt chỉ được chạy trên GitHub Actions (B-04). PO chưa chạy `./start.command` trên máy thật.
+- Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện và cài đặt chỉ được chạy trên GitHub Actions (B-04). PO báo website đã chạy trên máy Mac của mình.
 - Ảnh cho 18 món còn thiếu: cần ảnh đúng món và có license.
 - Đọc văn bản, URL và AI local: chờ P-11, P-12.
 
