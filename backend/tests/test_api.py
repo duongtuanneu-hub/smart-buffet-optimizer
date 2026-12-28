@@ -14,9 +14,11 @@ from pathlib import Path
 if importlib.util.find_spec("fastapi") is None and "CI" not in os.environ:
     raise unittest.SkipTest("the API needs: pip install -e '.[api,dev]'")
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from examples.api_demo import run_demo
+from smart_buffet.api import website
 from smart_buffet.api.app import MAX_BODY_BYTES, create_app
 from smart_buffet.settings import Settings
 from tests.support import CATALOG
@@ -456,6 +458,41 @@ class Guard(ApiCase):
         response = self.api.post("advice", json=TICKET, headers={"origin": "http://127.0.0.1:8000"})
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertNotIn("access-control-allow-origin", response.headers)
+
+
+class Website(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.build = Path(folder.name) / "web"
+        app = FastAPI()
+        website.install(app, self.build)
+        self.web = TestClient(app)
+
+    def test_build_is_served_with_a_strict_policy_and_nothing_else(self):
+        self.assertEqual(self.web.get("/").status_code, 503)
+        (self.build / "assets").mkdir(parents=True)
+        (self.build / "index.html").write_text("<title>SBO</title>", "utf-8")
+        (self.build / "assets" / "app-1a2b.js").write_text("1", "utf-8")
+        (self.build / "secret.txt").write_text("x", "utf-8")
+        page = self.web.get("/")
+        self.assertIn("SBO", page.text)
+        policy = page.headers["content-security-policy"]
+        self.assertIn("script-src 'self';", policy)
+        self.assertIn("connect-src 'self';", policy)
+        script = self.web.get("/assets/app-1a2b.js")
+        self.assertIn("immutable", script.headers["cache-control"])
+        for path in ("/secret.txt", "/assets/../secret.txt", "/assets/%2e%2e/secret.txt"):
+            self.assertEqual(self.web.get(path).status_code, 404)
+
+    def test_the_page_itself_is_not_cached_and_unknown_addresses_stay_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = create_app(Settings(database=Path(folder) / "t.sqlite3"))
+            local = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 5)}
+            with TestClient(app, **local) as web:
+                self.assertEqual(web.get("/").headers["cache-control"], "no-store")
+                for path in ("/api/v1/nowhere", "/nowhere", "/assets/nowhere.js"):
+                    self.assertEqual(web.get(path).json()["error"]["code"], "not_found")
 
 
 class Privacy(ApiCase):

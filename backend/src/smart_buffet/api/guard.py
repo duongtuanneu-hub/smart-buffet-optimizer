@@ -21,7 +21,6 @@ logger = logging.getLogger(__name__)
 LOCAL_NAMES = frozenset({"127.0.0.1", "localhost"})
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 RESPONSE_HEADERS = {
-    "Cache-Control": "no-store",  # results tell something about a diner
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -99,6 +98,8 @@ class RequestGuard:
                 headers = MutableHeaders(scope=message)
                 for name, value in RESPONSE_HEADERS.items():
                     headers[name] = value
+                # Results tell something about a diner. Only the website's own files say otherwise.
+                headers.setdefault("Cache-Control", "no-store")
             await send(message)
 
         async def unless_too_large(message: Message) -> None:

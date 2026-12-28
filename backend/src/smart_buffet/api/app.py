@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import HTMLResponse
 
 from smart_buffet import __version__
-from smart_buffet.api import errors
+from smart_buffet.api import errors, website
 from smart_buffet.api.dependencies import Restaurants
 from smart_buffet.api.guard import RequestGuard
 from smart_buffet.api.routes import calculations, previews, restaurants
@@ -98,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         calculations.router,
     ):
         app.include_router(router, prefix="/api/v1")
+    website.install(app)
     return app
 
 
