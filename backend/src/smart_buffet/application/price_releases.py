@@ -256,7 +256,7 @@ class PriceReleases:
                     s
                     for s in wanted
                     if ((check := state.latest_check(s)) and refuses(check))
-                    or state.restricted_neighbours(s)  # the same site under another name
+                    or state.refused_elsewhere(s)
                 ]
                 if against and not despite_terms:
                     raise ConflictError(
@@ -358,7 +358,9 @@ class PriceReleases:
         if rules.as_of > today:
             found.append("ngày tính ở tương lai")
         found += _aged(release, rows, today)
-        if not self.reproduces(release.id):
+        if release.rule_version != RULE_VERSION:
+            found.append("được tính bằng phiên bản quy tắc khác, hãy lập bản mới")
+        elif not self.reproduces(release.id):
             found.append("lập lại không cho cùng nội dung")
         return found
 

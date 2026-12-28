@@ -56,7 +56,7 @@ sogia review PC003 match                                          # match, misma
 sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --file là rút lại
 ```
 
-- Quyền chỉ có hiệu lực trên đúng trang web đã khai ở cột `host`. Giá đọc ở trang khác, ví dụ một bài báo, được lưu nhưng không tính; `report` và `trace` cho biết dòng nào. Nơi bán có hai trang web thì khai thành hai nguồn, duyệt từng trang rồi gộp bằng `owner`.
+- Quyền chỉ có hiệu lực trên đúng trang web đã khai ở cột `host`. Giá đọc ở trang khác, ví dụ một bài báo, được lưu nhưng không tính; `report` và `trace` cho biết dòng nào. Nơi bán có hai trang web thì khai thành hai nguồn, gộp bằng `owner` **trước khi nhập giá**, rồi duyệt từng trang.
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
 - Trang ghi rõ là cấm thì lệnh `rights` từ chối duyệt. Có văn bản đồng ý riêng thì thêm `--despite-terms`.

@@ -27,6 +27,7 @@ from smart_buffet.domain.price_ledger import (
     Verdict,
     VerificationLock,
     VerificationOpening,
+    refuses,
     rights_status,
 )
 
@@ -116,23 +117,44 @@ class LedgerState:
         site = self.sites[row.source_id]
         return bool(site) and row.page_host == site
 
-    def restricted_neighbours(self, source_id: str) -> list[str]:
-        """Sources on the same site that may not be used: the terms belong to the site."""
-        return [
-            other
+    def refused_elsewhere(self, source_id: str) -> bool:
+        """Whether the site says no under another name. The terms belong to the site; a consent
+        belongs to the one source it was given for."""
+        return any(
+            ((check := self.latest_check(other)) and refuses(check))
+            or self._own_rights(other)[0] is RightsStatus.RESTRICTED
             for other in self._neighbours[source_id]
-            if self._own_rights(other)[0] is RightsStatus.RESTRICTED
-        ]
+        )
 
     def rights_of(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
-        """A site that was restricted stays so under another name, until the owner decides anew."""
-        decisions = self.decisions.get(source_id)
-        decided = decisions[-1][0] if decisions else 0
-        for other in self.restricted_neighbours(source_id):
-            known = (*self.checks.get(other, ())[-1:], *self.decisions.get(other, ())[-1:])
-            if max(event for event, _ in known) > decided:
-                return RightsStatus.RESTRICTED, RightsScope.NONE
-        return self._own_rights(source_id)
+        return self._rights[source_id]
+
+    @cached_property
+    def _rights(self) -> dict[str, tuple[RightsStatus, RightsScope]]:
+        return {source: self._site_rights(source) for source in self.sources}
+
+    def _site_rights(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
+        """An approval holds until the site says no, under whatever name that was recorded. It
+        does not come back by itself when the site changes its mind: only the owner approves."""
+        own = self._own_rights(source_id)
+        approved = own[0] is RightsStatus.APPROVED
+        if approved and self.decisions[source_id][-1][0] > self._last_no(source_id):
+            return own
+        if self.refused_elsewhere(source_id):
+            return RightsStatus.RESTRICTED, RightsScope.NONE
+        return (RightsStatus.UNCLEAR, RightsScope.NONE) if approved else own
+
+    def _last_no(self, source_id: str) -> int:
+        """The latest event in which the site was refused or restricted under another name."""
+        events = [0]
+        for other in self._neighbours[source_id]:
+            events += [event for event, check in self.checks.get(other, ()) if refuses(check)]
+            events += [
+                event
+                for event, decision in self.decisions.get(other, ())
+                if decision.status is RightsStatus.RESTRICTED
+            ]
+        return max(events)
 
     def _own_rights(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
         checks, decisions = self.checks.get(source_id), self.decisions.get(source_id)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import date
@@ -412,6 +413,10 @@ class VerificationOpening:
     reason: str
 
 
+_HOST = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)+")
+_READ_DIFFERENTLY = frozenset("ßς\u200c\u200d")  # one site or another, depending on the browser
+
+
 def web_host(url: str) -> str:
     """The one way to write a host, for shops and records alike. Subdomains stay apart: they can
     belong to somebody else. Empty when the address is not a plain web address."""
@@ -421,11 +426,19 @@ def web_host(url: str) -> str:
         return ""
     if parts.scheme not in ("http", "https") or parts.username or parts.password:
         return ""
-    host = (parts.hostname or "").rstrip(".").removeprefix("www.")
+    host = parts.hostname or ""
+    if set(host) & _READ_DIFFERENTLY:
+        return ""
     try:
-        return host.encode("idna").decode()  # tôm.vn and xn--tm-8ja.vn are one site
+        encoded = host.encode("idna")  # tôm.vn and xn--tm-8ja.vn are one site
+        encoded.decode("idna")  # refuses a second way to encode the same name
     except UnicodeError:
         return ""
+    # Only now is every letter and dot in its plain form.
+    host = encoded.decode().lower().rstrip(".")
+    if host.count(".") > 1:
+        host = host.removeprefix("www.")
+    return host if _HOST.fullmatch(host) else ""
 
 
 def is_day(text: str) -> bool:

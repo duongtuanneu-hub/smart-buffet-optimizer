@@ -56,9 +56,9 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 **Quyền đi theo trang web, không theo tên khai.** Một giá chỉ được tính khi trang đọc giá đúng là trang đã khai của nơi bán. Trang khác, hoặc nơi bán chưa khai trang, thì giá vẫn được lưu và cảnh báo nhưng bị cách ly: không vào bản giá, bản mô phỏng hay tập kiểm chứng được mở.
 
-- **So tên miền:** bỏ `www.`, chữ hoa, dấu chấm cuối và cổng; tên có dấu so theo dạng mã hóa. Tên miền con là trang khác, vì có thể thuộc người khác.
-- **Nơi bán có hai trang web:** khai thành hai nguồn, PO duyệt quyền từng trang rồi gộp chủ kèm căn cứ. Không có đường tắt nào khác.
-- **Một trang khai dưới hai mã:** mã này bị hạn chế thì mã kia cũng bị hạn chế, cho tới khi PO duyệt lại bằng `--despite-terms`.
+- **So tên miền:** bỏ `www.`, chữ hoa, dấu chấm cuối và cổng; tên có dấu so theo dạng mã hóa. Tên miền con là trang khác, vì có thể thuộc người khác. Tên có ký tự lạ thì coi như chưa khai.
+- **Nơi bán có hai trang web:** khai thành hai nguồn, gộp chủ kèm căn cứ, rồi mới nhập giá; PO duyệt quyền từng trang. Phải gộp trước, vì mỗi nguồn mới được gán vai trò riêng và giá đã nhập ở vai trò kiểm chứng thì không chuyển sang hiệu chỉnh được.
+- **Một trang khai dưới nhiều mã:** một mã bị cấm hoặc bị hạn chế thì lượt duyệt đã có của các mã khác bị hủy, và chỉ PO duyệt lại mới có hiệu lực, kể cả khi trang sau đó đổi điều khoản. Trang còn đang cấm thì phải duyệt bằng `--despite-terms`, riêng cho từng mã.
 
 **Lập giá.** Từ `price-rules-2` có thêm điều kiện trang web ở trên. Còn lại dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
 
