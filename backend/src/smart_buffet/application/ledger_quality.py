@@ -49,9 +49,9 @@ class Issue:
 
 
 def record_issues(
-    row: Observation, spec: IngredientSpec | None, today: str, host: str = ""
+    row: Observation, spec: IngredientSpec | None, today: str, site: str
 ) -> list[Issue]:
-    """What one record says about itself. Messages never repeat a price."""
+    """What one record says about itself, and about the site of its shop. Never repeats a price."""
     issues = []
 
     def add(level: Level, code: str, message: str) -> None:
@@ -99,8 +99,13 @@ def record_issues(
         add(warning, "no_posted_date", "trang không ghi ngày đăng giá")
     if row.read_method in (ReadMethod.AI, ReadMethod.AI_TWICE):
         add(warning, "read_by_ai", "đọc qua công cụ AI, chưa có người đối chiếu")
-    if page and host and page != host.removeprefix("www."):
-        add(warning, "other_host", "trang nguồn không phải trang của nơi bán")
+    if not site:
+        add(warning, "site_unknown", "nơi bán chưa khai trang web; giá được lưu nhưng không tính")
+    elif page and page != site:
+        message = (
+            f"đọc ở {page}, không phải trang {site} của nơi bán; giá được lưu nhưng không tính"
+        )
+        add(warning, "other_host", message)
     return issues
 
 
@@ -125,7 +130,8 @@ def set_issues(rows: Iterable[Observation], state: LedgerState) -> list[Issue]:
         by_product[row.source_id, row.ingredient_id, row.spec_id, name, row.observed_date].append(
             (row.id, amount)
         )
-        if row.spec_id and not broken_rules(row, state.specs[row.spec_id], _today(row)):
+        spec = state.specs[row.spec_id] if row.spec_id else None
+        if row.spec_id and state.own_page(row) and not broken_rules(row, spec, _today(row)):
             by_spec[row.spec_id].append((row.id, amount))
     for found in by_product.values():
         if len({round(amount) for _, amount in found}) > 1:
@@ -218,7 +224,7 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
             continue
         kept.append(row)
         spec = state.specs.get(row.spec_id) if row.spec_id else None
-        for issue in record_issues(row, spec, today, state.sources[row.source_id].host):
+        for issue in record_issues(row, spec, today, state.sites[row.source_id]):
             note(issue)
         key = row.duplicate_key
         if visible(row, state) and (twin := seen.setdefault(key, row.id)) != row.id:
@@ -254,6 +260,8 @@ def exclusions(row: Observation, state: LedgerState, rules: ReleaseRules) -> lis
         found.append(Exclusion.SUPERSEDED)
     if not rights_allow(row.source_id, state, rules):
         found.append(Exclusion.RIGHTS)
+    if not state.own_page(row):  # whose page it is decides whether the price may be used
+        found.append(Exclusion.OTHER_PAGE)
     if state.owner_of(row.source_id).role is not row.role:
         found.append(Exclusion.LEAKED)
     if row.role is not Role.CALIBRATION:
@@ -299,7 +307,7 @@ def _links(state: LedgerState, pages: Mapping[str, frozenset[str]]) -> dict[str,
     """
     found: dict[str, list[str]] = defaultdict(list)
     for source in state.sources.values():
-        for host in {source.host.removeprefix("www."), *pages.get(source.id, ())} - {""}:
+        for host in {state.sites[source.id], *pages.get(source.id, ())} - {""}:
             found[f"trang {host}"].append(source.id)
         for group in set(state.owners[source.id]):
             if state.groups[group].status is OwnerStatus.CONFIRMED:

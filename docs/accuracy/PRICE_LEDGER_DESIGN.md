@@ -54,9 +54,15 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 **Quyền sử dụng.** Bốn trạng thái: đã duyệt, bị hạn chế, chưa rõ, chưa kiểm tra. Chỉ quyết định của PO tạo ra "đã duyệt". Điều khoản không nhắc tới sao chép, hoặc không tìm thấy điều khoản, đều là "chưa rõ" và bị loại. Lần kiểm tra điều khoản phải có ngày, và lần mới hơn sẽ hủy lần duyệt cũ. Duyệt dùng trên máy khác với duyệt công khai giá tổng hợp.
 
-**Lập giá.** Dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
+**Quyền đi theo trang web, không theo tên khai.** Một giá chỉ được tính khi trang đọc giá đúng là trang đã khai của nơi bán. Trang khác, hoặc nơi bán chưa khai trang, thì giá vẫn được lưu và cảnh báo nhưng bị cách ly: không vào bản giá, bản mô phỏng hay tập kiểm chứng được mở.
 
-1. Loại dòng bị đính chính, chưa có quyền, thuộc tập kiểm chứng, sai loại, sai cỡ, thiếu đơn vị... Không quy tắc nào nhìn vào mức giá.
+- **So tên miền:** bỏ `www.`, chữ hoa, dấu chấm cuối và cổng; tên có dấu so theo dạng mã hóa. Tên miền con là trang khác, vì có thể thuộc người khác.
+- **Nơi bán có hai trang web:** khai thành hai nguồn, PO duyệt quyền từng trang rồi gộp chủ kèm căn cứ. Không có đường tắt nào khác.
+- **Một trang khai dưới hai mã:** mã này bị hạn chế thì mã kia cũng bị hạn chế, cho tới khi PO duyệt lại bằng `--despite-terms`.
+
+**Lập giá.** Từ `price-rules-2` có thêm điều kiện trang web ở trên. Còn lại dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
+
+1. Loại dòng bị đính chính, chưa có quyền, đọc ở trang khác, thuộc tập kiểm chứng, sai loại, sai cỡ, thiếu đơn vị... Không quy tắc nào nhìn vào mức giá.
 2. Dòng trùng hệt nhau chỉ tính một lần.
 3. Mỗi **chủ sở hữu** góp một số là trung vị các dòng của họ. Giá là trung vị các chủ, nên nơi bán có nhiều dòng không nặng ký hơn.
 4. `--min-owners` chỉ đếm chủ đã được xác nhận. Nơi bán chưa ai kiểm tra được coi tạm là một chủ riêng và ghi rõ là chưa xác nhận.
@@ -69,7 +75,7 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 - **Rò rỉ.** Hai nơi bán có liên hệ khi dùng chung một trang web, hoặc từng được xác nhận là một chủ. Liên hệ bắc cầu qua nơi thứ ba, kể cả nơi chưa có giá. Một nhóm có liên hệ mà có giá ở cả hai tập thì sổ chặn phát hành và chặn mở tập. Cách gỡ: gộp hết vào một mã chủ mới, hoặc rút mọi giá của một bên.
 - **Gộp chủ có mặt ở hai tập.** Chủ đó thành hiệu chỉnh và các dòng kiểm chứng cũ của họ không được tính. Nơi bán hay trang web từng có giá kiểm chứng chỉ được nhập giá hiệu chỉnh đọc sau ngày của dòng kiểm chứng cuối cùng, dù khai báo lại bằng mã khác.
-- **Mở tập.** Mỗi khóa mở một lần, chỉ cho giá vừa đọc vừa ghi từ ngày khóa trở đi. Sổ từ chối khi nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa, kể cả khi giá đã rút sau đó, vì bản bị khóa vẫn chứa ảnh hưởng của giá ấy.
+- **Mở tập.** Mỗi khóa mở một lần, chỉ cho giá vừa đọc vừa ghi từ ngày khóa trở đi, của nguồn đã được duyệt. Cần duyệt nguồn trước khi mở: giá bị bỏ qua ở một lần mở thì các lần sau cũng không lấy lại được. Sổ từ chối khi nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa, kể cả khi giá đã rút sau đó, vì bản bị khóa vẫn chứa ảnh hưởng của giá ấy.
 
 ## Trong mã
 
@@ -93,6 +99,8 @@ Nhập 294 quan sát của V2, ngày 2026-12-28. Tái lập bằng các lệnh �
 | Chủ sở hữu đã xác nhận | 0 | 0 |
 
 Cột phải cho đúng từng giá của V2, và có test giữ điều đó. Cột trái là 0 vì **chưa PO nào duyệt nguồn nào**; V2 cũ dùng cột `use` do AI ghi, và D-75 không coi đó là duyệt.
+
+Ba dòng bị cách ly vì đọc trên một trang báo: `PC041` khai nơi bán `winmart`, còn `PC042` và `PC045` thuộc `hahien`, nơi bán không có trang web. Không giá V2 nào dùng ba dòng này.
 
 **Khi chỉ dùng nguồn đã đọc được điều khoản.** 30 nguồn có `use` = `yes`; 19 trong đó ghi "không tìm thấy" điều khoản, còn 11:
 
@@ -150,4 +158,4 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 10. **Sao lưu** nằm trên cùng máy, không mã hóa; file chỉ chủ máy đọc được. Mã `.sha256` phát hiện file hỏng, không phát hiện file bị cố ý làm giả, nên chỉ khôi phục bản do chính mình tạo. Bị tắt giữa chừng có thể để lại file `.partial`, xóa được.
 11. **Sàn thương mại:** hai người bán khác nhau trên cùng một tên miền bị coi là rò rỉ nếu ở hai tập. Sổ chọn chặn nhầm thay vì bỏ sót; cách xử lý sàn cần PO quyết khi có nguồn như vậy.
 12. **Ghi nhầm có giá của nó.** Gộp nhầm chủ hoặc ghi nhầm trang web mà gây rò rỉ thì phải rút giá của một bên. Nếu đã khóa mà rút bên hiệu chỉnh thì còn phải khóa lại một bản giá không dùng nơi bán đó; khóa mới không mở được giá kiểm chứng đã thu trước nó, phải đọc giá mới. Ghi nhầm trang của một nơi bán hiệu chỉnh vào dòng kiểm chứng thì nơi bán ấy không nhập được giá đọc từ ngày đó trở về trước, kể cả khi đã rút dòng nhầm. Rút nhầm một dòng thì không nhập lại đúng dòng đó được; lần đọc ở ngày khác thì được.
-13. **Sổ chỉ nhận ra liên hệ đã được ghi.** Một nơi bán khai báo lại bằng mã khác và trang web khác thì được coi là mới. Tên miền con, ví dụ `m.shop.vn` và `shop.vn`, được coi là hai trang; cột `host` khai báo có dấu chấm ở cuối cũng vậy. Giá hiệu chỉnh đã xem rồi rút vẫn có thể được ghi lại thành giá kiểm chứng của một mã mới, nếu bản giá bị khóa không dùng nơi bán cũ.
+13. **Sổ chỉ nhận ra liên hệ đã được ghi.** Một nơi bán khai báo lại bằng mã khác và trang web khác thì được coi là mới. Tên miền con, ví dụ `m.shop.vn` và `shop.vn`, được coi là hai trang. Sổ so địa chỉ được ghi, không mở trang: địa chỉ khai sai hoặc trang chuyển hướng thì chỉ người đối chiếu mới thấy. Giá hiệu chỉnh đã xem rồi rút vẫn có thể được ghi lại thành giá kiểm chứng của một mã mới, nếu bản giá bị khóa không dùng nơi bán cũ.

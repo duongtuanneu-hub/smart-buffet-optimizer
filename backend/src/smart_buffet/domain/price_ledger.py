@@ -16,7 +16,7 @@ from statistics import median
 from typing import Any
 from urllib.parse import urlsplit
 
-RULE_VERSION = "price-rules-1"
+RULE_VERSION = "price-rules-2"  # 2: a price counts only when read on the site of its shop
 UNKNOWN = "UNKNOWN"
 GRAMS = {"kg": 1000.0, "g": 1.0}
 SMALLEST, LARGEST = 0.001, 1e12  # beyond these a number is a typing error, and sums may overflow
@@ -108,6 +108,7 @@ class Exclusion(StrEnum):
 
     SUPERSEDED = "đã được đính chính hoặc rút lại"
     RIGHTS = "quyền sử dụng chưa được duyệt"
+    OTHER_PAGE = "trang đọc giá không phải trang đã khai của nơi bán"
     ROLE = "không thuộc tập hiệu chỉnh"
     LEAKED = "vai trò lúc ghi khác vai trò của chủ sở hữu hiện nay"
     REVIEW = "người kiểm tra thấy không khớp trang nguồn"
@@ -186,9 +187,17 @@ class OwnerGroup:
 
 @dataclass(frozen=True)
 class Source:
+    """A shop on one site. A shop with two sites is two sources, joined under one owner."""
+
     id: str
     name: str
-    host: str
+    host: str  # as declared
+
+    @property
+    def site(self) -> str:
+        """Comparable with `Observation.page_host`. Empty: nobody can tell which pages are its."""
+        text = self.host.strip()
+        return web_host(text if "://" in text else f"https://{text}")
 
 
 @dataclass(frozen=True)
@@ -404,14 +413,19 @@ class VerificationOpening:
 
 
 def web_host(url: str) -> str:
-    """Empty when the address is not a plain web address."""
+    """The one way to write a host, for shops and records alike. Subdomains stay apart: they can
+    belong to somebody else. Empty when the address is not a plain web address."""
     try:
         parts = urlsplit(url)
     except ValueError:
         return ""
     if parts.scheme not in ("http", "https") or parts.username or parts.password:
         return ""
-    return (parts.hostname or "").removeprefix("www.").removesuffix(".")
+    host = (parts.hostname or "").rstrip(".").removeprefix("www.")
+    try:
+        return host.encode("idna").decode()  # tôm.vn and xn--tm-8ja.vn are one site
+    except UnicodeError:
+        return ""
 
 
 def is_day(text: str) -> bool:

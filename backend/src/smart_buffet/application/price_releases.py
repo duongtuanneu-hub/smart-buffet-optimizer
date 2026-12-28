@@ -134,6 +134,7 @@ class PriceReleases:
                     fingerprint(
                         [
                             source,
+                            state.sites[source],
                             [content_hash(state.groups[g]) for g in state.owners[source]],
                             list(state.rights_of(source)),
                             check.finding if (check := state.latest_check(source)) else "",
@@ -192,13 +193,16 @@ class PriceReleases:
                     row,
                     state.sources[row.source_id].name,
                     state.owner_of(row.source_id),
-                    state.rights_of(row.source_id)[0],
+                    # The rights of the shop say nothing about a page that is not its own.
+                    state.rights_of(row.source_id)[0]
+                    if state.own_page(row)
+                    else RightsStatus.UNCLEAR,
                     not why,
                     tuple(reason.value for reason in why),
                     c.replacement_id if (c := state.corrections.get(row.id)) else None,
                     visible(row, state) or row.id in opened,
                     decisions[-1][1].evidence
-                    if (decisions := state.decisions.get(row.source_id))
+                    if (decisions := state.decisions.get(row.source_id)) and state.own_page(row)
                     else "",
                 )
                 for row, why in reasons
@@ -248,10 +252,15 @@ class PriceReleases:
                 unchecked = [s for s in wanted if not state.checks.get(s)]
                 if unchecked:
                     raise ConflictError(f"chưa kiểm tra điều khoản: {', '.join(unchecked)}")
-                against = [s for s in wanted if (check := state.latest_check(s)) and refuses(check)]
+                against = [
+                    s
+                    for s in wanted
+                    if ((check := state.latest_check(s)) and refuses(check))
+                    or state.restricted_neighbours(s)  # the same site under another name
+                ]
                 if against and not despite_terms:
                     raise ConflictError(
-                        f"điều khoản hoặc robots.txt không cho phép: {', '.join(against)}; "
+                        f"trang web không cho phép hoặc đang bị hạn chế: {', '.join(against)}; "
                         "chỉ duyệt khi có văn bản đồng ý, bằng --despite-terms"
                     )
             return Changes(
@@ -390,7 +399,11 @@ class PriceReleases:
             for _, d in reversed(state.release_decisions)
             if d.action is ReleaseAction.PUBLISH
         )
-        closed = _closed_sources(release, rows, state) or (problems and last != name)
+        closed = (
+            _closed_sources(release, rows, state)
+            or _other_pages(rows, state)
+            or (problems and last != name)
+        )
         return InForce(None if closed else name, name, problems)
 
     # -- Verification --------------------------------------------------------------------------
@@ -451,7 +464,8 @@ class PriceReleases:
             shown.extend(_openable(rows, state, lock))
             if not shown:
                 raise ConflictError(
-                    "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa"
+                    "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa,"
+                    " từ đúng trang của một nguồn đã được duyệt"
                 )
             # A price withdrawn since still shaped the locked release.
             linked = linked_shops(state, state.every_page)
@@ -478,6 +492,11 @@ class PriceReleases:
 def _closed_sources(release: Release, rows: Iterable[Observation], now: LedgerState) -> list[str]:
     sources = {row.source_id for row in rows}
     return sorted(s for s in sources if not rights_allow(s, now, release.rules))
+
+
+def _other_pages(rows: Iterable[Observation], now: LedgerState) -> list[str]:
+    """None in a release built by the present rules; one built by older rules can have some."""
+    return [row.id for row in rows if not now.own_page(row)]
 
 
 def _aged(release: Release, rows: Iterable[Observation], today: str) -> list[str]:
@@ -509,6 +528,8 @@ def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -
     closed = _closed_sources(release, rows, now)
     if closed:
         found.append(f"nguồn không còn được duyệt cho phạm vi này: {', '.join(closed[:5])}")
+    if foreign := _other_pages(rows, now):
+        found.append(f"có quan sát không đọc từ trang của nơi bán: {', '.join(foreign[:5])}")
     if leaks(now):
         found.append("có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng")
     return found
@@ -517,7 +538,8 @@ def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -
 def _openable(
     rows: Iterable[Observation], state: LedgerState, lock: VerificationLock
 ) -> list[Observation]:
-    """New to everyone: hidden until now, seen on or after the day of the lock, still valid."""
+    """New to everyone: hidden until now, seen on or after the day of the lock, still valid, and
+    from the site of a shop whose use was approved. A price that may not be used judges nothing."""
     return [
         row
         for row in rows
@@ -526,6 +548,8 @@ def _openable(
         and row.id not in state.corrections
         and state.owner_of(row.source_id).role is Role.VERIFICATION
         and row.observed_date >= lock.locked_on
+        and state.own_page(row)
+        and state.rights_of(row.source_id)[0] is RightsStatus.APPROVED
     ]
 
 

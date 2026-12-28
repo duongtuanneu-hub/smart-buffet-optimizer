@@ -139,11 +139,17 @@ class PriceImporter:
                 raise ConflictError(
                     "nơi bán đã đổi vai trò; giá cũ chỉ rút lại được, không thay bằng dòng mới"
                 )
-            wrong = [i for i in record_issues(new, None, self._today()) if i.level is Level.ERROR]
+            issues = record_issues(new, None, self._today(), state.sites[new.source_id])
+            wrong = [i for i in issues if i.level is Level.ERROR]
             if wrong:
                 raise ValidationError(wrong[0].code, wrong[0].message)
             if refused := _comes_back(state, known, new, gone=(observation_id, *same)):
                 raise ConflictError(refused.message)
+            if not state.own_page(new):  # stored, it would silently count for nothing
+                raise ConflictError(
+                    "bản thay thế không đọc từ trang đã khai của nơi bán; hãy rút dòng này,"
+                    " rồi nhập giá dưới nơi bán có đúng trang đó"
+                )
             return Changes(
                 observations=(new,),
                 corrections=(Correction(observation_id, new.id, reason), *copies),
@@ -180,8 +186,8 @@ class PriceImporter:
 
         sources = new("nơi bán", batch.sources, state.sources)
         for source in sources:
-            if not source.host:
-                message = "chưa ghi trang web, nên khó biết khi một chủ ở cả hai tập"
+            if not source.site:
+                message = "chưa ghi trang web hợp lệ, nên giá của nơi bán này không được tính"
                 report.issues.append(Issue(Level.WARNING, "no_host", source.id, message))
         groups = self._groups(state, sources, batch, error)
         ingredients = new("nguyên liệu", batch.ingredients, state.ingredients)
@@ -198,10 +204,9 @@ class PriceImporter:
         by_host: dict[str, set[Role]] = {}
         for source in after.sources.values():
             if after.owners.get(source.id, ("",))[-1] in after.groups:
-                host = source.host.removeprefix("www.")
-                by_host.setdefault(host, set()).add(after.owner_of(source.id).role)
+                by_host.setdefault(source.site, set()).add(after.owner_of(source.id).role)
         for source in sources:
-            if source.host and len(by_host.get(source.host.removeprefix("www."), ())) > 1:
+            if source.site and len(by_host.get(source.site, ())) > 1:
                 message = f"{source.host} có nơi bán ở cả hai tập; có giá là bị coi là rò rỉ"
                 report.issues.append(Issue(Level.WARNING, "shared_host", source.id, message))
         for spec in specs:
@@ -369,7 +374,7 @@ class PriceImporter:
                 keys.setdefault(key, (row.id,))
             found[row.id] = row
             spec = state.specs.get(row.spec_id) if row.spec_id else None
-            report.issues += record_issues(row, spec, today, state.sources[row.source_id].host)
+            report.issues += record_issues(row, spec, today, state.sites[row.source_id])
         report.issues += set_issues(found.values(), state)
         return tuple(found.values())
 

@@ -19,7 +19,7 @@ from unittest import mock
 
 from accuracy import price_set
 from smart_buffet import ledger_cli
-from smart_buffet.application.ledger_ports import Changes
+from smart_buffet.application.ledger_ports import Changes, LedgerState
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import ImportBatch, PriceImporter
 from smart_buffet.application.price_releases import PriceReleases
@@ -897,6 +897,155 @@ class ReleaseTests(LedgerCase):
             self.releases.trace("none", RULES)
 
 
+class PageTests(LedgerCase):
+    """The rights of a shop cover its own site only, whatever shop a record names (D-75)."""
+
+    def confirm(self, *shops: str) -> None:
+        self.releases.join_owner(shops, "owner", "", "giấy phép", "PO")
+        self.approve(*shops)
+
+    def publish(self) -> str:
+        name = self.releases.build(READY, "PO").id
+        for action in (ReleaseAction.APPROVE, ReleaseAction.PUBLISH):
+            self.releases.decide(name, action, "ổn", "PO")
+        return name
+
+    def test_a_price_from_a_site_that_forbids_cannot_use_the_rights_of_another_shop(self) -> None:
+        for finding in (TermsFinding.FORBIDS, TermsFinding.NOT_FOUND, TermsFinding.SILENT, None):
+            with self.subTest(finding):
+                self.setUp()
+                other = (check("shop-b", finding),) if finding else ()
+                row = seen("a", "shop-a", 930_000, source_url="https://shop-b.example/product")
+                report = self.add(row, checks=(check("shop-a"), *other))
+                self.assertIn("other_host", {issue.code for issue in report.issues})
+                self.confirm("shop-a")
+                release = self.releases.build(READY, "PO")
+                self.assertIsNone(release.prices[0].price_per_kg)
+                self.assertEqual((), release.evidence)
+                self.assertNotEqual([], self.releases.blockers(release.id))
+                with self.assertRaisesRegex(ConflictError, "BLOCKED"):
+                    self.releases.decide(release.id, ReleaseAction.APPROVE, "x", "PO")
+                self.assertIsNone(self.releases.active().release_id)
+                line = self.releases.trace("S1", READY).lines[0]
+                self.assertEqual((Exclusion.OTHER_PAGE.value,), line.reasons)
+                self.assertEqual((RightsStatus.UNCLEAR, ""), (line.rights, line.rights_evidence))
+                found = quality_report(self.ledger, READY)
+                self.assertEqual((0, 0), (found.passing, found.passing_without_rights))
+                self.assertEqual({Exclusion.OTHER_PAGE.value: 1}, dict(found.reasons))
+                simulated = self.releases.compute(replace(READY, assumed_findings=("silent",)))
+                self.assertEqual((), simulated.evidence)
+
+    def test_one_host_written_in_different_ways_is_one_site(self) -> None:
+        same = {
+            "shop-a.example": "https://SHOP-A.Example/1",
+            "www.shop-a.example": "http://shop-a.example/1",
+            "Shop-A.example.": "https://www.shop-a.example./1",
+            " https://www.shop-a.example/ ": "https://shop-a.example:443/1",
+            "tôm.example": "https://www.xn--tm-8ja.example/1",
+        }
+        other = {
+            "shop-a.example": "https://m.shop-a.example/1",
+            "m.shop-a.example": "https://shop-a.example/1",
+            "example": "https://shop-a.example/1",
+            "shop-a.example ": "https://shop-a.example.shop-b.example/1",
+            "": "https://shop-a.example/1",
+            "   ": "https://shop-a.example/1",
+            "www.": "https://shop-a.example/1",
+            "chưa rõ": "https://shop-a.example/1",
+        }
+        for cases, price in ((same, 500_000), (other, None)):
+            for host, url in cases.items():
+                with self.subTest(host=host, url=url):
+                    self.setUp()
+                    self.add(
+                        seen("a", source_url=url),
+                        sources=(Source("shop-a", "shop-a", host),),
+                        checks=(check("shop-a"),),
+                    )
+                    self.confirm("shop-a")
+                    self.assertEqual(price, self.price(READY))
+
+    def test_a_shop_without_a_site_is_told_so(self) -> None:
+        report = self.add(seen("a"), sources=(Source("shop-a", "shop-a", ""),), checks=())
+        codes = {issue.code for issue in report.issues}
+        self.assertLessEqual({"no_host", "site_unknown"}, codes)
+        self.assertEqual(1, quality_report(self.ledger, RULES).issues["site_unknown"])
+
+    def test_a_second_site_counts_once_it_is_a_source_with_its_own_rights(self) -> None:
+        """The way to confirm that another site belongs to the shop."""
+        sources = (Source("shop-a", "A", "shop-a.example"), Source("a-2", "A", "a-shop.example"))
+        row = seen("a", "a-2", source_url="https://a-shop.example/1")
+        self.add(row, sources=sources, checks=(check("shop-a"), check("a-2")))
+        self.releases.join_owner(["shop-a", "a-2"], "owner", "", "giấy phép", "PO")
+        self.approve("shop-a")
+        self.assertIsNone(self.price(READY))  # one owner, but nobody approved this site
+        self.approve("a-2")
+        name = self.publish()
+        self.assertEqual(name, self.releases.active().release_id)
+        self.assertEqual(500_000, self.ledger.release(name).prices[0].price_per_kg)
+
+    def test_a_restricted_site_stays_restricted_under_another_name(self) -> None:
+        sources = (
+            Source("shop-b", "B", "shop-b.example"),
+            Source("b-2", "B2", "www.SHOP-B.example"),
+        )
+        checks = (check("shop-b", TermsFinding.FORBIDS), check("b-2"))
+        self.add(
+            seen("b", "b-2", source_url="https://shop-b.example/1"), sources=sources, checks=checks
+        )
+        self.assertIs(RightsStatus.RESTRICTED, self.ledger.state().rights_of("b-2")[0])
+        with self.assertRaisesRegex(ConflictError, "despite-terms"):
+            self.approve("b-2")
+        simulated = self.releases.compute(replace(RULES, assumed_findings=("silent",)))
+        self.assertEqual((), simulated.evidence)
+        written = (["b-2"], RightsStatus.APPROVED, RightsScope.LOCAL, "thư đồng ý", "PO")
+        self.releases.decide_rights(*written, despite_terms=True)
+        self.assertEqual(500_000, self.price())
+        # What is learnt about the site later cancels that, whichever name it is recorded under.
+        self.releases.decide_rights(
+            ["shop-b"], RightsStatus.RESTRICTED, RightsScope.NONE, "thư từ chối", "PO"
+        )
+        self.assertIsNone(self.price())
+
+    def test_a_published_release_is_out_of_force_when_a_neighbour_is_restricted(self) -> None:
+        sources = tuple(Source(n, n, "shop-a.example") for n in ("shop-a", "a-2"))
+        self.add(seen("a"), sources=sources, checks=(check("shop-a"), check("a-2")))
+        self.confirm("shop-a")
+        name = self.publish()
+        self.assertEqual(name, self.releases.active().release_id)
+        self.add(sources=sources, checks=(check("a-2", TermsFinding.FORBIDS),))
+        self.assertIsNone(self.releases.active().release_id)
+        self.assertIn("không còn được duyệt", " ".join(self.releases.blockers(name)))
+
+    def test_a_correction_cannot_move_a_price_to_another_site(self) -> None:
+        self.add(seen("a"))
+        self.confirm("shop-a")
+        elsewhere = seen("a2", source_url="https://shop-b.example/1")
+        with self.assertRaisesRegex(ConflictError, "trang đã khai"):
+            self.importer.correct("a", elsewhere, "x", "PO")
+        self.assertEqual({}, self.ledger.state().corrections)
+        self.assertEqual(500_000, self.price())
+        self.importer.correct("a", seen("a3", price=400_000), "gõ sai", "PO")
+        self.assertEqual(400_000, self.price())
+
+    def test_a_quarantined_price_can_be_corrected_to_the_right_page(self) -> None:
+        self.add(seen("a", source_url="https://news.example/1"))
+        self.confirm("shop-a")
+        self.assertIsNone(self.price())
+        self.importer.correct("a", seen("a2"), "đọc lại ở trang nơi bán", "PO")
+        self.assertEqual(500_000, self.price())
+
+    def test_a_release_published_under_older_rules_is_out_of_force(self) -> None:
+        self.add(seen("a", source_url="https://shop-b.example/1"))
+        self.confirm("shop-a")
+        with mock.patch.object(LedgerState, "own_page", lambda state, row: True):
+            name = self.publish()
+            self.assertEqual(name, self.releases.active().release_id)
+        found = self.releases.active()
+        self.assertEqual((None, name), (found.release_id, found.published))
+        self.assertIn("không đọc từ trang", " ".join(found.problems))
+
+
 class VerificationTests(LedgerCase):
     """New shops get their role from a hash, before any of their prices is stored."""
 
@@ -908,9 +1057,14 @@ class VerificationTests(LedgerCase):
         self.judge = next(n for n in names if role_by_hash(n, 0.3) is Role.VERIFICATION)
         self.other = next(n for n in names if role_by_hash(n, 0.3) is Role.CALIBRATION)
         self.new = (self.judge, self.other)
+        self.hosts: dict[str, str] = {}  # of shops that are not at <name>.example
 
     def add_new(self, *rows: Observation):
-        changes = {"legacy_roles": False, "verification_share": 0.3}
+        changes = {
+            "legacy_roles": False,
+            "verification_share": 0.3,
+            "sources": tuple(Source(n, n, self.hosts.get(n, f"{n}.example")) for n in self.new),
+        }
         return self.importer.run(batch(*rows, shops=self.new, **changes), "test")
 
     def lock(self):
@@ -947,6 +1101,9 @@ class VerificationTests(LedgerCase):
         with self.assertRaisesRegex(ConflictError, "chưa có quan sát"):
             self.releases.open_verification(lock.id, "đánh giá", "PO")
         self.add_new(seen("late", self.judge))
+        with self.assertRaisesRegex(ConflictError, "nguồn đã được duyệt"):  # D-75
+            self.releases.open_verification(lock.id, "đánh giá", "PO")
+        self.approve(self.judge)
         shown = self.releases.open_verification(lock.id, "đánh giá", "PO")
         self.assertEqual(["late"], [row.id for row in shown])
         self.assertEqual("open_verification", self.ledger.events()[-1].kind)
@@ -961,6 +1118,7 @@ class VerificationTests(LedgerCase):
         first = self.lock()
         second = self.releases.lock(first.release_id, '{"MAE": "< 5%"}', "PO")
         self.add_new(seen("v", self.judge))
+        self.approve(self.judge)
         self.releases.open_verification(first.id, "x", "PO")
         with self.assertRaises(ConflictError):
             self.releases.open_verification(second.id, "x", "PO")
@@ -1096,14 +1254,16 @@ class VerificationTests(LedgerCase):
             seen("before", self.judge, observed_date="2026-12-27"),
             seen("wrong", self.judge),
             seen("good", self.judge),
+            seen("elsewhere", self.judge, source_url="https://news.example/1"),
         )
         self.importer.correct("wrong", None, "x", "PO")
+        self.approve(self.judge)
         shown = self.releases.open_verification(lock.id, "x", "PO")
         self.assertEqual(["good"], [row.id for row in shown])
         lines = {line.observation.id: line for line in self.releases.trace("S1", RULES).lines}
         self.assertEqual(
-            {"before": False, "wrong": False, "good": True},
-            {name: lines[name].price_visible for name in ("before", "wrong", "good")},
+            {"before": False, "wrong": False, "good": True, "elsewhere": False},
+            {n: lines[n].price_visible for n in ("before", "wrong", "good", "elsewhere")},
         )
 
     def test_a_page_shared_by_both_sets_is_a_leak_until_it_is_settled(self) -> None:
@@ -1170,9 +1330,11 @@ class VerificationTests(LedgerCase):
                 ]
                 empty, judge = judges[:2]
                 self.new = (empty, judge, self.other)
-                self.add_new()
-                self.approve(self.other)
                 page = {"source_url": "https://shared.example/1"} if link == "page" else {}
+                if page:
+                    self.hosts = {judge: "shared.example", self.other: "www.shared.example"}
+                self.add_new()
+                self.approve(self.other, judge)
                 self.add_new(seen("c", self.other, **page))
                 lock = self.lock()  # built from the price of `other`
                 if link == "owner":
@@ -1412,6 +1574,25 @@ class ExistingDataTests(LedgerCase):
         found = quality_report(self.ledger, RULES)
         self.assertEqual((0, 0), (found.passing, found.specs_priced))
         self.assertNotIn("approved", found.rights)
+
+    def test_prices_read_in_a_newspaper_are_not_those_of_the_shop(self) -> None:
+        """PC041 names a shop but was read elsewhere; the shop of PC042 and PC045 has no site."""
+        state = self.ledger.state()
+        rows = {row.id: row for row in self.ledger.observations() if not state.own_page(row)}
+        self.assertEqual({"PC041", "PC042", "PC045"}, set(rows))
+        self.assertEqual({"baolamdong.vn"}, {row.page_host for row in rows.values()})
+        shops = sorted({row.source_id for row in rows.values()})
+        self.releases.decide_rights(
+            shops, RightsStatus.APPROVED, RightsScope.LOCAL, "thử", "PO", despite_terms=True
+        )
+        lines = {
+            line.observation.id: line
+            for spec in {row.spec_id for row in rows.values()}
+            for line in self.releases.trace(spec, RULES).lines
+        }
+        for name in rows:
+            self.assertFalse(lines[name].counted)
+            self.assertIn(Exclusion.OTHER_PAGE.value, lines[name].reasons)
 
     def test_the_same_rows_and_prices_as_price_set_v2(self) -> None:
         rules = replace(RULES, assumed_findings=("not_found", "silent"))

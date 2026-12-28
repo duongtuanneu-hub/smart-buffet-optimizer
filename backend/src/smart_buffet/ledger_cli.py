@@ -174,7 +174,7 @@ class _Commands:
             "\nVì sao không được tính (mỗi dòng một lý do, quyền sau cùng):", found.reasons
         )
         _print_counts("\nĐiểm yếu của dữ liệu:", found.issues)
-        for code in ("conflict", "outlier", "duplicate", "other_host"):
+        for code in ("other_host", "site_unknown", "conflict", "outlier", "duplicate"):
             for issue in found.examples.get(code, []):
                 _say(f"  {issue.where}: {issue.message}")
         for leak in found.leaks:
@@ -401,7 +401,15 @@ def _print_issues(issues: Sequence[Issue]) -> None:
         _say(f"... và {len(errors) - SHOWN} lỗi nữa")
     warnings = [issue for issue in issues if issue.level is Level.WARNING]
     _print_counts("Cảnh báo, vẫn được lưu:", Counter(f"{i.code}" for i in warnings))
-    told = ("shared_host", "like_rejected", "conflict", "outlier", "duplicate")
+    told = (
+        "other_host",
+        "no_host",
+        "shared_host",
+        "like_rejected",
+        "conflict",
+        "outlier",
+        "duplicate",
+    )
     for issue in sorted((i for i in warnings if i.code in told), key=lambda i: told.index(i.code))[
         :SHOWN
     ]:

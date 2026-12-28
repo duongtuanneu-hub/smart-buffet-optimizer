@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Protocol
 
 from smart_buffet.domain.price_ledger import (
@@ -93,7 +95,46 @@ class LedgerState:
         wrong = any(review.verdict is Verdict.MISMATCH for review in reviews[-1:])
         return wrong or observation_id in self.corrections
 
+    @cached_property
+    def sites(self) -> dict[str, str]:
+        """The site of each source, empty when it has none."""
+        return {source.id: source.site for source in self.sources.values()}
+
+    @cached_property
+    def _neighbours(self) -> dict[str, tuple[str, ...]]:
+        """For each source, the others on the same site."""
+        shops: dict[str, list[str]] = defaultdict(list)
+        for source, site in self.sites.items():
+            shops[site].append(source)
+        return {
+            source: tuple(other for other in shops[site] if site and other != source)
+            for source, site in self.sites.items()
+        }
+
+    def own_page(self, row: Observation) -> bool:
+        """Whether a price was read on the site its shop declared. The rights cover no other."""
+        site = self.sites[row.source_id]
+        return bool(site) and row.page_host == site
+
+    def restricted_neighbours(self, source_id: str) -> list[str]:
+        """Sources on the same site that may not be used: the terms belong to the site."""
+        return [
+            other
+            for other in self._neighbours[source_id]
+            if self._own_rights(other)[0] is RightsStatus.RESTRICTED
+        ]
+
     def rights_of(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
+        """A site that was restricted stays so under another name, until the owner decides anew."""
+        decisions = self.decisions.get(source_id)
+        decided = decisions[-1][0] if decisions else 0
+        for other in self.restricted_neighbours(source_id):
+            known = (*self.checks.get(other, ())[-1:], *self.decisions.get(other, ())[-1:])
+            if max(event for event, _ in known) > decided:
+                return RightsStatus.RESTRICTED, RightsScope.NONE
+        return self._own_rights(source_id)
+
+    def _own_rights(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
         checks, decisions = self.checks.get(source_id), self.decisions.get(source_id)
         return rights_status(checks[-1] if checks else None, decisions[-1] if decisions else None)
 
