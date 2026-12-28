@@ -1,0 +1,65 @@
+name: Frontend
+
+on:
+  pull_request:
+    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", ".github/workflows/frontend.yml"]
+  push:
+    branches: [main]
+    paths: ["frontend/**", "backend/src/**", ".github/workflows/frontend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  web:
+    name: Types, tests, build and browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -c requirements.lock -e ".[api]"
+        working-directory: backend
+      - name: Install (first run writes the lock file)
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run api:types
+      - run: npm run typecheck
+        if: always()
+      - run: npm run lint
+        if: always()
+      - run: npm test
+        if: always()
+      - run: npx vite build
+        id: build
+        if: always()
+      - run: npx playwright install --with-deps chromium
+        if: always() && steps.build.outcome == 'success'
+      - run: npm run e2e
+        if: always() && steps.build.outcome == 'success'
+        env:
+          SBO_PYTHON: python
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: frontend
+          retention-days: 7
+          path: |
+            frontend/package-lock.json
+            frontend/src/api/schema.d.ts
+            frontend/shots
+            frontend/playwright-report

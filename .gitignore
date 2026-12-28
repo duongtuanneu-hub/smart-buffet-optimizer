@@ -123,3 +123,4 @@ prototypes/concept-d-culinary/art/inbox/
 
 # --- Bản build của giao diện, tạo bằng npm run build ---
 backend/src/smart_buffet/web/
+frontend/shots/
