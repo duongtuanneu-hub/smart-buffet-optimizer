@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
@@ -40,6 +41,8 @@ from smart_buffet.domain.models import (
 from smart_buffet.infrastructure.migrations import migrate
 
 BUSY_TIMEOUT_S = 5.0
+# Closing a new file drops every lock this process has on it, so threads create one at a time.
+_OPENING = threading.Lock()
 _BUSY_CODES = (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
 
 
@@ -85,6 +88,11 @@ class SqliteRestaurants:
     @classmethod
     def open(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqliteRestaurants:
         """Never deletes or resets an existing file."""
+        with _OPENING:
+            return cls._open(path, busy_timeout_s)
+
+    @classmethod
+    def _open(cls, path: Path, busy_timeout_s: float) -> SqliteRestaurants:
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             # A new file is empty and only its owner may read it; SQLite gives the files it adds

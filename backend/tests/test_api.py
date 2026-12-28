@@ -380,6 +380,32 @@ class BadInput(ApiCase):
                     json={"precooked_price_per_kg": wrong},
                 )
 
+    def test_errors_and_contract_tell_what_can_be_erased(self):
+        path = "restaurants/mau/dishes/ghe"
+        error = self.error("PATCH", path, 422, "validation_error", json={"edible_ratio": None})
+        self.assertIn("edible_ratio", error["message"])
+        self.error("PATCH", path, 422, "validation_error", content=b"{")
+        spec = self.ok("GET", "http://127.0.0.1:8000/openapi.json")
+        fields = spec["components"]["schemas"]["DishPatch"]["properties"]
+        erasable = {n for n, f in fields.items() if {"type": "null"} in f["anyOf"]}
+        self.assertEqual(
+            erasable, {"price_per_kg", "precooked_price_per_kg", "portion_g", "max_portions"}
+        )
+
+    def test_the_live_price_note_only_shows_when_it_is_true(self):
+        body = {**TICKET, "style": "max_value", "profile": {"capacity_g": 800}}
+
+        def warned():
+            notes = self.ok("POST", "advice", json=body)["evaluation"]["notes"]
+            return any("hàng hấp sẵn" in note for note in notes)
+
+        self.assertTrue(warned())
+        for dish in ("ghe", "cua"):
+            self.ok(
+                "PATCH", f"restaurants/mau/dishes/{dish}", json={"precooked_price_per_kg": 900_000}
+            )
+        self.assertFalse(warned())
+
     def test_unreadable_bodies(self):
         headers = {"content-type": "application/json"}
         for content in (b"{", b"", b"[" * 100_000, b'{"name": NaN}', b"\xff\xfe"):
