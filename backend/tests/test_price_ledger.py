@@ -1,0 +1,1042 @@
+"""The price ledger: what goes in stays as it was, and only what may be used gives a price."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+import shutil
+import sqlite3
+import stat
+import tempfile
+import threading
+import unittest
+from contextlib import closing, redirect_stderr, redirect_stdout
+from dataclasses import replace
+from pathlib import Path
+from unittest import mock
+
+from accuracy import price_set
+from smart_buffet import ledger_cli
+from smart_buffet.application.ledger_ports import Changes
+from smart_buffet.application.ledger_quality import quality_report
+from smart_buffet.application.price_import import ImportBatch, PriceImporter
+from smart_buffet.application.price_releases import PriceReleases
+from smart_buffet.domain.errors import (
+    ConflictError,
+    NotFoundError,
+    StorageBusyError,
+    StorageError,
+    ValidationError,
+)
+from smart_buffet.domain.price_ledger import (
+    Exclusion,
+    Ingredient,
+    IngredientSpec,
+    Observation,
+    OwnerStatus,
+    ReadMethod,
+    ReadStatus,
+    ReleaseAction,
+    ReleaseRules,
+    RightsCheck,
+    RightsScope,
+    RightsStatus,
+    Role,
+    RoleBasis,
+    Source,
+    TermsFinding,
+    Verdict,
+    broken_rules,
+    role_by_hash,
+)
+from smart_buffet.infrastructure.ledger_backup import back_up, refuse_repository, restore, verify
+from smart_buffet.infrastructure.ledger_files import (
+    OBSERVATION_COLUMNS,
+    RIGHTS_COLUMNS,
+    read_manifest,
+)
+from smart_buffet.infrastructure.sqlite import SqliteRestaurants
+from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+
+DATA = Path(__file__).resolve().parents[2] / "docs/accuracy/data"
+MANIFEST = DATA / "ledger/manifest.json"
+TODAY = "2026-12-28"
+RULES = ReleaseRules(as_of=TODAY)
+READY = ReleaseRules(as_of=TODAY, min_groups=1, max_age_days=30)
+SHRIMP = IngredientSpec("S1", "shrimp", "sống, 20-35 con/kg", ("live",), 20, 35, "con_per_kg")
+
+
+def seen(name: str = "o1", source: str = "shop-a", price: float | None = 500_000, **changes):
+    values = {
+        "id": name,
+        "source_id": source,
+        "ingredient_id": "shrimp",
+        "spec_id": "S1",
+        "role": Role.CALIBRATION,
+        "status": ReadStatus.READ,
+        "product_name": f"Tôm sú {name}",
+        "form": "live",
+        "size_low": 24,
+        "size_high": 28,
+        "size_unit": "con_per_kg",
+        "matches_spec": True,
+        "species": "tom_su",
+        "grade": "",
+        "area": "Hà Nội",
+        "price_quote": "x",
+        "price": price,
+        "currency": "VND",
+        "quantity": 1,
+        "unit": "kg",
+        "unit_explicit": True,
+        "piece_g_low": None,
+        "piece_g_high": None,
+        "several_prices_unclear": False,
+        "promo": False,
+        "in_stock": "yes",
+        "price_type": "retail",
+        "source_url": f"https://{source}.example/{name}",
+        "posted_date": "",
+        "observed_date": TODAY,
+        "read_method": ReadMethod.DIRECT,
+    }
+    return Observation(**{**values, **changes})
+
+
+def check(source: str, finding: TermsFinding = TermsFinding.SILENT, day: str = TODAY):
+    return RightsCheck(source, finding, "allows", "", "", "", day)
+
+
+def batch(*rows: Observation, shops=("shop-a", "shop-b", "shop-c"), **changes) -> ImportBatch:
+    values = {
+        "name": "test",
+        "ingredients": (Ingredient("shrimp", "Tôm"),),
+        "specs": (SHRIMP,),
+        "sources": tuple(Source(s, s, f"{s}.example") for s in shops),
+        "checks": tuple(check(s) for s in shops),
+        "observations": rows,
+        "legacy_roles": True,
+    }
+    return ImportBatch(**{**values, **changes})
+
+
+class LedgerCase(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.path = self.folder / "ledger.sqlite3"
+        self.ledger = SqlitePriceLedger.create(self.path)
+        self.importer = PriceImporter(self.ledger, lambda: TODAY)
+        self.releases = PriceReleases(self.ledger)
+
+    def add(self, *rows: Observation, **changes):
+        report = self.importer.run(batch(*rows, **changes), "test")
+        self.assertEqual([], report.errors)
+        return report
+
+    def approve(self, *shops: str, scope: RightsScope = RightsScope.LOCAL) -> None:
+        self.releases.decide_rights(shops, RightsStatus.APPROVED, scope, "đã hỏi", "PO")
+
+    def sql(self, statement: str, *values: object) -> list[tuple]:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            return connection.execute(statement, values).fetchall()
+
+    def price(self, rules: ReleaseRules = RULES) -> float | None:
+        return self.releases.compute(rules).prices[0].price_per_kg
+
+
+class SchemaTests(LedgerCase):
+    def test_app_and_ledger_refuse_each_others_files(self) -> None:
+        with self.assertRaises(StorageError):
+            SqliteRestaurants.open(self.path)
+        app = self.folder / "app.sqlite3"
+        SqliteRestaurants.open(app)
+        with self.assertRaises(StorageError):
+            SqlitePriceLedger.open(app)
+
+    def test_only_the_owner_can_read_the_file(self) -> None:
+        self.assertEqual(0o600, stat.S_IMODE(self.path.stat().st_mode))
+
+    def test_opening_does_not_create(self) -> None:
+        with self.assertRaises(NotFoundError):
+            SqlitePriceLedger.open(self.folder / "none.sqlite3")
+        self.assertFalse((self.folder / "none.sqlite3").exists())
+
+    def test_every_table_refuses_update_delete_and_replace(self) -> None:
+        self.add(seen("o1"), seen("o2"), seen("o3", "shop-b"))
+        self.approve("shop-a", "shop-b")
+        self.releases.join_owner(["shop-c"], "owner-c", "", "giấy phép", "PO")
+        self.importer.correct("o1", seen("o1b"), "gõ sai", "PO")
+        self.releases.review("o2", Verdict.MATCH, "", "PO")
+        release = self.releases.build(READY, "PO")
+        self.sql_state_rows(release.id)
+        tables = [
+            name for (name,) in self.sql("SELECT name FROM sqlite_master WHERE type = 'table'")
+        ]
+        self.assertEqual(20, len(tables))
+        for table in tables:
+            with self.subTest(table):
+                self.assertTrue(self.sql(f"SELECT 1 FROM {table} LIMIT 1"), "no row to try")
+                column = self.sql(f"SELECT name FROM pragma_table_info('{table}')")[0][0]
+                for statement in (
+                    f"UPDATE {table} SET {column} = {column}",
+                    f"DELETE FROM {table}",
+                    f"INSERT OR REPLACE INTO {table} SELECT * FROM {table}",
+                ):
+                    with self.assertRaises(sqlite3.IntegrityError):
+                        self.sql(statement)
+        self.assertEqual([], self.ledger.damage())
+
+    def sql_state_rows(self, release_id: str) -> None:
+        """Rows for the tables the use cases of this test do not reach."""
+        now = self.sql("SELECT max(id) FROM ledger_events")[0][0]
+        digest = self.sql("SELECT content_hash FROM price_releases")[0][0]
+        self.sql("INSERT INTO restaurants VALUES ('r', 'R', ?)", now)
+        self.sql("INSERT INTO dishes VALUES ('d', 'r', 'D', ?)", now)
+        self.sql("INSERT INTO dish_ingredients VALUES ('d', 'shrimp', 'raw', NULL, ?)", now)
+        self.sql(
+            "INSERT INTO release_decisions VALUES (?, 'revoke', ?, 'x', ?)", release_id, digest, now
+        )
+        self.sql(
+            "INSERT INTO verification_locks VALUES ('l', ?, ?, 'd', '{}', ?)",
+            release_id,
+            digest,
+            now,
+        )
+        self.sql("INSERT INTO verification_openings VALUES ('l', 1, 'x', ?)", now)
+
+    def test_a_failed_migration_leaves_the_file_as_it_was(self) -> None:
+        from smart_buffet.infrastructure import sqlite_ledger
+        from smart_buffet.infrastructure.migrations import migrate
+
+        steps = sqlite_ledger.load_migrations(sqlite_ledger.MIGRATIONS)
+        steps = [*steps, "CREATE TABLE extra (a);\nSELECT nothing FROM nowhere;\n"]
+        with (
+            closing(sqlite3.connect(self.path, isolation_level=None)) as connection,
+            self.assertRaises(sqlite3.Error),
+        ):
+            migrate(connection, steps, sqlite_ledger.APPLICATION_ID)
+        self.assertEqual([(1,)], self.sql("PRAGMA user_version"))
+        self.assertEqual([], self.sql("SELECT 1 FROM sqlite_master WHERE name = 'extra'"))
+        self.assertEqual([], SqlitePriceLedger.open(self.path).damage())
+
+    def test_a_release_is_sealed(self) -> None:
+        self.add(seen())
+        release = self.releases.build(RULES, "PO")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "sealed"):
+            self.sql("INSERT INTO release_evidence VALUES (?, 'S1', 'o1', 'shop-a', 1)", release.id)
+
+    def test_rows_cannot_be_slipped_into_an_old_event(self) -> None:
+        self.add(seen("o1"))
+        self.add(seen("o2"))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "newest event"):
+            self.sql("INSERT INTO ingredients VALUES ('late', 'Late', 'x', 1)")
+
+    def test_damage_is_found_when_the_guards_are_taken_away(self) -> None:
+        self.add(seen())
+        self.sql("DROP TRIGGER price_observations_no_update")
+        self.assertEqual(1, len(self.ledger.damage()))
+        self.sql("UPDATE price_observations SET price = 1")
+        self.assertTrue(any("o1" in line for line in self.ledger.damage()))
+
+
+class ImportTests(LedgerCase):
+    def test_importing_twice_adds_nothing(self) -> None:
+        self.add(seen("o1"), seen("o2"))
+        again = self.add(seen("o1"), seen("o2"))
+        self.assertIsNone(again.event)
+        self.assertEqual(({}, 2), (again.added, again.unchanged))
+        self.assertEqual(1, len(self.ledger.events()))
+
+    def test_a_dry_run_checks_and_stores_nothing(self) -> None:
+        report = self.importer.run(batch(seen()), "test", dry_run=True)
+        self.assertEqual((None, 1), (report.event, report.added["observations"]))
+        self.assertEqual(0, self.ledger.state().event)
+
+    def test_one_bad_row_stops_the_whole_batch(self) -> None:
+        for bad in (
+            seen("bad", "nowhere"),
+            seen("bad", spec_id="S9"),
+            seen("bad", observed_date="2027-01-01"),
+            seen("bad", quantity=None),
+            seen("bad", form="raw"),
+            seen("bad", source_url="file:///etc/passwd"),
+            seen("bad", source_url="https://user:pass@shop-a.example/"),
+        ):
+            with self.subTest(bad):
+                report = self.importer.run(batch(seen("good"), bad), "test")
+                self.assertTrue(report.errors)
+                self.assertEqual(0, self.ledger.state().event)
+
+    def test_a_crash_while_writing_leaves_nothing(self) -> None:
+        def broken(state, known):
+            return Changes(ingredients=(Ingredient("a", "A"),), owners=(("nobody", "none"),))
+
+        with self.assertRaises(ConflictError):
+            self.ledger.append("import", "test", "", broken)
+        self.assertEqual({}, self.ledger.state().ingredients)
+        self.assertEqual([], self.ledger.events())
+
+    def test_a_known_identifier_never_changes_its_content(self) -> None:
+        self.add(seen("o1", price=500_000))
+        report = self.importer.run(batch(seen("o1", price=400_000)), "test")
+        self.assertEqual(["changed"], [issue.code for issue in report.errors])
+        self.assertEqual(500_000, self.ledger.observation("o1").price)
+        # Nor may a specification or a shop start to mean something else.
+        other = batch(specs=(replace(SHRIMP, size_high=50),))
+        self.assertEqual(["changed"], [i.code for i in self.importer.run(other, "test").errors])
+
+    def test_poor_values_are_stored_and_reported(self) -> None:
+        report = self.add(
+            seen("none", price=None, status=ReadStatus.PAGE_GONE, read_method=ReadMethod.NOT_READ),
+            seen("unit", unit="", quantity=None, unit_explicit=False),
+            seen("size", size_low=None, size_high=None, size_unit=""),
+            seen("what", spec_id=None, species="UNKNOWN", form="unspecified"),
+            seen("dollar", currency="USD"),
+        )
+        codes = {issue.code for issue in report.issues}
+        self.assertLessEqual(
+            {"no_price", "no_unit", "size_unknown", "spec_unknown", "species_unknown"}
+            | {"form_unknown", "currency"},
+            codes,
+        )
+        self.assertIsNone(self.ledger.observation("none").price)
+        self.assertEqual(5, sum(1 for _ in self.ledger.observations()))
+
+    def test_duplicates_are_kept_but_count_once(self) -> None:
+        same = {"product_name": "Tôm", "source_url": "https://shop-a.example/x"}
+        report = self.add(
+            seen("o1", price=100_000, **same), seen("o2", price=100_000, **same), seen("o3")
+        )
+        self.assertIn("duplicate", {issue.code for issue in report.issues})
+        self.approve("shop-a")
+        release = self.releases.compute(RULES)
+        self.assertEqual(
+            (2, 300_000), (release.prices[0].observations, release.prices[0].price_per_kg)
+        )
+
+    def test_conflicts_and_outliers_only_warn(self) -> None:
+        rows = [seen(f"o{i}", price=500_000) for i in range(4)] + [seen("far", price=2_000_000)]
+        same = [
+            seen(f"c{i}", price=p, product_name="Tôm X") for i, p in enumerate((400_000, 600_000))
+        ]
+        codes = [i.code for i in self.add(*rows, *same).issues]
+        self.assertEqual((1, 1), (codes.count("outlier"), codes.count("conflict")))
+        self.approve("shop-a")
+        self.assertEqual(7, self.releases.compute(RULES).prices[0].observations)
+
+    def test_messages_never_repeat_a_price(self) -> None:
+        report = self.add(
+            seen("o1", price=123_457), seen("o2", price=9_876_543, product_name="Tôm sú o1")
+        )
+        self.assertNotRegex(" ".join(i.message for i in report.issues), "123.?457|9.?876.?543")
+
+    def test_concurrent_imports_do_not_lose_rows(self) -> None:
+        self.add()
+        failures = []
+
+        def work(n: int) -> None:
+            try:
+                rows = [seen(f"t{n}-{i}", "shop-a") for i in range(20)]
+                PriceImporter(SqlitePriceLedger.open(self.path), lambda: TODAY).run(
+                    batch(*rows), "t"
+                )
+            except Exception as error:
+                failures.append(error)
+
+        threads = [threading.Thread(target=work, args=(n,)) for n in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual([], failures)
+        self.assertEqual(120, sum(1 for _ in self.ledger.observations()))
+        self.assertEqual([], self.ledger.damage())
+
+    def test_a_writer_that_waits_too_long_says_so_and_readers_go_on(self) -> None:
+        self.add(seen())
+        with closing(sqlite3.connect(self.path, isolation_level=None)) as other:
+            other.execute("BEGIN IMMEDIATE")
+            impatient = SqlitePriceLedger(self.path, busy_timeout_s=0.05)
+            with self.assertRaises(StorageBusyError):
+                PriceImporter(impatient, lambda: TODAY).run(batch(seen("o2")), "test")
+            self.assertEqual("o1", impatient.observation("o1").id)
+
+
+class CorrectionTests(LedgerCase):
+    def test_a_correction_replaces_without_erasing(self) -> None:
+        self.add(seen("o1", price=500_000))
+        self.approve("shop-a")
+        before = self.releases.build(RULES, "PO")
+        self.importer.correct("o1", seen("o1b", price=300_000), "gõ sai", "PO")
+        self.assertEqual(300_000, self.price())
+        self.assertEqual(500_000, self.ledger.observation("o1").price)
+        # The old release still says what it said and can still be worked out again.
+        self.assertTrue(self.releases.reproduces(before.id))
+        self.assertEqual(before, self.ledger.release(before.id))
+        with self.assertRaises(ConflictError):
+            self.importer.correct("o1", seen("o1c"), "lần nữa", "PO")
+        self.importer.correct("o1b", seen("o1c", price=200_000), "lần nữa", "PO")
+        self.assertEqual(200_000, self.price())
+        self.assertEqual(1, self.releases.compute(RULES).prices[0].observations)
+
+    def test_a_withdrawn_price_leaves_no_price(self) -> None:
+        self.add(seen("o1"))
+        self.approve("shop-a")
+        self.importer.correct("o1", None, "trang sai", "PO")
+        price = self.releases.compute(RULES).prices[0]
+        self.assertEqual((None, "không có quan sát đạt"), (price.price_per_kg, price.note))
+
+    def test_a_replacement_comes_from_the_same_shop_and_must_be_valid(self) -> None:
+        self.add(seen("o1"), seen("o2", "shop-b"))
+        for wrong in (seen("n1", "shop-b"), seen("n1", observed_date="2027-01-01")):
+            with self.assertRaises(ValidationError):
+                self.importer.correct("o1", wrong, "x", "PO")
+        with self.assertRaises(ConflictError):
+            self.importer.correct("o1", seen("o2"), "x", "PO")
+        with self.assertRaises(ValidationError):
+            self.importer.correct("none", None, "x", "PO")
+
+
+class RightsTests(LedgerCase):
+    def test_nothing_is_priced_until_the_owner_approves(self) -> None:
+        self.add(seen("a", "shop-a"), checks=(check("shop-a", TermsFinding.PERMITS),))
+        self.assertIsNone(self.price())
+        self.approve("shop-a")
+        self.assertEqual(500_000, self.price())
+
+    def test_each_state_is_told_apart(self) -> None:
+        self.add(
+            seen("a"),
+            checks=(check("shop-a", TermsFinding.FORBIDS), check("shop-b", TermsFinding.NOT_FOUND)),
+        )
+        state = self.ledger.state()
+        self.assertEqual(
+            [RightsStatus.RESTRICTED, RightsStatus.UNCLEAR, RightsStatus.UNCHECKED],
+            [state.rights_of(s)[0] for s in ("shop-a", "shop-b", "shop-c")],
+        )
+        with self.assertRaises(ConflictError):  # nobody has read its terms
+            self.approve("shop-c")
+
+    def test_a_newer_check_cancels_the_approval(self) -> None:
+        self.add(seen("a"))
+        self.approve("shop-a")
+        self.add(checks=(check("shop-a", TermsFinding.SILENT, "2026-12-27"),))
+        self.assertIsNone(self.price())
+        # But importing the old file again is not a newer check.
+        self.approve("shop-a")
+        self.add(seen("a"))
+        self.assertEqual(500_000, self.price())
+
+    def test_local_approval_does_not_allow_a_public_release(self) -> None:
+        self.add(seen("a"))
+        self.approve("shop-a")
+        public = replace(RULES, scope=RightsScope.PUBLIC.value)
+        self.assertIsNone(self.price(public))
+        self.approve("shop-a", scope=RightsScope.PUBLIC)
+        self.assertEqual((500_000, 500_000), (self.price(public), self.price()))
+
+    def test_a_simulation_never_includes_a_shop_that_forbids(self) -> None:
+        self.add(seen("a"), checks=(check("shop-a", TermsFinding.FORBIDS),))
+        with self.assertRaises(ValidationError):
+            self.price(replace(RULES, assumed_findings=("forbids",)))
+        self.assertIsNone(self.price(replace(RULES, assumed_findings=("silent", "not_found"))))
+
+
+class RuleTests(unittest.TestCase):
+    def test_each_rule(self) -> None:
+        cases = {
+            Exclusion.UNREAD: {"price": None},
+            Exclusion.NOT_RETAIL: {"price_type": "wholesale"},
+            Exclusion.UNIT: {"unit_explicit": False},
+            Exclusion.CURRENCY: {"currency": "USD"},
+            Exclusion.PIECE: {"piece_g_low": 10, "piece_g_high": 20},
+            Exclusion.SEVERAL: {"several_prices_unclear": True},
+            Exclusion.OTHER_KIND: {"matches_spec": False},
+            Exclusion.SPECIES_UNKNOWN: {"species": "UNKNOWN"},
+            Exclusion.OTHER_SPECIES: {"species": "khac"},
+            Exclusion.GRADE: {"grade": "UNKNOWN"},
+            Exclusion.FORM_UNKNOWN: {"form": "unspecified"},
+            Exclusion.OTHER_FORM: {"form": "frozen"},
+            Exclusion.SIZE_UNKNOWN: {"size_low": None, "size_high": None, "size_unit": ""},
+            Exclusion.OTHER_SIZE: {"size_low": 40, "size_high": 50},
+            Exclusion.FUTURE: {"observed_date": "2026-12-29"},
+            Exclusion.EXPIRED: {"observed_date": "2026-12-20"},
+        }
+        spec = replace(SHRIMP, species="tom_su", grade="lon")
+        rules = ReleaseRules(as_of=TODAY, max_age_days=7)
+        self.assertEqual([], broken_rules(seen(grade="lon"), spec, rules))
+        for reason, change in cases.items():
+            with self.subTest(reason):
+                row = seen(**{"grade": "lon", **change})
+                self.assertEqual([reason], broken_rules(row, spec, rules))
+        self.assertEqual([Exclusion.SPEC_UNKNOWN], broken_rules(seen(), None, rules))
+
+    def test_without_a_limit_no_price_expires(self) -> None:
+        self.assertEqual([], broken_rules(seen(observed_date="2020-01-01"), SHRIMP, RULES))
+
+    def test_the_conversion_is_written_out(self) -> None:
+        row = seen(price=1_250_000, quantity=500, unit="g")
+        self.assertEqual("1250000 VND / 500 g × 1000 = 2500000 VND/kg", row.conversion)
+
+    def test_a_role_depends_on_the_name_only(self) -> None:
+        roles = [role_by_hash(f"shop-{i}", 0.3) for i in range(2000)]
+        self.assertAlmostEqual(0.3, roles.count(Role.VERIFICATION) / 2000, delta=0.04)
+        self.assertEqual(role_by_hash("ABC", 0.5), role_by_hash("abc", 0.5))
+
+
+class ReleaseTests(LedgerCase):
+    def test_a_shop_with_many_rows_counts_once(self) -> None:
+        self.add(
+            *(seen(f"a{i}", "shop-a", 900_000 + i) for i in range(20)),
+            seen("b", "shop-b", 400_000),
+            seen("c", "shop-c", 500_000),
+        )
+        self.approve("shop-a", "shop-b", "shop-c")
+        price = self.releases.compute(RULES).prices[0]
+        self.assertEqual(
+            (500_000, 3, 0), (price.price_per_kg, price.groups, price.confirmed_groups)
+        )
+        # Two shops of one owner are one voice, however different their addresses are.
+        self.releases.join_owner(["shop-b", "shop-c"], "owner", "", "giấy phép", "PO")
+        self.assertEqual(
+            (675_000, 2), (self.price(), self.releases.compute(RULES).prices[0].groups)
+        )
+
+    def test_only_confirmed_owners_meet_the_minimum(self) -> None:
+        self.add(seen("a"), seen("b", "shop-b"))
+        self.approve("shop-a", "shop-b")
+        two = replace(RULES, min_groups=2)
+        self.assertIsNone(self.price(two))
+        self.releases.join_owner(["shop-a"], "owner-a", "", "x", "PO")
+        self.assertIn("1/2", self.releases.compute(two).prices[0].note)
+        self.releases.join_owner(["shop-b"], "owner-b", "", "x", "PO")
+        self.assertEqual(500_000, self.price(two))
+
+    def test_same_data_and_rules_give_the_same_release(self) -> None:
+        self.add(seen("a"), seen("b", "shop-b"))
+        self.approve("shop-a", "shop-b")
+        first = self.releases.build(RULES, "PO")
+        events = len(self.ledger.events())
+        self.assertEqual(first, self.releases.build(RULES, "PO"))
+        self.assertEqual(events, len(self.ledger.events()))
+        # Also in another ledger, filled in another order.
+        other = SqlitePriceLedger.create(self.folder / "other.sqlite3")
+        importer = PriceImporter(other, lambda: TODAY)
+        importer.run(batch(seen("b", "shop-b")), "x")
+        importer.run(batch(seen("a")), "x")
+        elsewhere = PriceReleases(other)
+        for shop in ("shop-b", "shop-a"):
+            elsewhere.decide_rights([shop], RightsStatus.APPROVED, RightsScope.LOCAL, "y", "PO")
+        self.assertEqual(first.content_hash, elsewhere.compute(RULES).content_hash)
+
+    def test_what_comes_later_does_not_change_an_old_release(self) -> None:
+        self.add(seen("a"))
+        self.approve("shop-a", "shop-b")
+        first = self.releases.build(RULES, "PO")
+        self.add(seen("b", "shop-b", 900_000))
+        self.releases.decide_rights(
+            ["shop-a"], RightsStatus.RESTRICTED, RightsScope.NONE, "x", "PO"
+        )
+        self.assertTrue(self.releases.reproduces(first.id))
+        self.assertEqual(900_000, self.price())
+
+    def test_a_changed_release_no_longer_reproduces(self) -> None:
+        self.add(seen("a"))
+        self.approve("shop-a")
+        release = self.releases.build(RULES, "PO")
+        self.sql("DROP TRIGGER release_prices_no_update")
+        self.sql("UPDATE release_prices SET price_per_kg = 1")
+        self.assertFalse(self.releases.reproduces(release.id))
+
+    def test_publishing_needs_every_threshold_and_the_owner(self) -> None:
+        self.add(seen("a"))
+        self.releases.join_owner(["shop-a"], "owner", "", "giấy phép", "PO")
+        self.approve("shop-a")
+        undecided = self.releases.build(RULES, "PO")
+        self.assertEqual(2, len(self.releases.blockers(undecided.id)))
+        with self.assertRaisesRegex(ConflictError, "BLOCKED"):
+            self.releases.decide(undecided.id, ReleaseAction.APPROVE, "x", "PO")
+        ready = self.releases.build(READY, "PO")
+        self.assertEqual([], self.releases.blockers(ready.id))
+        with self.assertRaises(ConflictError):
+            self.releases.decide(ready.id, ReleaseAction.PUBLISH, "x", "PO")
+        self.assertIsNone(self.releases.active())
+
+    def test_the_database_itself_refuses_to_publish_a_simulation(self) -> None:
+        self.add(seen("a"))
+        release = self.releases.build(replace(READY, assumed_findings=("silent",)), "PO")
+        self.assertIn("mô phỏng", self.releases.blockers(release.id)[0])
+        event = self.sql("SELECT max(id) FROM ledger_events")[0][0]
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "approved draft"):
+            self.sql(
+                "INSERT INTO release_decisions VALUES (?, 'publish', ?, 'x', ?)",
+                release.id,
+                release.content_hash,
+                event,
+            )
+
+    def test_revoking_brings_back_the_one_before(self) -> None:
+        self.add(seen("a"))
+        self.releases.join_owner(["shop-a", "shop-b"], "owner", "", "giấy phép", "PO")
+        self.approve("shop-a", "shop-b")
+        names = []
+        for row in (None, seen("b", "shop-b", 700_000)):
+            if row:
+                self.add(row)
+            release = self.releases.build(READY, "PO")
+            for action in (ReleaseAction.APPROVE, ReleaseAction.PUBLISH):
+                self.releases.decide(release.id, action, "ổn", "PO")
+            names.append(release.id)
+        self.assertEqual(names[1], self.releases.active())
+        self.releases.decide(names[1], ReleaseAction.REVOKE, "sai", "PO")
+        self.assertEqual(names[0], self.releases.active())
+        with self.assertRaises(ConflictError):  # the old approval does not bring it back
+            self.releases.decide(names[1], ReleaseAction.PUBLISH, "x", "PO")
+
+    def test_later_findings_block_an_older_draft(self) -> None:
+        self.add(seen("a"), seen("b"))
+        self.releases.join_owner(["shop-a"], "owner", "", "giấy phép", "PO")
+        self.approve("shop-a")
+        release = self.releases.build(READY, "PO")
+        self.releases.review("b", Verdict.MISMATCH, "khác giá", "PO")
+        self.importer.correct("a", None, "sai", "PO")
+        self.releases.decide_rights(
+            ["shop-a"], RightsStatus.RESTRICTED, RightsScope.NONE, "x", "PO"
+        )
+        self.assertEqual(3, len(self.releases.blockers(release.id)))
+
+    def test_trace_shows_every_row_and_why(self) -> None:
+        self.add(seen("a"), seen("b", size_low=50, size_high=60), seen("c", "shop-b"))
+        self.approve("shop-a")
+        trace = self.releases.trace("S1", RULES)
+        found = {line.observation.id: line.reasons for line in trace.lines}
+        self.assertEqual(
+            {"a": (), "b": (Exclusion.OTHER_SIZE.value,), "c": (Exclusion.RIGHTS.value,)}, found
+        )
+        with self.assertRaises(NotFoundError):
+            self.releases.trace("none", RULES)
+
+
+class VerificationTests(LedgerCase):
+    """New shops get their role from a hash, before any of their prices is stored."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.add(seen("a"))
+        self.approve("shop-a")
+        names = [f"new-{i}" for i in range(40)]
+        self.judge = next(n for n in names if role_by_hash(n, 0.3) is Role.VERIFICATION)
+        self.other = next(n for n in names if role_by_hash(n, 0.3) is Role.CALIBRATION)
+        self.new = (self.judge, self.other)
+
+    def add_new(self, *rows: Observation):
+        changes = {"legacy_roles": False, "verification_share": 0.3}
+        return self.importer.run(batch(*rows, shops=self.new, **changes), "test")
+
+    def lock(self):
+        release = self.releases.build(RULES, "PO")
+        return self.releases.lock(release.id, '{"WAPE": "< 10%"}', "PO")
+
+    def test_the_role_must_come_before_the_prices(self) -> None:
+        report = self.add_new(seen("v", self.judge))
+        self.assertEqual(["role_first"], [issue.code for issue in report.errors])
+        self.assertEqual([], self.add_new().errors)
+        self.assertEqual([], self.add_new(seen("v", self.judge)).errors)
+        self.assertIs(Role.VERIFICATION, self.ledger.observation("v").role)
+
+    def test_the_database_refuses_the_other_role(self) -> None:
+        self.add_new()
+        wrong = seen("v", self.judge, role=Role.CALIBRATION)
+        with self.assertRaisesRegex(ConflictError, "role"):
+            self.ledger.append("x", "x", "", lambda s, k: Changes(observations=(wrong,)))
+
+    def test_verification_rows_give_no_price_and_stay_hidden(self) -> None:
+        self.add_new()
+        self.add_new(seen("v", self.judge, 900_000))
+        self.approve(self.judge)
+        self.assertEqual(500_000, self.price())
+        lines = {line.observation.id: line for line in self.releases.trace("S1", RULES).lines}
+        self.assertFalse(lines["v"].price_visible)
+        self.assertTrue(lines["a"].price_visible)
+        self.assertNotIn("v", {row.id for row in self.releases.sample(10, 1)})
+
+    def test_a_set_is_opened_once_and_only_for_rows_after_the_lock(self) -> None:
+        self.add_new()
+        self.add_new(seen("early", self.judge))
+        lock = self.lock()
+        with self.assertRaisesRegex(ConflictError, "chưa có quan sát"):
+            self.releases.open_verification(lock.id, "đánh giá", "PO")
+        self.add_new(seen("late", self.judge))
+        shown = self.releases.open_verification(lock.id, "đánh giá", "PO")
+        self.assertEqual(["late"], [row.id for row in shown])
+        self.assertEqual("open_verification", self.ledger.events()[-1].kind)
+        with self.assertRaisesRegex(ConflictError, "một lần"):
+            self.releases.open_verification(lock.id, "lần nữa", "PO")
+        lines = {line.observation.id: line for line in self.releases.trace("S1", RULES).lines}
+        self.assertTrue(lines["late"].price_visible)
+        self.assertFalse(lines["early"].price_visible)
+
+    def test_a_price_seen_by_one_opening_is_not_new_for_another(self) -> None:
+        self.add_new()
+        first = self.lock()
+        second = self.releases.lock(first.release_id, '{"MAE": "< 5%"}', "PO")
+        self.add_new(seen("v", self.judge))
+        self.releases.open_verification(first.id, "x", "PO")
+        with self.assertRaises(ConflictError):
+            self.releases.open_verification(second.id, "x", "PO")
+
+    def test_prices_seen_before_the_ledger_can_never_verify(self) -> None:
+        lock = self.lock()
+        rows = seen("old", "shop-b", role=Role.VERIFICATION)
+        other = SqlitePriceLedger.create(self.folder / "legacy.sqlite3")
+        PriceImporter(other, lambda: TODAY).run(batch(seen("a"), rows), "x")
+        self.assertIs(RoleBasis.LEGACY, other.state().owner_of("shop-b").role_basis)
+        releases = PriceReleases(other)
+        release = releases.build(RULES, "PO")
+        old_lock = releases.lock(release.id, '{"WAPE": 1}', "PO")
+        later = replace(rows, id="later", product_name="x")
+        PriceImporter(other, lambda: TODAY).run(batch(later), "x")
+        with self.assertRaises(ConflictError):
+            releases.open_verification(old_lock.id, "x", "PO")
+        self.assertTrue(lock.id)
+
+    def test_a_shop_cannot_be_called_legacy_later(self) -> None:
+        with self.assertRaisesRegex(ConflictError, "first import"):
+            self.importer.run(batch(shops=("late-shop",)), "test")
+
+    def test_an_owner_on_both_sides_is_found_and_its_rows_stop_counting(self) -> None:
+        self.add_new()
+        self.add_new(seen("v", self.judge), seen("c", self.other, 700_000))
+        self.approve(self.judge, self.other)
+        lock = self.lock()
+        group = self.releases.join_owner(self.new, "one-owner", "", "cùng công ty", "PO")
+        self.assertEqual((Role.CALIBRATION, OwnerStatus.CONFIRMED), (group.role, group.status))
+        trace = self.releases.trace("S1", RULES)
+        reasons = next(line.reasons for line in trace.lines if line.observation.id == "v")
+        self.assertIn(Exclusion.LEAKED.value, reasons)
+        self.assertTrue(quality_report(self.ledger, RULES).leaks)
+        with self.assertRaisesRegex(ConflictError, "cả hai tập"):
+            self.releases.open_verification(lock.id, "x", "PO")
+        # The same file can still be imported again.
+        self.assertEqual([], self.add_new(seen("v", self.judge)).errors)
+
+    def test_a_calibration_shop_cannot_join_a_verification_owner(self) -> None:
+        self.add_new()
+        self.releases.join_owner([self.judge], "judges", "", "x", "PO")
+        with self.assertRaises(ConflictError):
+            self.releases.join_owner(["shop-a"], "judges", "", "x", "PO")
+
+    def test_one_page_in_both_sets_is_a_leak(self) -> None:
+        sources = tuple(Source(n, n, "www.same.example") for n in self.new)
+        self.importer.run(
+            batch(shops=(), sources=sources, legacy_roles=False, verification_share=0.3), "test"
+        )
+        self.assertTrue(any("same.example" in x for x in quality_report(self.ledger, RULES).leaks))
+
+    def test_a_lock_needs_measures(self) -> None:
+        release = self.releases.build(RULES, "PO")
+        for metrics in ("", "{}", "[1]", "WAPE"):
+            with self.assertRaises(ValidationError):
+                self.releases.lock(release.id, metrics, "PO")
+
+
+class BackupTests(LedgerCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.add(seen("a"), seen("b"))
+        self.copies = self.folder / "copies"
+
+    def test_a_round_trip_brings_everything_back(self) -> None:
+        made = back_up(self.path, self.copies)
+        self.assertEqual((2, ()), (made.observations, verify(made.path).problems))
+        self.assertEqual(0o600, stat.S_IMODE(made.path.stat().st_mode))
+        before = self.releases.compute(RULES)
+        self.add(seen("later"))
+        with self.assertRaises(ConflictError):
+            restore(made.path, self.path, replace=False, safety_folder=self.copies)
+        self.assertEqual(3, sum(1 for _ in self.ledger.observations()))
+        kept = restore(made.path, self.path, replace=True, safety_folder=self.copies)
+        self.assertEqual(3, verify(kept).observations)
+        self.assertEqual(before, self.releases.compute(RULES))
+        self.assertEqual([], self.ledger.damage())
+        # The restored ledger is a working one, and restoring left the copy alone.
+        self.add(seen("again"))
+        self.assertEqual((), verify(made.path).problems)
+
+    def test_restoring_where_nothing_is(self) -> None:
+        made = back_up(self.path, self.copies)
+        target = self.folder / "new" / "ledger.sqlite3"
+        self.assertIsNone(restore(made.path, target, replace=False, safety_folder=self.copies))
+        self.assertEqual(2, sum(1 for _ in SqlitePriceLedger.open(target).observations()))
+
+    def test_a_damaged_copy_is_refused_and_the_ledger_stays(self) -> None:
+        made = back_up(self.path, self.copies)
+        good = made.path.read_bytes()
+        for bad in (
+            good[: len(good) // 2],
+            b"",
+            b"not a database",
+            good.replace(b"shop-a", b"shop-x"),
+        ):
+            made.path.write_bytes(bad)
+            with self.subTest(len(bad)):
+                self.assertTrue(verify(made.path).problems)
+                with self.assertRaises(StorageError):
+                    restore(made.path, self.path, replace=True, safety_folder=self.copies)
+        self.assertEqual(2, sum(1 for _ in self.ledger.observations()))
+
+    def test_a_copy_without_its_sum_or_from_the_app_is_refused(self) -> None:
+        made = back_up(self.path, self.copies)
+        made.path.with_name(made.path.name + ".sha256").unlink()
+        self.assertTrue(verify(made.path).problems)
+        app = self.folder / "app.sqlite3"
+        SqliteRestaurants.open(app)
+        self.assertTrue(any("không phải sổ giá" in p for p in verify(app).problems))
+
+    def test_a_ledger_that_is_already_damaged_is_not_copied(self) -> None:
+        self.sql("DROP TRIGGER price_observations_no_update")
+        self.sql("UPDATE price_observations SET price = 1")
+        with self.assertRaises(StorageError):
+            back_up(self.path, self.copies)
+        self.assertEqual([], list(self.copies.iterdir()))
+
+    def test_no_ledger_or_copy_inside_a_repository(self) -> None:
+        (self.folder / "repo/.git").mkdir(parents=True)
+        with self.assertRaises(ConflictError):
+            refuse_repository(self.folder / "repo/deep/ledger.sqlite3")
+        with self.assertRaises(ConflictError):
+            back_up(self.path, self.folder / "repo")
+
+    def test_copying_while_others_write(self) -> None:
+        stop, failures = threading.Event(), []
+
+        def write() -> None:
+            n = 0
+            while not stop.is_set() and n < 200:
+                try:
+                    self.add(seen(f"w{n}"))
+                except Exception as error:
+                    failures.append(error)
+                n += 1
+
+        writer = threading.Thread(target=write)
+        writer.start()
+        try:
+            checks = [verify(back_up(self.path, self.copies).path) for _ in range(5)]
+        finally:
+            stop.set()
+            writer.join()
+        self.assertEqual([], failures)
+        self.assertEqual([()] * 5, [found.problems for found in checks])
+
+
+class ExistingDataTests(LedgerCase):
+    """The files of price set V2, through the general rules of the ledger."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.report = self.importer.run(read_manifest(MANIFEST), "test")
+
+    def test_all_of_it_goes_in(self) -> None:
+        self.assertEqual([], self.report.errors)
+        self.assertEqual(294, self.report.added["observations"])
+        self.assertEqual([], self.ledger.damage())
+        self.assertIsNone(self.importer.run(read_manifest(MANIFEST), "test").event)
+
+    def test_no_shop_is_approved_yet_so_nothing_has_a_price(self) -> None:
+        found = quality_report(self.ledger, RULES)
+        self.assertEqual((0, 0), (found.passing, found.specs_priced))
+        self.assertNotIn("approved", found.rights)
+
+    def test_the_same_rows_and_prices_as_price_set_v2(self) -> None:
+        rules = replace(RULES, assumed_findings=("not_found", "silent"))
+        release = self.releases.compute(rules)
+        with (price_set.FOLDER / price_set.REFERENCE).open(encoding="utf-8", newline="") as file:
+            expected = {row["ingredient_id"]: row for row in csv.DictReader(file)}
+        proof = {
+            spec: {e.observation_id for e in release.evidence if e.spec_id == spec}
+            for spec in expected
+        }
+        self.assertEqual(set(expected), {p.spec_id for p in release.prices})
+        for price in release.prices:
+            row = expected[price.spec_id]
+            with self.subTest(price.spec_id):
+                self.assertEqual(row["price_per_kg"], str(price.price_per_kg or ""))
+                self.assertEqual(
+                    (row["low"], row["high"]), (str(price.low or ""), str(price.high or ""))
+                )
+                self.assertEqual(int(row["sellers"]), price.groups)
+                self.assertEqual(
+                    set(filter(None, row["observation_ids"].split("|"))), proof[price.spec_id]
+                )
+
+    def test_the_specifications_are_those_of_price_set_v2(self) -> None:
+        specs = self.ledger.state().specs
+        self.assertEqual(set(price_set.SPECS), set(specs))
+        for name, spec in price_set.SPECS.items():
+            stored = specs[name]
+            self.assertEqual(
+                (
+                    spec.label,
+                    set(spec.forms),
+                    spec.low,
+                    spec.high,
+                    spec.unit,
+                    spec.species or "",
+                    spec.grade,
+                ),
+                (
+                    stored.label,
+                    set(stored.forms),
+                    stored.size_low,
+                    stored.size_high,
+                    stored.size_unit,
+                    stored.species,
+                    stored.grade,
+                ),
+            )
+
+    def test_an_unknown_kind_stays_unknown(self) -> None:
+        unknown = {
+            link.dish_id for link in self.ledger.state().dish_ingredients if not link.spec_id
+        }
+        self.assertEqual({"demo/ngao", "demo/ngheu", "demo/muc"}, unknown)
+
+
+class FileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def manifest(self, **parts) -> Path:
+        path = self.folder / "manifest.json"
+        path.write_text(json.dumps(parts), "utf-8")
+        return path
+
+    def observations(self, **changes) -> Path:
+        with (price_set.FOLDER / price_set.CALIBRATION).open(encoding="utf-8", newline="") as file:
+            row = {**next(csv.DictReader(file)), **changes}
+        with (self.folder / "rows.csv").open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, OBSERVATION_COLUMNS)
+            writer.writeheader()
+            writer.writerow(row)
+        shutil.copy(DATA / "ledger/specs.csv", self.folder)
+        return self.manifest(specs="specs.csv", observations=[{"file": "rows.csv"}])
+
+    def test_values_that_cannot_be_read_are_errors(self) -> None:
+        self.assertEqual((), read_manifest(self.observations()).issues)
+        for changes in (
+            {"price_vnd": "0"},
+            {"price_vnd": "-5"},
+            {"price_vnd": "nan"},
+            {"price_vnd": "1e999"},
+            {"price_vnd": "540.000đ"},
+            {"quantity": "0"},
+            {"size_low": "30", "size_high": "20"},
+            {"size_low": "30", "size_high": ""},
+            {"read_date": "28/12/2026"},
+            {"read_date": ""},
+            {"unit_explicit": "maybe"},
+            {"ingredient_id": "SEA99"},
+            {"source_url": "javascript:alert(1)"},
+            {"observation_id": ""},
+            {"status": "seen"},
+        ):
+            with self.subTest(changes):
+                batch_read = read_manifest(self.observations(**changes))
+                self.assertEqual((1, 0), (len(batch_read.issues), len(batch_read.observations)))
+
+    def test_a_missing_price_is_empty_not_zero(self) -> None:
+        row = read_manifest(self.observations(price_vnd="")).observations[0]
+        self.assertIsNone(row.price)
+
+    def test_a_manifest_that_makes_no_sense_is_refused(self) -> None:
+        for parts in (
+            {"unknown": 1},
+            {"roles": "mine"},
+            {"verification_share": 1.5},
+            {"observations": "x"},
+            {"observations": [{"file": "/etc/hosts"}]},
+            {"observations": [{"file": "none.csv"}]},
+            {"roles": "hash", "observations": [{"file": "rows.csv", "role": "calibration"}]},
+        ):
+            with self.subTest(parts), self.assertRaises(ValidationError):
+                read_manifest(self.manifest(**parts))
+
+    def test_the_columns_are_those_of_the_existing_files(self) -> None:
+        self.assertEqual(price_set.COLUMNS, OBSERVATION_COLUMNS)
+        self.assertEqual(price_set.RIGHTS_COLUMNS, RIGHTS_COLUMNS)
+
+
+class CommandLineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def run_cli(self, *arguments: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = ledger_cli.main(["--ledger", str(self.folder / "l.sqlite3"), *arguments])
+        return code, out.getvalue()
+
+    def ok(self, *arguments: str) -> str:
+        code, text = self.run_cli(*arguments)
+        self.assertEqual(0, code, text)
+        return text
+
+    def test_the_way_through(self) -> None:
+        self.assertEqual(2, self.run_cli("report")[0])
+        self.ok("init")
+        self.assertIn("chưa lưu", self.ok("import", str(MANIFEST), "--dry-run"))
+        self.assertIn("294 quan sát", self.ok("import", str(MANIFEST)))
+        self.assertIn("PASS", self.ok("validate"))
+        self.assertIn("0/25", self.ok("report"))
+        text = self.ok("draft", "--simulate", "silent", "not_found", "--as-of", TODAY)
+        self.assertIn("BLOCKED", text)
+        self.assertIn("550.000", text)
+        name = text.splitlines()[0]
+        self.assertIn("[TÍNH] PC003", self.ok("trace", "SEA01", "--release", name))
+        self.assertIn(name, self.ok("releases"))
+        self.assertIn("kingfoodmart", self.ok("sources"))
+        self.ok("rights", "kingfoodmart", "--evidence", "thư đồng ý")
+        self.ok("owner", "kfm", "kingfoodmart", "--evidence", "giấy phép")
+        self.assertIn("http", self.ok("sample", "--size", "2", "--seed", "1"))
+        self.ok("review", "PC001", "match")
+        self.ok("correct", "PC001", "--reason", "thử")
+        self.assertIn("correction", self.ok("history"))
+        self.assertEqual(2, self.run_cli("publish", name, "--note", "x")[0])
+        self.assertEqual(1, self.run_cli("approve", name, "--content", "0" * 10, "--note", "x")[0])
+        copy = self.ok("backup").split(": ", 1)[1].strip()
+        self.assertIn("PASS", self.ok("verify-backup", copy))
+        self.assertEqual(2, self.run_cli("restore", copy)[0])
+        self.ok("restore", copy, "--replace")
+        self.assertIn("PASS", self.ok("validate"))
+
+    def test_a_bad_file_changes_nothing(self) -> None:
+        self.ok("init")
+        shutil.copytree(DATA, self.folder / "data")
+        rows = self.folder / "data/v2/price_evidence.csv"
+        rows.write_text(rows.read_text("utf-8").replace(",598000,", ",-1,", 1), "utf-8")
+        code, text = self.run_cli("import", str(self.folder / "data/ledger/manifest.json"))
+        self.assertEqual(1, code)
+        self.assertIn("price_evidence.csv:2", text)
+        self.assertEqual("", self.ok("history"))
+
+    def test_the_default_place_is_outside_the_repository(self) -> None:
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SMART_BUFFET_LEDGER", None)
+            refuse_repository(ledger_cli.default_ledger())
+        code, text = self.run_cli("--ledger", str(DATA / "ledger.sqlite3"), "init")
+        self.assertEqual(2, code)
+        self.assertIn("Git", text)
+        self.assertFalse((DATA / "ledger.sqlite3").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

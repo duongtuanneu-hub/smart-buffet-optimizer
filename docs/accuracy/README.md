@@ -8,6 +8,8 @@
 | [PORTION_YIELD_PLAN.md](PORTION_YIELD_PLAN.md) | Kiểm chứng khẩu phần và tỷ lệ ăn được miễn phí |
 | [DATA_AUDIT.md](DATA_AUDIT.md) | Chất lượng từng số của 28 món mẫu |
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Ý nghĩa từng cột của [data/](data/) |
+| [PRICE_LEDGER.md](PRICE_LEDGER.md) | Hướng dẫn dùng sổ giá: nhập, kiểm tra, sao lưu, lập bản giá |
+| [PRICE_LEDGER_DESIGN.md](PRICE_LEDGER_DESIGN.md) | Mô hình dữ liệu, quy tắc, benchmark, giới hạn của sổ giá |
 | [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật, bằng hai file CSV |
 
 ```bash

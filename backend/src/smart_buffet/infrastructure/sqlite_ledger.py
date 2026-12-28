@@ -1,0 +1,577 @@
+"""The price ledger in its own SQLite file, apart from the database the app uses.
+
+The schema refuses to change or delete a row; this module only ever inserts. Each operation opens
+its own connection, so it can be used from many threads and processes.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from smart_buffet.application.ledger_ports import (
+    Changes,
+    KnownObservations,
+    LedgerEvent,
+    LedgerState,
+)
+from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
+from smart_buffet.domain.price_ledger import (
+    Correction,
+    DishIngredient,
+    Ingredient,
+    IngredientSpec,
+    MenuDish,
+    Observation,
+    OwnerGroup,
+    OwnerStatus,
+    ReadMethod,
+    ReadStatus,
+    Release,
+    ReleaseAction,
+    ReleaseDecision,
+    ReleaseEvidence,
+    ReleaseKind,
+    ReleasePrice,
+    ReleaseRules,
+    Review,
+    RightsCheck,
+    RightsDecision,
+    RightsScope,
+    RightsStatus,
+    Role,
+    RoleBasis,
+    Source,
+    TermsFinding,
+    Verdict,
+    VerificationLock,
+    VerificationOpening,
+    content_hash,
+)
+from smart_buffet.infrastructure.migrations import load_migrations, migrate
+from smart_buffet.infrastructure.sqlite import (
+    _OPENING,
+    BUSY_TIMEOUT_S,
+    _storage_errors,
+    _use_wal,
+)
+
+APPLICATION_ID = 0x53424F50  # "SBOP": neither the app nor the ledger can open the other's file
+MIGRATIONS = "smart_buffet.infrastructure.ledger_migrations"
+NEWEST = 2**62  # an event no ledger reaches
+
+
+class SqlitePriceLedger:
+    """Use `open` for a file that exists and `create` for a new one."""
+
+    def __init__(self, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> None:
+        self.path = path
+        self._uri = path.resolve().as_uri()
+        self._busy_timeout_s = busy_timeout_s
+
+    @classmethod
+    def create(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqlitePriceLedger:
+        """Leaves an existing ledger as it is."""
+        with _OPENING:
+            try:
+                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                # Only the owner may read it, and SQLite gives its side files the same permissions.
+                os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600))
+            except FileExistsError:
+                pass
+            except OSError as error:
+                raise StorageError("the ledger cannot be created") from error
+            return cls._upgrade(path, busy_timeout_s)
+
+    @classmethod
+    def open(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqlitePriceLedger:
+        if not path.is_file():
+            raise NotFoundError("there is no price ledger yet")
+        with _OPENING:
+            return cls._upgrade(path, busy_timeout_s)
+
+    @classmethod
+    def _upgrade(cls, path: Path, busy_timeout_s: float) -> SqlitePriceLedger:
+        ledger = cls(path, busy_timeout_s)
+        with _storage_errors(), ledger._connection() as connection:
+            migrate(connection, load_migrations(MIGRATIONS), APPLICATION_ID)
+            _use_wal(connection, busy_timeout_s)
+        return ledger
+
+    # -- PriceLedgerRepository -----------------------------------------------------------------
+
+    def append(
+        self,
+        kind: str,
+        actor: str,
+        note: str,
+        change: Callable[[LedgerState, KnownObservations], Changes],
+        *,
+        dry_run: bool = False,
+    ) -> int | None:
+        try:
+            with self._transaction("IMMEDIATE") as connection:
+                changes = change(_state(connection, NEWEST), _Known(connection))
+                if changes.empty:
+                    return None
+                event = connection.execute(
+                    "INSERT INTO ledger_events (kind, actor, note, recorded_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    (kind, actor, note, datetime.now(UTC).isoformat(timespec="seconds")),
+                ).lastrowid
+                assert event is not None
+                _save(connection, event, changes)
+                if not dry_run:
+                    return event
+                # Also the constraints that are only checked at the end.
+                if connection.execute("PRAGMA foreign_key_check").fetchone():
+                    raise ConflictError("a row refers to something that does not exist")
+                connection.execute("ROLLBACK")
+                return None
+        except StorageError as error:
+            if isinstance(error.__cause__, sqlite3.IntegrityError):
+                raise ConflictError(_reason(error.__cause__)) from error
+            raise
+
+    def state(self, as_of: int | None = None) -> LedgerState:
+        with self._transaction("DEFERRED") as connection:
+            return _state(connection, NEWEST if as_of is None else as_of)
+
+    def observations(
+        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+    ) -> Iterator[Observation]:
+        chosen = "" if spec_id is None else " AND spec_id = ?"
+        values = [NEWEST if as_of is None else as_of, after]
+        with self._transaction("DEFERRED") as connection:
+            rows = connection.execute(
+                "SELECT * FROM price_observations WHERE event_id <= ? AND event_id > ?"
+                f"{chosen} ORDER BY spec_id, id",
+                values if spec_id is None else [*values, spec_id],
+            )
+            for row in rows:
+                yield _observation(row)
+
+    def observation(self, observation_id: str) -> Observation:
+        with self._transaction("DEFERRED") as connection:
+            row = connection.execute(
+                "SELECT * FROM price_observations WHERE id = ?", (observation_id,)
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("observation not found")
+            return _observation(row)
+
+    def observation_hashes(self, as_of: int | None = None) -> Iterator[str]:
+        with self._transaction("DEFERRED") as connection:
+            rows = connection.execute(
+                "SELECT id, content_hash FROM price_observations WHERE event_id <= ? ORDER BY id",
+                (NEWEST if as_of is None else as_of,),
+            )
+            for row in rows:
+                yield row["content_hash"]
+
+    def release(self, release_id: str) -> Release:
+        with self._transaction("DEFERRED") as connection:
+            row = connection.execute(
+                "SELECT * FROM price_releases WHERE id = ?", (release_id,)
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("release not found")
+            prices = connection.execute(
+                "SELECT * FROM release_prices WHERE release_id = ? ORDER BY rowid", (release_id,)
+            ).fetchall()
+            evidence = connection.execute(
+                "SELECT * FROM release_evidence WHERE release_id = ? ORDER BY rowid", (release_id,)
+            ).fetchall()
+        return _release(
+            row,
+            tuple(
+                ReleasePrice(
+                    p["spec_id"],
+                    p["price_per_kg"],
+                    p["low"],
+                    p["high"],
+                    p["owner_groups"],
+                    p["confirmed_groups"],
+                    p["observations"],
+                    p["note"],
+                )
+                for p in prices
+            ),
+            tuple(
+                ReleaseEvidence(
+                    e["spec_id"], e["observation_id"], e["owner_group_id"], e["price_per_kg"]
+                )
+                for e in evidence
+            ),
+        )
+
+    def events(self) -> list[LedgerEvent]:
+        with self._transaction("DEFERRED") as connection:
+            rows = connection.execute("SELECT * FROM ledger_events ORDER BY id").fetchall()
+        return [LedgerEvent(**dict(row)) for row in rows]
+
+    def damage(self) -> list[str]:
+        with self._transaction("DEFERRED") as connection:
+            return damage(connection)
+
+    # -- Connections ---------------------------------------------------------------------------
+
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        """Fails when the file is gone, instead of quietly starting with an empty one."""
+        connection = sqlite3.connect(
+            f"{self._uri}?mode=rw",
+            uri=True,
+            timeout=self._busy_timeout_s,
+            isolation_level=None,  # transactions are opened and closed explicitly below
+        )
+        try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            yield connection
+        finally:
+            connection.close()
+
+    @contextmanager
+    def _transaction(self, kind: Literal["DEFERRED", "IMMEDIATE"]) -> Iterator[sqlite3.Connection]:
+        """Commits at the end. Any exception rolls everything back."""
+        with _storage_errors(), self._connection() as connection:
+            connection.execute(f"BEGIN {kind}")
+            try:
+                yield connection
+                if connection.in_transaction:
+                    connection.execute("COMMIT")
+            finally:
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
+
+
+class _Known:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection = connection
+
+    def content_hash(self, observation_id: str) -> str | None:
+        return self._one("SELECT content_hash FROM price_observations WHERE id = ?", observation_id)
+
+    def with_duplicate_key(self, key: str) -> str | None:
+        return self._one("SELECT id FROM price_observations WHERE duplicate_key = ? LIMIT 1", key)
+
+    def _one(self, sql: str, value: str) -> str | None:
+        row = self._connection.execute(sql, (value,)).fetchone()
+        return None if row is None else str(row[0])
+
+
+def _reason(error: sqlite3.IntegrityError) -> str:
+    """The schema's own message, or which constraint broke; SQLite never quotes the values."""
+    return str(error).removeprefix("ledger: ")
+
+
+# -- Writing -----------------------------------------------------------------------------------
+
+
+def _insert(
+    connection: sqlite3.Connection, table: str, event: int, rows: Iterable[Mapping[str, Any]]
+) -> None:
+    """Table and column names come from this module, never from a caller."""
+    statement = ""
+    for row in rows:
+        if not statement:
+            names = [*row, "event_id"]
+            marks = ", ".join("?" * len(names))
+            statement = f"INSERT INTO {table} ({', '.join(names)}) VALUES ({marks})"
+        connection.execute(statement, (*row.values(), event))
+
+
+def _save(connection: sqlite3.Connection, event: int, changes: Changes) -> None:
+    def add(table: str, rows: Iterable[Mapping[str, Any]]) -> None:
+        _insert(connection, table, event, rows)
+
+    def hashed(records: Iterable[Any]) -> Iterator[dict[str, Any]]:
+        return ({**vars(r), "content_hash": content_hash(r)} for r in records)
+
+    # What others refer to comes first.
+    add("ingredients", hashed(changes.ingredients))
+    add(
+        "ingredient_specs",
+        ({**row, "forms": " ".join(row["forms"])} for row in hashed(changes.specs)),
+    )
+    add("restaurants", ({"id": i, "name": name} for i, name in changes.restaurants))
+    add("dishes", (vars(d) for d in changes.dishes))
+    add("dish_ingredients", (vars(d) for d in changes.dish_ingredients))
+    add("owner_groups", hashed(changes.groups))
+    add("sources", hashed(changes.sources))
+    add("source_owners", ({"source_id": s, "owner_group_id": g} for s, g in changes.owners))
+    add("rights_checks", hashed(changes.checks))
+    add("rights_decisions", hashed(changes.decisions))
+    add(
+        "price_observations",
+        (
+            {
+                **vars(o),
+                "price_per_kg": o.price_per_kg,
+                "conversion": o.conversion,
+                "content_hash": content_hash(o),
+                "duplicate_key": o.duplicate_key,
+            }
+            for o in changes.observations
+        ),
+    )
+    add("observation_corrections", hashed(changes.corrections))
+    add("observation_reviews", hashed(changes.reviews))
+    for release in changes.releases:
+        _save_release(connection, event, release)
+    add("release_decisions", (vars(d) for d in changes.release_decisions))
+    add("verification_locks", (vars(lock) for lock in changes.locks))
+    add("verification_openings", (vars(o) for o in changes.openings))
+
+
+def _save_release(connection: sqlite3.Connection, event: int, release: Release) -> None:
+    connection.executemany(
+        "INSERT INTO release_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            (
+                release.id,
+                p.spec_id,
+                p.price_per_kg,
+                p.low,
+                p.high,
+                p.groups,
+                p.confirmed_groups,
+                p.observations,
+                p.note,
+            )
+            for p in release.prices
+        ),
+    )
+    connection.executemany(
+        "INSERT INTO release_evidence VALUES (?, ?, ?, ?, ?)",
+        (
+            (release.id, e.spec_id, e.observation_id, e.owner_group_id, e.price_per_kg)
+            for e in release.evidence
+        ),
+    )
+    row = {
+        "id": release.id,
+        "kind": release.kind,
+        "rule_version": release.rule_version,
+        "rules": json.dumps(asdict(release.rules), ensure_ascii=False, sort_keys=True),
+        "ledger_event": release.ledger_event,
+        "dataset_hash": release.dataset_hash,
+        "content_hash": release.content_hash,
+    }
+    _insert(connection, "price_releases", event, [row])
+
+
+# -- Reading -----------------------------------------------------------------------------------
+
+
+def _observation(row: sqlite3.Row) -> Observation:
+    values = {name: row[name] for name in Observation.__dataclass_fields__}
+    values["role"] = Role(values["role"])
+    values["status"] = ReadStatus(values["status"])
+    values["read_method"] = ReadMethod(values["read_method"])
+    for name in ("matches_spec", "unit_explicit", "several_prices_unclear", "promo"):
+        values[name] = bool(values[name])
+    return Observation(**values)
+
+
+def _release(
+    row: sqlite3.Row,
+    prices: tuple[ReleasePrice, ...] = (),
+    evidence: tuple[ReleaseEvidence, ...] = (),
+) -> Release:
+    rules = json.loads(row["rules"])
+    rules["assumed_findings"] = tuple(rules["assumed_findings"])
+    return Release(
+        row["id"],
+        ReleaseKind(row["kind"]),
+        row["rule_version"],
+        ReleaseRules(**rules),
+        row["ledger_event"],
+        row["dataset_hash"],
+        row["content_hash"],
+        prices,
+        evidence,
+    )
+
+
+def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
+    def rows(table: str, order: str = "rowid") -> Iterator[sqlite3.Row]:
+        return connection.execute(
+            f"SELECT * FROM {table} WHERE event_id <= ? ORDER BY {order}", (as_of,)
+        )
+
+    def grouped(table: str, key: str, make: Callable[[sqlite3.Row], Any]) -> dict[str, Any]:
+        found: dict[str, list[Any]] = defaultdict(list)
+        for row in rows(table, "event_id, rowid"):
+            found[row[key]].append(make(row))
+        return {name: tuple(items) for name, items in found.items()}
+
+    newest = connection.execute(
+        "SELECT coalesce(max(id), 0) FROM ledger_events WHERE id <= ?", (as_of,)
+    ).fetchone()[0]
+    return LedgerState(
+        event=newest,
+        ingredients={r["id"]: Ingredient(r["id"], r["name"]) for r in rows("ingredients")},
+        specs={r["id"]: _spec(r) for r in rows("ingredient_specs", "id")},
+        restaurants={r["id"]: r["name"] for r in rows("restaurants")},
+        dishes={r["id"]: MenuDish(r["id"], r["restaurant_id"], r["name"]) for r in rows("dishes")},
+        dish_ingredients=tuple(
+            DishIngredient(r["dish_id"], r["ingredient_id"], r["state"], r["spec_id"])
+            for r in rows("dish_ingredients")
+        ),
+        groups={r["id"]: _group(r) for r in rows("owner_groups")},
+        sources={r["id"]: Source(r["id"], r["name"], r["host"]) for r in rows("sources", "id")},
+        owners=grouped("source_owners", "source_id", lambda r: r["owner_group_id"]),
+        checks=grouped("rights_checks", "source_id", lambda r: (r["event_id"], _check(r))),
+        decisions=grouped("rights_decisions", "source_id", lambda r: (r["event_id"], _decision(r))),
+        corrections={r["observation_id"]: _correction(r) for r in rows("observation_corrections")},
+        reviews=grouped("observation_reviews", "observation_id", _review),
+        releases={r["id"]: _release(r) for r in rows("price_releases", "event_id")},
+        release_decisions=tuple(
+            (
+                r["event_id"],
+                ReleaseDecision(
+                    r["release_id"], ReleaseAction(r["action"]), r["content_hash"], r["note"]
+                ),
+            )
+            for r in rows("release_decisions", "event_id")
+        ),
+        locks={
+            r["id"]: (
+                r["event_id"],
+                VerificationLock(
+                    r["id"], r["release_id"], r["content_hash"], r["dataset_hash"], r["metrics"]
+                ),
+            )
+            for r in rows("verification_locks", "event_id")
+        },
+        openings=tuple(
+            (r["event_id"], VerificationOpening(r["lock_id"], r["observations"], r["reason"]))
+            for r in rows("verification_openings", "event_id")
+        ),
+    )
+
+
+def _spec(row: sqlite3.Row) -> IngredientSpec:
+    return IngredientSpec(
+        row["id"],
+        row["ingredient_id"],
+        row["label"],
+        tuple(row["forms"].split()),
+        row["size_low"],
+        row["size_high"],
+        row["size_unit"],
+        row["species"],
+        row["grade"],
+    )
+
+
+def _group(row: sqlite3.Row) -> OwnerGroup:
+    return OwnerGroup(
+        row["id"],
+        row["name"],
+        OwnerStatus(row["status"]),
+        Role(row["role"]),
+        RoleBasis(row["role_basis"]),
+        row["evidence"],
+    )
+
+
+def _check(row: sqlite3.Row) -> RightsCheck:
+    return RightsCheck(
+        row["source_id"],
+        TermsFinding(row["finding"]),
+        row["robots_status"],
+        row["robots_detail"],
+        row["terms_url"],
+        row["terms_summary"],
+        row["checked_date"],
+    )
+
+
+def _decision(row: sqlite3.Row) -> RightsDecision:
+    return RightsDecision(
+        row["source_id"], RightsStatus(row["status"]), RightsScope(row["scope"]), row["evidence"]
+    )
+
+
+def _correction(row: sqlite3.Row) -> Correction:
+    return Correction(row["observation_id"], row["replacement_id"], row["reason"])
+
+
+def _review(row: sqlite3.Row) -> Review:
+    return Review(row["observation_id"], Verdict(row["verdict"]), row["reviewer"], row["note"])
+
+
+_HASHED: dict[str, Callable[[sqlite3.Row], Any]] = {
+    "ingredients": lambda r: Ingredient(r["id"], r["name"]),
+    "ingredient_specs": _spec,
+    "owner_groups": _group,
+    "sources": lambda r: Source(r["id"], r["name"], r["host"]),
+    "rights_checks": _check,
+    "rights_decisions": _decision,
+    "price_observations": _observation,
+    "observation_corrections": _correction,
+    "observation_reviews": _review,
+}
+
+
+def _schema(connection: sqlite3.Connection) -> list[tuple[str, ...]]:
+    rows = connection.execute(
+        "SELECT type, name, tbl_name, sql FROM sqlite_master"
+        " WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+    )
+    return [tuple(row) for row in rows]
+
+
+def _expected_schema(connection: sqlite3.Connection) -> list[tuple[str, ...]]:
+    """Of a new ledger of the same version."""
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    fresh = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        migrate(fresh, load_migrations(MIGRATIONS)[:version], APPLICATION_ID)
+        return _schema(fresh)
+    finally:
+        fresh.close()
+
+
+def damage(connection: sqlite3.Connection) -> list[str]:
+    found = [
+        f"tệp hỏng: {row[0]}"
+        for row in connection.execute("PRAGMA integrity_check").fetchall()
+        if row[0] != "ok"
+    ]
+    if found:
+        return found  # the rows below may not even be readable
+    if _schema(connection) != _expected_schema(connection):
+        found.append("cấu trúc sổ khác bản gốc: bảng hoặc quy tắc chống sửa đã bị thay")
+    found += [
+        f"{row[0]}: dòng trỏ tới thứ không tồn tại"
+        for row in connection.execute("PRAGMA foreign_key_check").fetchall()
+    ]
+    for table, make in _HASHED.items():
+        for row in connection.execute(f"SELECT * FROM {table}"):
+            try:
+                record = make(row)
+                intact = content_hash(record) == row["content_hash"]
+                if isinstance(record, Observation):  # columns worked out from the others
+                    intact = intact and (
+                        record.price_per_kg,
+                        record.conversion,
+                        record.duplicate_key,
+                    ) == (row["price_per_kg"], row["conversion"], row["duplicate_key"])
+            except (TypeError, ValueError):
+                intact = False
+            if not intact:
+                name = row["id"] if "id" in row.keys() else row[0]  # noqa: SIM118
+                found.append(f"{table} {name}: nội dung khác lúc ghi")
+    return found

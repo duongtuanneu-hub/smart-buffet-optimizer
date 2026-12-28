@@ -1,0 +1,143 @@
+"""What the price use cases need from storage. SQLite implements it; so could PostgreSQL."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from smart_buffet.domain.price_ledger import (
+    Correction,
+    DishIngredient,
+    Ingredient,
+    IngredientSpec,
+    MenuDish,
+    Observation,
+    OwnerGroup,
+    Release,
+    ReleaseDecision,
+    Review,
+    RightsCheck,
+    RightsDecision,
+    RightsScope,
+    RightsStatus,
+    Source,
+    VerificationLock,
+    VerificationOpening,
+    rights_status,
+)
+
+
+@dataclass(frozen=True)
+class Changes:
+    """Rows to add together, as one event. Empty means there is nothing new."""
+
+    ingredients: tuple[Ingredient, ...] = ()
+    specs: tuple[IngredientSpec, ...] = ()
+    restaurants: tuple[tuple[str, str], ...] = ()  # id, name
+    dishes: tuple[MenuDish, ...] = ()
+    dish_ingredients: tuple[DishIngredient, ...] = ()
+    groups: tuple[OwnerGroup, ...] = ()
+    sources: tuple[Source, ...] = ()
+    owners: tuple[tuple[str, str], ...] = ()  # source, owner group
+    checks: tuple[RightsCheck, ...] = ()
+    decisions: tuple[RightsDecision, ...] = ()
+    observations: tuple[Observation, ...] = ()
+    corrections: tuple[Correction, ...] = ()
+    reviews: tuple[Review, ...] = ()
+    releases: tuple[Release, ...] = ()
+    release_decisions: tuple[ReleaseDecision, ...] = ()
+    locks: tuple[VerificationLock, ...] = ()
+    openings: tuple[VerificationOpening, ...] = ()
+
+    @property
+    def empty(self) -> bool:
+        return not any(vars(self).values())
+
+
+@dataclass(frozen=True)
+class LedgerState:
+    """Everything but the observations, as it was after `event`. Pairs carry their event."""
+
+    event: int
+    ingredients: Mapping[str, Ingredient] = field(default_factory=dict)
+    specs: Mapping[str, IngredientSpec] = field(default_factory=dict)
+    restaurants: Mapping[str, str] = field(default_factory=dict)
+    dishes: Mapping[str, MenuDish] = field(default_factory=dict)
+    dish_ingredients: tuple[DishIngredient, ...] = ()
+    groups: Mapping[str, OwnerGroup] = field(default_factory=dict)
+    sources: Mapping[str, Source] = field(default_factory=dict)
+    owners: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # oldest first
+    checks: Mapping[str, tuple[tuple[int, RightsCheck], ...]] = field(default_factory=dict)
+    decisions: Mapping[str, tuple[tuple[int, RightsDecision], ...]] = field(default_factory=dict)
+    corrections: Mapping[str, Correction] = field(default_factory=dict)
+    reviews: Mapping[str, tuple[Review, ...]] = field(default_factory=dict)
+    releases: Mapping[str, Release] = field(default_factory=dict)  # without prices and evidence
+    release_decisions: tuple[tuple[int, ReleaseDecision], ...] = ()
+    locks: Mapping[str, tuple[int, VerificationLock]] = field(default_factory=dict)
+    openings: tuple[tuple[int, VerificationOpening], ...] = ()
+
+    def owner_of(self, source_id: str) -> OwnerGroup:
+        return self.groups[self.owners[source_id][-1]]
+
+    def latest_check(self, source_id: str) -> RightsCheck | None:
+        return self.checks[source_id][-1][1] if self.checks.get(source_id) else None
+
+    def rights_of(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
+        checks, decisions = self.checks.get(source_id), self.decisions.get(source_id)
+        return rights_status(checks[-1] if checks else None, decisions[-1] if decisions else None)
+
+
+@dataclass(frozen=True)
+class LedgerEvent:
+    id: int
+    kind: str
+    actor: str
+    note: str
+    recorded_at: str
+
+
+class KnownObservations(Protocol):
+    """Looks up what is stored already, within the same transaction."""
+
+    def content_hash(self, observation_id: str) -> str | None: ...
+
+    def with_duplicate_key(self, key: str) -> str | None: ...
+
+
+class PriceLedgerRepository(Protocol):
+    def append(
+        self,
+        kind: str,
+        actor: str,
+        note: str,
+        change: Callable[[LedgerState, KnownObservations], Changes],
+        *,
+        dry_run: bool = False,
+    ) -> int | None:
+        """Add what `change` returns, all of it or nothing, and return the event.
+
+        Nobody else can write between reading the state and adding the rows. None: nothing was
+        added, either because there was nothing new or because of `dry_run`, which checks every
+        constraint and then takes everything back.
+        """
+
+    def state(self, as_of: int | None = None) -> LedgerState: ...
+
+    def observations(
+        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+    ) -> Iterator[Observation]:
+        """In the order of specification and identifier; `after` skips older events."""
+
+    def observation(self, observation_id: str) -> Observation:
+        """Raises NotFoundError."""
+
+    def observation_hashes(self, as_of: int | None = None) -> Iterator[str]: ...
+
+    def release(self, release_id: str) -> Release:
+        """With its prices and evidence. Raises NotFoundError."""
+
+    def events(self) -> list[LedgerEvent]: ...
+
+    def damage(self) -> list[str]:
+        """What no longer matches the hash it was stored with, or breaks the file format."""

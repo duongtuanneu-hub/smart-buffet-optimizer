@@ -1,0 +1,286 @@
+"""What is wrong or weak about the stored prices. Reports only; nothing is left out because of it.
+
+Prices of a verification set nobody has opened are never shown or hinted at.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from enum import StrEnum
+from math import log
+from statistics import median
+from urllib.parse import urlsplit
+
+from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
+from smart_buffet.domain.price_ledger import (
+    FORMS,
+    READABLE,
+    UNKNOWN,
+    Exclusion,
+    IngredientSpec,
+    Observation,
+    OwnerStatus,
+    ReadMethod,
+    ReleaseRules,
+    RightsStatus,
+    Role,
+    RoleBasis,
+    Verdict,
+    broken_rules,
+)
+
+OUTLIER_FACTOR = 2.5  # times the middle price of the specification, only ever a warning
+OUTLIER_MIN = 4
+
+
+class Level(StrEnum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True)
+class Issue:
+    level: Level
+    code: str
+    where: str
+    message: str
+
+
+def web_host(url: str) -> str:
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or parts.username or parts.password:
+        return ""
+    return (parts.hostname or "").removeprefix("www.")
+
+
+def record_issues(
+    row: Observation, spec: IngredientSpec | None, today: str, host: str = ""
+) -> list[Issue]:
+    """What one record says about itself. Messages never repeat a price."""
+    issues = []
+
+    def add(level: Level, code: str, message: str) -> None:
+        issues.append(Issue(level, code, row.id, message))
+
+    error, warning = Level.ERROR, Level.WARNING
+    page = web_host(row.source_url)
+    if not page:
+        add(error, "source_url", "cần địa chỉ http hoặc https, không kèm tài khoản")
+    if row.form not in FORMS:
+        add(error, "form", "dạng hàng không có trong danh sách")
+    if row.observed_date > today:
+        add(error, "observed_date", "ngày quan sát ở tương lai")
+    if row.posted_date and row.posted_date > row.observed_date:
+        add(error, "posted_date", "ngày đăng sau ngày quan sát")
+    if (row.status in READABLE) == (row.read_method is ReadMethod.NOT_READ):
+        add(error, "read_method", "trạng thái đọc và cách đọc trái nhau")
+    if bool(row.size_low) != bool(row.size_unit):
+        add(error, "size", "cỡ cần đủ hai cận và đơn vị")
+    if row.price is None:
+        add(warning, "no_price", "không có giá; để trống, không tính là 0")
+    elif row.unit_explicit and row.currency == "VND" and row.price_per_kg is None:
+        add(error, "unit", "ghi là có đơn vị nhưng không quy đổi được")
+    elif not row.unit_explicit:
+        add(warning, "no_unit", "trang không ghi đơn vị")
+    if row.price is not None and row.currency != "VND":
+        add(warning, "currency", "không phải VND nên chưa quy đổi được")
+    if row.spec_id is None:
+        add(warning, "spec_unknown", "quy cách UNKNOWN")
+    elif spec and spec.size_unit and not row.size_unit:
+        add(warning, "size_unknown", "trang không ghi cỡ mà quy cách cần")
+    if row.species == UNKNOWN:
+        add(warning, "species_unknown", "không rõ loài")
+    if row.form == "unspecified":
+        add(warning, "form_unknown", "không rõ dạng hàng")
+    if row.several_prices_unclear:
+        add(warning, "several_prices", "nhiều giá không rõ quy cách")
+    if row.area.casefold() in ("", "unknown", "không rõ"):
+        add(warning, "area_unknown", "không rõ khu vực")
+    if not row.posted_date:
+        add(warning, "no_posted_date", "trang không ghi ngày đăng giá")
+    if row.read_method in (ReadMethod.AI, ReadMethod.AI_TWICE):
+        add(warning, "read_by_ai", "đọc qua công cụ AI, chưa có người đối chiếu")
+    if page and host and page != host.removeprefix("www."):
+        add(warning, "other_host", "trang nguồn không phải trang của nơi bán")
+    return issues
+
+
+def visible(row: Observation, state: LedgerState) -> bool:
+    """Whether its price may be shown: verification prices only once their set was opened."""
+    if row.role is Role.CALIBRATION:
+        return True
+    return any(state.groups[g].role_basis is RoleBasis.LEGACY for g in state.owners[row.source_id])
+
+
+def set_issues(rows: Iterable[Observation], state: LedgerState) -> list[Issue]:
+    """What only shows when records are put side by side."""
+    issues, by_product, by_spec = [], defaultdict(list), defaultdict(list)
+    for row in rows:
+        amount = row.price_per_kg
+        if amount is None or not visible(row, state):
+            continue
+        name = row.product_name.casefold().strip()
+        by_product[row.source_id, row.ingredient_id, row.spec_id, name, row.observed_date].append(
+            (row.id, amount)
+        )
+        if row.spec_id and not broken_rules(row, state.specs[row.spec_id], _today(row)):
+            by_spec[row.spec_id].append((row.id, amount))
+    for found in by_product.values():
+        if len({round(amount) for _, amount in found}) > 1:
+            names = ", ".join(sorted(i for i, _ in found))
+            message = f"cùng nơi bán, sản phẩm và ngày nhưng khác giá mỗi kg: {names}"
+            issues.append(Issue(Level.WARNING, "conflict", min(i for i, _ in found), message))
+    for spec_id, found in by_spec.items():
+        if len(found) < OUTLIER_MIN:
+            continue
+        middle = median(amount for _, amount in found)
+        for name, amount in found:
+            if abs(log(amount / middle)) > log(OUTLIER_FACTOR):
+                message = f"lệch quá {OUTLIER_FACTOR:g} lần trung vị của {spec_id}; vẫn được tính"
+                issues.append(Issue(Level.WARNING, "outlier", name, message))
+    return issues
+
+
+def _today(row: Observation) -> ReleaseRules:
+    """Rules under which age plays no part."""
+    return ReleaseRules(as_of=row.observed_date)
+
+
+@dataclass
+class QualityReport:
+    event: int
+    observations: int = 0
+    by_role: Counter[str] = field(default_factory=Counter)
+    sources: int = 0
+    rights: Counter[str] = field(default_factory=Counter)
+    owners_confirmed: int = 0
+    owners: int = 0
+    issues: Counter[str] = field(default_factory=Counter)
+    examples: dict[str, list[Issue]] = field(default_factory=dict)
+    corrected: int = 0
+    reviewed: int = 0
+    passing: int = 0  # calibration rows that may be used today
+    passing_without_rights: int = 0  # as if every source had been approved
+    reasons: Counter[str] = field(default_factory=Counter)  # first reason of each row
+    specs: int = 0
+    specs_priced: int = 0
+    specs_priced_without_rights: int = 0
+    dish_links: int = 0
+    dish_links_unknown: int = 0
+    dishes: int = 0
+    dishes_without_ingredient: int = 0
+    oldest: str = ""
+    newest: str = ""
+    leaks: list[str] = field(default_factory=list)
+
+
+def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> QualityReport:
+    state = ledger.state()
+    report = QualityReport(
+        state.event,
+        sources=len(state.sources),
+        specs=len(state.specs),
+        dishes=len(state.dishes),
+        dish_links=len(state.dish_ingredients),
+        dish_links_unknown=sum(link.spec_id is None for link in state.dish_ingredients),
+        dishes_without_ingredient=len(
+            state.dishes.keys() - {link.dish_id for link in state.dish_ingredients}
+        ),
+        corrected=len(state.corrections),
+        reviewed=len(state.reviews),
+        leaks=leaks(state),
+    )
+    report.rights.update(state.rights_of(s)[0].value for s in state.sources)
+    owners = {state.owner_of(s).id: state.owner_of(s) for s in state.sources}
+    report.owners = len(owners)
+    report.owners_confirmed = sum(g.status is OwnerStatus.CONFIRMED for g in owners.values())
+    priced, possible, kept, seen = set(), set(), [], dict[str, str]()
+    today = max(rules.as_of, "")
+
+    def note(issue: Issue) -> None:
+        report.issues[issue.code] += 1
+        report.examples.setdefault(issue.code, [])
+        if len(report.examples[issue.code]) < 3:
+            report.examples[issue.code].append(issue)
+
+    for row in ledger.observations(state.event):
+        report.observations += 1
+        report.by_role[row.role.value] += 1
+        report.oldest = min(report.oldest or row.observed_date, row.observed_date)
+        report.newest = max(report.newest, row.observed_date)
+        if row.id in state.corrections:
+            report.reasons[Exclusion.SUPERSEDED.value] += 1
+            continue
+        kept.append(row)
+        spec = state.specs.get(row.spec_id) if row.spec_id else None
+        for issue in record_issues(row, spec, today, state.sources[row.source_id].host):
+            note(issue)
+        reasons = exclusions(row, state, rules)
+        if (twin := seen.setdefault(row.duplicate_key, row.id)) != row.id:
+            note(Issue(Level.WARNING, "duplicate", row.id, f"trùng với {twin}, chỉ tính một lần"))
+            reasons.append(Exclusion.DUPLICATE)
+        if reasons:
+            # Rights come last here: they would hide what is wrong with the record itself.
+            own = [reason for reason in reasons if reason is not Exclusion.RIGHTS]
+            report.reasons[(own or reasons)[0].value] += 1
+        if row.role is Role.CALIBRATION and row.spec_id:
+            if not reasons:
+                report.passing += 1
+                priced.add(row.spec_id)
+            if not set(reasons) - {Exclusion.RIGHTS}:
+                report.passing_without_rights += 1
+                possible.add(row.spec_id)
+    for issue in set_issues(kept, state):
+        note(issue)
+    report.specs_priced = len(priced)
+    report.specs_priced_without_rights = len(possible)
+    return report
+
+
+def exclusions(row: Observation, state: LedgerState, rules: ReleaseRules) -> list[Exclusion]:
+    """Every reason, from the source to the record. Empty: the row gives a price."""
+    found = []
+    if row.id in state.corrections:
+        found.append(Exclusion.SUPERSEDED)
+    if not rights_allow(row.source_id, state, rules):
+        found.append(Exclusion.RIGHTS)
+    if state.owner_of(row.source_id).role is not row.role:
+        found.append(Exclusion.LEAKED)
+    if row.role is not Role.CALIBRATION:
+        found.append(Exclusion.ROLE)
+    reviews = state.reviews.get(row.id)
+    if reviews and reviews[-1].verdict is Verdict.MISMATCH:
+        found.append(Exclusion.REVIEW)
+    return found + broken_rules(row, state.specs.get(row.spec_id or ""), rules)
+
+
+def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> bool:
+    """Closed unless approved for this scope. A simulation may assume more and says so."""
+    status, scope = state.rights_of(source_id)
+    if status is RightsStatus.APPROVED:
+        return scope == rules.scope or scope == "public_aggregate"
+    check = state.latest_check(source_id)
+    return (
+        status is RightsStatus.UNCLEAR
+        and check is not None
+        and check.finding in rules.assumed_findings
+    )
+
+
+def leaks(state: LedgerState) -> list[str]:
+    """Signs that one owner is on both sides. Different names alone prove nothing."""
+    found = []
+    roles: dict[str, set[Role]] = defaultdict(set)
+    for source in state.sources.values():
+        if source.host:
+            roles[source.host.removeprefix("www.")].add(state.owner_of(source.id).role)
+        before = {state.groups[g].role for g in state.owners[source.id]}
+        if len(before) > 1:
+            found.append(f"{source.id}: từng ở cả hai vai trò; dòng cũ không được tính")
+    found += [f"{host}: một trang ở cả hai vai trò" for host, r in roles.items() if len(r) > 1]
+    return found

@@ -15,6 +15,7 @@ dev = ["httpx>=0.27,<1", "mypy>=1.13,<3", "ruff>=0.8,<1"]
 
 [project.scripts]
 smart-buffet = "smart_buffet.cli:main"
+price-ledger = "smart_buffet.ledger_cli:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "smart_buffet.__version__" }
@@ -23,7 +24,7 @@ version = { attr = "smart_buffet.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-smart_buffet = ["data/*.json", "infrastructure/migrations/*.sql", "py.typed", "web/**/*"]
+smart_buffet = ["data/*.json", "infrastructure/migrations/*.sql", "infrastructure/ledger_migrations/*.sql", "py.typed", "web/**/*"]
 
 [tool.ruff]
 line-length = 100
@@ -42,6 +43,7 @@ ignore = [
 "tests/**" = ["S", "E501"]
 "benchmarks/**" = ["S311"]
 "src/smart_buffet/infrastructure/sqlite.py" = ["S608"]  # only constant names are formatted in
+"src/smart_buffet/infrastructure/sqlite_ledger.py" = ["S608"]  # the same
 
 [tool.mypy]
 python_version = "3.11"
