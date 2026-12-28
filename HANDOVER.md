@@ -32,7 +32,7 @@ Dùng **merge commit**, không squash hay rebase: squash làm các PR sau xung �
 1. PO nghiệm thu và merge.
 2. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
 3. PO xem đề xuất điều kiện nghiệm thu V2, cuối báo cáo V2. V3 cần tập kiểm chứng mới.
-4. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses` (tra phiên bản bằng pip bị quy tắc chặn); hash cho thư viện Python; mô tả PR #18 còn ghi hai commit đã kiểm thử.
+4. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses` (tra phiên bản bằng pip bị quy tắc chặn); hash cho thư viện Python; phép thử cho khóa `_OPENING` khi nhiều luồng cùng tạo file.
 
 ## Blocker
 

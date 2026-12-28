@@ -50,11 +50,11 @@ Cập nhật: 2026-12-28
 
 **Lần chạy FAIL của giao diện:** run `52211155113` trên `fed057f` FAIL lint và 48 ca trình duyệt, phần lớn vì một liên kết bỏ qua không có đích; có lỗi thật là hộp thoại không trả lại focus. Run `52212282167` FAIL kiểm tra hợp đồng (thứ tự khóa) và `npm audit` (5 lỗ hổng ở công cụ test, đã nâng phiên bản). Run `52212572853` FAIL vì lock file chưa cập nhật.
 
-**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (thư viện Python chưa có hash). Review lại `dabf0aa` thấy thêm một lỗi nặng: câu trả lời dị ứng đã chọn có thể bám sang món vừa đổi tên; cùng ba lỗi vừa và ba lỗi nhẹ. Đã sửa cả bảy ở `65e42ab`. Review lại bản đó (2026-12-28) thấy năm điểm, nặng nhất: câu trả lời dị ứng vẫn có thể ghi vào món đã bị nơi khác đổi tên. Đã sửa cả năm ở `ac02f8d`, có test.
+**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (thư viện Python chưa có hash). Review lại `dabf0aa` thấy thêm một lỗi nặng: câu trả lời dị ứng đã chọn có thể bám sang món vừa đổi tên; cùng ba lỗi vừa và ba lỗi nhẹ. Đã sửa cả bảy ở `65e42ab`. Review lại bản đó (2026-12-28) thấy năm điểm, nặng nhất: câu trả lời dị ứng vẫn có thể ghi vào món đã bị nơi khác đổi tên. Đã sửa cả năm ở `ac02f8d`, có test. Lượt review sau cùng không thấy lỗi nặng; ba điểm nhỏ đã sửa, **chưa được review lại**.
 
 **Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 
-**Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, năm lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. Review lại bản sửa trên `99e485b` không thấy kết luận sai, có thêm một lỗi vừa về khóa database, đã sửa ở `efc5388`; bản sửa này có test nhưng chưa được review lại.
+**Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, năm lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. Review lại bản sửa trên `99e485b` không thấy kết luận sai, có thêm một lỗi vừa về khóa database, đã sửa ở `efc5388`. Bản sửa này đã được review lại: mã đúng, phép thử khóa quá yếu nên đã viết lại. Khóa giữa các luồng khi tạo file (`_OPENING`) chưa có phép thử riêng.
 
 **NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên máy khác. PO báo website đã chạy trên máy Mac của PO (2026-12-28).
 
@@ -98,7 +98,7 @@ Cập nhật: 2026-12-28
 
 ## Việc tiếp theo
 
-1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23, rồi PR của Issue #25. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
+1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23, #26. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
 2. PO trả lời bốn đề xuất ở [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.

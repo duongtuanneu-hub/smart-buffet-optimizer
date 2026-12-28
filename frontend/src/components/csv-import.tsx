@@ -88,6 +88,7 @@ export function CsvImport({
             <span className="mb-1.5 block font-semibold">Chọn file CSV (UTF-8, tối đa 2 MB)</span>
             <input
               type="file"
+              disabled={busy}
               accept=".csv,text/csv"
               className="field file:mr-4 file:rounded-full file:border-0 file:bg-act file:px-4 file:py-1.5 file:font-semibold file:text-on-act"
               onClick={(event) => {
