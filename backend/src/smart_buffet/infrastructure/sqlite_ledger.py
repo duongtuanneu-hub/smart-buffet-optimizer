@@ -266,7 +266,7 @@ def _readable() -> Iterator[None]:
 class _Known:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
-        self._days: dict[str, str] = {}
+        self._days: list[tuple[str, str, str]] | None = None
 
     def stored(self, observation_id: str) -> Observation | None:
         row = self._connection.execute(
@@ -280,15 +280,17 @@ class _Known:
         )
         return tuple(row[0] for row in rows)
 
-    def last_verification_day(self, source_id: str) -> str:
-        if source_id not in self._days:  # asked for every row of an import, which adds none yet
-            found = self._connection.execute(
-                "SELECT max(observed_date) FROM price_observations"
-                " WHERE source_id = ? AND role = 'verification'",
-                (source_id,),
-            ).fetchone()[0]
-            self._days[source_id] = found or ""
-        return self._days[source_id]
+    def last_verification_day(self, source_id: str, host: str) -> str:
+        if self._days is None:  # asked for every row of an import, which adds none until its end
+            self._days = [
+                tuple(row)
+                for row in self._connection.execute(
+                    "SELECT source_id, page_host, max(observed_date) FROM price_observations"
+                    " WHERE role = 'verification' GROUP BY source_id, page_host"
+                )
+            ]
+        days = (day for source, page, day in self._days if source == source_id or page == host)
+        return max(days, default="")
 
 
 def _reason(error: sqlite3.IntegrityError) -> str:
@@ -478,8 +480,8 @@ def _release(
     )
 
 
-def _pages(connection: sqlite3.Connection, as_of: int) -> dict[str, frozenset[str]]:
-    """Which hosts the prices of each source come from, apart from rows that were corrected."""
+def _pages(connection: sqlite3.Connection, as_of: int) -> dict[str, dict[str, frozenset[str]]]:
+    """Which hosts the prices of each source come from: those that stand, and all ever."""
     rows = Counter[tuple[str, str]]()
     for source, host, count in connection.execute(
         "SELECT source_id, page_host, count(*) FROM price_observations"
@@ -494,11 +496,15 @@ def _pages(connection: sqlite3.Connection, as_of: int) -> dict[str, frozenset[st
         (as_of,),
     ):
         rows[source, host] -= count
-    found: dict[str, set[str]] = defaultdict(set)
+    standing, every = defaultdict[str, set[str]](set), defaultdict[str, set[str]](set)
     for (source, host), count in rows.items():
+        every[source].add(host)
         if count > 0:
-            found[source].add(host)
-    return {source: frozenset(hosts) for source, hosts in found.items()}
+            standing[source].add(host)
+    return {
+        "pages": {source: frozenset(hosts) for source, hosts in standing.items()},
+        "every_page": {source: frozenset(hosts) for source, hosts in every.items()},
+    }
 
 
 @_checked
@@ -565,7 +571,7 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
             (r["event_id"], VerificationOpening(r["lock_id"], r["observations"], r["reason"]))
             for r in rows("verification_openings", "event_id")
         ),
-        pages=_pages(connection, as_of),
+        **_pages(connection, as_of),
     )
 
 

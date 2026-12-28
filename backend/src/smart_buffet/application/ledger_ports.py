@@ -77,7 +77,9 @@ class LedgerState:
     release_decisions: tuple[tuple[int, ReleaseDecision], ...] = ()
     locks: Mapping[str, tuple[int, VerificationLock]] = field(default_factory=dict)
     openings: tuple[tuple[int, VerificationOpening], ...] = ()
-    pages: Mapping[str, frozenset[str]] = field(default_factory=dict)  # source: hosts of its prices
+    # The hosts each source's prices come from: those that stand, and also those since corrected.
+    pages: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    every_page: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def owner_of(self, source_id: str) -> OwnerGroup:
         return self.groups[self.owners[source_id][-1]]
@@ -112,8 +114,9 @@ class KnownObservations(Protocol):
 
     def with_duplicate_key(self, key: str) -> tuple[str, ...]: ...
 
-    def last_verification_day(self, source_id: str) -> str:
-        """When the newest verification price of a shop was seen. Empty when it has none."""
+    def last_verification_day(self, source_id: str, host: str) -> str:
+        """When the newest verification price of a shop or a page was seen, withdrawn or not.
+        Empty when there is none."""
 
 
 class PriceLedgerRepository(Protocol):

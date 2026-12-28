@@ -1139,6 +1139,67 @@ class VerificationTests(LedgerCase):
         self.importer.correct("c", None, "ghi nhầm trang", "PO")
         self.assertEqual([], quality_report(self.ledger, RULES).leaks)
 
+    def test_a_shop_without_prices_still_links_two_others(self) -> None:
+        judges = [
+            n for n in map("j-{}".format, range(40)) if role_by_hash(n, 0.3) is Role.VERIFICATION
+        ]
+        empty, judge = judges[:2]
+        self.new = (empty, judge, self.other)
+        self.add_new()
+        lock = self.lock()
+        self.releases.join_owner([empty, judge], "one", "", "cùng công ty", "PO")
+        self.releases.join_owner([empty, self.other], "two", "", "cùng công ty", "PO")
+        self.add_new(seen("v", judge), seen("c", self.other))
+        found = quality_report(self.ledger, RULES).leaks
+        self.assertEqual(1, len(found))
+        for part in ("chủ one", "chủ two", judge, self.other):
+            self.assertIn(part, found[0])
+        release = self.releases.build(READY, "PO")
+        self.assertIn("cả hai tập", " ".join(self.releases.blockers(release.id)))
+        with self.assertRaisesRegex(ConflictError, "cả hai tập"):
+            self.releases.open_verification(lock.id, "x", "PO")
+
+    def test_withdrawing_after_the_lock_does_not_free_the_set(self) -> None:
+        for link in ("owner", "page"):
+            with self.subTest(link):
+                self.setUp()
+                judges = [
+                    n
+                    for n in map("j-{}".format, range(40))
+                    if role_by_hash(n, 0.3) is Role.VERIFICATION
+                ]
+                empty, judge = judges[:2]
+                self.new = (empty, judge, self.other)
+                self.add_new()
+                self.approve(self.other)
+                page = {"source_url": "https://shared.example/1"} if link == "page" else {}
+                self.add_new(seen("c", self.other, **page))
+                lock = self.lock()  # built from the price of `other`
+                if link == "owner":
+                    self.releases.join_owner([empty, judge], "one", "", "cùng công ty", "PO")
+                    self.releases.join_owner([empty, self.other], "two", "", "cùng chủ", "PO")
+                self.add_new(seen("v", judge, **page))
+                self.importer.correct("c", None, "rút để mở", "PO")
+                self.assertEqual([], quality_report(self.ledger, RULES).leaks)
+                with self.assertRaisesRegex(ConflictError, "có liên hệ") as refused:
+                    self.releases.open_verification(lock.id, "x", "PO")
+                self.assertIn(judge, str(refused.exception))
+                self.assertEqual((), self.ledger.state().openings)
+                # A release built without that shop can be verified, with prices read after it.
+                again = self.lock()
+                self.add_new(seen("v2", judge, **page))
+                shown = self.releases.open_verification(again.id, "x", "PO")
+                self.assertEqual(["v2"], [row.id for row in shown])
+
+    def test_an_old_verification_price_cannot_come_back_under_another_shop(self) -> None:
+        self.add_new()
+        page = {"source_url": "https://www.moved.example/1"}
+        self.add_new(seen("v", self.judge, 900_000, **page))
+        self.importer.correct("v", None, "ghi nhầm nơi bán", "PO")
+        report = self.add_new(seen("c", self.other, 900_000, **page))
+        self.assertEqual(["moved_role"], [issue.code for issue in report.errors])
+        self.assertEqual([], self.add_new(seen("d", self.other)).errors)  # from another page
+
     def test_a_lock_needs_measures(self) -> None:
         release = self.releases.build(RULES, "PO")
         for metrics in ("", "{}", "[1]", "WAPE", '{"a": "\\ud800"}'):

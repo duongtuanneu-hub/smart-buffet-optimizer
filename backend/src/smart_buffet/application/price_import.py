@@ -393,11 +393,11 @@ def _comes_back(
     """Why a new record may not be added, by an import or as a replacement: it would bring back
     a price that was already ruled out. `gone` is being withdrawn right now."""
     if row.role is Role.CALIBRATION:
-        last = known.last_verification_day(row.source_id)
+        last = known.last_verification_day(row.source_id, row.page_host)
         if row.observed_date <= last:
-            # Under a new identifier an old verification price would become calibration. Refused
-            # by its day alone, which says nothing about the hidden prices.
-            message = f"nơi bán từng ở tập kiểm chứng; chỉ nhận giá đọc sau ngày {last}"
+            # Under a new identifier, of the row or of its shop, an old verification price would
+            # become calibration. Refused by its day alone, which says nothing about hidden prices.
+            message = f"nơi bán hoặc trang này từng để kiểm chứng; chỉ nhận giá đọc sau ngày {last}"
             return Issue(Level.ERROR, "moved_role", row.id, message)
     if visible(row, state):
         same = [

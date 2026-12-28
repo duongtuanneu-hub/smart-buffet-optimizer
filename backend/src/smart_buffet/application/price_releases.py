@@ -16,7 +16,13 @@ from smart_buffet.application.ledger_ports import (
     LedgerState,
     PriceLedgerRepository,
 )
-from smart_buffet.application.ledger_quality import judged, leaks, rights_allow, visible
+from smart_buffet.application.ledger_quality import (
+    judged,
+    leaks,
+    linked_shops,
+    rights_allow,
+    visible,
+)
 from smart_buffet.application.price_import import Settled, twins_of
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.domain.price_ledger import (
@@ -430,6 +436,7 @@ class PriceReleases:
         unchanged = self._ledger.release(
             lock.release_id
         ).content_hash == lock.content_hash and self.reproduces(lock.release_id)
+        used = {row.source_id for row in self._ledger.evidence_of(lock.release_id)}
         shown: list[Observation] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
@@ -445,6 +452,16 @@ class PriceReleases:
             if not shown:
                 raise ConflictError(
                     "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa"
+                )
+            # A price withdrawn since still shaped the locked release.
+            linked = linked_shops(state, state.every_page)
+            built_from = {linked[source] for source in used}
+            same = sorted({r.source_id for r in shown if linked[r.source_id] in built_from})
+            if same:
+                raise ConflictError(
+                    "BLOCKED: nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa:"
+                    f" {', '.join(same[:5])}; hãy rút giá của các nơi bán này,"
+                    " hoặc khóa một bản giá không dùng nơi bán có liên hệ với chúng"
                 )
             return Changes(openings=(VerificationOpening(lock_id, len(shown), reason),))
 

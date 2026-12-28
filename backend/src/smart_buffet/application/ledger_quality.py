@@ -6,7 +6,7 @@ Prices of a verification set nobody has opened are never shown or hinted at.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from math import log
@@ -291,32 +291,62 @@ def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> boo
     )
 
 
-def leaks(state: LedgerState) -> list[str]:
-    """Signs that one owner is on both sides now. Different names alone prove nothing.
+def _links(state: LedgerState, pages: Mapping[str, frozenset[str]]) -> dict[str, list[str]]:
+    """What several shops have in common: a page, or an owner that was confirmed at any time.
 
-    Joining the shops under one owner settles it. So does withdrawing the prices of one side: a
-    shop without prices has no influence. That is the way out of a wrong address or a wrong owner.
     Shops that were ever confirmed as one owner still are when only some of them move to another:
     who owns them did not change, only what is known.
     """
-    pages: dict[str, set[str]] = defaultdict(set)
-    owners: dict[str, set[str]] = defaultdict(set)
+    found: dict[str, list[str]] = defaultdict(list)
     for source in state.sources.values():
-        if not state.pages.get(source.id):
-            continue
-        for host in {source.host.removeprefix("www."), *state.pages[source.id]} - {""}:
-            pages[host].add(source.id)
-        for group in state.owners[source.id]:
+        for host in {source.host.removeprefix("www."), *pages.get(source.id, ())} - {""}:
+            found[f"trang {host}"].append(source.id)
+        for group in set(state.owners[source.id]):
             if state.groups[group].status is OwnerStatus.CONFIRMED:
-                owners[group].add(source.id)
+                found[f"chủ {group}"].append(source.id)
+    return {name: shops for name, shops in sorted(found.items()) if len(shops) > 1}
+
+
+def linked_shops(state: LedgerState, pages: Mapping[str, frozenset[str]]) -> dict[str, str]:
+    """For each shop, the one that stands for all shops linked to it, directly or through others.
+
+    Shops without prices count as well: they can be what shows that two others are one owner.
+    """
+    parent = {source: source for source in state.sources}
+
+    def top(shop: str) -> str:
+        while parent[shop] != shop:
+            parent[shop] = parent[parent[shop]]
+            shop = parent[shop]
+        return shop
+
+    for first, *others in _links(state, pages).values():
+        for other in others:
+            parent[top(other)] = top(first)
+    return {source: top(source) for source in state.sources}
+
+
+def leaks(state: LedgerState) -> list[str]:
+    """Signs that one owner has prices on both sides now. Different names alone prove nothing.
+
+    Joining the shops under one owner settles it. So does withdrawing the prices of one side,
+    which is the way out of a wrong address or a wrong owner.
+    """
+    linked = linked_shops(state, state.pages)
+    roles: dict[str, set[Role]] = defaultdict(set)
+    shops: dict[str, list[str]] = defaultdict(list)
+    names: dict[str, list[str]] = defaultdict(list)
+    for shop, top in sorted(linked.items()):
+        shops[top].append(shop)
+        if state.pages.get(shop):
+            roles[top].add(state.owner_of(shop).role)
+    for name, joined in _links(state, state.pages).items():
+        names[linked[joined[0]]].append(name)
     return [
-        f"{name}: {what} ở cả hai vai trò ({', '.join(sorted(shops))}){how}"
-        for found, what, how in (
-            (pages, "một trang", ""),
-            (owners, "một chủ đã xác nhận", "; hãy gộp hết các nơi bán này vào mã chủ mới"),
-        )
-        for name, shops in sorted(found.items())
-        if len({state.owner_of(shop).role for shop in shops}) > 1
+        f"{', '.join(names[top])}: nối các nơi bán ở cả hai vai trò ({', '.join(shops[top])});"
+        " hãy gộp hết vào một mã chủ mới, hoặc rút giá của một bên"
+        for top, found in roles.items()
+        if len(found) > 1
     ]
 
 
