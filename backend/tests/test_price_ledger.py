@@ -1196,8 +1196,9 @@ class VerificationTests(LedgerCase):
         page = {"source_url": "https://www.moved.example/1"}
         self.add_new(seen("v", self.judge, 900_000, **page))
         self.importer.correct("v", None, "ghi nhầm nơi bán", "PO")
-        report = self.add_new(seen("c", self.other, 900_000, **page))
-        self.assertEqual(["moved_role"], [issue.code for issue in report.errors])
+        for url in (page["source_url"], "https://moved.example./2"):  # one host, written otherwise
+            report = self.add_new(seen("c", self.other, 900_000, source_url=url))
+            self.assertEqual(["moved_role"], [issue.code for issue in report.errors])
         self.assertEqual([], self.add_new(seen("d", self.other)).errors)  # from another page
 
     def test_a_lock_needs_measures(self) -> None:

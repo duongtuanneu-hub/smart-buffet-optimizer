@@ -46,11 +46,13 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 ## Quy tắc
 
-**Chỉ cho thêm.** Trigger trong database từ chối `UPDATE`, `DELETE` và `INSERT OR REPLACE` ở mọi bảng. Mỗi dòng có hash nội dung; `validate` tính lại hash và so cấu trúc bảng với bản gốc.
+**Chỉ cho thêm.** Trigger trong database từ chối `UPDATE`, `DELETE` và `INSERT OR REPLACE` ở mọi bảng, và không bảng nào có số dòng ẩn để lách qua. `validate` tính lại hash của quan sát, quy cách, nơi bán, quyền, đính chính, đối chiếu và bản giá, rồi so cấu trúc bảng với bản gốc. Các bảng còn lại không có hash: món, nhà hàng, liên kết món, liên kết nơi bán với chủ, quyết định phát hành, khóa, lần mở và nhật ký.
 
-**Nhập liệu.** Một file mô tả là một transaction: tất cả hoặc không gì cả. Giá trị không đọc được thì chặn. Giá trị kém thì vẫn lưu và cảnh báo, để không làm đẹp số liệu. Giá thiếu là trống, không phải 0 và không lấy từ V1.
+**Nhập liệu.** Một file mô tả là một transaction: tất cả hoặc không gì cả. Giá trị không đọc được thì chặn. Giá trị kém thì vẫn lưu và cảnh báo, để không làm đẹp số liệu. Giá thiếu là trống, không phải 0 và không lấy từ V1. Giá lệch quá 2,5 lần trung vị của quy cách chỉ bị cảnh báo; con số 2,5 là mức tạm, không ảnh hưởng tới giá nào.
 
-**Quyền sử dụng.** Bốn trạng thái: đã duyệt, bị hạn chế, chưa rõ, chưa kiểm tra. Chỉ quyết định của PO tạo ra "đã duyệt". Điều khoản không nhắc tới sao chép, hoặc không tìm thấy điều khoản, đều là "chưa rõ" và bị loại. Duyệt dùng trên máy khác với duyệt công khai giá tổng hợp.
+**Đính chính.** Dòng cũ còn nguyên, dòng mới thay nó. Các bản chép giống hệt dòng sai cũng được rút cùng lúc, và không nhập lại được dưới mã khác. Dòng cùng giá nhưng ghi khác, ví dụ khác loài, thì giữ nguyên và báo để PO xem. Dòng bị đối chiếu là không khớp cũng theo cách này. Bản thay thế phải qua đúng các kiểm tra của lệnh nhập. Với giá kiểm chứng chưa mở, sổ không rút theo bản chép nào, vì làm thế sẽ lộ giá.
+
+**Quyền sử dụng.** Bốn trạng thái: đã duyệt, bị hạn chế, chưa rõ, chưa kiểm tra. Chỉ quyết định của PO tạo ra "đã duyệt". Điều khoản không nhắc tới sao chép, hoặc không tìm thấy điều khoản, đều là "chưa rõ" và bị loại. Lần kiểm tra điều khoản phải có ngày, và lần mới hơn sẽ hủy lần duyệt cũ. Duyệt dùng trên máy khác với duyệt công khai giá tổng hợp.
 
 **Lập giá.** Dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
 
@@ -61,7 +63,13 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 **Bản giá** mang tên lấy từ hash của dữ liệu, quy tắc, giá và bằng chứng, nên cùng đầu vào cho cùng bản. Bản đã lập bị niêm phong. Dữ liệu thêm sau không đổi được bản cũ, vì bản cũ nhớ sự kiện cuối nó đã đọc. Độ tin cậy là số chủ và số quan sát, không phải xác suất.
 
-**Kiểm chứng.** Nơi bán mới nhận vai trò từ hash của tên, trong một lần ghi trước khi có giá; database từ chối thứ tự ngược lại. Khi biết hai nơi bán là một chủ mà ở hai tập, chủ đó chuyển sang hiệu chỉnh, các dòng kiểm chứng cũ của họ không được tính và báo cáo ghi rò rỉ. Mỗi khóa mở một lần, chỉ cho giá ghi sau khi khóa.
+**Phát hành.** Mọi điều kiện được xét lại khi duyệt và khi phát hành: tuổi của giá tính đến ngày quyết định, dòng đã đính chính, nơi bán đã đổi chủ, quyền đã mất. Bản đang phát hành hết hiệu lực ngay khi một nguồn của nó mất quyền; các vấn đề khác, kể cả giá quá hạn, chỉ hiện cảnh báo để PO quyết. Khi thu hồi, bản trước chỉ có hiệu lực lại nếu không có vấn đề nào đã biết.
+
+**Kiểm chứng.** Nơi bán mới nhận vai trò từ hash của tên, trong một lần ghi trước khi có giá; database từ chối thứ tự ngược lại. Trước khi mở, không lệnh nào cho xem hay gợi ý các giá kiểm chứng.
+
+- **Rò rỉ.** Hai nơi bán có liên hệ khi dùng chung một trang web, hoặc từng được xác nhận là một chủ. Liên hệ bắc cầu qua nơi thứ ba, kể cả nơi chưa có giá. Một nhóm có liên hệ mà có giá ở cả hai tập thì sổ chặn phát hành và chặn mở tập. Cách gỡ: gộp hết vào một mã chủ mới, hoặc rút mọi giá của một bên.
+- **Gộp chủ có mặt ở hai tập.** Chủ đó thành hiệu chỉnh và các dòng kiểm chứng cũ của họ không được tính. Nơi bán hay trang web từng có giá kiểm chứng chỉ được nhập giá hiệu chỉnh đọc sau ngày của dòng kiểm chứng cuối cùng, dù khai báo lại bằng mã khác.
+- **Mở tập.** Mỗi khóa mở một lần, chỉ cho giá vừa đọc vừa ghi từ ngày khóa trở đi. Sổ từ chối khi nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa, kể cả khi giá đã rút sau đó, vì bản bị khóa vẫn chứa ảnh hưởng của giá ấy.
 
 ## Trong mã
 
@@ -94,16 +102,36 @@ Cột phải cho đúng từng giá của V2, và có test giữ điều đó. C
 | Kiểm chứng | 17 | 10 / 25 | 0 |
 | Gộp cả hai | 39 | 15 / 25 | 2 |
 
-Vì vậy "39 dòng" và "12/25 quy cách, 0 quy cách có ba nguồn" đều đúng nhưng thuộc hai tập khác nhau. `homefarm` nằm trong 11 nguồn này dù trang của họ chỉ có thông tin pháp lý, không có điều khoản sử dụng; xét chặt hơn thì còn 10 nguồn và 36 dòng.
+Vì vậy "39 dòng" và "12/25 quy cách, 0 quy cách có ba nguồn" đều đúng nhưng thuộc hai tập khác nhau. Hai trong 11 nguồn thật ra cũng không có điều khoản sử dụng: trang của `homefarm` chỉ có thông tin pháp lý, trang của `kiwifood` là mẫu chính sách riêng tư. Xét chặt hơn thì còn 9 nguồn và 36 dòng.
 
 ## Benchmark
 
 Dữ liệu giả lập, seed 27: 1.000 món của 100 nhà hàng, dùng chung 200 nguyên liệu, 300 quy cách, 80 nơi bán. Máy Mac chip Apple, Python 3.14, SQLite 3.50. Chạy lại: `python -m benchmarks.benchmark_ledger --plans`.
 
-BENCHMARK_TABLE
+| Việc | 10.000 quan sát | 100.000 quan sát |
+| :--- | ---: | ---: |
+| Nhập thử (dry-run) | 0,93 s | 12,55 s |
+| Nhập | 0,95 s (10.550 dòng/s) | 11,96 s (8.364 dòng/s) |
+| Nhập lại cùng dữ liệu | 0,30 s | 2,89 s |
+| Kiểm tra toàn vẹn | 0,40 s | 4,27 s |
+| Báo cáo chất lượng | 0,35 s | 3,86 s |
+| Lập bản nháp | 0,69 s | 4,21 s |
+| Mỗi bản nháp thêm vào file | 1,0 MB | 9,3 MB |
+| Tính lại bản nháp để đối chiếu | 0,72 s | 3,71 s |
+| Truy một giá về mọi quan sát, p50 / p95 | 32,4 / 37,6 ms | 154,7 / 197,7 ms |
+| Giá cho thực đơn một nhà hàng, p50 / p95 | 0,9 / 1,2 ms | 0,9 / 1,2 ms |
+| Đọc một quan sát, p50 / p95 | 1,0 / 1,2 ms | 0,9 / 1,2 ms |
+| 4 luồng đọc trong lúc 1 luồng ghi | 0 lỗi; đọc p95 14,0 ms | 0 lỗi; đọc p95 11,8 ms |
+| Ghi 100 dòng trong lúc đó, p50 | 120 ms | 316 ms |
+| Người ghi thứ hai chờ khi đang nhập cả tập | 1,2 s | 14,1 s |
+| Dung lượng file | 8,6 MB | 70,5 MB |
+| Sao lưu / kiểm tra bản sao lưu | 0,57 / 0,56 s | 4,87 / 4,74 s |
+| Khôi phục, gồm kiểm tra | 1,25 s | 11,07 s |
+| Bộ nhớ cao nhất của tiến trình | 122 MB | 840 MB |
 
-- **Đo thực tế:** các số trên, một lần chạy trên một máy. Thời gian nhập không gồm đọc file CSV.
-- **Ước tính:** các việc quét cả sổ tăng gần như tuyến tính, nên một triệu quan sát có thể mất khoảng mười lần. Chưa đo.
+- **Đo thực tế:** các số trên, một lần chạy trên một máy. Thời gian nhập không gồm đọc file CSV. Dòng "thực đơn" đo một câu SQL trên bản giá đã lập, chưa có lệnh nào dùng nó.
+- **Ghi cùng lúc:** mỗi lúc chỉ một người ghi. Người thứ hai chờ tối đa 60 giây rồi báo bận; người đọc không phải chờ.
+- **Ước tính:** các việc quét cả sổ tăng gần như tuyến tính, nên một triệu quan sát có thể mất khoảng mười lần. Bộ nhớ cũng tăng theo số dòng nhập trong một lần, nên lô rất lớn cần chia nhỏ. Chưa đo.
 - **Chưa kiểm chứng:** nhiều người dùng, máy khác, Windows, ổ đĩa mạng. Đây không phải bằng chứng sẵn sàng cho production và không có ngưỡng nào được PO chốt.
 
 Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo bằng chứng đều đi qua index.
@@ -115,6 +143,11 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 3. **Nhóm chủ sở hữu mới chỉ là giả định:** 0 trên 36 đã xác nhận. Đặt tên nơi bán khác đi thì vai trò do hash cũng khác.
 4. **Giá đã công khai.** Các dòng V2 từ 32 nguồn chưa rõ quyền vẫn nằm trong repo công khai và lịch sử Git (P-43).
 5. **Hai file V2 không còn dùng để kiểm chứng mới:** giá của chúng đã được xem.
-6. **Dữ liệu kém:** 282 trên 294 dòng đọc qua công cụ AI và chưa ai đối chiếu, 88 dòng không có đơn vị, 98 dòng không rõ khu vực.
-7. **Chưa làm:** tính chỉ số trên tập kiểm chứng đã mở; quy đổi tiền tệ khác VND.
-8. Sao lưu nằm trên cùng máy, không mã hóa. File chỉ chủ máy đọc được.
+6. **Dữ liệu kém:** 282 trên 294 dòng đọc qua công cụ AI và chưa ai đối chiếu, 88 dòng có giá nhưng không có đơn vị, 98 dòng không rõ khu vực.
+7. **"Đọc trong ngày khóa" chỉ chính xác tới ngày.** Giá đọc buổi sáng rồi khóa buổi chiều vẫn được coi là mới. Ngày đọc cũng là tự khai.
+8. **Mỗi bản nháp chép lại toàn bộ bằng chứng của nó** (xem bảng benchmark). Không có lệnh dọn, vì sổ chỉ cho thêm.
+9. **Chưa làm:** tính chỉ số trên tập kiểm chứng đã mở; quy đổi tiền tệ khác VND.
+10. **Sao lưu** nằm trên cùng máy, không mã hóa; file chỉ chủ máy đọc được. Mã `.sha256` phát hiện file hỏng, không phát hiện file bị cố ý làm giả, nên chỉ khôi phục bản do chính mình tạo. Bị tắt giữa chừng có thể để lại file `.partial`, xóa được.
+11. **Sàn thương mại:** hai người bán khác nhau trên cùng một tên miền bị coi là rò rỉ nếu ở hai tập. Sổ chọn chặn nhầm thay vì bỏ sót; cách xử lý sàn cần PO quyết khi có nguồn như vậy.
+12. **Ghi nhầm có giá của nó.** Gộp nhầm chủ hoặc ghi nhầm trang web mà gây rò rỉ thì phải rút giá của một bên. Nếu đã khóa mà rút bên hiệu chỉnh thì còn phải khóa lại một bản giá không dùng nơi bán đó; khóa mới không mở được giá kiểm chứng đã thu trước nó, phải đọc giá mới. Ghi nhầm trang của một nơi bán hiệu chỉnh vào dòng kiểm chứng thì nơi bán ấy không nhập được giá đọc từ ngày đó trở về trước, kể cả khi đã rút dòng nhầm. Rút nhầm một dòng thì không nhập lại đúng dòng đó được; lần đọc ở ngày khác thì được.
+13. **Sổ chỉ nhận ra liên hệ đã được ghi.** Một nơi bán khai báo lại bằng mã khác và trang web khác thì được coi là mới. Tên miền con, ví dụ `m.shop.vn` và `shop.vn`, được coi là hai trang; cột `host` khai báo có dấu chấm ở cuối cũng vậy. Giá hiệu chỉnh đã xem rồi rút vẫn có thể được ghi lại thành giá kiểm chứng của một mã mới, nếu bản giá bị khóa không dùng nơi bán cũ.

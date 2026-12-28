@@ -411,7 +411,7 @@ def web_host(url: str) -> str:
         return ""
     if parts.scheme not in ("http", "https") or parts.username or parts.password:
         return ""
-    return (parts.hostname or "").removeprefix("www.")
+    return (parts.hostname or "").removeprefix("www.").removesuffix(".")
 
 
 def is_day(text: str) -> bool:

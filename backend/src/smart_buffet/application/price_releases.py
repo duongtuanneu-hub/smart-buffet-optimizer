@@ -462,6 +462,7 @@ class PriceReleases:
                     "BLOCKED: nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa:"
                     f" {', '.join(same[:5])}; hãy rút giá của các nơi bán này,"
                     " hoặc khóa một bản giá không dùng nơi bán có liên hệ với chúng"
+                    " rồi đọc giá kiểm chứng mới"
                 )
             return Changes(openings=(VerificationOpening(lock_id, len(shown), reason),))
 

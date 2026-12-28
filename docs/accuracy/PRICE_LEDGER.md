@@ -58,7 +58,9 @@ sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --fil
 
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
-- Dòng bị đánh dấu `mismatch` không được tính cho tới khi được đính chính.
+- Trang ghi rõ là cấm thì lệnh `rights` từ chối duyệt. Có văn bản đồng ý riêng thì thêm `--despite-terms`.
+- Nguồn mất quyền sau khi đã phát hành thì bản giá dùng nguồn đó hết hiệu lực ngay.
+- Dòng bị đánh dấu `mismatch` không được tính cho tới khi được đính chính. Đính chính một dòng thì các bản chép giống hệt nó cũng được rút; dòng cùng giá nhưng ghi khác thì lệnh liệt kê để xem lại.
 - `--actor ten` ghi tên vào lịch sử; mặc định là `local`, không cần dùng tên thật.
 
 ## Bản giá
@@ -68,10 +70,10 @@ sogia draft --min-owners 3 --max-age-days 90   # hai con số này CHƯA đượ
 sogia releases                                 # danh sách, bản đang có hiệu lực
 sogia approve MA-BAN --content MA-NOI-DUNG --note "Đã xem"
 sogia publish MA-BAN --note "Bản đầu tiên"
-sogia revoke MA-BAN --note "Lý do"             # bản phát hành trước đó có hiệu lực lại
+sogia revoke MA-BAN --note "Lý do"             # bản trước có hiệu lực lại, nếu nó không có vấn đề
 ```
 
-Thiếu ngưỡng, nguồn chưa duyệt, bản mô phỏng, có dòng đã đính chính hay lập lại không ra cùng kết quả thì lệnh ghi `BLOCKED` và nêu lý do. "Phát hành" chỉ có nghĩa trong sổ, app không đổi.
+Thiếu ngưỡng, nguồn chưa duyệt, bản mô phỏng, giá quá hạn, có dòng đã đính chính, nơi bán đổi chủ hay lập lại không ra cùng kết quả thì lệnh ghi `BLOCKED` và nêu lý do. "Phát hành" chỉ có nghĩa trong sổ, app không đổi.
 
 ## Kiểm chứng độc lập
 
@@ -89,4 +91,4 @@ sogia verify-backup ~/.smart-buffet/backups/TEN-FILE.sqlite3
 sogia restore ~/.smart-buffet/backups/TEN-FILE.sqlite3 --replace
 ```
 
-`backup` kiểm tra bản sao trước khi báo xong. `restore` không ghi đè sổ đang có nếu thiếu `--replace`; có `--replace` thì sao lưu sổ hiện tại trước. Bản sao lưu nằm trên cùng máy, nên hỏng ổ đĩa là mất cả hai: thỉnh thoảng chép cả hai file (`.sqlite3` và `.sqlite3.sha256`) sang ổ khác.
+`backup` kiểm tra bản sao trước khi báo xong. `restore` không ghi đè sổ đang có nếu thiếu `--replace`; có `--replace` thì sao lưu sổ hiện tại trước. Sổ hiện tại bị hỏng thì được dời sang file có đuôi `.damaged-...` cạnh đó, không bị xóa. Bản sao lưu nằm trên cùng máy, nên hỏng ổ đĩa là mất cả hai: thỉnh thoảng chép cả hai file (`.sqlite3` và `.sqlite3.sha256`) sang ổ khác.
