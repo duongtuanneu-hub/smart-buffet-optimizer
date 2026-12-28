@@ -260,12 +260,20 @@ def read(folder: Path = PRIVATE) -> Diary:
     if any(row["ghi_chu"] for row in meals.values()):
         message = "có ghi_chu: tự đọc lại, không để tên người hay tên quán. Máy không nhận ra tên"
         problems.append(Problem(MEALS, 0, message, is_error=False))
+    first_line: dict[tuple[str, ...], int] = {}
     for line, row in dish_rows:
+        same = first_line.setdefault(tuple(row.values()), line)
+        if same != line and row["khoi_luong_cach"] == "can":
+            message = f"giống hệt dòng {same}. Mỗi lần cân là một dòng; chép trùng thì xóa"
+            problems.append(Problem(DISHES, line, message, is_error=False))
         if row["ma_bua"] not in meals:
             message = f"ma_bua không có trong {MEALS}, hoặc dòng của bữa đó đang lỗi"
             problems.append(Problem(DISHES, line, message))
         if _known_dish(row) is None:
-            message = "mon không có trong dữ liệu mẫu nên không so được khối lượng một phần"
+            message = (
+                "mon không có trong dữ liệu mẫu nên không so được khối lượng một phần. "
+                "Đọc lại: chỉ ghi tên món, không để tên người hay tên quán"
+            )
             problems.append(Problem(DISHES, line, message, is_error=False))
         if row["khoi_luong_cach"] == "can" and not row["can_luc"]:
             message = "đã cân nhưng chưa ghi can_luc nên số cân không được dùng"

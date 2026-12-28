@@ -127,5 +127,5 @@ Dưới các mức đó thì ghi NOT MEASURABLE, kèm phần còn thiếu. **Cá
 
 - Dữ liệu thật chỉ nằm trong `docs/accuracy/field/private/`. Không đưa lên repo, Issue hay PR.
 - Không ghi tên, liên lạc, dị ứng hay thông tin sức khỏe của người ăn. Bảng nối mã với tên người hoặc tên quán, nếu có, cũng không để trong repo.
-- `check` từ chối email, số điện thoại, địa chỉ web, cột lạ và từ ngữ về dị ứng hay sức khỏe. Nó **không nhận ra tên người**, nên bạn phải tự đọc lại `ghi_chu`.
+- `check` từ chối email, số điện thoại, địa chỉ web, cột lạ và từ ngữ về dị ứng hay sức khỏe. Nó **không nhận ra tên người**, nên bạn phải tự đọc lại `ghi_chu` và `mon`.
 - Không đăng ảnh có mặt người.

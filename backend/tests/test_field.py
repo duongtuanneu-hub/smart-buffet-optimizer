@@ -179,6 +179,18 @@ class Check(FieldTest):
         self.write([MEAL, MEAL])
         self.assertEqual(self.run_command()[0], 1)
 
+    def test_a_pasted_weighing_is_pointed_out(self):
+        self.write(dish_rows=[DISH, DISH | {"khoi_luong_g": "201"}])
+        self.assertNotIn("giống hệt", self.run_command()[1])
+        self.write(dish_rows=[DISH, DISH])
+        status, printed = self.run_command()
+        self.assertEqual(status, 0)
+        self.assertIn("giống hệt dòng 2", printed)
+
+    def test_a_dish_nobody_knows_is_worth_a_second_look(self):
+        self.write(dish_rows=[DISH | {"mon": "Món của Lan"}])
+        self.assertIn("không để tên người", self.run_command()[1])
+
     def test_personal_data_is_refused_and_not_repeated(self):
         for text in (
             "viết cho ai.do@example.com",

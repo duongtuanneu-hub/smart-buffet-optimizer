@@ -2,11 +2,11 @@
 
 Bản v2.1, ngày 2026-12-28, sau khi làm sạch dữ liệu theo D-70 đến D-72. Quy tắc: [PRICE_V2_PROTOCOL.md](PRICE_V2_PROTOCOL.md). Tái lập: `cd backend && PYTHONPATH=src python -m accuracy.price_set compare`.
 
-**Kết luận: V2 vẫn là ứng viên, chưa đủ điều kiện thay V1.** V2 sai ít hơn V1 trên mẫu này, nhưng mẫu quá nhỏ để nói chắc. Cả hai bộ đều cao hơn giá quan sát, nên app đang nghiêng về phía "đáng tiền".
+**Kết luận: V2 vẫn là ứng viên, chưa đủ điều kiện thay V1.** V2 sai ít hơn V1 trên mẫu này, nhưng mẫu quá nhỏ để nói chắc. Trên mẫu này cả hai bộ đều cao hơn giá quan sát, tức là app nghiêng về phía "đáng tiền"; mức lệch thật chưa xác định được.
 
 ## Kết quả chính
 
-Cùng 12 giá của 11 món, 11 nơi bán chưa dùng để lập giá, 40 dòng đạt quy tắc trên 166 dòng.
+Cùng 12 giá của 11 món, 11 nơi bán chưa dùng để lập giá, 40 dòng đạt quy tắc trên 166 dòng, trong đó 38 dòng dùng được để so (2 dòng dưa hấu không có giá V2).
 
 | Chỉ số | V1 | V2 | Mục tiêu nghiên cứu | V2 đạt? |
 | :--- | ---: | ---: | ---: | :--- |
@@ -17,14 +17,14 @@ Cùng 12 giá của 11 món, 11 nơi bán chưa dùng để lập giá, 40 dòng
 
 Khoảng 95% bằng cách lấy mẫu lại:
 
-| Lấy mẫu lại | V1 WAPE | V2 WAPE | V2 − V1 (điểm) |
-| :--- | ---: | ---: | ---: |
-| Chỉ nơi bán kiểm chứng | 28,5–49,7% | 26,4–47,5% | −7,5 đến +7,4 |
-| Cả nơi bán lập V2 và danh sách nguyên liệu | 16,0–57,0% | 11,2–76,0% | −21,2 đến +33,6 |
+| Lấy mẫu lại | V1 WAPE | V2 WAPE | V2 − V1 (điểm) | V1 bias | V2 bias |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Chỉ nơi bán kiểm chứng | 28,5–49,7% | 26,4–47,5% | −7,5 đến +7,4 | +7,8 đến +48,9% | +7,4 đến +44,9% |
+| Cả nơi bán lập V2 và danh sách nguyên liệu | 16,0–57,0% | 11,2–76,0% | −21,2 đến +33,6 | −13,2 đến +53,5% | −13,5 đến +71,7% |
 
-Dòng thứ hai mới phản ánh đúng việc chỉ có 12 giá: **chưa thể nói V2 tốt hơn V1**.
+Dòng thứ hai mới phản ánh đúng việc chỉ có 12 giá: **chưa thể nói V2 tốt hơn V1**, và chiều lệch cao cũng chưa chắc chắn.
 
-**Vì sao xấu hơn bản trước (34,0% và 26,1%, 13 giá):** ngao và nghêu không còn so được vì không rõ loài, trong khi ngao là món mà bộ mẫu thấp hơn thị trường nhiều tiền nhất; mực, vốn lệch nhiều, nay tính thành hai cỡ. Bỏ một trong hai cỡ mực thì V1 còn 34–35%, V2 còn 27–28%. Giá của các món khác không đổi. Hai bản đo trên hai tập khác nhau nên không so trực tiếp.
+**Vì sao xấu hơn bản trước (34,0% và 26,1%, 13 giá):** ngao và nghêu không còn được so. Các dòng "ngao" kiểm chứng là loài khác (ngao hai cồi, ngao tím), nên lần so trước vốn khác loài, và nó kéo bias xuống; "nghêu" thì trang không rõ loài. Mực, vốn lệch nhiều, nay tính thành hai cỡ. Bỏ một trong hai cỡ mực thì V1 còn 34–35%, V2 còn 27–28%. Giá của các món khác không đổi. Hai bản đo trên hai tập khác nhau nên không so trực tiếp.
 
 ## Nguyên liệu nào góp nhiều sai số nhất
 
@@ -63,7 +63,7 @@ Có. 18 tình huống mẫu gồm 6 cặp thực đơn và người ăn, ba các
 
 - Với giá quan sát, giá trị bữa ăn thấp hơn khoảng 15% ở mức trung vị. Mực được tính theo cỡ đắt hơn, có lợi cho vé.
 - Chỉ khoảng 66% giá trị thực đơn đến từ món có giá đã kiểm chứng; phần còn lại, gồm tôm sú và cá hồi, vẫn là V1.
-- Nói cách khác: vé mà app cho là vừa đủ hòa vốn, hoặc lời dưới khoảng 15%, có thể thực ra là lỗ. App đã hiện khoảng bất định và chữ "nghiêng về", nhưng chưa nói giá mẫu lệch về phía cao.
+- Nói cách khác: vé mà app cho là vừa đủ hòa vốn, hoặc lời dưới khoảng 18%, có thể thực ra là lỗ. App đã hiện khoảng bất định và chữ "nghiêng về", nhưng chưa nói giá mẫu lệch về phía cao.
 - Hai tình huống là quá ít để tính tỷ lệ khuyên nhầm.
 
 ## Kết luận phụ thuộc vào giả định nào
@@ -77,7 +77,7 @@ Có. 18 tình huống mẫu gồm 6 cặp thực đơn và người ăn, ba các
 | Khối lượng một phần (chưa đo) | 9/108 | 0/12 |
 
 - Đổi 10% là đủ làm đổi kết luận với cả ba loại.
-- Từng món: giá ghẹ, tôm sú, mực và ba chỉ bò, cùng khối lượng phần của tôm sú và mực, làm đổi kết luận nhiều nhất. Không món nào đứng riêng đủ sức đưa hai tình huống "nghiêng về đáng" xuống dưới giá vé; nhiều món lệch cùng chiều thì đủ.
+- Từng món: giá ghẹ, tôm sú, mực và ba chỉ bò, tỷ lệ ăn được của ghẹ, cùng khối lượng phần của tôm sú và mực, làm đổi kết luận nhiều nhất. Không món nào đứng riêng đủ sức đưa hai tình huống "nghiêng về đáng" xuống dưới giá vé; nhiều món lệch cùng chiều thì đủ.
 - App để tỷ lệ ăn được của nghêu, ngao, ốc hương cao hơn các nguồn. Lệch theo chiều này làm app tính người ăn no sớm hơn, tức là đánh giá vé **thấp** đi, ngược chiều với lệch giá.
 
 ## Kết quả có phụ thuộc vào cách chọn không
@@ -88,10 +88,11 @@ Có. 18 tình huống mẫu gồm 6 cặp thực đơn và người ăn, ba các
 | Kèm dòng khác cỡ và không ghi cỡ | 41,0 / +18,4 | 37,4 / +16,7 |
 | Kèm dòng không ghi dạng hàng | 43,8 / +35,8 | 37,5 / +33,0 |
 | Kèm dòng nhiều giá không rõ quy cách | 34,8 / +26,3 | 29,7 / +24,9 |
+| Mực nhỏ chỉ nhận dòng có số con/kg (còn 11 giá, V2 không có giá mực nhỏ) | 33,6 / +24,0 | 27,1 / +21,7 |
 | Bỏ PV001 (trang chưa đủ rõ) | 39,0 / +30,2 | 33,7 / +28,8 |
 | Lập V2 kèm dòng không ghi dạng hàng | như trên | 34,2 / +29,4 |
 
-Cách nào cũng không đạt mục tiêu.
+Cách nào cũng không đạt mục tiêu. 77 dòng kiểm chứng không ghi đơn vị nên không tính ra giá mỗi kg được, vì vậy không có phép thử kèm chúng như quy trình dự định.
 
 ## Chất lượng dữ liệu
 
@@ -111,7 +112,7 @@ Theo định nghĩa VERIFIED ở [DATA_AUDIT](DATA_AUDIT.md) (từ ba nơi, mọ
 
 - **Cách đọc nguồn:** không dòng nào do người đọc trực tiếp. 13 dòng kiểm chứng được hai lượt đọc AI độc lập xác nhận; còn lại là một lượt; 12 dòng không đọc được.
 - **Quyền dùng dữ liệu:** đã gỡ các dòng của `haisantrungnam`, `gofood`, `haisanxanh` và `akuruhi`. `bachhoaxanh` ngắt kết nối nên không đọc được điều khoản; các dòng của nơi này còn trong file nhưng không được tính. Nhiều nơi không tìm thấy điều khoản, điều đó không có nghĩa là được phép. Đây là cách đọc thận trọng, không phải tư vấn pháp lý. Chi tiết: [source_rights.csv](data/v2/source_rights.csv).
-- **Giới hạn thấp nhất của sai số:** cùng quy cách, một cửa hàng lệch khoảng 13% so với trung vị các cửa hàng khác. Mục tiêu WAPE dưới 10% vì vậy rất khó với giá lấy từ vài cửa hàng.
+- **Mức lệch giữa các nơi bán, để tham khảo:** cùng quy cách, một cửa hàng thường lệch khoảng 13% so với trung vị các cửa hàng khác (từ 3% ở tôm sú tới 40% ở sườn heo). Đây không phải mức thấp nhất mà WAPE có thể đạt: lấy trung vị nhiều cửa hàng thì lệch ít hơn.
 - V1 không bị ảnh hưởng bởi việc gỡ dữ liệu: danh mục mẫu, test vectors và fixtures không chứa dòng nào của các nơi bán bị gỡ.
 
 ## Giới hạn
@@ -125,7 +126,7 @@ Theo định nghĩa VERIFIED ở [DATA_AUDIT](DATA_AUDIT.md) (từ ba nơi, mọ
 
 1. **Tập kiểm chứng mới**, chốt quy tắc trước khi đọc giá: từ 20 giá và 15 nơi bán, không dùng lại tập `PV`.
 2. **Đủ món quan trọng:** tôm sú, cá hồi, ốc hương, ghẹ, cua, mực mỗi món từ ba nơi bán kiểm chứng; các món có giá đã kiểm chứng chiếm từ 80% giá trị thực đơn mẫu.
-3. **Sai số:** WAPE dưới 10% và |bias| dưới 5% theo D-65; cận trên 95% của WAPE dưới 20%; khoảng của V2 − V1 nằm hoàn toàn dưới 0. PO nên cân nhắc lại mức 10%, vì các cửa hàng đã lệch nhau khoảng 13%.
+3. **Sai số:** WAPE dưới 10% và |bias| dưới 5% theo D-65; cận trên 95% của WAPE dưới 20%; khoảng của V2 − V1 nằm hoàn toàn dưới 0.
 4. **Không khuyên nhầm:** không tình huống mẫu nào đang "đáng" hoặc "nghiêng về đáng" mà giá trị theo giá quan sát thấp hơn giá vé.
 5. **Dùng được:** để trống giá thiếu mà phần lớn tình huống mẫu vẫn có kết luận.
 6. **Nguồn:** sáu món ở điều 2 có ít nhất một lượt người đọc trực tiếp; mọi nơi bán đã kiểm tra quyền dùng.
