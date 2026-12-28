@@ -56,11 +56,11 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 **Quyền đi theo trang web, không theo tên khai.** Một giá chỉ được tính khi trang đọc giá đúng là trang đã khai của nơi bán. Trang khác, hoặc nơi bán chưa khai trang, thì giá vẫn được lưu và cảnh báo nhưng bị cách ly: không vào bản giá, bản mô phỏng hay tập kiểm chứng được mở.
 
-- **So tên miền:** bỏ `www.`, chữ hoa, dấu chấm cuối và cổng; tên có dấu so theo dạng mã hóa. Tên miền con là trang khác, vì có thể thuộc người khác. Tên có ký tự lạ thì coi như chưa khai.
+- **So tên miền:** bỏ `www.`, chữ hoa, dấu chấm cuối và cổng; tên có dấu so theo dạng mã hóa. Tên miền con là trang khác, vì có thể thuộc người khác. Tên không hợp lệ, tên có ký tự mà mỗi trình duyệt hiểu một kiểu (`ß`, `ς`), `localhost` và địa chỉ IPv6: ở nơi bán thì coi như chưa khai, ở dòng giá thì lệnh nhập từ chối.
 - **Nơi bán có hai trang web:** khai thành hai nguồn, gộp chủ kèm căn cứ, rồi mới nhập giá; PO duyệt quyền từng trang. Phải gộp trước, vì mỗi nguồn mới được gán vai trò riêng và giá đã nhập ở vai trò kiểm chứng thì không chuyển sang hiệu chỉnh được.
 - **Một trang khai dưới nhiều mã:** một mã bị cấm hoặc bị hạn chế thì lượt duyệt đã có của các mã khác bị hủy, và chỉ PO duyệt lại mới có hiệu lực, kể cả khi trang sau đó đổi điều khoản. Trang còn đang cấm thì phải duyệt bằng `--despite-terms`, riêng cho từng mã.
 
-**Lập giá.** Từ `price-rules-2` có thêm điều kiện trang web ở trên. Còn lại dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
+**Lập giá.** Từ `price-rules-2` có thêm điều kiện trang web ở trên. Bản lập theo quy tắc cũ không duyệt hay phát hành được nữa; bản cũ đã phát hành mà có dòng đọc ở trang khác thì hết hiệu lực. Còn lại dùng đúng quy tắc của [V2](PRICE_V2_PROTOCOL.md), nhưng đọc quy cách từ dữ liệu:
 
 1. Loại dòng bị đính chính, chưa có quyền, đọc ở trang khác, thuộc tập kiểm chứng, sai loại, sai cỡ, thiếu đơn vị... Không quy tắc nào nhìn vào mức giá.
 2. Dòng trùng hệt nhau chỉ tính một lần.

@@ -237,7 +237,7 @@ def read_manifest(path: Path) -> ImportBatch:
         ),
         dish_ingredients=tuple(_link(r) for _, r in links if r["ingredient_id"]),
         sources=tuple(
-            Source(r["seller_group"], r["seller_group"], r["host"].casefold()) for _, r in rights
+            Source(r["seller_group"], r["seller_group"], r["host"].lower()) for _, r in rights
         ),
         checks=tuple(_checks(reader, rights, findings)),
         observations=tuple(observations),

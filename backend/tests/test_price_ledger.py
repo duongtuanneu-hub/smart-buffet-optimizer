@@ -1780,6 +1780,15 @@ class FileTests(unittest.TestCase):
                 batch_read = read_manifest(self.observations(**changes))
                 self.assertEqual((1, 0), (len(batch_read.issues), len(batch_read.observations)))
 
+    def test_reading_a_file_does_not_turn_one_site_into_another(self) -> None:
+        with (self.folder / "rights.csv").open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, RIGHTS_COLUMNS, restval="")
+            writer.writeheader()
+            for name, host in (("a", "WWW.Shop-A.example"), ("b", "faß.example")):
+                writer.writerow({"seller_group": name, "host": host, "checked_date": TODAY})
+        sources = read_manifest(self.manifest(rights="rights.csv")).sources
+        self.assertEqual(["shop-a.example", ""], [source.site for source in sources])
+
     def test_a_missing_price_is_empty_not_zero(self) -> None:
         row = read_manifest(self.observations(price_vnd="")).observations[0]
         self.assertIsNone(row.price)
