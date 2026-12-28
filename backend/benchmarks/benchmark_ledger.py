@@ -153,7 +153,7 @@ def peak_memory_mb() -> float:
 def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
     path = folder / f"{count}.sqlite3"
     ledger = SqlitePriceLedger.create(path)
-    importer, releases = PriceImporter(ledger, lambda: TODAY), PriceReleases(ledger)
+    importer, releases = PriceImporter(ledger, lambda: TODAY), PriceReleases(ledger, lambda: TODAY)
     report = importer.run(reference_batch(seed), "benchmark")
     assert not report.errors, report.errors[:3]
     shops = [f"shop-{n:02}" for n in range(SHOPS)]
@@ -169,7 +169,9 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
     yield "Import lại cùng dữ liệu", f"{timed(lambda: importer.run(batch, 'benchmark')):.2f} s"
     yield "Kiểm tra toàn vẹn", f"{timed(ledger.damage):.2f} s"
     yield "Báo cáo chất lượng", f"{timed(lambda: quality_report(ledger, RULES)):.2f} s"
+    before = size_mb(path)
     yield "Lập bản nháp", f"{timed(lambda: releases.build(RULES, 'benchmark')):.2f} s"
+    yield "Mỗi bản nháp thêm vào file", f"{size_mb(path) - before:.1f} MB"
     release = releases.build(RULES, "benchmark")
     yield (
         "Tính lại bản nháp để đối chiếu",
@@ -190,7 +192,8 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
         percentiles(lambda n: ledger.observation(f"syn-{n:07}"), 300),
     )
     yield "4 luồng đọc trong lúc 1 luồng ghi", mixed(ledger, importer, menu, count, seed)
-    yield "Dung lượng file", f"{path.stat().st_size / 1024**2:.1f} MB"
+    yield "Người ghi thứ hai chờ trong lúc nhập cả tập", second_writer(importer, count, seed)
+    yield "Dung lượng file", f"{size_mb(path):.1f} MB"
     copies = folder / f"copies-{count}"
     spent = timed(lambda: back_up(path, copies))
     copy = next(copies.glob("*.sqlite3"))
@@ -253,6 +256,24 @@ def mixed(
         f"{len(failures)} lỗi; đọc p95 {sorted(spent)[int(len(spent) * 0.95) - 1]:.1f} ms; "
         f"ghi 100 dòng p50 {statistics.median(writes):.0f} ms"
     )
+
+
+def second_writer(importer: PriceImporter, count: int, seed: int) -> str:
+    """Ten rows, while a dry run of the whole batch holds the lock as a real import would."""
+    large = ImportBatch("large", observations=observations(count, seed, count * 10))
+    small = ImportBatch("small", observations=observations(10, seed, count * 20))
+    first = threading.Thread(target=lambda: importer.run(large, "benchmark", dry_run=True))
+    first.start()
+    time.sleep(0.1)  # so that the other one has the lock
+    spent = timed(lambda: importer.run(small, "benchmark"))
+    first.join()
+    return f"ghi được sau {spent:.1f} s"
+
+
+def size_mb(path: Path) -> float:
+    with closing(sqlite3.connect(path)) as connection:
+        pages = connection.execute("PRAGMA page_count").fetchone()[0]
+        return float(pages * connection.execute("PRAGMA page_size").fetchone()[0] / 1024**2)
 
 
 def query_plans(path: Path) -> Iterator[str]:

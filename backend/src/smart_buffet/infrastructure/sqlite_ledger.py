@@ -9,13 +9,14 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import asdict
 from datetime import UTC, datetime
+from functools import wraps
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from smart_buffet.application.ledger_ports import (
     Changes,
@@ -25,6 +26,7 @@ from smart_buffet.application.ledger_ports import (
 )
 from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
 from smart_buffet.domain.price_ledger import (
+    RULE_VERSION,
     Correction,
     DishIngredient,
     Ingredient,
@@ -55,30 +57,33 @@ from smart_buffet.domain.price_ledger import (
     VerificationLock,
     VerificationOpening,
     content_hash,
+    release_of,
 )
 from smart_buffet.infrastructure.migrations import load_migrations, migrate
 from smart_buffet.infrastructure.sqlite import (
     _OPENING,
-    BUSY_TIMEOUT_S,
     _storage_errors,
     _use_wal,
 )
 
+T = TypeVar("T")
+
 APPLICATION_ID = 0x53424F50  # "SBOP": neither the app nor the ledger can open the other's file
 MIGRATIONS = "smart_buffet.infrastructure.ledger_migrations"
 NEWEST = 2**62  # an event no ledger reaches
+WAIT_S = 60.0  # a large import holds the lock for many seconds, and another writer can wait
 
 
 class SqlitePriceLedger:
     """Use `open` for a file that exists and `create` for a new one."""
 
-    def __init__(self, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> None:
+    def __init__(self, path: Path, busy_timeout_s: float = WAIT_S) -> None:
         self.path = path
         self._uri = path.resolve().as_uri()
         self._busy_timeout_s = busy_timeout_s
 
     @classmethod
-    def create(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqlitePriceLedger:
+    def create(cls, path: Path, busy_timeout_s: float = WAIT_S) -> SqlitePriceLedger:
         """Leaves an existing ledger as it is."""
         with _OPENING:
             try:
@@ -92,7 +97,7 @@ class SqlitePriceLedger:
             return cls._upgrade(path, busy_timeout_s)
 
     @classmethod
-    def open(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqlitePriceLedger:
+    def open(cls, path: Path, busy_timeout_s: float = WAIT_S) -> SqlitePriceLedger:
         if not path.is_file():
             raise NotFoundError("there is no price ledger yet")
         with _OPENING:
@@ -179,39 +184,20 @@ class SqlitePriceLedger:
 
     def release(self, release_id: str) -> Release:
         with self._transaction("DEFERRED") as connection:
-            row = connection.execute(
-                "SELECT * FROM price_releases WHERE id = ?", (release_id,)
-            ).fetchone()
-            if row is None:
+            found = _full_release(connection, release_id)
+            if found is None:
                 raise NotFoundError("release not found")
-            prices = connection.execute(
-                "SELECT * FROM release_prices WHERE release_id = ? ORDER BY rowid", (release_id,)
-            ).fetchall()
-            evidence = connection.execute(
-                "SELECT * FROM release_evidence WHERE release_id = ? ORDER BY rowid", (release_id,)
-            ).fetchall()
-        return _release(
-            row,
-            tuple(
-                ReleasePrice(
-                    p["spec_id"],
-                    p["price_per_kg"],
-                    p["low"],
-                    p["high"],
-                    p["owner_groups"],
-                    p["confirmed_groups"],
-                    p["observations"],
-                    p["note"],
-                )
-                for p in prices
-            ),
-            tuple(
-                ReleaseEvidence(
-                    e["spec_id"], e["observation_id"], e["owner_group_id"], e["price_per_kg"]
-                )
-                for e in evidence
-            ),
-        )
+            return found
+
+    def evidence_of(self, release_id: str) -> list[Observation]:
+        with self._transaction("DEFERRED") as connection:
+            rows = connection.execute(
+                "SELECT o.* FROM release_evidence AS e"
+                " JOIN price_observations AS o ON o.id = e.observation_id"
+                " WHERE e.release_id = ? ORDER BY e.spec_id, e.observation_id",
+                (release_id,),
+            )
+            return [_observation(row) for row in rows]
 
     def events(self) -> list[LedgerEvent]:
         with self._transaction("DEFERRED") as connection:
@@ -243,7 +229,7 @@ class SqlitePriceLedger:
     @contextmanager
     def _transaction(self, kind: Literal["DEFERRED", "IMMEDIATE"]) -> Iterator[sqlite3.Connection]:
         """Commits at the end. Any exception rolls everything back."""
-        with _storage_errors(), self._connection() as connection:
+        with _storage_errors(), _readable(), self._connection() as connection:
             connection.execute(f"BEGIN {kind}")
             try:
                 yield connection
@@ -254,24 +240,40 @@ class SqlitePriceLedger:
                     connection.execute("ROLLBACK")
 
 
+class _UnreadableRow(Exception):
+    """A stored row that no version of this program could have written."""
+
+
+@contextmanager
+def _readable() -> Iterator[None]:
+    try:
+        yield
+    except _UnreadableRow as error:
+        raise StorageError("sổ giá có dòng không đọc được; hãy chạy lệnh validate") from error
+
+
 class _Known:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
 
-    def content_hash(self, observation_id: str) -> str | None:
-        return self._one("SELECT content_hash FROM price_observations WHERE id = ?", observation_id)
+    def stored(self, observation_id: str) -> Observation | None:
+        row = self._connection.execute(
+            "SELECT * FROM price_observations WHERE id = ?", (observation_id,)
+        ).fetchone()
+        return None if row is None else _observation(row)
 
-    def with_duplicate_key(self, key: str) -> str | None:
-        return self._one("SELECT id FROM price_observations WHERE duplicate_key = ? LIMIT 1", key)
-
-    def _one(self, sql: str, value: str) -> str | None:
-        row = self._connection.execute(sql, (value,)).fetchone()
-        return None if row is None else str(row[0])
+    def with_duplicate_key(self, key: str) -> tuple[str, ...]:
+        rows = self._connection.execute(
+            "SELECT id FROM price_observations WHERE duplicate_key = ? ORDER BY id", (key,)
+        )
+        return tuple(row[0] for row in rows)
 
 
 def _reason(error: sqlite3.IntegrityError) -> str:
-    """The schema's own message, or which constraint broke; SQLite never quotes the values."""
-    return str(error).removeprefix("ledger: ")
+    """The schema's own message. SQLite's names tables and columns, which helps nobody."""
+    text = str(error)
+    own = text.startswith("ledger: ")
+    return text.removeprefix("ledger: ") if own else "dữ liệu trái với quy tắc của sổ giá"
 
 
 # -- Writing -----------------------------------------------------------------------------------
@@ -320,6 +322,7 @@ def _save(connection: sqlite3.Connection, event: int, changes: Changes) -> None:
                 "conversion": o.conversion,
                 "content_hash": content_hash(o),
                 "duplicate_key": o.duplicate_key,
+                "page_host": o.page_host,
             }
             for o in changes.observations
         ),
@@ -373,6 +376,20 @@ def _save_release(connection: sqlite3.Connection, event: int, release: Release) 
 # -- Reading -----------------------------------------------------------------------------------
 
 
+def _checked(make: Callable[..., T]) -> Callable[..., T]:
+    """Values outside the vocabulary only come from another program."""
+
+    @wraps(make)
+    def read(*values: Any) -> T:
+        try:
+            return make(*values)
+        except (ValueError, TypeError, LookupError, AttributeError, RecursionError) as error:
+            raise _UnreadableRow from error
+
+    return read
+
+
+@_checked
 def _observation(row: sqlite3.Row) -> Observation:
     values = {name: row[name] for name in Observation.__dataclass_fields__}
     values["role"] = Role(values["role"])
@@ -383,6 +400,42 @@ def _observation(row: sqlite3.Row) -> Observation:
     return Observation(**values)
 
 
+def _full_release(connection: sqlite3.Connection, release_id: str) -> Release | None:
+    row = connection.execute("SELECT * FROM price_releases WHERE id = ?", (release_id,)).fetchone()
+    if row is None:
+        return None
+    prices = connection.execute(
+        "SELECT * FROM release_prices WHERE release_id = ? ORDER BY spec_id", (release_id,)
+    )
+    evidence = connection.execute(
+        "SELECT * FROM release_evidence WHERE release_id = ? ORDER BY spec_id, observation_id",
+        (release_id,),
+    )
+    return _release(
+        row,
+        tuple(
+            ReleasePrice(
+                p["spec_id"],
+                p["price_per_kg"],
+                p["low"],
+                p["high"],
+                p["owner_groups"],
+                p["confirmed_groups"],
+                p["observations"],
+                p["note"],
+            )
+            for p in prices
+        ),
+        tuple(
+            ReleaseEvidence(
+                e["spec_id"], e["observation_id"], e["owner_group_id"], e["price_per_kg"]
+            )
+            for e in evidence
+        ),
+    )
+
+
+@_checked
 def _release(
     row: sqlite3.Row,
     prices: tuple[ReleasePrice, ...] = (),
@@ -403,15 +456,39 @@ def _release(
     )
 
 
+def _pages(connection: sqlite3.Connection, as_of: int) -> dict[str, frozenset[str]]:
+    """Which hosts the prices of each source come from, apart from rows that were corrected."""
+    rows = Counter[tuple[str, str]]()
+    for source, host, count in connection.execute(
+        "SELECT source_id, page_host, count(*) FROM price_observations"
+        " WHERE event_id <= ? GROUP BY source_id, page_host",
+        (as_of,),
+    ):
+        rows[source, host] += count
+    for source, host, count in connection.execute(
+        "SELECT o.source_id, o.page_host, count(*) FROM observation_corrections AS c"
+        " JOIN price_observations AS o ON o.id = c.observation_id"
+        " WHERE c.event_id <= ? GROUP BY o.source_id, o.page_host",
+        (as_of,),
+    ):
+        rows[source, host] -= count
+    found: dict[str, set[str]] = defaultdict(set)
+    for (source, host), count in rows.items():
+        if count > 0:
+            found[source].add(host)
+    return {source: frozenset(hosts) for source, hosts in found.items()}
+
+
+@_checked
 def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
-    def rows(table: str, order: str = "rowid") -> Iterator[sqlite3.Row]:
+    def rows(table: str, order: str = "1") -> Iterator[sqlite3.Row]:
         return connection.execute(
             f"SELECT * FROM {table} WHERE event_id <= ? ORDER BY {order}", (as_of,)
         )
 
     def grouped(table: str, key: str, make: Callable[[sqlite3.Row], Any]) -> dict[str, Any]:
         found: dict[str, list[Any]] = defaultdict(list)
-        for row in rows(table, "event_id, rowid"):
+        for row in rows(table, "event_id, 1"):
             found[row[key]].append(make(row))
         return {name: tuple(items) for name, items in found.items()}
 
@@ -421,15 +498,15 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
     return LedgerState(
         event=newest,
         ingredients={r["id"]: Ingredient(r["id"], r["name"]) for r in rows("ingredients")},
-        specs={r["id"]: _spec(r) for r in rows("ingredient_specs", "id")},
+        specs={r["id"]: _spec(r) for r in rows("ingredient_specs")},
         restaurants={r["id"]: r["name"] for r in rows("restaurants")},
         dishes={r["id"]: MenuDish(r["id"], r["restaurant_id"], r["name"]) for r in rows("dishes")},
         dish_ingredients=tuple(
             DishIngredient(r["dish_id"], r["ingredient_id"], r["state"], r["spec_id"])
-            for r in rows("dish_ingredients")
+            for r in rows("dish_ingredients", "1, 2, 3")
         ),
         groups={r["id"]: _group(r) for r in rows("owner_groups")},
-        sources={r["id"]: Source(r["id"], r["name"], r["host"]) for r in rows("sources", "id")},
+        sources={r["id"]: Source(r["id"], r["name"], r["host"]) for r in rows("sources")},
         owners=grouped("source_owners", "source_id", lambda r: r["owner_group_id"]),
         checks=grouped("rights_checks", "source_id", lambda r: (r["event_id"], _check(r))),
         decisions=grouped("rights_decisions", "source_id", lambda r: (r["event_id"], _decision(r))),
@@ -449,7 +526,12 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
             r["id"]: (
                 r["event_id"],
                 VerificationLock(
-                    r["id"], r["release_id"], r["content_hash"], r["dataset_hash"], r["metrics"]
+                    r["id"],
+                    r["release_id"],
+                    r["content_hash"],
+                    r["dataset_hash"],
+                    r["metrics"],
+                    r["locked_on"],
                 ),
             )
             for r in rows("verification_locks", "event_id")
@@ -458,6 +540,7 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
             (r["event_id"], VerificationOpening(r["lock_id"], r["observations"], r["reason"]))
             for r in rows("verification_openings", "event_id")
         ),
+        pages=_pages(connection, as_of),
     )
 
 
@@ -526,9 +609,12 @@ _HASHED: dict[str, Callable[[sqlite3.Row], Any]] = {
 
 
 def _schema(connection: sqlite3.Connection) -> list[tuple[str, ...]]:
+    """Everything with a definition. SQLite's own indexes have none; its statistics tables say
+    nothing about the data."""
     rows = connection.execute(
-        "SELECT type, name, tbl_name, sql FROM sqlite_master"
-        " WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+        "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL"
+        " AND NOT (type = 'table' AND name IN ('sqlite_stat1', 'sqlite_stat4'))"
+        " ORDER BY type, name"
     )
     return [tuple(row) for row in rows]
 
@@ -552,9 +638,16 @@ def damage(connection: sqlite3.Connection) -> list[str]:
     ]
     if found:
         return found  # the rows below may not even be readable
-    if _schema(connection) != _expected_schema(connection):
-        found.append("cấu trúc sổ khác bản gốc: bảng hoặc quy tắc chống sửa đã bị thay")
-    found += [
+    if _schema(connection) == _expected_schema(connection):
+        return _row_damage(connection)
+    found = ["cấu trúc sổ khác bản gốc: bảng hoặc quy tắc chống sửa đã bị thay"]
+    with suppress(sqlite3.Error, LookupError):  # a table may be gone or have another shape
+        found += _row_damage(connection)
+    return found
+
+
+def _row_damage(connection: sqlite3.Connection) -> list[str]:
+    found = [
         f"{row[0]}: dòng trỏ tới thứ không tồn tại"
         for row in connection.execute("PRAGMA foreign_key_check").fetchall()
     ]
@@ -568,10 +661,35 @@ def damage(connection: sqlite3.Connection) -> list[str]:
                         record.price_per_kg,
                         record.conversion,
                         record.duplicate_key,
-                    ) == (row["price_per_kg"], row["conversion"], row["duplicate_key"])
-            except (TypeError, ValueError):
+                        record.page_host,
+                    ) == (
+                        row["price_per_kg"],
+                        row["conversion"],
+                        row["duplicate_key"],
+                        row["page_host"],
+                    )
+            except (_UnreadableRow, TypeError, ValueError):
                 intact = False
             if not intact:
                 name = row["id"] if "id" in row.keys() else row[0]  # noqa: SIM118
                 found.append(f"{table} {name}: nội dung khác lúc ghi")
+    names = [row[0] for row in connection.execute("SELECT id FROM price_releases ORDER BY id")]
+    for name in names:
+        try:
+            stored = _full_release(connection, name)
+            intact = stored is not None and (
+                stored.rule_version != RULE_VERSION
+                or stored
+                == release_of(
+                    stored.rules,
+                    stored.ledger_event,
+                    stored.dataset_hash,
+                    stored.prices,
+                    stored.evidence,
+                )
+            )
+        except (_UnreadableRow, TypeError, ValueError):
+            intact = False
+        if not intact:
+            found.append(f"price_releases {name}: nội dung khác lúc ghi")
     return found

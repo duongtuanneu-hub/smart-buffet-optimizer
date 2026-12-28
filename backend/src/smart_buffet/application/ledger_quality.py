@@ -6,12 +6,11 @@ Prices of a verification set nobody has opened are never shown or hinted at.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import StrEnum
 from math import log
 from statistics import median
-from urllib.parse import urlsplit
 
 from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
 from smart_buffet.domain.price_ledger import (
@@ -29,6 +28,7 @@ from smart_buffet.domain.price_ledger import (
     RoleBasis,
     Verdict,
     broken_rules,
+    is_day,
 )
 
 OUTLIER_FACTOR = 2.5  # times the middle price of the specification, only ever a warning
@@ -48,16 +48,6 @@ class Issue:
     message: str
 
 
-def web_host(url: str) -> str:
-    try:
-        parts = urlsplit(url)
-    except ValueError:
-        return ""
-    if parts.scheme not in ("http", "https") or parts.username or parts.password:
-        return ""
-    return (parts.hostname or "").removeprefix("www.")
-
-
 def record_issues(
     row: Observation, spec: IngredientSpec | None, today: str, host: str = ""
 ) -> list[Issue]:
@@ -68,14 +58,18 @@ def record_issues(
         issues.append(Issue(level, code, row.id, message))
 
     error, warning = Level.ERROR, Level.WARNING
-    page = web_host(row.source_url)
+    page = row.page_host
     if not page:
         add(error, "source_url", "cần địa chỉ http hoặc https, không kèm tài khoản")
     if row.form not in FORMS:
         add(error, "form", "dạng hàng không có trong danh sách")
-    if row.observed_date > today:
+    if not is_day(row.observed_date):
+        add(error, "observed_date", "ngày quan sát không có thật")
+    elif row.observed_date > today:
         add(error, "observed_date", "ngày quan sát ở tương lai")
-    if row.posted_date and row.posted_date > row.observed_date:
+    if row.posted_date and not is_day(row.posted_date):
+        add(error, "posted_date", "ngày đăng không có thật")
+    elif row.posted_date > row.observed_date:
         add(error, "posted_date", "ngày đăng sau ngày quan sát")
     if (row.status in READABLE) == (row.read_method is ReadMethod.NOT_READ):
         add(error, "read_method", "trạng thái đọc và cách đọc trái nhau")
@@ -112,9 +106,12 @@ def record_issues(
 
 def visible(row: Observation, state: LedgerState) -> bool:
     """Whether its price may be shown: verification prices only once their set was opened."""
-    if row.role is Role.CALIBRATION:
-        return True
-    return any(state.groups[g].role_basis is RoleBasis.LEGACY for g in state.owners[row.source_id])
+    return row.role is Role.CALIBRATION or seen_before(row.source_id, state)
+
+
+def seen_before(source_id: str, state: LedgerState) -> bool:
+    """A shop of the split made before the ledger: its prices are known, so they judge nothing."""
+    return any(state.groups[g].role_basis is RoleBasis.LEGACY for g in state.owners[source_id])
 
 
 def set_issues(rows: Iterable[Observation], state: LedgerState) -> list[Issue]:
@@ -177,6 +174,7 @@ class QualityReport:
     oldest: str = ""
     newest: str = ""
     leaks: list[str] = field(default_factory=list)
+    past_leaks: list[str] = field(default_factory=list)  # settled: the old rows no longer count
 
 
 def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> QualityReport:
@@ -194,13 +192,15 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
         corrected=len(state.corrections),
         reviewed=len(state.reviews),
         leaks=leaks(state),
+        past_leaks=past_leaks(state),
     )
     report.rights.update(state.rights_of(s)[0].value for s in state.sources)
     owners = {state.owner_of(s).id: state.owner_of(s) for s in state.sources}
     report.owners = len(owners)
     report.owners_confirmed = sum(g.status is OwnerStatus.CONFIRMED for g in owners.values())
     priced, possible, kept, seen = set(), set(), [], dict[str, str]()
-    today = max(rules.as_of, "")
+    counted, countable = set[str](), set[str]()  # duplicate keys, with and without rights
+    today = rules.as_of
 
     def note(issue: Issue) -> None:
         report.issues[issue.code] += 1
@@ -220,21 +220,26 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
         spec = state.specs.get(row.spec_id) if row.spec_id else None
         for issue in record_issues(row, spec, today, state.sources[row.source_id].host):
             note(issue)
-        reasons = exclusions(row, state, rules)
-        if (twin := seen.setdefault(row.duplicate_key, row.id)) != row.id:
+        key = row.duplicate_key
+        if visible(row, state) and (twin := seen.setdefault(key, row.id)) != row.id:
             note(Issue(Level.WARNING, "duplicate", row.id, f"trùng với {twin}, chỉ tính một lần"))
-            reasons.append(Exclusion.DUPLICATE)
+        reasons = exclusions(row, state, rules)
+        # Rights come last here: they would hide what is wrong with the record itself.
+        own = [reason for reason in reasons if reason is not Exclusion.RIGHTS]
+        if not own and key in countable:
+            own = [Exclusion.DUPLICATE]
+        if not reasons and key in counted:
+            reasons = [Exclusion.DUPLICATE]
         if reasons:
-            # Rights come last here: they would hide what is wrong with the record itself.
-            own = [reason for reason in reasons if reason is not Exclusion.RIGHTS]
             report.reasons[(own or reasons)[0].value] += 1
-        if row.role is Role.CALIBRATION and row.spec_id:
-            if not reasons:
-                report.passing += 1
-                priced.add(row.spec_id)
-            if not set(reasons) - {Exclusion.RIGHTS}:
-                report.passing_without_rights += 1
-                possible.add(row.spec_id)
+        else:
+            counted.add(key)
+            report.passing += 1
+            priced.add(row.spec_id)
+        if not own:
+            countable.add(key)
+            report.passing_without_rights += 1
+            possible.add(row.spec_id)
     for issue in set_issues(kept, state):
         note(issue)
     report.specs_priced = len(priced)
@@ -259,6 +264,20 @@ def exclusions(row: Observation, state: LedgerState, rules: ReleaseRules) -> lis
     return found + broken_rules(row, state.specs.get(row.spec_id or ""), rules)
 
 
+def judged(
+    rows: Iterable[Observation], state: LedgerState, rules: ReleaseRules
+) -> Iterator[tuple[Observation, list[Exclusion]]]:
+    """Each row with its reasons. Of identical rows that pass, only the first counts."""
+    seen = set[str]()
+    for row in rows:
+        why = exclusions(row, state, rules)
+        if not why:
+            if row.duplicate_key in seen:
+                why = [Exclusion.DUPLICATE]
+            seen.add(row.duplicate_key)
+        yield row, why
+
+
 def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> bool:
     """Closed unless approved for this scope. A simulation may assume more and says so."""
     status, scope = state.rights_of(source_id)
@@ -273,14 +292,24 @@ def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> boo
 
 
 def leaks(state: LedgerState) -> list[str]:
-    """Signs that one owner is on both sides. Different names alone prove nothing."""
-    found = []
-    roles: dict[str, set[Role]] = defaultdict(set)
+    """Signs that one owner is on both sides now. Different names alone prove nothing.
+
+    Joining the shops under one owner settles it, and so does withdrawing the rows of that page.
+    """
+    shops: dict[str, set[str]] = defaultdict(set)
     for source in state.sources.values():
-        if source.host:
-            roles[source.host.removeprefix("www.")].add(state.owner_of(source.id).role)
-        before = {state.groups[g].role for g in state.owners[source.id]}
-        if len(before) > 1:
-            found.append(f"{source.id}: từng ở cả hai vai trò; dòng cũ không được tính")
-    found += [f"{host}: một trang ở cả hai vai trò" for host, r in roles.items() if len(r) > 1]
-    return found
+        for host in {source.host.removeprefix("www."), *state.pages.get(source.id, ())} - {""}:
+            shops[host].add(source.id)
+    return [
+        f"{host}: một trang ở cả hai vai trò ({', '.join(sorted(names))})"
+        for host, names in sorted(shops.items())
+        if len({state.owner_of(name).role for name in names}) > 1
+    ]
+
+
+def past_leaks(state: LedgerState) -> list[str]:
+    return [
+        f"{source}: từng ở cả hai vai trò; dòng cũ không được tính"
+        for source in state.sources
+        if len({state.groups[g].role for g in state.owners[source]}) > 1
+    ]

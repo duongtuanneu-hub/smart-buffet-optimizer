@@ -9,13 +9,14 @@ from __future__ import annotations
 import csv
 import json
 import math
-from collections.abc import Callable, Iterator, Mapping, Sequence
+import re
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, TypeVar
 
-from smart_buffet.application.ledger_quality import Issue, Level, web_host
+from smart_buffet.application.ledger_quality import Issue, Level
 from smart_buffet.application.price_import import ImportBatch
 from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.price_ledger import (
@@ -32,10 +33,15 @@ from smart_buffet.domain.price_ledger import (
     Role,
     Source,
     TermsFinding,
+    web_host,
 )
 
 MAX_FILE_BYTES = 200_000_000
 MAX_CELL = 2_000
+SMALLEST, LARGEST = 0.001, 1e12  # beyond these a number is a typing error, and sums may overflow
+# Control characters, half characters and marks that turn the direction of the text around: on a
+# terminal they could make one thing look like another.
+UNPRINTABLE = re.compile("[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 KEYS = {
     "name",
     "ingredients",
@@ -79,6 +85,7 @@ OBSERVATION_COLUMNS = [
     "commercial_grade",
     "read_method",
 ]
+SPEC_COLUMNS = ("spec_id", "ingredient_id", "label", "forms")  # the others may be left out
 RIGHTS_COLUMNS = [
     "seller_group",
     "host",
@@ -106,7 +113,7 @@ class _Reader:
         """Each row with its place, for messages."""
         if name is None:
             return
-        if not isinstance(name, str) or Path(name).is_absolute():
+        if not isinstance(name, str) or UNPRINTABLE.search(name) or Path(name).is_absolute():
             raise ValidationError("manifest", "tên file phải là đường dẫn tương đối")
         path = self._folder / name
         try:
@@ -121,7 +128,9 @@ class _Reader:
                     where = f"{path.name}:{reader.line_num}"
                     if None in row or None in row.values():
                         self.error("cells", where, "sai số ô")
-                    elif any(len(cell) > MAX_CELL or "\0" in cell for cell in row.values()):
+                    elif any(
+                        len(cell) > MAX_CELL or UNPRINTABLE.search(cell) for cell in row.values()
+                    ):
                         self.error("cells", where, "một ô quá dài hoặc có ký tự lạ")
                     else:
                         yield where, {key: cell.strip() for key, cell in row.items()}
@@ -145,7 +154,7 @@ def read_manifest(path: Path) -> ImportBatch:
     """Raises ValidationError when a whole file cannot be read; single rows become issues."""
     try:
         manifest = json.loads(path.read_text("utf-8"))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         raise ValidationError(path.name, "không đọc được file mô tả JSON") from error
     if not isinstance(manifest, dict) or manifest.keys() - KEYS:
         raise ValidationError(path.name, f"chỉ nhận các mục {', '.join(sorted(KEYS))}")
@@ -156,13 +165,16 @@ def read_manifest(path: Path) -> ImportBatch:
         isinstance(share, bool) or not isinstance(share, int | float) or not 0 < share < 1
     ):
         raise ValidationError("verification_share", "phải nằm giữa 0 và 1")
+    name = str(manifest.get("name") or path.name)[:200]
+    if UNPRINTABLE.search(name):
+        raise ValidationError("name", "có ký tự điều khiển")
     reader = _Reader(path.parent)
     ingredients = reader.records(
         manifest.get("ingredients"),
         ("ingredient_id", "name"),
         lambda r: Ingredient(_text(r, "ingredient_id"), _text(r, "name")),
     )
-    specs = reader.records(manifest.get("specs"), ("spec_id", "ingredient_id", "forms"), _spec)
+    specs = reader.records(manifest.get("specs"), SPEC_COLUMNS, _spec)
     codes = {
         **{spec.id: (spec.ingredient_id, spec.id) for spec in specs},
         **{
@@ -184,6 +196,9 @@ def read_manifest(path: Path) -> ImportBatch:
             ),
         )
     )
+    for where, row in links:
+        if not row["restaurant_id"] or not row["dish_id"]:
+            reader.error("empty", where, "mã nhà hàng và mã món không được để trống")
     findings = {
         row["seller_group"]: row["finding"]
         for _, row in reader.rows(manifest.get("terms_findings"), ("seller_group", "finding"))
@@ -206,17 +221,18 @@ def read_manifest(path: Path) -> ImportBatch:
             lambda r, role=role: _observation(r, codes, role),  # type: ignore[misc]
         )
     return ImportBatch(
-        name=str(manifest.get("name") or path.name)[:200],
+        name=name,
         ingredients=ingredients,
         specs=specs,
-        restaurants=tuple({r["restaurant_id"]: r["restaurant_name"] for _, r in links}.items()),
+        # Each different line once; the importer refuses two names for one identifier.
+        restaurants=tuple(
+            dict.fromkeys((r["restaurant_id"], r["restaurant_name"]) for _, r in links)
+        ),
         dishes=tuple(
-            {
-                (r["restaurant_id"], r["dish_id"]): MenuDish(
-                    f"{r['restaurant_id']}/{r['dish_id']}", r["restaurant_id"], r["dish_name"]
-                )
+            dict.fromkeys(
+                MenuDish(f"{r['restaurant_id']}/{r['dish_id']}", r["restaurant_id"], r["dish_name"])
                 for _, r in links
-            }.values()
+            )
         ),
         dish_ingredients=tuple(_link(r) for _, r in links if r["ingredient_id"]),
         sources=tuple(
@@ -230,17 +246,14 @@ def read_manifest(path: Path) -> ImportBatch:
     )
 
 
-def read_one_observation(path: Path, known_specs: Mapping[str, IngredientSpec]) -> Observation:
-    """A CSV with one row: the replacement in a correction."""
+def read_one_observation(
+    path: Path, specs: Mapping[str, IngredientSpec], ingredients: Iterable[str]
+) -> Observation:
+    """A CSV with one row: the replacement in a correction. The code is that of a specification,
+    or of an ingredient when the specification is unknown."""
     reader = _Reader(path.parent)
-    codes: dict[str, tuple[str, str | None]] = {
-        spec.id: (spec.ingredient_id, spec.id) for spec in known_specs.values()
-    }
-    codes |= {
-        spec.ingredient_id: (spec.ingredient_id, None)
-        for spec in known_specs.values()
-        if spec.ingredient_id not in codes
-    }
+    codes: dict[str, tuple[str, str | None]] = {name: (name, None) for name in ingredients}
+    codes |= {spec.id: (spec.ingredient_id, spec.id) for spec in specs.values()}
     rows = reader.records(
         path.name, OBSERVATION_COLUMNS, lambda r: _observation(r, codes, Role.CALIBRATION)
     )
@@ -272,6 +285,8 @@ def _number(row: Row, name: str) -> float | None:
         value = math.nan
     if not math.isfinite(value) or value <= 0 or "_" in text:
         raise ValidationError(name, "phải là số lớn hơn 0, hoặc để trống khi không có")
+    if not SMALLEST <= value <= LARGEST:
+        raise ValidationError(name, "số quá nhỏ hoặc quá lớn để là một giá, cỡ hay khối lượng")
     return value
 
 

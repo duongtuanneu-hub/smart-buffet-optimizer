@@ -9,11 +9,18 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
+from typing import TextIO
 
 from smart_buffet.application.ledger_quality import Issue, Level, quality_report
 from smart_buffet.application.price_import import PriceImporter
 from smart_buffet.application.price_releases import PriceReleases
-from smart_buffet.domain.errors import SmartBuffetError
+from smart_buffet.domain.errors import (
+    ConflictError,
+    SmartBuffetError,
+    StorageBusyError,
+    StorageError,
+    ValidationError,
+)
 from smart_buffet.domain.price_ledger import (
     Release,
     ReleaseAction,
@@ -24,7 +31,11 @@ from smart_buffet.domain.price_ledger import (
     Verdict,
 )
 from smart_buffet.infrastructure.ledger_backup import back_up, refuse_repository, restore, verify
-from smart_buffet.infrastructure.ledger_files import read_manifest, read_one_observation
+from smart_buffet.infrastructure.ledger_files import (
+    UNPRINTABLE,
+    read_manifest,
+    read_one_observation,
+)
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
 
 RIGHTS = {
@@ -39,6 +50,12 @@ SHOWN = 10
 def default_ledger() -> Path:
     chosen = os.environ.get("SMART_BUFFET_LEDGER")
     return Path(chosen) if chosen else Path.home() / ".smart-buffet" / "price_ledger.sqlite3"
+
+
+def _say(text: str = "", file: TextIO | None = None) -> None:
+    """What a file or an old ledger holds may not steer the terminal, so it is spelled out."""
+    safe = "".join(c if c.isprintable() or c in " \n\u00a0" else ascii(c)[1:-1] for c in text)
+    print(safe, file=file)
 
 
 def _today() -> str:
@@ -60,7 +77,7 @@ class _Commands:
         return SqlitePriceLedger.open(self._path)
 
     def _releases(self) -> PriceReleases:
-        return PriceReleases(self._ledger())
+        return PriceReleases(self._ledger(), _today)
 
     def _rules(self) -> ReleaseRules:
         o = self._options
@@ -78,7 +95,7 @@ class _Commands:
         refuse_repository(self._path)
         existed = self._path.exists()
         SqlitePriceLedger.create(self._path)
-        print(f"{'Đã có' if existed else 'Đã tạo'} sổ giá: {self._path}")
+        _say(f"{'Đã có' if existed else 'Đã tạo'} sổ giá: {self._path}")
         return 0
 
     def import_(self) -> int:
@@ -88,7 +105,7 @@ class _Commands:
         )
         _print_issues(report.issues)
         if report.errors:
-            print(f"\nKHÔNG NHẬP GÌ: có {len(report.errors)} lỗi. Sửa file rồi chạy lại.")
+            _say(f"\nKHÔNG NHẬP GÌ: có {len(report.errors)} lỗi. Sửa file rồi chạy lại.")
             return 1
         names = {
             "ingredients": "nguyên liệu",
@@ -102,83 +119,93 @@ class _Commands:
             "observations": "quan sát",
         }
         added = ", ".join(f"{n} {names[k]}" for k, n in report.added.items()) or "không có gì mới"
-        print(f"\n{'CHẠY THỬ, chưa lưu' if report.dry_run else 'ĐÃ NHẬP'}: {added}.")
+        _say(f"\n{'CHẠY THỬ, chưa lưu' if report.dry_run else 'ĐÃ NHẬP'}: {added}.")
         if report.unchanged:
-            print(f"{report.unchanged} quan sát đã có từ trước, giữ nguyên.")
+            _say(f"{report.unchanged} quan sát đã có từ trước, giữ nguyên.")
         return 0
 
     def check(self) -> int:
-        ledger = self._ledger()
-        problems = ledger.damage()
-        releases = PriceReleases(ledger)
-        for release_id in ledger.state().releases:
-            try:
-                if not releases.reproduces(release_id):
-                    problems.append(f"{release_id}: lập lại không cho cùng nội dung")
-            except SmartBuffetError as error:
-                problems.append(f"{release_id}: {error}")
+        refuse_repository(self._path)
+        problems = []
+        try:
+            ledger = self._ledger()
+            problems = ledger.damage()
+            releases = PriceReleases(ledger, _today)
+            for release_id in ledger.state().releases:
+                try:
+                    if not releases.reproduces(release_id):
+                        problems.append(f"{release_id}: lập lại không cho cùng nội dung")
+                except ConflictError as error:
+                    problems.append(f"{release_id}: {error}")
+        except StorageBusyError:
+            raise
+        except StorageError as error:  # a verdict on the ledger, not a mistake of the caller
+            problems.append(str(error))
         for problem in problems[:SHOWN]:
-            print(f"- {problem}")
-        print("PASS: sổ giá nguyên vẹn." if not problems else f"FAIL: {len(problems)} vấn đề.")
+            _say(f"- {problem}")
+        _say("PASS: sổ giá nguyên vẹn." if not problems else f"FAIL: {len(problems)} vấn đề.")
         return 1 if problems else 0
 
     def report(self) -> int:
         found = quality_report(self._ledger(), self._rules())
-        print(f"Quan sát: {found.observations} ({_counts(found.by_role)})")
-        print(f"Ngày đọc: {found.oldest or '-'} đến {found.newest or '-'}")
-        print(f"Đã đính chính: {found.corrected}. Đã có người đối chiếu: {found.reviewed}.")
+        _say(f"Quan sát: {found.observations} ({_counts(found.by_role)})")
+        _say(f"Ngày đọc: {found.oldest or '-'} đến {found.newest or '-'}")
+        _say(f"Đã đính chính: {found.corrected}. Đã có người đối chiếu: {found.reviewed}.")
         rights = Counter({RIGHTS[k]: n for k, n in found.rights.items()})
-        print(f"Nơi bán: {found.sources}; quyền sử dụng: {_counts(rights)}")
-        print(f"Chủ sở hữu đã xác nhận: {found.owners_confirmed}/{found.owners}")
-        print(f"Quan sát hiệu chỉnh dùng được: {found.passing}")
-        print(f"  nếu mọi nguồn đều được duyệt: {found.passing_without_rights}")
-        print(f"Quy cách có giá: {found.specs_priced}/{found.specs}")
-        print(f"  nếu mọi nguồn đều được duyệt: {found.specs_priced_without_rights}/{found.specs}")
-        print(
+        _say(f"Nơi bán: {found.sources}; quyền sử dụng: {_counts(rights)}")
+        _say(f"Chủ sở hữu đã xác nhận: {found.owners_confirmed}/{found.owners}")
+        _say(f"Quan sát hiệu chỉnh dùng được: {found.passing}")
+        _say(f"  nếu mọi nguồn đều được duyệt: {found.passing_without_rights}")
+        _say(f"Quy cách có giá: {found.specs_priced}/{found.specs}")
+        _say(f"  nếu mọi nguồn đều được duyệt: {found.specs_priced_without_rights}/{found.specs}")
+        _say(
             f"Món: {found.dishes}; {found.dishes_without_ingredient} chưa gắn nguyên liệu, "
             f"{found.dish_links_unknown}/{found.dish_links} liên kết có quy cách UNKNOWN"
         )
         age = self._options.max_age_days
-        print(f"Thời hạn giá: {'chưa cấu hình' if age is None else f'{age} ngày'}")
+        _say(f"Thời hạn giá: {'chưa cấu hình' if age is None else f'{age} ngày'}")
         _print_counts(
             "\nVì sao không được tính (mỗi dòng một lý do, quyền sau cùng):", found.reasons
         )
         _print_counts("\nĐiểm yếu của dữ liệu:", found.issues)
         for code in ("conflict", "outlier", "duplicate", "other_host"):
             for issue in found.examples.get(code, []):
-                print(f"  {issue.where}: {issue.message}")
+                _say(f"  {issue.where}: {issue.message}")
         for leak in found.leaks:
-            print(f"RÒ RỈ: {leak}")
+            _say(f"RÒ RỈ, chặn phát hành và mở tập kiểm chứng: {leak}")
+        for leak in found.past_leaks:
+            _say(f"Đã xử lý: {leak}")
         return 0
 
     def trace(self) -> int:
         found = self._releases().trace(self._options.spec, self._rules(), self._options.release)
-        print(f"{found.spec_id}: {found.label}")
+        _say(f"{found.spec_id}: {found.label}")
         if found.dishes:
-            print(f"Món dùng: {', '.join(found.dishes)}")
+            _say(f"Món dùng: {', '.join(found.dishes)}")
         if found.price:
             p = found.price
-            print(f"Giá: {_money(p.price_per_kg)} VND/kg. {p.note}".rstrip())
-            print(
-                f"Từ {p.observations} quan sát, {p.groups} chủ ({p.confirmed_groups} đã xác nhận)"
-            )
+            _say(f"Giá: {_money(p.price_per_kg)} VND/kg. {p.note}".rstrip())
+            _say(f"Từ {p.observations} quan sát, {p.groups} chủ ({p.confirmed_groups} đã xác nhận)")
         for line in found.lines:
             row = line.observation
             shown = row.conversion if line.price_visible else "giá kiểm chứng, chưa mở"
-            print(f"\n{'[TÍNH]' if line.counted else '[KHÔNG]'} {row.id} | {line.seller} | {shown}")
-            print(
-                f"  {row.product_name} | {row.area} | đọc {row.observed_date} | {row.read_method}"
-            )
-            print(f"  {row.source_url} | quyền: {RIGHTS[line.rights]} | chủ: {line.owner.status}")
+            _say(f"\n{'[TÍNH]' if line.counted else '[KHÔNG]'} {row.id} | {line.seller} | {shown}")
+            _say(f"  {row.product_name} | {row.area} | đọc {row.observed_date} | {row.read_method}")
+            if line.price_visible and row.price_quote:
+                posted = f" (đăng {row.posted_date})" if row.posted_date else ""
+                _say(f"  Trang ghi: {row.price_quote}{posted}")
+            basis = f" ({line.rights_evidence})" if line.rights_evidence else ""
+            _say(f"  {row.source_url} | quyền: {RIGHTS[line.rights]}{basis}")
+            _say(f"  Chủ: {line.owner.id} ({line.owner.status}, {line.owner.role})")
             if line.reasons:
-                print(f"  Lý do: {'; '.join(line.reasons)}")
+                _say(f"  Lý do: {'; '.join(line.reasons)}")
             if line.replaced_by:
-                print(f"  Thay bằng: {line.replaced_by}")
+                _say(f"  Thay bằng: {line.replaced_by}")
         return 0
 
     def history(self) -> int:
         for event in self._ledger().events():
-            print(f"{event.id:>4} {event.recorded_at} {event.kind} ({event.actor}) {event.note}")
+            _say(f"{event.id:>4} {event.recorded_at} {event.kind} ({event.actor}) {event.note}")
         return 0
 
     # -- Decisions -----------------------------------------------------------------------------
@@ -189,9 +216,7 @@ class _Commands:
             check, owner = state.latest_check(name), state.owner_of(name)
             rights = RIGHTS[state.rights_of(name)[0]]
             finding = check.finding if check else "-"
-            print(
-                f"{name:<22} {rights:<14} {finding:<11} {owner.id} ({owner.status}, {owner.role})"
-            )
+            _say(f"{name:<22} {rights:<14} {finding:<11} {owner.id} ({owner.status}, {owner.role})")
         return 0
 
     def rights(self) -> int:
@@ -202,33 +227,38 @@ class _Commands:
             scope = RightsScope.NONE
         elif o.public:
             scope = RightsScope.PUBLIC
-        self._releases().decide_rights(o.source, status, scope, o.evidence, o.actor)
-        print(f"Đã ghi: {len(set(o.source))} nơi bán, {RIGHTS[status]}.")
+        self._releases().decide_rights(
+            o.source, status, scope, o.evidence, o.actor, despite_terms=o.despite_terms
+        )
+        _say(f"Đã ghi: {len(set(o.source))} nơi bán, {RIGHTS[status]}.")
         return 0
 
     def owner(self) -> int:
         o = self._options
         group = self._releases().join_owner(o.source, o.id, o.name, o.evidence, o.actor)
-        print(f"Đã ghi chủ sở hữu {group.id}, thuộc tập {group.role}.")
+        _say(f"Đã ghi chủ sở hữu {group.id}, thuộc tập {group.role}.")
         return 0
 
     def sample(self) -> int:
         for row in self._releases().sample(self._options.size, self._options.seed):
-            print(f"{row.id} | {row.product_name} | {row.price_quote} | {row.source_url}")
-        print("\nMở từng trang, rồi ghi kết quả bằng lệnh review.")
+            _say(f"{row.id} | {row.product_name} | {row.price_quote} | {row.source_url}")
+        _say("\nMở từng trang, rồi ghi kết quả bằng lệnh review.")
         return 0
 
     def review(self) -> int:
         o = self._options
         self._releases().review(o.observation, Verdict(o.verdict), o.note, o.actor)
-        print("Đã ghi kết quả đối chiếu.")
+        _say("Đã ghi kết quả đối chiếu.")
         return 0
 
     def correct(self) -> int:
         o, ledger = self._options, self._ledger()
-        new = read_one_observation(o.file, ledger.state().specs) if o.file else None
+        state = ledger.state()
+        new = read_one_observation(o.file, state.specs, state.ingredients) if o.file else None
         PriceImporter(ledger, _today).correct(o.observation, new, o.reason, o.actor)
-        print("Đã ghi. Dòng cũ vẫn còn trong lịch sử nhưng không được tính nữa.")
+        more = len(ledger.state().corrections) - len(state.corrections) - 1
+        copies = f" {more} dòng trùng hệt cũng được rút." if more > 0 else ""
+        _say(f"Đã ghi. Dòng cũ vẫn còn trong lịch sử nhưng không được tính nữa.{copies}")
         return 0
 
     # -- Releases ------------------------------------------------------------------------------
@@ -242,21 +272,32 @@ class _Commands:
 
     def releases(self) -> int:
         ledger = self._ledger()
-        service, state = PriceReleases(ledger), ledger.state()
+        service, state = PriceReleases(ledger, _today), ledger.state()
         if self._options.id:
             _print_release(ledger.release(self._options.id))
             self._print_blockers(service.blockers(self._options.id))
             return 0
         for release in state.releases.values():
-            print(f"{release.id} | nội dung {release.content_hash[:10]}")
-        print(f"Đang phát hành: {service.active() or 'không có'}")
+            _say(f"{release.id} | nội dung {release.content_hash[:10]}")
+        self._print_in_force(service)
         return 0
 
     @staticmethod
+    def _print_in_force(service: PriceReleases) -> None:
+        found = service.active()
+        _say(f"Bản đang có hiệu lực: {found.release_id or 'không có'}")
+        if found.published and not found.release_id:
+            _say(f"{found.published} đã phát hành nhưng KHÔNG dùng được nữa:")
+        elif found.problems:
+            _say("Cần xem lại:")
+        for problem in found.problems:
+            _say(f"- {problem}")
+
+    @staticmethod
     def _print_blockers(blockers: list[str]) -> None:
-        print("\nPhát hành: " + ("chờ PO duyệt" if not blockers else "BLOCKED"))
+        _say("\nPhát hành: " + ("chờ PO duyệt" if not blockers else "BLOCKED"))
         for blocker in blockers:
-            print(f"- {blocker}")
+            _say(f"- {blocker}")
 
     def approve(self) -> int:
         ledger = self._ledger()
@@ -264,7 +305,7 @@ class _Commands:
         if len(self._options.content) < 10 or not release.content_hash.startswith(
             self._options.content
         ):
-            print("Mã nội dung không khớp với bản giá này; hãy xem lại bằng lệnh releases.")
+            _say("Mã nội dung không khớp với bản giá này; hãy xem lại bằng lệnh releases.")
             return 1
         return self._decide(ReleaseAction.APPROVE, "Đã ghi: PO duyệt nội dung này.")
 
@@ -273,39 +314,39 @@ class _Commands:
 
     def revoke(self) -> int:
         done = self._decide(ReleaseAction.REVOKE, "Đã thu hồi.")
-        print(f"Bản có hiệu lực bây giờ: {self._releases().active() or 'không có'}")
+        self._print_in_force(self._releases())
         return done
 
     def _decide(self, action: ReleaseAction, message: str) -> int:
         self._releases().decide(self._options.id, action, self._options.note, self._options.actor)
-        print(message)
+        _say(message)
         return 0
 
     def lock(self) -> int:
         lock = self._releases().lock(self._options.id, self._options.metrics, self._options.actor)
-        print(f"Đã khóa {lock.id}. Chỉ quan sát kiểm chứng ghi sau lúc này mới được dùng.")
+        _say(f"Đã khóa {lock.id}. Chỉ quan sát kiểm chứng ghi sau lúc này mới được dùng.")
         return 0
 
     def open_lock(self) -> int:
         o = self._options
         shown = self._releases().open_verification(o.id, o.reason, o.actor)
-        print(f"Đã mở một lần, có ghi lại. {len(shown)} quan sát:")
+        _say(f"Đã mở một lần, có ghi lại. {len(shown)} quan sát:")
         for row in shown:
-            print(f"{row.id} | {row.spec_id or 'UNKNOWN'} | {row.conversion}")
+            _say(f"{row.id} | {row.spec_id or 'UNKNOWN'} | {row.conversion}")
         return 0
 
     # -- Copies --------------------------------------------------------------------------------
 
     def backup(self) -> int:
         made = back_up(self._path, self._backups)
-        print(f"Đã sao lưu và kiểm tra {made.observations} quan sát: {made.path}")
+        _say(f"Đã sao lưu và kiểm tra {made.observations} quan sát: {made.path}")
         return 0
 
     def verify_backup(self) -> int:
         found = verify(self._options.file)
         for problem in found.problems[:SHOWN]:
-            print(f"- {problem}")
-        print(
+            _say(f"- {problem}")
+        _say(
             f"FAIL: {len(found.problems)} vấn đề."
             if found.problems
             else f"PASS: {found.observations} quan sát, {found.events} sự kiện."
@@ -320,8 +361,9 @@ class _Commands:
             safety_folder=self._backups,
         )
         if kept:
-            print(f"Sổ cũ đã được sao lưu: {kept}")
-        print(f"Đã khôi phục: {self._path}")
+            damaged = ".damaged-" in kept.name
+            _say(f"Sổ cũ {'bị hỏng, đã dời sang' if damaged else 'đã được sao lưu'}: {kept}")
+        _say(f"Đã khôi phục: {self._path}")
         return 0
 
 
@@ -331,30 +373,28 @@ def _counts(counter: Counter[str]) -> str:
 
 def _print_counts(title: str, counter: Counter[str]) -> None:
     if counter:
-        print(title)
+        _say(title)
         for name, n in counter.most_common():
-            print(f"  {n:>6}  {name}")
+            _say(f"  {n:>6}  {name}")
 
 
 def _print_issues(issues: Sequence[Issue]) -> None:
     errors = [issue for issue in issues if issue.level is Level.ERROR]
     for issue in errors[:SHOWN]:
-        print(f"LỖI {issue.where}: {issue.message}")
+        _say(f"LỖI {issue.where}: {issue.message}")
     if len(errors) > SHOWN:
-        print(f"... và {len(errors) - SHOWN} lỗi nữa")
+        _say(f"... và {len(errors) - SHOWN} lỗi nữa")
     warnings = [issue for issue in issues if issue.level is Level.WARNING]
     _print_counts("Cảnh báo, vẫn được lưu:", Counter(f"{i.code}" for i in warnings))
     for issue in [i for i in warnings if i.code in ("conflict", "outlier", "duplicate")][:SHOWN]:
-        print(f"  {issue.where}: {issue.message}")
+        _say(f"  {issue.where}: {issue.message}")
 
 
 def _print_release(release: Release) -> None:
-    print(
-        f"{release.id}\nNội dung {release.content_hash[:10]}, dữ liệu {release.dataset_hash[:10]}"
-    )
+    _say(f"{release.id}\nNội dung {release.content_hash[:10]}, dữ liệu {release.dataset_hash[:10]}")
     for p in release.prices:
         size = f"{p.groups} chủ, {p.confirmed_groups} xác nhận, {p.observations} quan sát"
-        print(f"  {p.spec_id:<8} {_money(p.price_per_kg):>10}  {size}  {p.note}".rstrip())
+        _say(f"  {p.spec_id:<8} {_money(p.price_per_kg):>10}  {size}  {p.note}".rstrip())
 
 
 def _positive(text: str) -> int:
@@ -406,6 +446,11 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--evidence", required=True, help="căn cứ")
     c.add_argument("--restrict", action="store_true")
     c.add_argument("--public", action="store_true", help="cả giá tổng hợp công khai")
+    c.add_argument(
+        "--despite-terms",
+        action="store_true",
+        help="duyệt dù trang cấm, khi đã có văn bản đồng ý ghi ở --evidence",
+    )
     c = add("owner", _Commands.owner, "ghi chủ sở hữu đã xác nhận của một hoặc nhiều nơi bán")
     c.add_argument("id")
     c.add_argument("source", nargs="+")
@@ -460,9 +505,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     run: Callable[[_Commands], int] = options.run
     try:
+        for name, value in vars(options).items():
+            texts = value if isinstance(value, list) else [value]
+            if any(isinstance(text, str) and UNPRINTABLE.search(text) for text in texts):
+                raise ValidationError(name, "có ký tự điều khiển hoặc ký tự hỏng")
         return run(_Commands(options))
     except SmartBuffetError as error:
-        print(f"Lỗi: {error}", file=sys.stderr)
+        _say(f"Lỗi: {error}", file=sys.stderr)
         return 2
 
 

@@ -76,6 +76,7 @@ class LedgerState:
     release_decisions: tuple[tuple[int, ReleaseDecision], ...] = ()
     locks: Mapping[str, tuple[int, VerificationLock]] = field(default_factory=dict)
     openings: tuple[tuple[int, VerificationOpening], ...] = ()
+    pages: Mapping[str, frozenset[str]] = field(default_factory=dict)  # source: hosts of its prices
 
     def owner_of(self, source_id: str) -> OwnerGroup:
         return self.groups[self.owners[source_id][-1]]
@@ -100,9 +101,9 @@ class LedgerEvent:
 class KnownObservations(Protocol):
     """Looks up what is stored already, within the same transaction."""
 
-    def content_hash(self, observation_id: str) -> str | None: ...
+    def stored(self, observation_id: str) -> Observation | None: ...
 
-    def with_duplicate_key(self, key: str) -> str | None: ...
+    def with_duplicate_key(self, key: str) -> tuple[str, ...]: ...
 
 
 class PriceLedgerRepository(Protocol):
@@ -136,6 +137,9 @@ class PriceLedgerRepository(Protocol):
 
     def release(self, release_id: str) -> Release:
         """With its prices and evidence. Raises NotFoundError."""
+
+    def evidence_of(self, release_id: str) -> list[Observation]:
+        """The observations a release counted."""
 
     def events(self) -> list[LedgerEvent]: ...
 

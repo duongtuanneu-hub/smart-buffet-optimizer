@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import random
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from smart_buffet.application.ledger_ports import (
@@ -16,11 +16,10 @@ from smart_buffet.application.ledger_ports import (
     LedgerState,
     PriceLedgerRepository,
 )
-from smart_buffet.application.ledger_quality import exclusions, leaks, rights_allow, visible
+from smart_buffet.application.ledger_quality import judged, leaks, rights_allow, visible
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.domain.price_ledger import (
     RULE_VERSION,
-    Exclusion,
     Observation,
     OwnerGroup,
     OwnerStatus,
@@ -41,10 +40,12 @@ from smart_buffet.domain.price_ledger import (
     Verdict,
     VerificationLock,
     VerificationOpening,
+    age_days,
     content_hash,
     dataset_fingerprint,
     fingerprint,
     price_of,
+    refuses,
     release_of,
 )
 
@@ -59,6 +60,7 @@ class TraceLine:
     reasons: tuple[str, ...]
     replaced_by: str | None
     price_visible: bool
+    rights_evidence: str  # of the owner's latest decision, empty when there is none
 
 
 @dataclass(frozen=True)
@@ -70,9 +72,17 @@ class Trace:
     dishes: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class InForce:
+    release_id: str | None  # what may be used now
+    published: str | None  # the latest published and not revoked, in force or not
+    problems: tuple[str, ...]
+
+
 class PriceReleases:
-    def __init__(self, ledger: PriceLedgerRepository) -> None:
+    def __init__(self, ledger: PriceLedgerRepository, today: Callable[[], str]) -> None:
         self._ledger = ledger
+        self._today = today
 
     # -- Building ------------------------------------------------------------------------------
 
@@ -94,7 +104,7 @@ class PriceReleases:
             rows = self._ledger.observations(state.event, spec_id=spec_id)
             counted = [
                 (row, state.owner_of(row.source_id))
-                for row, why in _judged(rows, state, rules)
+                for row, why in judged(rows, state, rules)
                 if not why
             ]
             price, proof = price_of(spec_id, counted, rules)
@@ -158,12 +168,13 @@ class PriceReleases:
         if spec_id not in state.specs:
             raise NotFoundError("specification not found")
         rows = self._ledger.observations(state.event, spec_id=spec_id)
-        judged = list(_judged(rows, state, rules))
-        opened = self._opened(state)
+        reasons = list(judged(rows, state, rules))
+        # What may be shown depends on today, not on when the release was built.
+        opened = self._opened(self._ledger.state())
         if release:
             price = next(p for p in release.prices if p.spec_id == spec_id)
         else:
-            counted = [(row, state.owner_of(row.source_id)) for row, why in judged if not why]
+            counted = [(row, state.owner_of(row.source_id)) for row, why in reasons if not why]
             price = price_of(spec_id, counted, rules)[0]
         return Trace(
             spec_id,
@@ -179,8 +190,11 @@ class PriceReleases:
                     tuple(reason.value for reason in why),
                     c.replacement_id if (c := state.corrections.get(row.id)) else None,
                     visible(row, state) or row.id in opened,
+                    decisions[-1][1].evidence
+                    if (decisions := state.decisions.get(row.source_id))
+                    else "",
                 )
-                for row, why in judged
+                for row, why in reasons
             ),
             tuple(
                 f"{state.dishes[link.dish_id].name} ({link.state})"
@@ -194,12 +208,9 @@ class PriceReleases:
         shown = set[str]()
         previous = 0
         for event, opening in state.openings:
-            locked = state.locks[opening.lock_id][0]
-            shown |= {
-                row.id
-                for row in self._ledger.observations(event, after=max(previous, locked))
-                if row.role is Role.VERIFICATION
-            }
+            locked, lock = state.locks[opening.lock_id]
+            rows = self._ledger.observations(event, after=max(previous, locked))
+            shown |= {row.id for row in _openable(rows, self._ledger.state(event), lock)}
             previous = event
         return frozenset(shown)
 
@@ -212,8 +223,10 @@ class PriceReleases:
         scope: RightsScope,
         evidence: str,
         actor: str,
+        *,
+        despite_terms: bool = False,
     ) -> int:
-        """One decision for a batch of sources."""
+        """One decision for a batch of sources. Approving against what a page says must be meant."""
         wanted = tuple(dict.fromkeys(source_ids))
         if not evidence.strip():
             raise ValidationError("evidence", "cần ghi căn cứ")
@@ -228,6 +241,12 @@ class PriceReleases:
                 unchecked = [s for s in wanted if not state.checks.get(s)]
                 if unchecked:
                     raise ConflictError(f"chưa kiểm tra điều khoản: {', '.join(unchecked)}")
+                against = [s for s in wanted if (check := state.latest_check(s)) and refuses(check)]
+                if against and not despite_terms:
+                    raise ConflictError(
+                        f"điều khoản hoặc robots.txt không cho phép: {', '.join(against)}; "
+                        "chỉ duyệt khi có văn bản đồng ý, bằng --despite-terms"
+                    )
             return Changes(
                 decisions=tuple(RightsDecision(s, status, scope, evidence) for s in wanted)
             )
@@ -294,11 +313,12 @@ class PriceReleases:
 
     def blockers(self, release_id: str) -> list[str]:
         """What stands between a release and its publication, apart from the owner's approval."""
-        release = self._ledger.release(release_id)
-        return self._blockers(release, self._ledger.state())
+        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        return self._settled(release, rows) + _standing(release, rows, self._ledger.state())
 
-    def _blockers(self, release: Release, now: LedgerState) -> list[str]:
-        rules, found = release.rules, []
+    def _settled(self, release: Release, rows: Sequence[Observation]) -> list[str]:
+        """What nobody else's writing can change, so it is worked out without making them wait."""
+        rules, found, today = release.rules, list[str](), self._today()
         if release.kind is ReleaseKind.SIMULATION:
             found.append("đây là bản mô phỏng, giả định quyền sử dụng chưa có")
         if rules.min_groups is None:
@@ -307,22 +327,16 @@ class PriceReleases:
             found.append("chưa chốt thời hạn của giá")
         if not any(price.price_per_kg for price in release.prices):
             found.append("không có giá nào")
-        used = {row.observation_id for row in release.evidence}
-        fixed = sorted(used & now.corrections.keys())
-        if fixed:
-            found.append(f"có quan sát đã được đính chính sau khi lập: {', '.join(fixed[:5])}")
-        wrong = sorted(
-            i for i in used if i in now.reviews and now.reviews[i][-1].verdict is Verdict.MISMATCH
-        )
-        if wrong:
-            found.append(f"có quan sát kiểm tra không khớp: {', '.join(wrong[:5])}")
-        rows = self._ledger.observations(release.ledger_event)
-        sources = {row.source_id for row in rows if row.id in used}
-        closed = sorted(s for s in sources if not rights_allow(s, now, rules))
-        if closed:
-            found.append(f"nguồn không còn được duyệt cho phạm vi này: {', '.join(closed[:5])}")
-        if leaks(now):
-            found.append("có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng")
+        if rules.as_of > today:
+            found.append("ngày tính ở tương lai")
+        # The age counts to the day of the decision, whatever day the release was built for.
+        old = [
+            row.id
+            for row in rows
+            if rules.max_age_days is not None and age_days(row, today) > rules.max_age_days
+        ]
+        if old:
+            found.append(f"có quan sát đã quá thời hạn tính đến hôm nay: {', '.join(old[:5])}")
         if not self.reproduces(release.id):
             found.append("lập lại không cho cùng nội dung")
         return found
@@ -331,23 +345,41 @@ class PriceReleases:
         """Approve, publish or revoke. The approval is for this exact content."""
         if not note.strip():
             raise ValidationError("note", "cần ghi lý do hoặc căn cứ")
-        release = self._ledger.release(release_id)
+        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        settled = [] if action is ReleaseAction.REVOKE else self._settled(release, rows)
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
             if action is ReleaseAction.REVOKE:
                 if release_id not in _published(state):
                     raise ConflictError("bản giá này đang không được phát hành")
-            elif blocked := self._blockers(release, state):
+            elif blocked := settled + _standing(release, rows, state):
                 raise ConflictError("BLOCKED: " + "; ".join(blocked))
             decision = ReleaseDecision(release_id, action, release.content_hash, note)
             return Changes(release_decisions=(decision,))
 
         return self._must(self._ledger.append(action.value, actor, note, change))
 
-    def active(self) -> str | None:
-        """The release in force: the latest published one that was not revoked."""
-        published = _published(self._ledger.state())
-        return published[-1] if published else None
+    def active(self) -> InForce:
+        """The latest published release that was not revoked, unless it may no longer be used.
+
+        Without the right to use one of its sources it is out of force at once. One that comes
+        back after a revocation must be free of every known problem, because nobody looked at it
+        again.
+        """
+        state = self._ledger.state()
+        published = _published(state)
+        if not published:
+            return InForce(None, None, ())
+        name = published[-1]
+        release, rows = self._ledger.release(name), self._ledger.evidence_of(name)
+        problems = tuple(_standing(release, rows, state))
+        last = next(
+            d.release_id
+            for _, d in reversed(state.release_decisions)
+            if d.action is ReleaseAction.PUBLISH
+        )
+        closed = _closed_sources(release, rows, state) or (problems and last != name)
+        return InForce(None if closed else name, name, problems)
 
     # -- Verification --------------------------------------------------------------------------
 
@@ -356,50 +388,56 @@ class PriceReleases:
         release = self._ledger.release(release_id)
         try:
             wanted = json.loads(metrics)
-        except ValueError as error:
+        except (ValueError, RecursionError) as error:
             raise ValidationError("metrics", "phải là JSON") from error
         if not isinstance(wanted, dict) or not wanted:
             raise ValidationError("metrics", "cần ít nhất một chỉ số và ngưỡng của nó")
+        if release.kind is ReleaseKind.SIMULATION:
+            raise ConflictError("bản mô phỏng dùng nguồn chưa được duyệt nên không khóa được")
         if not self.reproduces(release_id):
             raise ConflictError("bản giá không lập lại được nên không khóa được")
         text = json.dumps(wanted, ensure_ascii=False, sort_keys=True)
         name = f"lock-{fingerprint([release.content_hash, text])[:10]}"
-        lock = VerificationLock(name, release_id, release.content_hash, release.dataset_hash, text)
+        lock = VerificationLock(
+            name, release_id, release.content_hash, release.dataset_hash, text, self._today()
+        )
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
             return Changes() if name in state.locks else Changes(locks=(lock,))
 
         self._ledger.append("lock_verification", actor, release_id, change)
-        return lock
+        return self._ledger.state().locks[name][1]
 
     def open_verification(self, lock_id: str, reason: str, actor: str) -> tuple[Observation, ...]:
         """Show the verification prices recorded since the lock, once. The opening is on record."""
+        if not reason.strip():
+            raise ValidationError("reason", "cần ghi lý do mở")
+        found = self._ledger.state().locks.get(lock_id)
+        if found is None:
+            raise NotFoundError("lock not found")
+        locked, lock = found
+        # Before others have to wait: neither the lock nor what it holds can change any more.
+        unchanged = self._ledger.release(
+            lock.release_id
+        ).content_hash == lock.content_hash and self.reproduces(lock.release_id)
         shown: list[Observation] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
-            if lock_id not in state.locks:
-                raise NotFoundError("lock not found")
-            locked, lock = state.locks[lock_id]
             if any(opening.lock_id == lock_id for _, opening in state.openings):
                 raise ConflictError("khóa này đã mở một lần; lần kiểm chứng sau cần tập mới")
             if leaks(state):
                 raise ConflictError("BLOCKED: có dấu hiệu một chủ ở cả hai tập")
-            if self._ledger.release(lock.release_id).content_hash != lock.content_hash or (
-                not self.reproduces(lock.release_id)
-            ):
+            if not unchanged:
                 raise ConflictError("BLOCKED: dữ liệu hoặc quy tắc đã đổi sau khi khóa")
             previous = max((event for event, _ in state.openings), default=0)
-            shown.extend(
-                row
-                for row in self._ledger.observations(state.event, after=max(locked, previous))
-                if row.role is Role.VERIFICATION and not visible(row, state)
-            )
+            rows = self._ledger.observations(state.event, after=max(locked, previous))
+            shown.extend(_openable(rows, state, lock))
             if not shown:
-                raise ConflictError("BLOCKED: chưa có quan sát kiểm chứng nào ghi sau khi khóa")
+                raise ConflictError(
+                    "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa"
+                )
             return Changes(openings=(VerificationOpening(lock_id, len(shown), reason),))
 
-        if not reason.strip():
-            raise ValidationError("reason", "cần ghi lý do mở")
         self._ledger.append("open_verification", actor, reason, change)
         return tuple(shown)
 
@@ -409,18 +447,49 @@ class PriceReleases:
         return event
 
 
-def _judged(
-    rows: Iterable[Observation], state: LedgerState, rules: ReleaseRules
-) -> Iterable[tuple[Observation, list[Exclusion]]]:
-    """Each row with its reasons. Of identical rows that pass, only the first counts."""
-    seen = set[str]()
-    for row in rows:
-        why = exclusions(row, state, rules)
-        if not why:
-            if row.duplicate_key in seen:
-                why = [Exclusion.DUPLICATE]
-            seen.add(row.duplicate_key)
-        yield row, why
+def _closed_sources(release: Release, rows: Iterable[Observation], now: LedgerState) -> list[str]:
+    sources = {row.source_id for row in rows}
+    return sorted(s for s in sources if not rights_allow(s, now, release.rules))
+
+
+def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -> list[str]:
+    """What has turned up since the release was built. Cheap: it runs while others wait."""
+    found = []
+    fixed = [row.id for row in rows if row.id in now.corrections]
+    if fixed:
+        found.append(f"có quan sát đã được đính chính sau khi lập: {', '.join(fixed[:5])}")
+    wrong = [
+        row.id
+        for row in rows
+        if row.id in now.reviews and now.reviews[row.id][-1].verdict is Verdict.MISMATCH
+    ]
+    if wrong:
+        found.append(f"có quan sát kiểm tra không khớp: {', '.join(wrong[:5])}")
+    owner_then = {e.observation_id: e.owner_group_id for e in release.evidence}
+    moved = sorted({r.source_id for r in rows if now.owner_of(r.source_id).id != owner_then[r.id]})
+    if moved:
+        found.append(f"nơi bán đã đổi chủ sở hữu, hãy lập bản mới: {', '.join(moved[:5])}")
+    closed = _closed_sources(release, rows, now)
+    if closed:
+        found.append(f"nguồn không còn được duyệt cho phạm vi này: {', '.join(closed[:5])}")
+    if leaks(now):
+        found.append("có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng")
+    return found
+
+
+def _openable(
+    rows: Iterable[Observation], state: LedgerState, lock: VerificationLock
+) -> list[Observation]:
+    """New to everyone: hidden until now, seen on or after the day of the lock, still valid."""
+    return [
+        row
+        for row in rows
+        if row.role is Role.VERIFICATION
+        and not visible(row, state)
+        and row.id not in state.corrections
+        and state.owner_of(row.source_id).role is Role.VERIFICATION
+        and row.observed_date >= lock.locked_on
+    ]
 
 
 def _published(state: LedgerState) -> list[str]:

@@ -14,6 +14,7 @@ from datetime import date
 from enum import StrEnum
 from statistics import median
 from typing import Any
+from urllib.parse import urlsplit
 
 RULE_VERSION = "price-rules-1"
 UNKNOWN = "UNKNOWN"
@@ -266,7 +267,15 @@ class Observation:
             return "không quy đổi được: thiếu giá, khối lượng, đơn vị, hoặc không phải VND"
         factor = 1000 / GRAMS[self.unit]
         paid = f"{self.price:.12g} {self.currency} / {self.quantity:.12g} {self.unit}"
-        return f"{paid} × {factor:g} = {amount:.0f} VND/kg"
+        text = f"{paid} × {factor:g} = {amount:.0f} VND/kg"
+        if self.piece_g_low and self.piece_g_high:
+            # Sold by the piece: the weight above is an average of what the page prints.
+            text += f" (bán theo con, mỗi con {self.piece_g_low:.12g}-{self.piece_g_high:.12g} g)"
+        return text
+
+    @property
+    def page_host(self) -> str:
+        return web_host(self.source_url)
 
     @property
     def duplicate_key(self) -> str:
@@ -375,6 +384,7 @@ class VerificationLock:
     content_hash: str
     dataset_hash: str
     metrics: str  # JSON: names and limits, as written down beforehand
+    locked_on: str  # prices seen on an earlier day are not new, whenever they are recorded
 
 
 @dataclass(frozen=True)
@@ -382,6 +392,24 @@ class VerificationOpening:
     lock_id: str
     observations: int
     reason: str
+
+
+def web_host(url: str) -> str:
+    """Empty when the address is not a plain web address."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or parts.username or parts.password:
+        return ""
+    return (parts.hostname or "").removeprefix("www.")
+
+
+def is_day(text: str) -> bool:
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
 
 
 def fingerprint(value: Any) -> str:
@@ -414,9 +442,14 @@ def rights_status(
         return decision[1].status, decision[1].scope
     if check is None:
         return RightsStatus.UNCHECKED, RightsScope.NONE
-    if check[1].finding is TermsFinding.FORBIDS or check[1].robots_status == "disallows":
+    if refuses(check[1]):
         return RightsStatus.RESTRICTED, RightsScope.NONE
     return RightsStatus.UNCLEAR, RightsScope.NONE
+
+
+def refuses(check: RightsCheck) -> bool:
+    """The page itself says no."""
+    return check.finding is TermsFinding.FORBIDS or check.robots_status == "disallows"
 
 
 def role_by_hash(owner_group_id: str, verification_share: float) -> Role:

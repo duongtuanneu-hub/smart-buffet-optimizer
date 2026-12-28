@@ -2,6 +2,7 @@
 -- second row with a known key is refused before "OR REPLACE" could remove the first.
 -- Every row belongs to an event, and only to the newest one, so the state after any earlier event
 -- can always be read back.
+-- WITHOUT ROWID: a hidden row number would be a second key, and replacing by it goes past the guards.
 
 CREATE TABLE ledger_events (
     id INTEGER PRIMARY KEY,
@@ -16,7 +17,7 @@ CREATE TABLE ingredients (
     name TEXT NOT NULL CHECK (name <> ''),
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE ingredient_specs (
     id TEXT PRIMARY KEY CHECK (id <> '' AND id <> 'UNKNOWN'),
@@ -32,20 +33,20 @@ CREATE TABLE ingredient_specs (
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     UNIQUE (id, ingredient_id),
     CHECK ((size_low IS NULL) = (size_high IS NULL) AND (size_low IS NULL) = (size_unit = ''))
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE restaurants (
     id TEXT PRIMARY KEY CHECK (id <> ''),
     name TEXT NOT NULL CHECK (name <> ''),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE dishes (
     id TEXT PRIMARY KEY CHECK (id <> ''),
     restaurant_id TEXT NOT NULL REFERENCES restaurants (id),
     name TEXT NOT NULL CHECK (name <> ''),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 CREATE INDEX dishes_restaurant ON dishes (restaurant_id);
 
 CREATE TABLE dish_ingredients (
@@ -56,7 +57,7 @@ CREATE TABLE dish_ingredients (
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (dish_id, ingredient_id, state),
     FOREIGN KEY (spec_id, ingredient_id) REFERENCES ingredient_specs (id, ingredient_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 CREATE INDEX dish_ingredients_spec ON dish_ingredients (spec_id);
 CREATE INDEX dish_ingredients_ingredient ON dish_ingredients (ingredient_id);
 
@@ -70,7 +71,7 @@ CREATE TABLE owner_groups (
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     CHECK (status = 'assumed' OR evidence <> '')
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE sources (
     id TEXT PRIMARY KEY CHECK (id <> ''),
@@ -78,14 +79,14 @@ CREATE TABLE sources (
     host TEXT NOT NULL,
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE source_owners (
     source_id TEXT NOT NULL REFERENCES sources (id),
     owner_group_id TEXT NOT NULL REFERENCES owner_groups (id),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (source_id, event_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE rights_checks (
     source_id TEXT NOT NULL REFERENCES sources (id),
@@ -94,12 +95,11 @@ CREATE TABLE rights_checks (
     robots_detail TEXT NOT NULL,
     terms_url TEXT NOT NULL,
     terms_summary TEXT NOT NULL,
-    checked_date TEXT NOT NULL,
+    checked_date TEXT NOT NULL CHECK (checked_date = '' OR checked_date IS date(checked_date)),
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
-    PRIMARY KEY (source_id, event_id),
-    UNIQUE (source_id, content_hash)
-) STRICT;
+    PRIMARY KEY (source_id, event_id)
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE rights_decisions (
     source_id TEXT NOT NULL REFERENCES sources (id),
@@ -110,7 +110,7 @@ CREATE TABLE rights_decisions (
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (source_id, event_id),
     CHECK ((status = 'approved') = (scope <> 'none'))
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE price_observations (
     id TEXT PRIMARY KEY CHECK (id <> ''),
@@ -141,19 +141,21 @@ CREATE TABLE price_observations (
     in_stock TEXT NOT NULL,
     price_type TEXT NOT NULL,
     source_url TEXT NOT NULL CHECK (source_url <> ''),
-    posted_date TEXT NOT NULL,  -- '' when the page does not say
-    observed_date TEXT NOT NULL CHECK (observed_date GLOB '????-??-??'),
+    posted_date TEXT NOT NULL  -- '' when the page does not say
+        CHECK (posted_date = '' OR posted_date IS date(posted_date)),
+    observed_date TEXT NOT NULL CHECK (observed_date IS date(observed_date)),
     read_method TEXT NOT NULL,
     comment TEXT NOT NULL,
     price_per_kg REAL CHECK (price_per_kg > 0),
     conversion TEXT NOT NULL,
     content_hash TEXT NOT NULL,
     duplicate_key TEXT NOT NULL,
+    page_host TEXT NOT NULL,  -- one page behind shops of both roles is a leak
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     FOREIGN KEY (spec_id, ingredient_id) REFERENCES ingredient_specs (id, ingredient_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 CREATE INDEX price_observations_spec ON price_observations (spec_id, id);
-CREATE INDEX price_observations_source ON price_observations (source_id);
+CREATE INDEX price_observations_page ON price_observations (source_id, page_host, event_id);
 CREATE INDEX price_observations_ingredient ON price_observations (ingredient_id);
 CREATE INDEX price_observations_duplicate ON price_observations (duplicate_key);
 
@@ -163,7 +165,7 @@ CREATE TABLE observation_corrections (
     reason TEXT NOT NULL CHECK (reason <> ''),
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE observation_reviews (
     observation_id TEXT NOT NULL REFERENCES price_observations (id),
@@ -173,7 +175,7 @@ CREATE TABLE observation_reviews (
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (observation_id, event_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 -- Prices and evidence go in before their release, inside one transaction. Once the release row is
 -- there, nothing can be added to it.
@@ -187,7 +189,7 @@ CREATE TABLE price_releases (
     content_hash TEXT NOT NULL UNIQUE,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     CHECK (ledger_event < event_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE release_prices (
     release_id TEXT NOT NULL REFERENCES price_releases (id) DEFERRABLE INITIALLY DEFERRED,
@@ -201,7 +203,7 @@ CREATE TABLE release_prices (
     note TEXT NOT NULL,
     PRIMARY KEY (release_id, spec_id),
     CHECK (price_per_kg IS NOT NULL OR note <> '')
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE release_evidence (
     release_id TEXT NOT NULL,
@@ -212,7 +214,7 @@ CREATE TABLE release_evidence (
     PRIMARY KEY (release_id, spec_id, observation_id),
     FOREIGN KEY (release_id, spec_id) REFERENCES release_prices (release_id, spec_id)
         DEFERRABLE INITIALLY DEFERRED
-) STRICT;
+) STRICT, WITHOUT ROWID;
 CREATE INDEX release_evidence_observation ON release_evidence (observation_id);
 
 CREATE TABLE release_decisions (
@@ -222,7 +224,7 @@ CREATE TABLE release_decisions (
     note TEXT NOT NULL CHECK (note <> ''),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (release_id, event_id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE verification_locks (
     id TEXT PRIMARY KEY CHECK (id <> ''),
@@ -230,15 +232,16 @@ CREATE TABLE verification_locks (
     content_hash TEXT NOT NULL,
     dataset_hash TEXT NOT NULL,
     metrics TEXT NOT NULL CHECK (metrics <> ''),
+    locked_on TEXT NOT NULL CHECK (locked_on IS date(locked_on)),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE verification_openings (
     lock_id TEXT PRIMARY KEY REFERENCES verification_locks (id),  -- each lock opens once
     observations INTEGER NOT NULL CHECK (observations > 0),
     reason TEXT NOT NULL CHECK (reason <> ''),
     event_id INTEGER NOT NULL REFERENCES ledger_events (id)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 -- An observation carries the role its owner has when it is recorded, never another one.
 CREATE TRIGGER observation_role BEFORE INSERT ON price_observations
@@ -418,7 +421,7 @@ CREATE TRIGGER rights_checks_no_delete BEFORE DELETE ON rights_checks
 BEGIN SELECT RAISE(ABORT, 'ledger: rows are only added'); END;
 
 CREATE TRIGGER rights_checks_no_replace BEFORE INSERT ON rights_checks
-WHEN EXISTS (SELECT 1 FROM rights_checks WHERE (source_id = NEW.source_id AND event_id = NEW.event_id) OR (source_id = NEW.source_id AND content_hash = NEW.content_hash))
+WHEN EXISTS (SELECT 1 FROM rights_checks WHERE source_id = NEW.source_id AND event_id = NEW.event_id)
 BEGIN SELECT RAISE(ABORT, 'ledger: the row exists already'); END;
 
 CREATE TRIGGER rights_checks_newest_event BEFORE INSERT ON rights_checks
