@@ -2,10 +2,10 @@ name: Backend
 
 on:
   pull_request:
-    paths: ["backend/**", "docs/sprint/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "docs/sprint/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -53,6 +53,20 @@ jobs:
           ss -ltn | grep ':8000'
           if ss -ltn | grep -E '(0\.0\.0\.0|\*|\[::\]):8000'; then exit 1; fi
           kill %1
+
+  accuracy:
+    name: Accuracy against an independent solver
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: PYTHONPATH=src python -m accuracy.validate_data
+      - run: PYTHONPATH=src python -m accuracy.run
 
   quality:
     name: Lint, types and dependencies
