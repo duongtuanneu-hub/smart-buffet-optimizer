@@ -50,6 +50,9 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-62 | 2026-12-28 | **Hướng thị giác** (P-37): Concept D là nền tảng thiết kế chính thức, theo Premium Minimalism (D-52), giữ bản sắc ẩm thực cao cấp với xanh ngọc, kem và champagne. Được cải tiến dựa trên evidence; không sao chép nguyên xi prototype | Giải quyết P-37 |
 | D-63 | 2026-12-28 | **Dị ứng**: chấp nhận kết luận chuyển thành "Chưa đủ dữ liệu" sau khi có câu trả lời mới, nếu dữ liệu còn thiếu có thể làm đổi kết quả | Bổ sung D-51, D-59. Giữ nguyên D-16 và các quyết định an toàn dị ứng |
 | D-64 | 2026-12-28 | **Độ chính xác**: triển khai hệ thống kiểm chứng độc lập. P-10, P-17, P-27 vẫn tạm cho tới khi có evidence; dữ liệu demo không tự trở thành dữ liệu production | Bổ sung D-60 |
+| D-65 | 2026-12-28 | **Bộ giá V2** (P-27): lập bộ giá tham chiếu mới, ghi rõ quy cách, kích thước, dạng hàng, khu vực, thời gian và nguồn. **Chưa thay bộ giá hiện hành** trước khi kiểm chứng độc lập. Không giảm đồng loạt, không dùng dữ liệu giả làm ground truth, không bỏ mẫu bất lợi. Mục tiêu nghiên cứu: WAPE dưới 10%, bias tuyệt đối dưới 5%; chưa đạt thì báo trung thực | Bổ sung D-60, D-64. P-27 vẫn mở ở phần thay bộ giá trong app |
+| D-66 | 2026-12-28 | **P-10, P-17 giữ tạm** cho đến khi có evidence thực tế | Bổ sung D-60 |
+| D-67 | 2026-12-28 | Cho phép cập nhật `AGENTS.md` theo D-61 | Đã sửa mục 4 |
 
 ## 3. Quyết định trước đó
 
@@ -94,7 +97,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-17 | Quy tắc "Chưa đủ dữ liệu", nhãn "sát ngưỡng", sửa đổi L1, L2 ở [sprint/05](docs/sprint/05_ALGORITHM_VALIDATION.md) | Viết engine |
 | P-21 | Các cổng kiểm soát chất lượng mới; bản cũ gắn với deadline cũ nên phải viết lại | Lập roadmap |
 | P-23 | Cảnh AI trong demo dùng đoạn copy từ trang thật (đúng D-17) hay đoạn tự tạo (phải sửa D-17) | Chuẩn bị demo |
-| P-27 | Bộ giá dùng cho sản phẩm và test: bộ case study cũ hay `food_reference.csv` | Viết engine |
+| P-27 | Có thay bộ giá trong app bằng V2 không, sau khi kiểm chứng độc lập (D-65) | Mở cho người dùng thật |
 | P-30 | Deadline, nhịp làm việc và roadmap mới | Lập kế hoạch |
 | P-31 | Giữ thanh trượt sở thích bên cạnh slider sức ăn, hay cố định một mức | Thiết kế UX |
 | P-32 | Phần còn lại của D-33: ngoài tên và nhóm món, sửa trường nào nữa thì mất xác nhận thành phần; xác nhận có thời hạn không. Phần nhập trùng đã chốt ở D-57 | Mở cho người dùng thật |

@@ -1,0 +1,82 @@
+# Bộ giá tham chiếu V2: quy trình chốt trước khi thu thập
+
+Theo D-65. Viết và commit **trước** khi đọc lại nguồn và trước khi có tập kiểm chứng mới. Sửa quy tắc sau khi thấy kết quả thì phải ghi ở mục 7, kèm lý do, và báo số theo cả hai cách.
+
+## 1. Bốn tập dữ liệu
+
+| Tập | Nội dung | Dùng để |
+| :--- | :--- | :--- |
+| V1 | `demo_catalog.json` hiện hành | Giữ nguyên trong app. Là mốc so sánh |
+| Hiệu chỉnh V2 | 147 dòng ở `price_observations.csv` (`PC`, `PH`), sau khi đọc lại nguồn | Lập V2 |
+| V2 | `price_reference_v2.csv` | Đề xuất. App chưa dùng |
+| Kiểm chứng V2 | Dòng mới (`PV`), từ nơi bán **không** có trong 20 nhóm nơi bán cũ | So V1 và V2. Không được dùng để lập V2 |
+
+Holdout của lượt trước (`PH`) đã được đọc và đã cho thấy V1 lệch cao, nên không còn dùng làm phép thử công bằng cho V2. Nó chuyển sang tập hiệu chỉnh, và tập kiểm chứng phải thu thập lại từ đầu. Người thu thập không được xem giá V1, V2 và 147 dòng cũ. Người lập V2 chỉ mở tập kiểm chứng sau khi V2 đã commit.
+
+## 2. Quy tắc nhận dòng giá
+
+Áp dụng như nhau cho mọi dòng, mọi nơi bán, cả hiệu chỉnh và kiểm chứng. Dòng không đạt vẫn giữ trong file, kèm mã lý do.
+
+| Mã | Dòng được tính khi |
+| :--- | :--- |
+| R1 | Số đọc được trên trang của chính nơi bán, có trích nguyên văn chỗ ghi giá. Báo chí và kết quả tìm kiếm không tính |
+| R2 | Đơn vị ghi rõ ở trang đó: theo kg, hoặc theo gói có khối lượng tịnh. Đơn vị phải suy luận thì không tính, kể cả khi trang khác cùng nơi bán có ghi |
+| R3 | Giá theo con hoặc theo miếng chỉ tính khi trang ghi khoảng khối lượng và cận trên không quá 1,5 lần cận dưới. Quy đổi theo điểm giữa |
+| R4 | Trang có đúng một giá bán cho quy cách đó. Giá gạch ngang không gây mâu thuẫn. Nhiều giá mà không rõ giá nào cho cỡ nào thì không tính |
+| R5 | Đúng quy cách ở mục 3 |
+| R6 | Bán lẻ, tại Việt Nam |
+
+Giá lấy là giá đang bán. Dòng khuyến mãi và dòng hết hàng vẫn tính, có ghi chú. **Không loại dòng vì giá trông cao hay thấp.**
+
+## 3. Quy cách của từng nguyên liệu
+
+Quy cách là giả định về hàng phổ biến ở cửa hàng bán lẻ; không ai xác nhận nhà hàng dùng đúng loại này. Cỡ của một dòng là điểm giữa của khoảng ghi trên trang.
+
+| Mã | Món | Dạng | Cỡ, loại |
+| :--- | :--- | :--- | :--- |
+| SEA01 | Tôm sú | sống, nguyên con | 20–35 con/kg |
+| SEA03 | Ghẹ xanh | sống | 3–5 con/kg |
+| SEA05 | Cua thịt | sống | 300–700 g/con |
+| SEA04, SEA06 | Ghẹ, cua hấp sẵn | chín, nguyên con | mọi cỡ |
+| SEA07 | Mực ống | ướp hoặc đông lạnh, nguyên con, chưa làm sạch | mọi cỡ |
+| SEA08 | Hàu | còn vỏ | mọi cỡ |
+| SEA09 | Ốc hương | sống | 40–70 con/kg |
+| SEA10 | Ngao cỡ lớn | còn vỏ | 10–20 con/kg |
+| SEA11 | Nghêu trắng | còn vỏ | từ 40 con/kg |
+| FIS01 | Cá hồi sashimi | đã cắt lát | mọi cỡ |
+| FIS03 | Cá ngừ sashimi | đã cắt lát hoặc cắt khối ăn sống | mọi cỡ |
+| MEA01 | Ba chỉ bò | cắt lát, đông lạnh hoặc mát | nhập khẩu, không phải wagyu |
+| MEA03 | Ba chỉ heo | tươi hoặc mát | trong nước |
+| MEA04 | Sườn heo | tươi hoặc mát | trong nước, sườn non hoặc sườn |
+| MEA05 | Ức gà phi lê | tươi hoặc mát | trong nước |
+| MEA06 | Cánh gà | tươi, mát hoặc đông lạnh | nguyên cánh, có thể thiếu đầu cánh |
+| VEG01, VEG02, VEG03 | Nấm kim châm, cải thảo, rau muống | tươi | không phải hữu cơ |
+| DES02 | Dưa hấu | nguyên quả | ruột đỏ |
+| STA02, DES01, DES03 | Há cảo tôm, bánh flan, kem | thành phẩm | mọi cỡ |
+
+Với SEA01, SEA03, SEA05, SEA09, SEA10, trang không ghi cỡ thì dòng **không tính** ở kết quả chính và được tính lại ở phân tích phụ.
+
+## 4. Cách tính V2
+
+1. Mỗi nhóm nơi bán một số: trung vị các dòng đạt của nhóm đó.
+2. Giá V2 là trung vị các nhóm, làm tròn 1.000 đ. `low` và `high` là nhóm thấp nhất và cao nhất.
+3. Mức bằng chứng: `SUPPORTED` khi có từ ba nhóm; `WEAK` khi có hai; `SINGLE` khi có một; `NONE` khi không có, và V2 để trống chứ không lấy lại số V1.
+4. Không nhân hệ số chung, không sửa tay theo từng món.
+5. Mỗi dòng V2 ghi phiên bản, quy cách, khu vực, khoảng ngày đọc và mã mọi quan sát đã dùng. Lập bằng script, chạy lại phải ra đúng file.
+
+## 5. So sánh V1 và V2
+
+- Cùng tập kiểm chứng, cùng món. Món chỉ có ở một bộ thì liệt kê riêng, không tính vào chỉ số so sánh.
+- Quan sát của mỗi món là trung vị các nhóm nơi bán. MAE, WAPE và bias theo định nghĩa ở [README](README.md). Coverage: tỷ lệ cặp món–nơi bán nằm trong khoảng 0,65–1,5 lần giá.
+- Kèm khoảng 95% bằng bootstrap theo nơi bán, và số khi: tính cả dòng không ghi cỡ; tính cả dòng bị loại vì R2, R4; bỏ từng món một.
+- Tỷ lệ đổi kết luận: chạy engine với V1 và V2 trên cùng các tình huống mẫu. Đây là mức ảnh hưởng, **không phải** độ đúng.
+- Mục tiêu nghiên cứu: WAPE dưới 10%, |bias| dưới 5%. Không đạt thì báo không đạt.
+- Dưới 5 món hoặc dưới 3 nơi bán thì ghi NOT MEASURABLE.
+
+## 6. Quyền dữ liệu
+
+Mỗi nơi bán có một dòng ở `source_rights.csv`: `robots.txt` có cho đọc trang đó không, điều khoản nói gì về trích dữ liệu, và kết luận dùng. Trang mà `robots.txt` cấm hoặc điều khoản cấm thu thập thì không đọc nữa, và dòng cũ của nơi đó không được dùng cho V2. Repo chỉ giữ số liệu, link và đoạn trích ngắn quanh giá; không giữ nội dung trang, ảnh hay mô tả.
+
+## 7. Thay đổi sau khi chốt
+
+Chưa có.

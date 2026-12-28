@@ -6,7 +6,7 @@ Cập nhật: 2026-12-28, Claude Code
 
 ## Đang giữ việc
 
-Không có.
+Claude Code | `docs/accuracy/`, `backend/accuracy/`, test tương ứng, tài liệu trạng thái, Issue #25 | 2026-12-28 | không chạy QA
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
