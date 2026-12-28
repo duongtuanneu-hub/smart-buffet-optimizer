@@ -76,9 +76,11 @@ class ImportReport:
 
 
 @dataclass(frozen=True)
-class Corrected:
+class Settled:
+    """What a correction or a review of one row did to others."""
+
     event: int
-    copies: tuple[str, ...] = ()  # the same record under other identifiers, withdrawn as well
+    copies: tuple[str, ...] = ()  # the same record under other identifiers, treated alike
     alike: tuple[str, ...] = ()  # the same price, read differently: somebody has to look
     hidden: bool = False  # a verification price: nothing is said about others like it
 
@@ -106,11 +108,11 @@ class PriceImporter:
 
     def correct(
         self, observation_id: str, replacement: Observation | None, reason: str, actor: str
-    ) -> Corrected:
+    ) -> Settled:
         """The old row stays and keeps its place in older releases."""
         if not reason.strip():
             raise ValidationError("reason", "cần ghi lý do")
-        done: list[Corrected] = []
+        done: list[Settled] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
             old = known.stored(observation_id)
@@ -121,7 +123,7 @@ class PriceImporter:
             # Copies of the same record are just as wrong, and one of them would count instead.
             shown = visible(old, state)
             same, alike = twins_of(state, known, old) if shown else ((), ())
-            done.append(Corrected(0, same, alike, not shown))
+            done.append(Settled(0, same, alike, not shown))
             copies = tuple(
                 Correction(twin, None, f"{reason} (trùng với {observation_id})") for twin in same
             )
@@ -140,6 +142,8 @@ class PriceImporter:
             wrong = [i for i in record_issues(new, None, self._today()) if i.level is Level.ERROR]
             if wrong:
                 raise ValidationError(wrong[0].code, wrong[0].message)
+            if refused := _comes_back(state, known, new, gone=(observation_id, *same)):
+                raise ConflictError(refused.message)
             return Changes(
                 observations=(new,),
                 corrections=(Correction(observation_id, new.id, reason), *copies),
@@ -191,6 +195,15 @@ class PriceImporter:
             sources=sources,
             groups=groups,
         )
+        by_host: dict[str, set[Role]] = {}
+        for source in after.sources.values():
+            if after.owners.get(source.id, ("",))[-1] in after.groups:
+                host = source.host.removeprefix("www.")
+                by_host.setdefault(host, set()).add(after.owner_of(source.id).role)
+        for source in sources:
+            if source.host and len(by_host.get(source.host.removeprefix("www."), ())) > 1:
+                message = f"{source.host} có nơi bán ở cả hai tập; có giá là bị coi là rò rỉ"
+                report.issues.append(Issue(Level.WARNING, "shared_host", source.id, message))
         for spec in specs:
             if spec.ingredient_id not in after.ingredients:
                 error("unknown_ingredient", spec.id, "nguyên liệu chưa được khai báo")
@@ -313,7 +326,6 @@ class PriceImporter:
     ) -> tuple[Observation, ...]:
         today, found = self._today(), dict[str, Observation]()
         keys: dict[str, tuple[str, ...]] = {}
-        moved: dict[str, str] = {}
         for row in batch.observations:
             try:
                 _refuse_unknown(state, row)
@@ -341,26 +353,16 @@ class PriceImporter:
             ):
                 error("closed_set", row.id, "tập kiểm chứng cũ đã xem giá, không nhận thêm giá")
             row = replace(row, role=role)
-            if role is Role.CALIBRATION:
-                if row.source_id not in moved:
-                    moved[row.source_id] = known.last_verification_day(row.source_id)
-                if row.observed_date <= moved[row.source_id]:
-                    # Under a new identifier an old verification price would become calibration.
-                    # Refused by its day alone, which says nothing about the hidden prices.
-                    message = (
-                        "nơi bán từng ở tập kiểm chứng; chỉ nhận giá đọc sau ngày "
-                        f"{moved[row.source_id]}"
-                    )
-                    error("moved_role", row.id, message)
-                    continue
+            if refused := _comes_back(state, known, row):
+                report.issues.append(refused)
+                continue
             if visible(row, state):
                 key = row.duplicate_key
-                stored = known.with_duplicate_key(key)
-                twins = (*keys.get(key, ()), *stored)
-                same = [t for t in stored if (r := known.stored(t)) and r.says_the_same(row)]
-                if same and all(state.rejected(twin) for twin in same):
-                    message = f"trùng với {same[0]}, đã bị đính chính, rút hoặc thấy không khớp"
-                    error("withdrawn", row.id, message)
+                twins = (*keys.get(key, ()), *known.with_duplicate_key(key))
+                rejected = [twin for twin in twins if state.rejected(twin)]
+                if rejected and len(rejected) == len(twins):
+                    message = f"cùng giá với {rejected[0]}, dòng đã bị rút hoặc thấy không khớp"
+                    report.issues.append(Issue(Level.WARNING, "like_rejected", row.id, message))
                 elif twins:
                     message = f"trùng với {twins[0]}; vẫn lưu, chỉ tính một lần"
                     report.issues.append(Issue(Level.WARNING, "duplicate", row.id, message))
@@ -379,9 +381,34 @@ def twins_of(
     same, alike = list[str](), list[str]()
     for name in known.with_duplicate_key(row.duplicate_key):
         twin = known.stored(name)
-        if twin and name != row.id and name not in state.corrections:
+        standing = twin and name != row.id and name not in state.corrections
+        if twin and standing and visible(twin, state):  # a hidden one is not even hinted at
             (same if row.says_the_same(twin) else alike).append(name)
     return tuple(same), tuple(alike)
+
+
+def _comes_back(
+    state: LedgerState, known: KnownObservations, row: Observation, gone: Collection[str] = ()
+) -> Issue | None:
+    """Why a new record may not be added, by an import or as a replacement: it would bring back
+    a price that was already ruled out. `gone` is being withdrawn right now."""
+    if row.role is Role.CALIBRATION:
+        last = known.last_verification_day(row.source_id)
+        if row.observed_date <= last:
+            # Under a new identifier an old verification price would become calibration. Refused
+            # by its day alone, which says nothing about the hidden prices.
+            message = f"nơi bán từng ở tập kiểm chứng; chỉ nhận giá đọc sau ngày {last}"
+            return Issue(Level.ERROR, "moved_role", row.id, message)
+    if visible(row, state):
+        same = [
+            name
+            for name in known.with_duplicate_key(row.duplicate_key)
+            if (twin := known.stored(name)) and row.says_the_same(twin)
+        ]
+        if same and all(name in gone or state.rejected(name) for name in same):
+            message = f"giống hệt {same[0]}, dòng đã bị đính chính, rút hoặc thấy không khớp"
+            return Issue(Level.ERROR, "withdrawn", row.id, message)
+    return None
 
 
 def _refuse_unknown(state: LedgerState, row: Observation) -> None:

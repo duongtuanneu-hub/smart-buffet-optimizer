@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 RULE_VERSION = "price-rules-1"
 UNKNOWN = "UNKNOWN"
 GRAMS = {"kg": 1000.0, "g": 1.0}
+SMALLEST, LARGEST = 0.001, 1e12  # beyond these a number is a typing error, and sums may overflow
 SIZE_UNITS = frozenset({"con_per_kg", "g_each"})
 FORMS = frozenset({"live", "chilled", "frozen", "cut", "fillet", "cooked", "unspecified"})
 

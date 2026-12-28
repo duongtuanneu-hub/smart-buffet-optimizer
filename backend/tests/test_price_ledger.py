@@ -272,6 +272,12 @@ class SchemaTests(LedgerCase):
             ["sources shop-b: không có chủ sở hữu", "price_observations a: nội dung khác lúc ghi"],
             self.ledger.damage(),
         )
+        with self.assertRaisesRegex(StorageError, "validate"):
+            self.ledger.state()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(1, ledger_cli.main(["--ledger", str(self.path), "validate"]))
+        self.assertIn("FAIL: 2", out.getvalue())
 
     def test_a_failed_migration_leaves_the_file_as_it_was(self) -> None:
         from smart_buffet.infrastructure import sqlite_ledger
@@ -525,6 +531,19 @@ class CorrectionTests(LedgerCase):
         self.assertIsNone(self.price())
         report = self.importer.run(batch(seen("o3", **same)), "test")
         self.assertEqual(["withdrawn"], [issue.code for issue in report.errors])
+        # Nor does it come back as its own replacement or as that of another row.
+        self.add(seen("other"))
+        for wrong in ("o1", "other"):
+            with self.assertRaisesRegex(ConflictError, "giống hệt"):
+                self.importer.correct(wrong, seen("o4", **same), "x", "PO")
+        with self.assertRaisesRegex(ConflictError, "giống hệt other"):
+            self.importer.correct("other", replace(seen("other"), id="o5"), "x", "PO")
+        # Read otherwise it may be right, so it is stored, with a warning.
+        near = self.add(seen("o6", read_method=ReadMethod.AI, **same))
+        self.assertIn("like_rejected", {issue.code for issue in near.issues})
+        self.assertEqual(
+            ("o6",), self.releases.review("o1", Verdict.MISMATCH, "vẫn khác", "PO").alike
+        )
 
     def test_a_withdrawn_price_leaves_no_price(self) -> None:
         self.add(seen("o1"))
@@ -994,14 +1013,36 @@ class VerificationTests(LedgerCase):
         judges = [
             n for n in map("j-{}".format, range(40)) if role_by_hash(n, 0.3) is Role.VERIFICATION
         ]
-        self.new = (*judges[:2], self.other)
+        for settle in ("join", "withdraw"):
+            with self.subTest(settle):
+                self.setUp()
+                self.new = (*judges[:2], self.other)
+                self.add_new()
+                self.add_new(*(seen(f"p-{n}", n) for n in self.new))
+                self.releases.join_owner(judges[:2], "one", "", "cùng công ty", "PO")
+                self.assertEqual([], quality_report(self.ledger, RULES).leaks)
+                self.releases.join_owner([judges[0], self.other], "two", "", "cùng chủ", "PO")
+                self.assertIn(judges[1], quality_report(self.ledger, RULES).leaks[0])
+                if settle == "join":
+                    self.releases.join_owner([judges[1]], "two", "", "cùng công ty", "PO")
+                else:  # the first join was a mistake: the way out costs the prices of that shop
+                    self.importer.correct(f"p-{judges[1]}", None, "gộp nhầm chủ", "PO")
+                self.assertEqual([], quality_report(self.ledger, RULES).leaks)
+
+    def test_a_correction_passes_the_same_checks_as_an_import(self) -> None:
         self.add_new()
-        self.releases.join_owner(judges[:2], "one", "", "cùng công ty", "PO")
-        self.assertEqual([], quality_report(self.ledger, RULES).leaks)
-        self.releases.join_owner([judges[0], self.other], "two", "", "cùng công ty", "PO")
-        self.assertIn(judges[1], quality_report(self.ledger, RULES).leaks[0])
-        self.releases.join_owner([judges[1]], "two", "", "cùng công ty", "PO")
-        self.assertEqual([], quality_report(self.ledger, RULES).leaks)
+        same = {"product_name": "Tôm", "source_url": "https://x.example/1"}
+        hidden = seen("v", self.judge, 900_000, observed_date="2026-12-20", **same)
+        self.add_new(hidden, seen("c", self.other))
+        self.releases.join_owner(self.new, "one-owner", "", "cùng công ty", "PO")
+        self.add_new(seen("fresh", self.judge))
+        said = set()
+        for price in (900_000.0, 5.0):
+            with self.assertRaisesRegex(ConflictError, "sau ngày 2026-12-20") as refused:
+                self.importer.correct("fresh", replace(hidden, id="r", price=price), "x", "PO")
+            said.add(str(refused.exception))
+        self.assertEqual(1, len(said))
+        self.assertEqual({}, self.ledger.state().corrections)
 
     def test_an_old_verification_price_cannot_come_back_as_calibration(self) -> None:
         self.add_new()
@@ -1086,10 +1127,17 @@ class VerificationTests(LedgerCase):
 
     def test_one_page_in_both_sets_is_a_leak(self) -> None:
         sources = tuple(Source(n, n, "www.same.example") for n in self.new)
-        self.importer.run(
-            batch(shops=(), sources=sources, legacy_roles=False, verification_share=0.3), "test"
-        )
-        self.assertTrue(any("same.example" in x for x in quality_report(self.ledger, RULES).leaks))
+        settings = {"shops": (), "legacy_roles": False, "verification_share": 0.3}
+        report = self.importer.run(batch(sources=sources, **settings), "test")
+        self.assertIn("shared_host", {issue.code for issue in report.issues})
+        # The first price on the second side makes it a leak, and withdrawing it settles a
+        # mistyped address.
+        self.importer.run(batch(seen("v", self.judge), **settings), "test")
+        self.assertEqual([], quality_report(self.ledger, RULES).leaks)
+        self.importer.run(batch(seen("c", self.other), **settings), "test")
+        self.assertIn("same.example", quality_report(self.ledger, RULES).leaks[0])
+        self.importer.correct("c", None, "ghi nhầm trang", "PO")
+        self.assertEqual([], quality_report(self.ledger, RULES).leaks)
 
     def test_a_lock_needs_measures(self) -> None:
         release = self.releases.build(RULES, "PO")

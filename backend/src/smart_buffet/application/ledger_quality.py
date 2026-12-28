@@ -294,14 +294,17 @@ def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> boo
 def leaks(state: LedgerState) -> list[str]:
     """Signs that one owner is on both sides now. Different names alone prove nothing.
 
-    Joining the shops under one owner settles it. For a page, so does withdrawing its rows.
+    Joining the shops under one owner settles it. So does withdrawing the prices of one side: a
+    shop without prices has no influence. That is the way out of a wrong address or a wrong owner.
     Shops that were ever confirmed as one owner still are when only some of them move to another:
     who owns them did not change, only what is known.
     """
     pages: dict[str, set[str]] = defaultdict(set)
     owners: dict[str, set[str]] = defaultdict(set)
     for source in state.sources.values():
-        for host in {source.host.removeprefix("www."), *state.pages.get(source.id, ())} - {""}:
+        if not state.pages.get(source.id):
+            continue
+        for host in {source.host.removeprefix("www."), *state.pages[source.id]} - {""}:
             pages[host].add(source.id)
         for group in state.owners[source.id]:
             if state.groups[group].status is OwnerStatus.CONFIRMED:

@@ -21,7 +21,9 @@ from smart_buffet.application.price_import import ImportBatch
 from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.price_ledger import (
     FORMS,
+    LARGEST,
     SIZE_UNITS,
+    SMALLEST,
     DishIngredient,
     Ingredient,
     IngredientSpec,
@@ -38,7 +40,6 @@ from smart_buffet.domain.price_ledger import (
 
 MAX_FILE_BYTES = 200_000_000
 MAX_CELL = 2_000
-SMALLEST, LARGEST = 0.001, 1e12  # beyond these a number is a typing error, and sums may overflow
 # Control characters, half characters and marks that turn the direction of the text around: on a
 # terminal they could make one thing look like another.
 UNPRINTABLE = re.compile("[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TextIO
 
 from smart_buffet.application.ledger_quality import Issue, Level, quality_report
-from smart_buffet.application.price_import import PriceImporter
+from smart_buffet.application.price_import import PriceImporter, Settled
 from smart_buffet.application.price_releases import PriceReleases
 from smart_buffet.domain.errors import (
     ConflictError,
@@ -136,7 +136,8 @@ class _Commands:
             ledger = self._ledger()
             problems = ledger.damage()
             releases = PriceReleases(ledger, _today)
-            for release_id in ledger.state().releases:
+            # Working prices out again from damaged rows would say nothing new.
+            for release_id in () if problems else ledger.state().releases:
                 try:
                     if not releases.reproduces(release_id):
                         problems.append(f"{release_id}: lập lại không cho cùng nội dung")
@@ -252,8 +253,9 @@ class _Commands:
 
     def review(self) -> int:
         o = self._options
-        self._releases().review(o.observation, Verdict(o.verdict), o.note, o.actor)
+        done = self._releases().review(o.observation, Verdict(o.verdict), o.note, o.actor)
         _say("Đã ghi kết quả đối chiếu.")
+        _print_twins(done, "Cũng ghi cho")
         return 0
 
     def correct(self) -> int:
@@ -262,12 +264,7 @@ class _Commands:
         new = read_one_observation(o.file, state.specs, state.ingredients) if o.file else None
         done = PriceImporter(ledger, _today).correct(o.observation, new, o.reason, o.actor)
         _say("Đã ghi. Dòng cũ vẫn còn trong lịch sử nhưng không được tính nữa.")
-        if done.hidden:  # said of every hidden price, so it gives nothing away
-            _say("Giá kiểm chứng chưa mở: nếu có dòng trùng thì chúng không được rút theo.")
-        if done.copies:
-            _say(f"Cũng rút dòng giống hệt: {', '.join(done.copies)}")
-        if done.alike:
-            _say(f"Còn tính dòng cùng giá nhưng ghi khác, hãy xem lại: {', '.join(done.alike)}")
+        _print_twins(done, "Cũng rút")
         return 0
 
     # -- Releases ------------------------------------------------------------------------------
@@ -380,6 +377,15 @@ def _counts(counter: Counter[str]) -> str:
     return ", ".join(f"{name} {n}" for name, n in counter.most_common()) or "không có"
 
 
+def _print_twins(done: Settled, what: str) -> None:
+    if done.hidden:  # said of every hidden price, so it gives nothing away
+        _say("Giá kiểm chứng chưa mở: nếu có dòng trùng thì chúng không bị ảnh hưởng.")
+    if done.copies:
+        _say(f"{what} dòng giống hệt: {', '.join(done.copies)}")
+    if done.alike:
+        _say(f"Dòng cùng giá nhưng ghi khác, hãy xem lại: {', '.join(done.alike)}")
+
+
 def _print_counts(title: str, counter: Counter[str]) -> None:
     if counter:
         _say(title)
@@ -395,7 +401,10 @@ def _print_issues(issues: Sequence[Issue]) -> None:
         _say(f"... và {len(errors) - SHOWN} lỗi nữa")
     warnings = [issue for issue in issues if issue.level is Level.WARNING]
     _print_counts("Cảnh báo, vẫn được lưu:", Counter(f"{i.code}" for i in warnings))
-    for issue in [i for i in warnings if i.code in ("conflict", "outlier", "duplicate")][:SHOWN]:
+    told = ("shared_host", "like_rejected", "conflict", "outlier", "duplicate")
+    for issue in sorted((i for i in warnings if i.code in told), key=lambda i: told.index(i.code))[
+        :SHOWN
+    ]:
         _say(f"  {issue.where}: {issue.message}")
 
 

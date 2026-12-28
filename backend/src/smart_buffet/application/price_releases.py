@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import random
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from smart_buffet.application.ledger_ports import (
     Changes,
@@ -17,7 +17,7 @@ from smart_buffet.application.ledger_ports import (
     PriceLedgerRepository,
 )
 from smart_buffet.application.ledger_quality import judged, leaks, rights_allow, visible
-from smart_buffet.application.price_import import twins_of
+from smart_buffet.application.price_import import Settled, twins_of
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.domain.price_ledger import (
     RULE_VERSION,
@@ -302,12 +302,15 @@ class PriceReleases:
         chosen = random.Random(seed).sample(rows, min(size, len(rows)))  # noqa: S311
         return sorted(chosen, key=lambda row: row.id)
 
-    def review(self, observation_id: str, verdict: Verdict, note: str, actor: str) -> int:
+    def review(self, observation_id: str, verdict: Verdict, note: str, actor: str) -> Settled:
         """Holds for the same record under other identifiers too, or one of those would count."""
         row = self._ledger.observation(observation_id)  # raises when there is none
+        done: list[Settled] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
-            copies = twins_of(state, known, row)[0] if visible(row, state) else ()
+            shown = visible(row, state)
+            copies, alike = twins_of(state, known, row) if shown else ((), ())
+            done.append(Settled(0, copies, alike, not shown))
             also = f"{note} (trùng với {observation_id})".strip()
             return Changes(
                 reviews=(
@@ -316,7 +319,8 @@ class PriceReleases:
                 )
             )
 
-        return self._must(self._ledger.append("review", actor, note or verdict.value, change))
+        event = self._must(self._ledger.append("review", actor, note or verdict.value, change))
+        return replace(done[-1], event=event)
 
     # -- Publishing ----------------------------------------------------------------------------
 

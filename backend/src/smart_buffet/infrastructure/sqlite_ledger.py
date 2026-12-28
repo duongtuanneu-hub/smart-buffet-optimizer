@@ -27,7 +27,9 @@ from smart_buffet.application.ledger_ports import (
 )
 from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
 from smart_buffet.domain.price_ledger import (
+    LARGEST,
     RULE_VERSION,
+    SMALLEST,
     Correction,
     DishIngredient,
     Ingredient,
@@ -264,6 +266,7 @@ def _readable() -> Iterator[None]:
 class _Known:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
+        self._days: dict[str, str] = {}
 
     def stored(self, observation_id: str) -> Observation | None:
         row = self._connection.execute(
@@ -278,12 +281,14 @@ class _Known:
         return tuple(row[0] for row in rows)
 
     def last_verification_day(self, source_id: str) -> str:
-        found = self._connection.execute(
-            "SELECT max(observed_date) FROM price_observations"
-            " WHERE source_id = ? AND role = 'verification'",
-            (source_id,),
-        ).fetchone()[0]
-        return found or ""
+        if source_id not in self._days:  # asked for every row of an import, which adds none yet
+            found = self._connection.execute(
+                "SELECT max(observed_date) FROM price_observations"
+                " WHERE source_id = ? AND role = 'verification'",
+                (source_id,),
+            ).fetchone()[0]
+            self._days[source_id] = found or ""
+        return self._days[source_id]
 
 
 def _reason(error: sqlite3.IntegrityError) -> str:
@@ -512,6 +517,9 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
     newest = connection.execute(
         "SELECT coalesce(max(id), 0) FROM ledger_events WHERE id <= ?", (as_of,)
     ).fetchone()[0]
+    owners = grouped("source_owners", "source_id", lambda r: r["owner_group_id"])
+    if any(row["id"] not in owners for row in rows("sources")):
+        raise LookupError("a source without an owner")
     return LedgerState(
         event=newest,
         ingredients={r["id"]: Ingredient(r["id"], r["name"]) for r in rows("ingredients")},
@@ -524,7 +532,7 @@ def _state(connection: sqlite3.Connection, as_of: int) -> LedgerState:
         ),
         groups={r["id"]: _group(r) for r in rows("owner_groups")},
         sources={r["id"]: Source(r["id"], r["name"], r["host"]) for r in rows("sources")},
-        owners=grouped("source_owners", "source_id", lambda r: r["owner_group_id"]),
+        owners=owners,
         checks=grouped("rights_checks", "source_id", lambda r: (r["event_id"], _check(r))),
         decisions=grouped("rights_decisions", "source_id", lambda r: (r["event_id"], _decision(r))),
         corrections={r["observation_id"]: _correction(r) for r in rows("observation_corrections")},
@@ -667,6 +675,12 @@ def _finite(*values: Any) -> bool:
     return all(math.isfinite(value) for value in values if isinstance(value, float))
 
 
+def _as_read(record: Any) -> bool:
+    """Whether its numbers could have come through an import."""
+    numbers = (value for value in vars(record).values() if isinstance(value, float))
+    return all(SMALLEST <= value <= LARGEST for value in numbers)
+
+
 def _row_damage(connection: sqlite3.Connection) -> list[str]:
     found = [
         f"{row[0]}: dòng trỏ tới thứ không tồn tại"
@@ -682,7 +696,7 @@ def _row_damage(connection: sqlite3.Connection) -> list[str]:
         for row in connection.execute(f"SELECT * FROM {table}"):
             try:
                 record = make(row)
-                intact = content_hash(record) == row["content_hash"] and _finite(*tuple(row))
+                intact = content_hash(record) == row["content_hash"] and _as_read(record)
                 if isinstance(record, Observation):  # columns worked out from the others
                     intact = intact and (
                         record.price_per_kg,

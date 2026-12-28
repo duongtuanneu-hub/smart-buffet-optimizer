@@ -32,6 +32,7 @@ from smart_buffet.infrastructure.sqlite_ledger import (
 # What SQLite says of a file it can open but not make sense of. A locked one is not broken.
 _BROKEN = (sqlite3.SQLITE_ERROR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
 _HEADER = b"SQLite format 3\0"
+_BY_HAND = "nếu đây là sổ bị hỏng, hãy tự dời nó cùng file -wal, -shm sang chỗ khác rồi khôi phục"
 
 
 @dataclass(frozen=True)
@@ -136,7 +137,7 @@ def _is_damaged(ledger: Path) -> bool:
         except OSError as error:
             raise StorageError("không đọc được file ở đây") from error
         if start not in (_HEADER, b""):
-            raise ConflictError("file ở đây không phải sổ giá, nên không thay")
+            raise ConflictError(f"file ở đây không phải sổ giá, nên không thay; {_BY_HAND}")
     with _storage_errors():
         # Not read-only: after a crash SQLite first has to bring the side files in order.
         connection = sqlite3.connect(
@@ -147,10 +148,12 @@ def _is_damaged(ledger: Path) -> bool:
             owner = connection.execute("PRAGMA application_id").fetchone()[0]
             filled = connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
             if owner != APPLICATION_ID and (owner or filled):
-                raise ConflictError("file ở đây không phải sổ giá, nên không thay")
+                raise ConflictError(f"file ở đây không phải sổ giá, nên không thay; {_BY_HAND}")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version > len(load_migrations(MIGRATIONS)):
-                raise ConflictError("sổ ở đây do phiên bản mới hơn tạo, nên không thay")
+                raise ConflictError(
+                    f"sổ ở đây do phiên bản mới hơn tạo, nên không thay; {_BY_HAND}"
+                )
             return bool(filled) and bool(damage(connection))
         except sqlite3.DatabaseError as error:
             if getattr(error, "sqlite_errorcode", 0) & 0xFF not in _BROKEN:
