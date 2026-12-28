@@ -50,7 +50,7 @@ def row(**changed):
 
 
 def reason(**changed):
-    found = price_set.why_not(row(**changed), {"a"}.__contains__)
+    found = next(price_set.broken_rules(row(**changed), {"a"}.__contains__), None)
     return found.split()[0] if found else None
 
 
@@ -79,6 +79,26 @@ class Rules(unittest.TestCase):
     def test_how_high_the_price_is_never_matters(self):
         for price in ("1000", "600000", "90000000"):
             self.assertIsNone(reason(price_vnd=price))
+
+    def test_loosening_one_rule_does_not_admit_a_row_that_breaks_another(self):
+        data = price_set.Data([], [], frozenset("a"))
+        no_size = row(**NO_SIZE)
+        both = row(**NO_SIZE, several_prices_unclear="yes")
+        self.assertFalse(data.passes(no_size))
+        self.assertTrue(data.passes(no_size, {price_set.NO_SIZE}))
+        self.assertFalse(data.passes(both, {price_set.NO_SIZE}))
+        self.assertFalse(data.passes(both, {price_set.UNCLEAR_PRICES}))
+        self.assertTrue(data.passes(both, {price_set.NO_SIZE, price_set.UNCLEAR_PRICES}))
+
+    def test_spread_between_shops(self):
+        shops = [
+            row(seller_group=s, price_vnd=p)
+            for s, p in zip("abcd", ("100", "100", "100", "150"), strict=True)
+        ]
+        found = price_set.seller_spread(price_set.Data(shops, [], frozenset("abcd")))
+        self.assertEqual(found, {"by_ingredient": {"SEA03": 0}, "median": 0})
+        found = price_set.seller_spread(price_set.Data(shops[1:], [], frozenset("abcd")))
+        self.assertEqual(found, {"by_ingredient": {}, "median": None})
 
     def test_every_sample_price_has_a_specification(self):
         self.assertEqual(set(price_set.SPECS), set(price_set.DISH_OF))

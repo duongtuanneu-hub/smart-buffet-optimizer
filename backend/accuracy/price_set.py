@@ -16,7 +16,7 @@ import json
 import random
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from io import StringIO
 from pathlib import Path
@@ -95,6 +95,7 @@ RIGHTS_COLUMNS = [
 ]
 WIDEST_PIECE = 1.5  # R3
 RESAMPLES = 2000
+MIN_SELLERS_FOR_SPREAD = 4
 
 Row = Mapping[str, str]
 
@@ -188,8 +189,8 @@ def problems(rows: Sequence[Row], name: str) -> list[str]:
             found.append("cỡ không hợp lệ")
         elif bool(row["size_unit"]) != (len(sizes) == 2):
             found.append("cỡ cần đủ hai cận và đơn vị")
-        if row["status"] in READABLE and row["price_vnd"] and price_per_kg(row) is None:
-            found.append("không tính được giá mỗi kg")
+        if row["status"] in READABLE and row["unit_explicit"] == "yes" and not price_per_kg(row):
+            found.append("ghi có đơn vị nhưng không tính được giá mỗi kg")
         wrong += [f"{name}:{line}: {message}" for message in found]
     return wrong
 
@@ -203,36 +204,41 @@ def size_in(row: Row, unit: str) -> float | None:
     return middle if row["size_unit"] == unit else 1000 / middle
 
 
-def why_not(row: Row, usable_sellers: Callable[[str], bool]) -> str | None:
-    """The first rule of the protocol a row breaks. Never looks at how high the price is."""
+RIGHTS_REASON = "quyền dữ liệu"
+UNCLEAR_PRICES = "R4 nhiều giá không rõ quy cách"
+NO_FORM, NO_SIZE, OTHER_SIZE = "R5 không ghi dạng hàng", "R5 không ghi cỡ", "R5 khác cỡ"
+
+
+def broken_rules(row: Row, usable_sellers: Callable[[str], bool]) -> Iterator[str]:
+    """Every rule of the protocol a row breaks. Never looks at how high the price is."""
     if not usable_sellers(row["seller_group"]) or row["status"] == "not_read_rights":
-        return "quyền dữ liệu"
-    if row["status"] not in READABLE or not row["price_quote"] or price_per_kg(row) is None:
-        return "R1 không đọc được giá trên trang"
+        yield RIGHTS_REASON
+    if row["status"] not in READABLE or not row["price_quote"] or not row["price_vnd"]:
+        yield "R1 không đọc được giá trên trang"
     if row["price_type"] != "retail":
-        return "R6 không phải giá bán lẻ"
+        yield "R6 không phải giá bán lẻ"
     if row["unit_explicit"] != "yes":
-        return "R2 đơn vị không ghi rõ"
+        yield "R2 đơn vị không ghi rõ"
     if row["piece_g_low"]:
         low, high = number(row["piece_g_low"]), number(row["piece_g_high"])
         if not low or not high or high > low * WIDEST_PIECE:
-            return "R3 khối lượng một con không rõ"
+            yield "R3 khối lượng một con không rõ"
     if row["several_prices_unclear"] == "yes":
-        return "R4 nhiều giá không rõ quy cách"
+        yield UNCLEAR_PRICES
     spec = SPECS.get(row["ingredient_id"])
     if spec is None:
-        return "R5 nguyên liệu ngoài phạm vi"
+        yield "R5 nguyên liệu ngoài phạm vi"
+        return
     if row["type_ok"] != "yes":
-        return "R5 khác loại"
+        yield "R5 khác loại"
     if row["form"] not in spec.forms:
-        return "R5 khác dạng hàng"
+        yield NO_FORM if row["form"] == "unspecified" else "R5 khác dạng hàng"
     if spec.low is not None and spec.high is not None:
         size = size_in(row, spec.unit)
         if size is None:
-            return "R5 không ghi cỡ"
-        if not spec.low <= size <= spec.high:
-            return "R5 khác cỡ"
-    return None
+            yield NO_SIZE
+        elif not spec.low <= size <= spec.high:
+            yield OTHER_SIZE
 
 
 def by_seller(rows: Iterable[Row]) -> dict[str, dict[str, float]]:
@@ -254,7 +260,11 @@ class Data:
     usable: frozenset[str]
 
     def reason(self, row: Row) -> str | None:
-        return why_not(row, self.usable.__contains__)
+        return next(broken_rules(row, self.usable.__contains__), None)
+
+    def passes(self, row: Row, allowed: Collection[str] = ()) -> bool:
+        """Whether a row breaks no rule but the allowed ones."""
+        return all(reason in allowed for reason in broken_rules(row, self.usable.__contains__))
 
 
 def load(folder: Path = FOLDER, *, verification: bool = True) -> Data:
@@ -383,11 +393,16 @@ def resampled(
     return {name: [sorted(v)[cut], sorted(v)[-cut - 1]] for name, v in drawn.items()}
 
 
-LOOSER: dict[str, tuple[str, ...]] = {
-    "kèm dòng không ghi cỡ": ("R5 không ghi cỡ",),
-    "kèm dòng khác cỡ và không ghi cỡ": ("R5 không ghi cỡ", "R5 khác cỡ"),
-    "kèm dòng loại vì đơn vị hoặc nhiều giá": ("R2", "R4"),
+# Rows breaking R2 have no unit, so no price per kg: that rule cannot be loosened.
+LOOSER = {
+    "kèm dòng không ghi cỡ": (NO_SIZE,),
+    "kèm dòng khác cỡ và không ghi cỡ": (NO_SIZE, OTHER_SIZE),
+    "kèm dòng không ghi dạng hàng": (NO_FORM,),
+    "kèm dòng nhiều giá không rõ quy cách": (UNCLEAR_PRICES,),
 }
+# The independent review found these pages less clear than their rows say. They stay in the main
+# result, which was fixed before any price was seen, and are left out of a variant.
+DISPUTED = frozenset({"PV001", "PV097"})
 
 
 def compare(folder: Path = FOLDER, seed: int = 25) -> dict[str, Any]:
@@ -396,12 +411,11 @@ def compare(folder: Path = FOLDER, seed: int = 25) -> dict[str, Any]:
     v1, v2 = v1_prices(), v2_prices(folder)
     reasons = {row["observation_id"]: data.reason(row) for row in data.verification}
 
-    def observed(*allowed: str) -> dict[str, dict[str, float]]:
+    def observed(*allowed: str, without: Collection[str] = ()) -> dict[str, dict[str, float]]:
         rows = [
             row
             for row in data.verification
-            if (reason := reasons[row["observation_id"]]) is None
-            or any(reason.startswith(code) for code in allowed)
+            if data.passes(row, allowed) and row["observation_id"] not in without
         ]
         return {i: s for i, s in by_seller(rows).items() if i in v1 and i in v2}
 
@@ -426,7 +440,10 @@ def compare(folder: Path = FOLDER, seed: int = 25) -> dict[str, Any]:
         },
         "main": both(main),
         "ranges_95": resampled({"v1": v1, "v2": v2}, main, seed) if main else {},
-        "variants": {name: both(observed(*codes)) for name, codes in LOOSER.items()},
+        "variants": {
+            **{name: both(observed(*rules)) for name, rules in LOOSER.items()},
+            "bỏ dòng tranh cãi PV001, PV097": both(observed(without=DISPUTED)),
+        },
         "leave_one_dish_out": {
             i: {name: found[name].get("wape") for name in ("v1", "v2")}
             for i, found in without.items()
@@ -447,8 +464,34 @@ def compare(folder: Path = FOLDER, seed: int = 25) -> dict[str, Any]:
             "in_v2_but_not_observed": sorted(set(v2) - set(main)),
             "in_v1_but_not_in_v2": sorted(set(v1) - set(v2)),
         },
+        "v2_with_other_choices": other_choices(data, main),
+        "seller_spread": seller_spread(data),
         "verdicts": verdict_changes(v2),
     }
+
+
+def other_choices(data: Data, seen: Mapping[str, Mapping[str, float]]) -> dict[str, Any]:
+    """V2 as it would be had two judgement calls gone the other way. Never written to a file."""
+    result = {}
+    for name, allowed in (
+        ("kèm nơi bán bị loại vì quyền", RIGHTS_REASON),
+        ("kèm dòng không ghi dạng hàng", NO_FORM),
+    ):
+        rows = [row for row in data.calibration if data.passes(row, {allowed})]
+        prices = {i: median(sellers.values()) for i, sellers in by_seller(rows).items()}
+        result[name] = score({i: p for i, p in prices.items() if i in seen}, seen)
+    return result
+
+
+def seller_spread(data: Data) -> dict[str, Any]:
+    """How far one shop is from the middle of the others: what no single price can get below."""
+    rows = [r for r in (*data.calibration, *data.verification) if data.reason(r) is None]
+    gaps = {}
+    for ingredient, sellers in sorted(by_seller(rows).items()):
+        if len(sellers) >= MIN_SELLERS_FOR_SPREAD:
+            others = {s: median(p for o, p in sellers.items() if o != s) for s in sellers}
+            gaps[ingredient] = median(abs(p / others[s] - 1) for s, p in sellers.items())
+    return {"by_ingredient": gaps, "median": median(gaps.values()) if gaps else None}
 
 
 def repriced(dish: Dish, prices: Mapping[str, float]) -> Dish:
@@ -494,7 +537,11 @@ def describe(result: Mapping[str, Any]) -> str:
         f"SO SÁNH V1 VÀ {result['version']} trên {rows['counted']}/{rows['verification']} dòng.",
         *(f"  loại {count}: {reason}" for reason, count in rows["left_out"].items()),
     ]
-    for title, pair in (("Kết quả chính", result["main"]), *result["variants"].items()):
+    for title, pair in (
+        ("Kết quả chính", result["main"]),
+        *result["variants"].items(),
+        ("V2 nếu chọn khác khi lập (cùng tập kiểm chứng)", result["v2_with_other_choices"]),
+    ):
         lines.append(title)
         for name, m in pair.items():
             c = m["coverage"]
@@ -514,6 +561,7 @@ def describe(result: Mapping[str, Any]) -> str:
     ]
     lines.append(f"  Bỏ một giá: {json.dumps(result['leave_one_dish_out'])}")
     lines += [f"  {name}: {', '.join(v) or '-'}" for name, v in result["not_compared"].items()]
+    lines.append(f"Một nơi bán lệch so với các nơi còn lại: {json.dumps(result['seller_spread'])}")
     v = result["verdicts"]
     lines.append(f"Đổi kết luận khi thay V1 bằng V2: {v['changed']}/{v['situations']}, {v}")
     return "\n".join(lines)

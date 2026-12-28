@@ -67,6 +67,8 @@ jobs:
           python-version: "3.13"
       - run: PYTHONPATH=src python -m accuracy.validate_data
       - run: PYTHONPATH=src python -m accuracy.run
+      - run: PYTHONPATH=src python -m accuracy.price_set check
+      - run: PYTHONPATH=src python -m accuracy.price_set compare
 
   quality:
     name: Lint, types and dependencies
