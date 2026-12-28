@@ -107,6 +107,9 @@ class Contract(ApiCase):
         for address in re.findall(r"https://[^\"' ]+", page.text):
             self.assertIn(address, policy)
             self.assertRegex(address, r"@\d+\.\d+\.\d+/")
+            tag = next(t for t in re.findall(r"<[^>]+>", page.text) if address in t)
+            self.assertRegex(tag, r'integrity="sha256-[A-Za-z0-9+/]{43}="')
+            self.assertIn('crossorigin="anonymous"', tag)
         spec = self.ok("GET", "http://127.0.0.1:8000/openapi.json")
         for path, body in (
             ("advice", "AdviceIn"),
