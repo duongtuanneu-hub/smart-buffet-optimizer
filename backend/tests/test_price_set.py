@@ -39,6 +39,9 @@ ROW = {
     "source_date": "",
     "read_date": "2026-12-28",
     "comment": "",
+    "species": "ghe_xanh",
+    "commercial_grade": "",
+    "read_method": "ai_reader",
 }
 NO_SIZE = {"size_low": "", "size_high": "", "size_unit": ""}
 
@@ -75,6 +78,16 @@ class Rules(unittest.TestCase):
         ):
             with self.subTest(changed):
                 self.assertEqual(reason(**changed), expected)
+
+    def test_a_clam_of_another_or_unknown_species_has_no_price(self):
+        clam = {"size_low": "13", "size_high": "20", "ingredient_id": "SEA10"}
+        self.assertIsNone(reason(**clam, species="ngao_san"))
+        for species in ("UNKNOWN", "khac", "ngao_trang"):
+            self.assertEqual(reason(**clam, species=species), "R5")
+
+    def test_squid_without_a_size_is_not_given_one(self):
+        for ingredient, expected in (("SEA07", "R5"), ("SEA07L", None), ("SEA07S", None)):
+            self.assertEqual(reason(ingredient_id=ingredient, form="frozen"), expected)
 
     def test_how_high_the_price_is_never_matters(self):
         for price in ("1000", "600000", "90000000"):
@@ -179,6 +192,14 @@ class Files(unittest.TestCase):
             {"size_high": ""},
             {"unit": "con"},
             {"source_url": "a.example.vn"},
+            {"form": "sống"},
+            {"read_method": ""},
+            {"read_method": "not_read"},
+            {"status": "blocked"},
+            {"commercial_grade": "vừa"},
+            {"commercial_grade": "lon"},
+            {"ingredient_id": "SEA07L", "commercial_grade": "nho"},
+            {"ingredient_id": "SEA07L"},
         ):
             with self.subTest(changed):
                 self.write([{**ROW, **changed}])
@@ -187,7 +208,7 @@ class Files(unittest.TestCase):
     def test_a_worse_v2_is_reported_as_worse(self):
         """V1 prices are observed exactly, and V2 is built from shops twice as dear."""
         with mock.patch.object(
-            price_set, "verdict_changes", lambda prices: {"changed": 0, "situations": 0}
+            price_set, "verdict_changes", lambda *_, **__: {"changed": 0, "situations": 0}
         ):
             v1 = price_set.v1_prices()
             chosen = {
@@ -216,6 +237,9 @@ class Files(unittest.TestCase):
         self.assertEqual(result["main"]["v1"]["wape"], 0)
         self.assertAlmostEqual(result["main"]["v2"]["bias"], 1, places=2)
         self.assertGreater(result["ranges_95"]["v2_minus_v1_wape"][0], 0.9)
+        self.assertGreater(result["ranges_95_all_sources"]["v2_minus_v1_wape"][0], 0.9)
+        self.assertEqual(result["dishes"][0]["error_share"]["v1"], 0)
+        self.assertAlmostEqual(sum(d["error_share"]["v2"] for d in result["dishes"]), 1)
         self.assertEqual(result["main"]["v2"]["coverage"]["inside"], 0)
 
     def test_too_few_dishes_give_no_figure(self):
@@ -229,6 +253,29 @@ class Verdicts(unittest.TestCase):
         shrimp = next(d for d in menu_of("premium")[0] if d.id == "tom-su")
         self.assertEqual(price_set.repriced(shrimp, {}), shrimp)
         self.assertEqual(price_set.repriced(shrimp, {"SEA01": 5.0}).price.price_per_kg, 5)
+
+    def test_a_missing_price_can_be_left_missing_and_never_becomes_zero(self):
+        shrimp = next(d for d in menu_of("premium")[0] if d.id == "tom-su")
+        self.assertIsNone(price_set.repriced(shrimp, {}, missing_stays=False).price)
+        found = price_set.verdict_changes({}, missing_stays=False)
+        self.assertEqual(found["changed"], found["situations"])
+        self.assertEqual({c.split(" -> ")[1] for c in found["changes"]}, {"insufficient_data"})
+
+    def test_a_dish_whose_kind_is_unknown_gets_no_price_of_a_guessed_kind(self):
+        prices = dict.fromkeys(price_set.SPECS, 5.0)
+        dishes = {d.id: d for d in price_set.demo_dishes()}
+        for dish_id in price_set.KIND_UNKNOWN:
+            with self.subTest(dish_id):
+                dish = dishes[dish_id]
+                self.assertEqual(price_set.repriced(dish, prices), dish)
+                self.assertIsNone(price_set.repriced(dish, prices, missing_stays=False).price)
+
+    def test_cheaper_goods_put_a_favourable_answer_below_the_ticket(self):
+        half = {i: p / 2 for i, p in price_set.v1_prices().items()} | {"SEA07": 200_000.0}
+        found = price_set.verdict_changes(half, ["SEA01"])
+        self.assertGreater(found["favourable_with_v1"], 0)
+        self.assertEqual(found["of_those_now_below_ticket"], found["favourable_with_v1"])
+        self.assertTrue(0 < found["median_checked_share_of_value"] < 1)
 
     def test_same_prices_change_nothing(self):
         found = price_set.verdict_changes(price_set.v1_prices())

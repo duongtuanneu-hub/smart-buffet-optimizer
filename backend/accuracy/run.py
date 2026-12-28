@@ -230,7 +230,7 @@ def describe_input(title: str, part: Mapping[str, Any], unit: str, scale: float)
 
 
 def describe_sensitivity(part: Mapping[str, Any], shown: int = 10) -> list[str]:
-    names = {"price": "giá", "portion": "khối lượng phần"}
+    names = {"price": "giá", "portion": "khối lượng phần", "edible_share": "tỷ lệ ăn được"}
     lines = [
         _heading("Độ nhạy (KHÔNG phải độ chính xác)"),
         f"  {part['situations']} tình huống mẫu, đổi {part['changes_percent']}%.",
@@ -239,6 +239,8 @@ def describe_sensitivity(part: Mapping[str, Any], shown: int = 10) -> list[str]:
         lines.append(
             f"  Đổi {names[name]} của mọi món cùng lúc: kết luận đổi "
             f"{e['verdict_changes']}/{e['trials']} lần, theo mức {e['verdict_changes_by_percent']}"
+            f"; đang nghiêng về đáng mà giá trị xuống dưới giá vé "
+            f"{e['favourable_but_below_ticket']}/{e['favourable_trials']}"
         )
     lines.append("  Từng món, ảnh hưởng tới kết luận nhiều nhất trước:")
     for row in part["ranking"][:shown]:

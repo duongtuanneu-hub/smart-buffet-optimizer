@@ -53,6 +53,11 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-65 | 2026-12-28 | **Bộ giá V2** (P-27): lập bộ giá tham chiếu mới, ghi rõ quy cách, kích thước, dạng hàng, khu vực, thời gian và nguồn. **Chưa thay bộ giá hiện hành** trước khi kiểm chứng độc lập. Không giảm đồng loạt, không dùng dữ liệu giả làm ground truth, không bỏ mẫu bất lợi. Mục tiêu nghiên cứu: WAPE dưới 10%, bias tuyệt đối dưới 5%; chưa đạt thì báo trung thực | Bổ sung D-60, D-64. P-27 vẫn mở ở phần thay bộ giá trong app |
 | D-66 | 2026-12-28 | **P-10, P-17 giữ tạm** cho đến khi có evidence thực tế | Bổ sung D-60 |
 | D-67 | 2026-12-28 | Cho phép cập nhật `AGENTS.md` theo D-61 | Đã sửa mục 4 |
+| D-68 | 2026-12-28 | **V1 là dữ liệu demo tạm thời**, chưa duyệt cho production | Bổ sung D-60 |
+| D-69 | 2026-12-28 | **V2 vẫn là candidate dataset**, chưa thay V1. P-10, P-17 và việc duyệt bộ giá production vẫn chờ | Bổ sung D-65, D-66 |
+| D-70 | 2026-12-28 | **Tách ngao trắng và ngao sần.** Chưa xác định được loại thì ghi `UNKNOWN`, không suy đoán | Áp dụng trong V2 |
+| D-71 | 2026-12-28 | **Tách mực ống theo kích cỡ**, dựa trên quy cách thương mại có evidence | Áp dụng trong V2; ranh giới cỡ ở [quy trình V2](docs/accuracy/PRICE_V2_PROTOCOL.md), mục 7 |
+| D-72 | 2026-12-28 | **Gỡ dữ liệu giá của `haisantrungnam` và `gofood`** khỏi bản hiện hành của repo công khai. Không rewrite Git history | Lịch sử Git vẫn còn các dòng cũ |
 
 ## 3. Quyết định trước đó
 
@@ -97,7 +102,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-17 | Quy tắc "Chưa đủ dữ liệu", nhãn "sát ngưỡng", sửa đổi L1, L2 ở [sprint/05](docs/sprint/05_ALGORITHM_VALIDATION.md) | Viết engine |
 | P-21 | Các cổng kiểm soát chất lượng mới; bản cũ gắn với deadline cũ nên phải viết lại | Lập roadmap |
 | P-23 | Cảnh AI trong demo dùng đoạn copy từ trang thật (đúng D-17) hay đoạn tự tạo (phải sửa D-17) | Chuẩn bị demo |
-| P-27 | Có thay bộ giá trong app bằng V2 không, sau khi kiểm chứng độc lập (D-65) | Mở cho người dùng thật |
+| P-27 | Duyệt bộ giá cho production: V2 có thay V1 không, sau khi kiểm chứng độc lập (D-65, D-69) | Mở cho người dùng thật |
 | P-30 | Deadline, nhịp làm việc và roadmap mới | Lập kế hoạch |
 | P-31 | Giữ thanh trượt sở thích bên cạnh slider sức ăn, hay cố định một mức | Thiết kế UX |
 | P-32 | Phần còn lại của D-33: ngoài tên và nhóm món, sửa trường nào nữa thì mất xác nhận thành phần; xác nhận có thời hạn không. Phần nhập trùng đã chốt ở D-57 | Mở cho người dùng thật |

@@ -30,7 +30,7 @@ Số ở bảng trên là của lần chạy đầy đủ (`--thorough --seed 7`
 | Cá | NOT MEASURABLE | | | 2 | 2 |
 | Thịt | 16.504 | 8,7% | −3,3% | 5 | 4 |
 
-- **Giá mẫu cao làm app nghiêng về phía "đáng tiền"**, là phía bất lợi cho người mua vé. Hạ mọi giá 20% thì kết luận đổi ở 6 trên 18 tình huống mẫu.
+- **Giá mẫu cao làm app nghiêng về phía "đáng tiền"**, là phía bất lợi cho người mua vé. Hạ mọi giá 20% thì kết luận đổi ở 6 trên 18 tình huống mẫu. Phân tích rủi ro khuyên nhầm: [báo cáo V2](PRICE_V2_REPORT.md).
 - **Con số này còn lung lay.** Lấy mẫu lại theo món cho khoảng 95% là WAPE 10 đến 35%, độ lệch +3% đến +32%. Bỏ riêng cá hồi thì còn 14,4% và +9%.
 - **Kết quả phụ thuộc cách loại dòng:**
 
@@ -71,7 +71,7 @@ Chưa tham số nào bị đổi. Đây là đề xuất, không phải quyết 
 
 | Mục | Evidence | Đề xuất |
 | :--- | :--- | :--- |
-| P-27, bộ giá (đã có [kết quả V2](PRICE_V2_REPORT.md)) | 2 trên 28 món đủ chuẩn VERIFIED; giá lệch khoảng +17% | Không dùng bộ mẫu cho sản phẩm thật. Lập bộ giá mới theo trung vị nơi bán, mỗi món ghi rõ cỡ và dạng hàng. Dùng tập kiểm để lập giá thì phải thu tập kiểm mới |
+| P-27, bộ giá ([V2 vẫn là ứng viên](PRICE_V2_REPORT.md), D-69) | 2 trên 28 món đủ chuẩn VERIFIED; giá lệch khoảng +17% | Không dùng bộ mẫu cho sản phẩm thật. Lập bộ giá mới theo trung vị nơi bán, mỗi món ghi rõ cỡ và dạng hàng. Dùng tập kiểm để lập giá thì phải thu tập kiểm mới |
 | P-10, thuật toán | Bộ giải tối ưu với tham số hiện tại. Không có dữ liệu nào nói về trần nhóm 250 g, hệ số 0,6 và 0,8, hay sàn rau 80 g | Giữ tạm. Chỉ chốt sau khi có nhật ký bữa ăn thật |
 | P-17, quy tắc kết luận | Khoảng giá chứa 23 trên 27 cặp, là evidence yếu; không có dữ liệu cho hệ số khối lượng và tỷ lệ ăn được | Tạm giữ khoảng 0,65 đến 1,5 cho tới khi có bộ giá mới. Chưa có cơ sở để đổi ngưỡng 5%, 70% và 80% |
 

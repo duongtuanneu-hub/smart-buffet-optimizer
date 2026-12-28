@@ -101,3 +101,10 @@ Sau khi đã thấy kết quả:
 10. Thêm hai phép đo ngoài quy trình: mức lệch giữa các nơi bán, và bỏ hai dòng tranh cãi PV001, PV097. Hai dòng này vẫn ở kết quả chính.
 11. Hàu bán theo con được đổi theo điểm giữa của số con/kg, không phải của khối lượng. Tính theo khối lượng thì giá hàu V2 là 94.000 thay vì 96.000.
 12. Quy cách ở mục 3 không nói rõ trang phải ghi "cắt lát" với ba chỉ bò, nên mã nhận cả dòng không ghi; giới hạn 40 con/kg của nghêu chưa được mã kiểm tra, hiện không dòng nào bị ảnh hưởng.
+
+Bản v2.1, theo quyết định D-70 đến D-72, **sau khi đã thấy giá của cả hai tập** nên kết quả chỉ mang tính thăm dò:
+
+13. Gỡ hẳn khỏi hai file dữ liệu 19 dòng của `haisantrungnam`, `gofood` (D-72), cùng 12 dòng của `haisanxanh`, `akuruhi` có điều khoản cùng loại. Các dòng này trước đó đã bị loại nên không đổi số nào của V2. Phép thử "lập V2 kèm nơi bán bị loại vì quyền" vì vậy không còn chạy lại được và đã bỏ.
+14. Thay điểm 6: SEA10 chỉ nhận ngao sần, SEA11 chỉ nhận ngao trắng, theo tên trên trang. "Nghêu" không ghi thêm gì là `UNKNOWN`. Kết quả: không còn dòng kiểm chứng nào cho cả hai loại.
+15. Mực ống lớn: điểm giữa đến 10 con/kg. Mực ống nhỏ: từ 12 con/kg. Ranh giới lấy từ nhãn của nơi bán: `daohaisan` size L 6–10 con/kg và size S 6–8 con/500 g, `ghesong` lớn 4–8 và nhỏ 18–22 con/kg. Dùng điểm giữa đúng như mục 3, nên dòng 8–12 con/kg của `haisan24h` được xếp vào "lớn" dù khoảng của nó chạm ranh giới. Không ghi cỡ thì không tính.
+16. Món "Ngao hấp Thái", "Nghêu nướng phô mai" và "Mực nướng sa tế" không cho biết loài hoặc cỡ, nên không nhận giá V2.

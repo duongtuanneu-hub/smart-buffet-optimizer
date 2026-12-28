@@ -30,7 +30,16 @@ def heavier(dish: Dish, percent: int) -> Dish:
     return replace(dish, portion_g=dish.portion_g * (100 + percent) / 100)
 
 
-INPUTS: dict[str, Callable[[Dish, int], Dish]] = {"price": dearer, "portion": heavier}
+def meatier(dish: Dish, percent: int) -> Dish:
+    """A larger edible share of the same weight: the stomach fills sooner for the same money."""
+    return replace(dish, edible_ratio=min(1.0, dish.edible_ratio * (100 + percent) / 100))
+
+
+INPUTS: dict[str, Callable[[Dish, int], Dish]] = {
+    "price": dearer,
+    "portion": heavier,
+    "edible_share": meatier,
+}
 
 
 @dataclass
@@ -40,9 +49,15 @@ class Effect:
     smallest_change_percent: int | None = None
     largest_value_change: float = 0.0
     by_change: Counter[int] = field(default_factory=Counter)
+    # The costly mistake: the app says yes and the menu is worth less than the ticket.
+    favourable_trials: int = 0
+    favourable_but_below_ticket: int = 0
 
     def add(self, percent: int, before: Evaluation, after: Evaluation) -> None:
         self.trials += 1
+        if before.verdict.is_favourable:
+            self.favourable_trials += 1
+            self.favourable_but_below_ticket += after.value.base < after.price
         if before.value.base:
             change = abs(after.value.base / before.value.base - 1)
             self.largest_value_change = max(self.largest_value_change, change)
@@ -59,6 +74,8 @@ class Effect:
             "verdict_changes": self.verdict_changes,
             "smallest_change_percent": self.smallest_change_percent,
             "largest_value_change": self.largest_value_change,
+            "favourable_trials": self.favourable_trials,
+            "favourable_but_below_ticket": self.favourable_but_below_ticket,
             "verdict_changes_by_percent": {str(p): self.by_change[p] for p in CHANGES_PERCENT},
         }
 

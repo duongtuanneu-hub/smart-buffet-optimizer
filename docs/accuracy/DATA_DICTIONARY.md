@@ -72,5 +72,12 @@ Hai file giá dùng chung cột. Các cột khác với `price_observations.csv`
 | `piece_g_low`, `piece_g_high` | Khối lượng một con hoặc một miếng, khi giá tính theo con |
 | `several_prices_unclear` | `yes` khi nhiều giá mà không rõ giá nào cho quy cách nào |
 | `form` | Chỉ ghi điều trang nói; không suy ra "sống" |
+| `species` | Loài theo **tên trên trang**, chỉ cho hải sản và cá: `ngao_san`, `ngao_trang`, `tom_su`... `khac` là loài khác có tên riêng; `UNKNOWN` là trang không nói rõ. Với ngao, `UNKNOWN` và `khac` không được tính vào giá nào (D-70) |
+| `commercial_grade` | Chỉ cho mực ống: `lon` (điểm giữa đến 10 con/kg, hoặc trang ghi "lớn", "size L"), `nho` (từ 12 con/kg, hoặc "nhỏ", "size S"), còn lại `UNKNOWN` (D-71) |
+| `read_method` | `direct`: người đọc trang. `ai_reader`: đọc qua công cụ có mô hình tóm tắt. `ai_reader_twice`: hai lượt đọc AI độc lập khớp nhau. `not_read`: không đọc được. **Hiện chưa dòng nào là `direct`** |
+
+`ingredient_id` tách mực thành `SEA07L`, `SEA07S`; `SEA07` nghĩa là không rõ cỡ và không có giá. `SEA10` là ngao sần, `SEA11` là ngao trắng.
+
+Trong `price_reference_v2.csv`, `states` cho biết giá lập từ hàng ở dạng nào: `song`, `tuoi_mat`, `dong_lanh`, `so_che`, `che_bien_san`, `UNKNOWN`. `dish_kind_known` = `no` khi thực đơn không cho biết loại hoặc cỡ; món đó **không** nhận giá V2. `price_per_kg` trống nghĩa là thiếu giá, không phải 0 đồng.
 
 `portion_evidence.csv` (mã `BP###`): khối lượng một con, một người hoặc một phần; `what_is_measured` cho biết là đại lượng nào.
