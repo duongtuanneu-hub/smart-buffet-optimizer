@@ -27,7 +27,7 @@ Dòng có ghi chú `KHÔNG TÍNH` không được đếm. Trung vị tính theo 
 
 | Món | Giá | `edible_ratio` | Lý do và quan sát |
 | :--- | :--- | :--- | :--- |
-| tom-su | VERIFIED | ESTIMATED | 550.000-650.000đ/kg ở 3 nơi mới (PH001-003), demo 598.000. Trung Nam bán 390.000 nhưng không ghi sống (PH006). Tỷ lệ 0,45 khớp khoảng 0,44-0,515 suy từ phế phẩm tôm (YC001, YH001) |
+| tom-su | VERIFIED | ESTIMATED | VERIFIED chỉ đúng khi không tính PH005 (680.000, cao hơn trung vị 22%). 550.000-650.000đ/kg ở 3 nơi mới (PH001-003), demo 598.000. Trung Nam bán 390.000 nhưng không ghi sống (PH006). Tỷ lệ 0,45 khớp khoảng 0,44-0,515 suy từ phế phẩm tôm (YC001, YH001) |
 | ghe | CONFLICTING | ESTIMATED | Cỡ 3-4 con/kg: 570.000-890.000 (PC008, PC009, PH009, PH011). Demo 769.000, trung vị nơi mới 665.000. Giá hấp sẵn từ một shop (PC010). Tỷ lệ: một nguồn, đúng loài (YC002) |
 | cua | CONFLICTING | CONFLICTING | 480.000-900.000 (PC011-013, PH019-024). Demo 698.000, trung vị nơi mới 615.000. Giá hấp sẵn từ một shop, hết hàng lúc xem (PC014). Tỷ lệ demo 0,30, food_reference 0,25 (YC003) |
 | hau | ESTIMATED | ESTIMATED | 2 nơi, 89.000 và 96.255 (PC020-021). Ba nơi mới không ghi rõ đơn vị (PH033-035). Tỷ lệ từ MEXT, loài hàu của món chưa rõ (YC005) |
