@@ -1,73 +1,90 @@
 # Smart Buffet Optimizer
 
-Giúp người dùng biết vé buffet có đáng tiền với chính mình không **trước khi mua**, rồi gợi ý thực đơn vừa sức, cân bằng và hợp sở thích. Thiết kế dùng được cho nhiều nhà hàng.
+**Vé buffet này có đáng với bạn không, trước khi mua?**
 
-Đây là sản phẩm cá nhân độc lập, đang ở giai đoạn phát triển.
+Nhập thực đơn và giá vé, cho biết bạn ăn được bao nhiêu, dị ứng gì, thích món nào. Ứng dụng trả lời vé có đáng không, chắc đến đâu, nên ăn gì, và câu nào nên hỏi nhà hàng trước.
 
-> **Trạng thái:** backend chạy được trên máy cá nhân qua API và dòng lệnh. Chưa có giao diện web hay AI. Xem [PROGRESS.md](PROGRESS.md).
+![Trang chủ: kéo sức ăn để xem vé mẫu nghiêng về đáng hay không đáng](docs/images/home.png)
 
-## Phạm vi MVP
+> Đang phát triển, chỉ chạy trên máy cá nhân. Giá mẫu và tham số của bộ tính còn tạm: **đừng dùng dữ liệu mẫu để quyết định mua vé thật**. Xem [Giới hạn](#giới-hạn).
 
-Phần đã chạy được qua API: quản lý nhà hàng, hạng vé và món, import CSV, tối ưu và phân tích. Phần còn lại chưa lập trình.
+## Làm được gì
 
-- **Dữ liệu nền:** quản lý nhà hàng, hạng vé và menu; sửa và xóa từng món, sửa cả phân loại của AI.
-- **Nhập liệu:** nhập tay, import CSV, dán văn bản, và lấy menu từ URL của đúng 1 website được hỗ trợ.
-- **AI chạy trên máy:** trích xuất tên món và phân loại món mới. Có cơ chế xử lý khi không đủ tin cậy; chi tiết chưa chốt. AI phải được đo chất lượng trước khi quyết định giữ lại.
-- **Tối ưu:** quy hoạch động với ba chế độ Max Value, Balanced, Personalized.
-- **Phân tích:** hoà vốn, độ nhạy giá, giải thích kết quả, slider sức ăn (khác slider sở thích, đang chờ quyết định), so sánh hai hạng vé, câu hỏi nên xác minh với nhà hàng.
+- **Kết luận cho riêng bạn:** giá trị phần bạn thực sự ăn được, so với giá phải trả, kèm khoảng bất định.
+- **Ba cách ăn:** Cân bằng, Giá trị cao nhất, Theo sở thích. Mỗi cách có thực đơn và kết luận riêng.
+- **Dị ứng:** món có chất bạn khai, hoặc chưa hỏi rõ nhà hàng, đều bị loại. Ứng dụng không khẳng định món nào an toàn.
+- **Câu nên hỏi nhà hàng:** xếp theo mức ảnh hưởng tới kết luận, tính lại sau mỗi câu trả lời.
+- **Thử thay đổi và so sánh:** đổi sức ăn, giá vé; so hai hạng vé với cùng một người.
+- **Thực đơn của bạn:** nhập tay hoặc từ file CSV, xem trước khi lưu, tự quyết định khi trùng món.
 
-Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
+Chưa làm: đọc thực đơn từ văn bản hay website, AI phân loại món.
 
-## Nguyên tắc
+| Trên điện thoại | So sánh hai vé, nền tối |
+| :---: | :---: |
+| <img src="docs/images/home-mobile.png" alt="Trang chủ trên điện thoại" width="240"> | <img src="docs/images/compare-dark.png" alt="Màn so sánh hai vé, nền tối" width="480"> |
 
-- Backend dùng Python và FastAPI. Frontend được phép phát triển; framework và mức độ chưa chốt.
-- Không phát sinh chi phí ngoài các subscription hiện có.
-- Dữ liệu ước tính luôn kèm nguồn, giả định và mức độ tin cậy.
-- Không tuyên bố món nào an toàn cho người dị ứng. Món chưa xác minh bị loại mặc định.
-- Chữ "AI-powered" chỉ được dùng khi sản phẩm thật sự có AI chạy bên trong.
+## Chạy trên Mac
+
+Cần Git và [Python 3.11 trở lên](https://www.python.org/downloads/). Không cần cài Node.
+
+```bash
+git clone https://github.com/duongtuanneu-hub/smart-buffet-optimizer.git && cd smart-buffet-optimizer && ./start.command
+```
+
+Lệnh này cài thư viện vào thư mục dự án, build giao diện, chạy ứng dụng và mở http://127.0.0.1:8000. Lần sau chỉ cần `./start.command`. Chạy từng phần, biến môi trường và dòng lệnh: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md).
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  subgraph browser[Trình duyệt]
+    ui[React, TypeScript<br/>hồ sơ chỉ nằm trong bộ nhớ]
+  end
+  subgraph server[Một tiến trình Python ở 127.0.0.1]
+    api[FastAPI<br/>kiểm tra dữ liệu và nguồn gọi]
+    app[application<br/>hỏi ý kiến, thử thay đổi, sửa thực đơn]
+    engine[engine<br/>lọc dị ứng, tối ưu, kết luận]
+    db[(SQLite<br/>nhà hàng, vé, món)]
+  end
+  ui -- "/api/v1, JSON" --> api --> app
+  app --> engine
+  app --> db
+```
+
+Quy tắc, tối ưu và kết luận đều ở Python; giao diện chỉ hiển thị. Kiểu dữ liệu của giao diện sinh từ OpenAPI, CI báo lỗi khi hai bên lệch nhau. Hồ sơ người ăn không được lưu và không vào log.
+
+## Chính xác đến đâu
+
+Không có một con số chung. Tóm tắt từ [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md):
+
+| Câu hỏi | Trạng thái |
+| :--- | :--- |
+| Tính đúng quy tắc | Khớp bộ giải vét cạn độc lập trên mọi ca đã thử |
+| Giá nguyên liệu mẫu | Lệch khoảng 24% so với các nơi bán khác, nghiêng về cao; mẫu còn nhỏ |
+| Khối lượng một phần | Giả định, chưa có nguồn |
+| Lời khuyên ngoài đời | Chưa đo được |
+
+## Giới hạn
+
+- Chưa có tài khoản, nên không được mở ra mạng LAN hay internet.
+- Chỉ so giá trị nguyên liệu tham chiếu với giá vé, không tính công chế biến, phục vụ hay trải nghiệm.
+- Phần mềm không biết câu trả lời của nhà hàng có đúng không, và không đánh giá được nhiễm chéo.
+- Chưa thử trên Windows, Safari, Firefox hay với trình đọc màn hình thật.
+- Mới có ảnh cho 10 trong 28 món mẫu; món khác hiện đĩa trống.
 
 ## Tài liệu
 
-**Đang có hiệu lực**
-
-| File | Nội dung |
+| Tài liệu | Nội dung |
 | :--- | :--- |
-| [Product Vision](docs/01_PROJECT_VISION.md) | Vấn đề, giá trị, mục tiêu |
-| [Product Requirements](docs/00_PRODUCT_REQUIREMENTS.md) | Yêu cầu đã chốt và đang chờ, dẫn về Decision ID |
-| [Product Scope](docs/planning/12_PRODUCT_SCOPE.md) | Phạm vi hiện hành và lỗ hổng thiết kế cần xử lý |
-| [Developer Environment Guide](docs/02_DEVELOPER_ENVIRONMENT_GUIDE.md) | Công cụ cần có và cách kiểm tra môi trường |
-| [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) | Đã duyệt (D-53 đến D-60) |
-| [Open Findings](docs/planning/13_OPEN_FINDINGS.md) | Các vấn đề review còn mở |
-| [DECISIONS.md](DECISIONS.md) | Quyết định đã chốt và đang chờ |
-| [PROGRESS.md](PROGRESS.md) | Tiến độ và việc tiếp theo |
-| [AGENTS.md](AGENTS.md) | Quy tắc làm việc chung cho mọi AI agent; `CLAUDE.md` và `GEMINI.md` dẫn về đây |
-| [Food Art Direction](docs/design/FOOD_ART_DIRECTION.md) | Chuẩn hình ảnh món ăn, quyền sử dụng và quy trình duyệt ảnh |
-| [HANDOVER.md](HANDOVER.md) | Trạng thái bàn giao giữa các phiên và các AI |
-
-**Lịch sử và dữ liệu nghiên cứu** (chỉ để tham khảo, không phải quy định đang có hiệu lực)
-
-| Nơi | Nội dung |
-| :--- | :--- |
-| [docs/research/](docs/research/) | Thị trường, công nghệ, thuật toán, chiến lược dữ liệu |
-| [docs/planning/](docs/planning/) 01–11 | Phạm vi, tiêu chí, estimate của các vòng trước |
-| [docs/sprint/](docs/sprint/) | Nháp API, quy tắc nghiệp vụ, test, benchmark AI |
-| [docs/sprint/data/](docs/sprint/data/) | Dữ liệu mẫu và test fixtures; còn vài lỗi nhỏ phải sửa, xem findings 23 và 24 |
-| [docs/design-research/](docs/design-research/10_EXECUTIVE_SUMMARY.md) | Nghiên cứu công nghệ UI/UX của Phase 2A; đề xuất chờ PO duyệt |
-
-## Cài đặt và chạy
-
-Cần Python 3.11 trở lên. Lệnh dưới cài thư viện vào môi trường ảo riêng và mở API ở http://127.0.0.1:8000/docs:
-
-```bash
-cd backend
-python3 -m venv .venv && .venv/bin/python -m pip install -c requirements.lock -e ".[api,dev]"
-.venv/bin/smart-buffet serve
-```
-
-Dòng lệnh, kiểm thử, cấu trúc và giới hạn: [backend/README.md](backend/README.md).
+| [API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) | 14 endpoint, ý nghĩa, mã lỗi. Bản đầy đủ ở `/docs` khi ứng dụng chạy |
+| [Kiểm thử và benchmark](docs/TESTING.md) | Cách chạy từng loại test |
+| [Accuracy và nguồn dữ liệu](docs/accuracy/README.md) | Kết quả đo, dữ liệu giá, cách đo thực địa |
+| [Design system](frontend/DESIGN.md) | Màu, chữ, trạng thái, ảnh món |
+| [Tầm nhìn](docs/01_PROJECT_VISION.md), [Yêu cầu](docs/00_PRODUCT_REQUIREMENTS.md) | Sản phẩm giải quyết việc gì |
+| [Quá trình phát triển](docs/process/README.md) | Quyết định, tiến độ, nghiên cứu, quy tắc cho AI agent |
 
 ## License
 
 Repository này công khai để xem. **Chưa có license**: ngoài những quyền mà điều khoản của GitHub dành cho người dùng GitHub, chủ dự án chưa cấp quyền sao chép, sửa đổi hay phân phối lại source code và nội dung.
 
-Tên nhà hàng, thương hiệu và giá tham khảo thuộc về chủ sở hữu tương ứng, chỉ dùng cho nghiên cứu. Dự án không liên kết với các đơn vị đó.
+Ảnh món ăn và font giữ license riêng: [ghi công ảnh](frontend/src/data/food-images.json), font theo SIL OFL 1.1. Tên nhà hàng, thương hiệu và giá tham khảo thuộc về chủ sở hữu tương ứng, chỉ dùng cho nghiên cứu. Dự án không liên kết với các đơn vị đó.

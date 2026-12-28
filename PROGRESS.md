@@ -1,9 +1,9 @@
 # PROGRESS
 
-Cập nhật: 2026-12-25
+Cập nhật: 2026-12-28
 
-**Giai đoạn hiện tại:** Phase 2B đã kết thúc, prototype đóng băng (D-47). Đang ở Phase 3: phát triển sản phẩm chính thức bằng Python, Issue #15 và #17.
-**Trạng thái:** QA tự động của prototype PASS cho commit `f80b9b8`, bản mã cuối cùng. Mục tiêu thị giác 90 điểm của D-42 chưa đạt (78 và 79 ở `06d7d656`); không theo đuổi tiếp trên prototype. PR #14 chờ PO review và merge.
+**Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được, tất cả chờ PO review.
+**Trạng thái:** sáu PR xếp chồng, chưa PR nào merge. Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -16,8 +16,8 @@ Cập nhật: 2026-12-25
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
-| 2. API Spec, kiến trúc, UX | Kiến trúc và API đã duyệt (D-53 đến D-60). Giao diện chờ P-28, P-37 | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Backend chạy từ đầu đến cuối qua API và dòng lệnh, chờ PO review | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [backend](backend/README.md) |
+| 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
+| 3. Phát triển Python | Backend chạy từ đầu đến cuối qua API và dòng lệnh, chờ PO review | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
 
 ## Checkpoint Phase 3
 
@@ -34,10 +34,21 @@ Cập nhật: 2026-12-25
 | Demo 14 bước chạy tự động | Xong, chạy trong CI |
 | CI: test trên Python 3.11 đến 3.14, lint, kiểu dữ liệu, lỗ hổng thư viện | Xong |
 | Tốc độ với thực đơn lớn | Xong, số đo ở [backend/README.md](backend/README.md) |
-| Giao diện web, đọc văn bản và URL, AI | Chưa làm: chờ P-11, P-12, P-28 |
+| Nhập, sửa và xóa giá chế biến sẵn; sửa giá không làm mất nguồn | Xong, có test |
+| Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
+| Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 19%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
+| Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
+| Cài và chạy bằng một lệnh trên Mac | Xong, chạy trong CI trên macOS không có Node |
+| Đọc văn bản và URL, AI | Chưa làm: chờ P-11, P-12 |
 | Tham số của bộ tính (`engine/policy.py`) | Giá trị tạm (D-60); chờ P-10, P-17, P-31. Phong cách mặc định đã chốt ở D-49 |
 
 **Test:** lõi (PR #16) 112 test PASS tại `88deabc` trên Python 3.11 và 3.14. Backend (PR #18) 200 test PASS tại `158ccc1` trên Python 3.11 đến 3.14, kèm demo, server thật, `/docs`, lint, kiểu dữ liệu và lỗ hổng thư viện: [CI run 51756535867](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/51756535867).
+
+**Test giao diện:** CI run [52213425902](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52213425902) trên `dabf0aa`: hợp đồng API, kiểu dữ liệu, lint, unit test, `npm audit`, license, trình duyệt ở hai cỡ màn hình, và cài đặt trên Mac.
+
+**Lần chạy FAIL của giao diện:** run `52211155113` trên `fed057f` FAIL lint và 48 ca trình duyệt, phần lớn vì một liên kết bỏ qua không có đích; có lỗi thật là hộp thoại không trả lại focus. Run `52212282167` FAIL kiểm tra hợp đồng (thứ tự khóa) và `npm audit` (5 lỗ hổng ở công cụ test, đã nâng phiên bản). Run `52212572853` FAIL vì lock file chưa cập nhật.
+
+**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (action chưa ghim theo SHA, thư viện Python chưa có hash). Bản sửa có test nhưng **chưa được review lại**.
 
 **Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 
@@ -85,8 +96,8 @@ Cập nhật: 2026-12-25
 
 ## Việc tiếp theo
 
-1. PO review và merge theo thứ tự PR #14, #16, #18. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
-2. PO quyết định stack giao diện (P-28), hướng thị giác (P-37), mức dùng ảnh và landing page (P-39), để làm giao diện web trên API này.
+1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
+2. PO xem đề xuất cho P-10, P-17, P-27 ở [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md) và bắt đầu đo thực địa.
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 

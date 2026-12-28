@@ -13,7 +13,7 @@ python3 -m venv .venv
 .venv/bin/smart-buffet serve
 ```
 
-Mở http://127.0.0.1:8000/docs để xem và thử mọi endpoint. Trang này tải Swagger UI từ CDN nên cần internet; API thì không cần. Lần chạy đầu tạo database và thêm hai nhà hàng mẫu; chạy lại không tạo trùng và không ghi đè chỗ bạn đã sửa.
+Mở http://127.0.0.1:8000 để dùng giao diện web (sau khi build, xem [frontend](../frontend/README.md)), hoặc `/docs` để xem và thử mọi endpoint. Trang này tải Swagger UI từ CDN nên cần internet; API thì không cần. Lần chạy đầu tạo database và thêm hai nhà hàng mẫu; chạy lại không tạo trùng và không ghi đè chỗ bạn đã sửa.
 
 Demo 14 bước, từ tạo nhà hàng đến khởi động lại, dùng database tạm riêng:
 
@@ -122,6 +122,7 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 
 - Chưa có tài khoản, nên chưa được mở ra mạng LAN hay internet. Câu trả lời dị ứng ghi vào nhà hàng dùng chung cho mọi người dùng database đó.
 - Thông báo lỗi dữ liệu còn bằng tiếng Anh, ví dụ `must be from 150 to 800`.
+- Trang `/docs` tải Swagger UI từ CDN, đã ghim phiên bản và giới hạn bằng CSP nhưng chưa kiểm tra hash.
 - Chưa có AI, đọc văn bản dán vào hay lấy thực đơn từ website.
 - Bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món (D-59). Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.
