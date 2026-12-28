@@ -33,6 +33,11 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-45 | 2026-12-25 | Nguồn ảnh món: chọn **phương án D, kết hợp** ảnh thật có quyền sử dụng phù hợp và ảnh tạo bằng AI (ComfyUI trên máy nếu model đủ điều kiện thương mại, hoặc ChatGPT Images do PO tạo theo prompt). Theo một chuẩn hình ảnh chung, có metadata và giấy phép từng ảnh, ghi rõ ảnh minh họa và ảnh AI, chi phí phát sinh 0 đồng | Giải quyết **phần nguồn ảnh** của P-39. Landing page và mức dùng ảnh trong MVP vẫn chờ. P-37 vẫn mở. Chuẩn: [Food Art Direction](docs/design/FOOD_ART_DIRECTION.md) |
 | D-46 | 2026-12-25 | Chọn **phương án C: tính và hiển thị kết luận riêng cho từng phong cách ăn**. Max Value và Balanced mỗi chế độ có giá trị ước tính, chênh lệch, khoảng bất định, điểm hòa vốn và kết luận riêng; người dùng chọn phong cách ăn; kết quả, thử thay đổi, slider sức ăn và so sánh đi theo chế độ đang chọn. Không dùng kết luận Max Value cho Balanced | Thay cách làm của prototype trước đó (mọi kết luận lấy từ Max Value). Giữ nguyên ngưỡng, quy tắc dị ứng và phong cách mặc định đang dùng. Không chốt P-10, P-17, P-37. Phần còn phải quyết định: P-40 |
 | D-47 | 2026-12-25 | **Dừng cải tiến prototype, đóng băng A, B, C, D và bắt đầu viết sản phẩm chính thức bằng Python ngay.** Chỉ đổi thứ tự triển khai; giữ nguyên scope, business decisions và tiêu chuẩn chất lượng. Làm vertical slice chạy được trước rồi mở rộng; test viết song song; công việc production tách khỏi PR prototype. Kiến trúc modular, không microservices sớm, chi phí phát sinh 0 đồng | Cho phép bắt đầu viết engine khi P-10, P-17, P-40 còn chờ: giá trị tạm phải nằm ở cấu hình và ghi rõ là tạm. **Không** chốt mục P-xx nào. Hướng giao diện "Premium Minimalism": xem P-37 |
+| D-48 | 2026-12-25 | **Điểm hòa vốn** (P-40.1): tính cả điểm hòa vốn **đầu tiên** và điểm hòa vốn **ổn định**. Ưu tiên hiển thị điểm ổn định; điểm đầu tiên nằm trong phân tích chuyên sâu | Giải quyết P-40 (a). Ổn định: lượng ăn mà từ đó trở lên luôn đạt giá vé. Đầu tiên: lượng ăn nhỏ nhất đạt giá vé |
+| D-49 | 2026-12-25 | **Phong cách ăn mặc định là Cân bằng** (P-40.2). Hiển thị đồng thời kết quả Giá trị cao nhất để đối chiếu và chuyển đổi nhanh | Giải quyết P-40 (b). Thay mặc định Max Value mà D-46 giữ tạm |
+| D-50 | 2026-12-25 | **Theo sở thích** (P-40.3) có giá trị, khoảng bất định, điểm hòa vốn và kết luận riêng. Cho phép điều chỉnh mức độ yêu thích từng món, cập nhật kết quả trực tiếp. Không vượt qua ràng buộc dị ứng | Giải quyết P-40 (c), mở rộng D-46. Mức yêu thích **từng món** khác thanh trượt sở thích chung ở D-24, vẫn chờ P-31 |
+| D-51 | 2026-12-25 | **Câu hỏi về dị ứng** (P-40.4): phân tích tác động của từng món chưa xác minh dị ứng; tự động ưu tiên câu hỏi có khả năng thay đổi kết luận nhiều nhất; mặc định hiển thị một câu quan trọng nhất, các câu còn lại mở rộng; tính lại thứ tự sau mỗi câu trả lời. Giữ nguyên D-16 | Giải quyết P-40 (d), bổ sung D-35. Loại câu hỏi vẫn chờ P-33 |
+| D-52 | 2026-12-25 | **Premium Minimalism** là nguyên tắc thiết kế xuyên suốt sản phẩm: tối giản giao diện, thao tác, nội dung; progressive disclosure; không hy sinh accessibility, tính minh bạch và an toàn dị ứng | Bổ sung D-38. Phần còn lại của P-37 vẫn mở |
 
 ## 3. Quyết định trước đó
 
@@ -89,9 +94,8 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-34 | Món AI phân loại được nhưng chưa có giá: người dùng có được nhập giá không | Chốt API Spec |
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
-| P-37 | PO nêu tên hướng **Premium Minimalism** cho sản phẩm chính thức (2026-12-25). Repo chưa có mô tả của hướng này; cần PO gửi nội dung, và cho biết nó thay hay kế thừa các concept đã làm. Các hướng đã thử: Men Ngọc, Đường Hoà Vốn, Cân Đồng Hồ. Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
+| P-37 | Hướng thị giác cụ thể cho sản phẩm chính thức: Premium Minimalism (D-52) kế thừa hay thay các hướng đã thử (Men Ngọc, Đường Hoà Vốn, Cân Đồng Hồ). Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
 | P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
-| P-40 | PO cho biết đã có bốn quyết định (2026-12-25), nhưng **nội dung chưa có trong repo**; cần PO gửi lại để ghi thành quyết định. Tới lúc đó engine Python dùng tạm đúng cách của prototype. Chi tiết của D-46: (a) điểm hòa vốn của phong cách mà giá trị có thể giảm khi sức ăn tăng: prototype tạm dùng "lượng ăn mà từ đó trở lên luôn đạt giá vé", với Max Value vẫn trùng định nghĩa cũ; (b) phong cách mặc định khi mở trang, hiện là Max Value; (c) Personalized có kết luận riêng theo cùng nguyên tắc không, prototype đang làm như vậy; (d) có cần xét từng tổ hợp câu trả lời dị ứng không: prototype chỉ so trường hợp chưa món nào và mọi món được xác minh, mà với Balanced xác minh riêng một món cũng có thể làm đổi kết luận | Viết engine |
 
 ### Requires technical validation
 
@@ -114,6 +118,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-25 | Câu nên hỏi nhà hàng | D-35: giữ |
 | P-26 | AI phân loại món lạ | D-30: có |
 | P-38 | Design skills cho Claude Code | D-40: phương án H, Custom Design System |
+| P-40 | Chi tiết của D-46: điểm hòa vốn, phong cách mặc định, Theo sở thích, tổ hợp câu trả lời dị ứng | D-48, D-49, D-50, D-51 |
 
 ### Obsolete
 

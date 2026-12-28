@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-24. Hướng dẫn chuẩn bị môi trường phát triển Smart Buffet Optimizer.
 
-Repository **chưa có mã nguồn ứng dụng và chưa có file khai báo dependency**, nên chưa có lệnh cài đặt hay chạy ứng dụng. Phần đó sẽ được bổ sung cùng mã nguồn.
+Mã nguồn nằm ở `backend/`, cần Python 3.11 trở lên và chưa dùng thư viện ngoài nào. Lệnh cài, chạy và kiểm thử: [backend/README.md](../backend/README.md).
 
 | Nhãn | Nghĩa là |
 | :--- | :--- |

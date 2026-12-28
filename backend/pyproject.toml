@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-buffet-optimizer"
+version = "0.1.0"
+description = "Tells you whether a buffet ticket is worth it for you, before you buy it."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+smart-buffet = "smart_buffet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+smart_buffet = ["data/*.json", "py.typed"]
