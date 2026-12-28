@@ -122,7 +122,7 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 
 - Chưa có tài khoản, nên chưa được mở ra mạng LAN hay internet. Câu trả lời dị ứng ghi vào nhà hàng dùng chung cho mọi người dùng database đó.
 - Thông báo lỗi dữ liệu còn bằng tiếng Anh, ví dụ `must be from 150 to 800`.
-- Trang `/docs` tải Swagger UI từ CDN, đã ghim phiên bản và giới hạn bằng CSP nhưng chưa kiểm tra hash.
+- Trang `/docs` tải Swagger UI từ CDN, đã ghim phiên bản, có hash để trình duyệt kiểm tra và giới hạn bằng CSP; không có internet thì trang này trống.
 - Chưa có AI, đọc văn bản dán vào hay lấy thực đơn từ website.
 - Bộ tính thử từng món chưa xác minh dị ứng và thử tất cả cùng lúc, không thử mọi cặp hay nhóm món (D-59). Kết luận vẫn có thể đổi nếu vài món cùng được xác minh.
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.

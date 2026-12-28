@@ -60,7 +60,7 @@ Không có một con số chung. Tóm tắt từ [báo cáo accuracy](docs/accur
 | Câu hỏi | Trạng thái |
 | :--- | :--- |
 | Tính đúng quy tắc | Khớp bộ giải vét cạn độc lập trên mọi ca đã thử |
-| Giá nguyên liệu mẫu | Lệch khoảng 24% so với các nơi bán khác, nghiêng về cao; mẫu còn nhỏ |
+| Giá nguyên liệu mẫu | Lệch khoảng 21% so với các nơi bán khác, nghiêng về cao; mẫu còn nhỏ (13 món, 8 nơi bán) |
 | Khối lượng một phần | Giả định, chưa có nguồn |
 | Lời khuyên ngoài đời | Chưa đo được |
 

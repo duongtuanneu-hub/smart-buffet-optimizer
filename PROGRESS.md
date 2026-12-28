@@ -36,7 +36,7 @@ Cập nhật: 2026-12-28
 | Tốc độ với thực đơn lớn | Xong, số đo ở [backend/README.md](backend/README.md) |
 | Nhập, sửa và xóa giá chế biến sẵn; sửa giá không làm mất nguồn | Xong, có test |
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
-| Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 19%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
+| Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 17%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
 | Cài và chạy bằng một lệnh trên Mac | Xong, chạy trong CI trên macOS không có Node |
 | Đọc văn bản và URL, AI | Chưa làm: chờ P-11, P-12 |

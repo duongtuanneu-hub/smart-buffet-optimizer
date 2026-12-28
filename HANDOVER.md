@@ -6,7 +6,7 @@ Cập nhật: 2026-12-28, Claude Code
 
 ## Đang giữ việc
 
-Không có.
+Claude Code | toàn bộ repo, trừ `prototypes/` | 2026-12-28, sprint Data Integrity & Release Readiness | không chạy QA prototype
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
