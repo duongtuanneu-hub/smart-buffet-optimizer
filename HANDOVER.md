@@ -22,7 +22,7 @@ Không có.
 
 1. PO review và merge theo thứ tự trên.
 2. PO xem đề xuất P-10, P-17, P-27 ở [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md), rồi đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md).
-3. Lượt sửa `65e42ab` đã được review độc lập; năm điểm tìm ra được sửa ở `ac02f8d`. Bản sửa này có test, chưa được review lại.
+3. Các lượt sửa tới `ac02f8d` đã được AI độc lập review; không còn lỗi nặng, ba điểm nhỏ được sửa ở commit mã cuối của nhánh (chưa review lại), một điểm còn mở: khóa `_OPENING` chưa có phép thử.
 4. Thống nhất quy tắc loại dòng giá, rồi lập bộ giá mới có ghi cỡ và dạng hàng.
 5. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses`; hash cho thư viện Python. Đã xong: hash của Swagger UI, ghim GitHub Actions theo SHA.
 
