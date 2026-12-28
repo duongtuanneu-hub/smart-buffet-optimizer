@@ -7,6 +7,7 @@ its own connection, so it can be used from many threads and processes.
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
 from collections import Counter, defaultdict
@@ -106,9 +107,17 @@ class SqlitePriceLedger:
     @classmethod
     def _upgrade(cls, path: Path, busy_timeout_s: float) -> SqlitePriceLedger:
         ledger = cls(path, busy_timeout_s)
+        steps = load_migrations(MIGRATIONS)
         with _storage_errors(), ledger._connection() as connection:
-            migrate(connection, load_migrations(MIGRATIONS), APPLICATION_ID)
-            _use_wal(connection, busy_timeout_s)
+            # Migrating takes the write lock. Somebody who only wants to read should not wait for
+            # an import to end, so an up-to-date ledger is left alone.
+            found = [
+                connection.execute(f"PRAGMA {name}").fetchone()[0]
+                for name in ("application_id", "user_version", "journal_mode")
+            ]
+            if found != [APPLICATION_ID, len(steps), "wal"]:
+                migrate(connection, steps, APPLICATION_ID)
+                _use_wal(connection, busy_timeout_s)
         return ledger
 
     # -- PriceLedgerRepository -----------------------------------------------------------------
@@ -267,6 +276,14 @@ class _Known:
             "SELECT id FROM price_observations WHERE duplicate_key = ? ORDER BY id", (key,)
         )
         return tuple(row[0] for row in rows)
+
+    def last_verification_day(self, source_id: str) -> str:
+        found = self._connection.execute(
+            "SELECT max(observed_date) FROM price_observations"
+            " WHERE source_id = ? AND role = 'verification'",
+            (source_id,),
+        ).fetchone()[0]
+        return found or ""
 
 
 def _reason(error: sqlite3.IntegrityError) -> str:
@@ -646,16 +663,26 @@ def damage(connection: sqlite3.Connection) -> list[str]:
     return found
 
 
+def _finite(*values: Any) -> bool:
+    return all(math.isfinite(value) for value in values if isinstance(value, float))
+
+
 def _row_damage(connection: sqlite3.Connection) -> list[str]:
     found = [
         f"{row[0]}: dòng trỏ tới thứ không tồn tại"
         for row in connection.execute("PRAGMA foreign_key_check").fetchall()
     ]
+    found += [
+        f"sources {row[0]}: không có chủ sở hữu"
+        for row in connection.execute(
+            "SELECT id FROM sources WHERE id NOT IN (SELECT source_id FROM source_owners)"
+        )
+    ]
     for table, make in _HASHED.items():
         for row in connection.execute(f"SELECT * FROM {table}"):
             try:
                 record = make(row)
-                intact = content_hash(record) == row["content_hash"]
+                intact = content_hash(record) == row["content_hash"] and _finite(*tuple(row))
                 if isinstance(record, Observation):  # columns worked out from the others
                     intact = intact and (
                         record.price_per_kg,
@@ -668,7 +695,7 @@ def _row_damage(connection: sqlite3.Connection) -> list[str]:
                         row["duplicate_key"],
                         row["page_host"],
                     )
-            except (_UnreadableRow, TypeError, ValueError):
+            except (_UnreadableRow, TypeError, ValueError, ArithmeticError):
                 intact = False
             if not intact:
                 name = row["id"] if "id" in row.keys() else row[0]  # noqa: SIM118
@@ -677,15 +704,20 @@ def _row_damage(connection: sqlite3.Connection) -> list[str]:
     for name in names:
         try:
             stored = _full_release(connection, name)
-            intact = stored is not None and (
-                stored.rule_version != RULE_VERSION
-                or stored
-                == release_of(
-                    stored.rules,
-                    stored.ledger_event,
-                    stored.dataset_hash,
-                    stored.prices,
-                    stored.evidence,
+            intact = stored is not None and _finite(*(e.price_per_kg for e in stored.evidence))
+            intact = (
+                intact
+                and stored is not None
+                and (
+                    stored.rule_version != RULE_VERSION
+                    or stored
+                    == release_of(
+                        stored.rules,
+                        stored.ledger_event,
+                        stored.dataset_hash,
+                        stored.prices,
+                        stored.evidence,
+                    )
                 )
             )
         except (_UnreadableRow, TypeError, ValueError):

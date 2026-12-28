@@ -22,6 +22,7 @@ from smart_buffet.domain.price_ledger import (
     RightsScope,
     RightsStatus,
     Source,
+    Verdict,
     VerificationLock,
     VerificationOpening,
     rights_status,
@@ -84,6 +85,12 @@ class LedgerState:
     def latest_check(self, source_id: str) -> RightsCheck | None:
         return self.checks[source_id][-1][1] if self.checks.get(source_id) else None
 
+    def rejected(self, observation_id: str) -> bool:
+        """Corrected, withdrawn, or compared with its page and found wrong."""
+        reviews = self.reviews.get(observation_id, ())
+        wrong = any(review.verdict is Verdict.MISMATCH for review in reviews[-1:])
+        return wrong or observation_id in self.corrections
+
     def rights_of(self, source_id: str) -> tuple[RightsStatus, RightsScope]:
         checks, decisions = self.checks.get(source_id), self.decisions.get(source_id)
         return rights_status(checks[-1] if checks else None, decisions[-1] if decisions else None)
@@ -104,6 +111,9 @@ class KnownObservations(Protocol):
     def stored(self, observation_id: str) -> Observation | None: ...
 
     def with_duplicate_key(self, key: str) -> tuple[str, ...]: ...
+
+    def last_verification_day(self, source_id: str) -> str:
+        """When the newest verification price of a shop was seen. Empty when it has none."""
 
 
 class PriceLedgerRepository(Protocol):

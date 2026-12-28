@@ -17,6 +17,7 @@ from smart_buffet.application.ledger_ports import (
     PriceLedgerRepository,
 )
 from smart_buffet.application.ledger_quality import judged, leaks, rights_allow, visible
+from smart_buffet.application.price_import import twins_of
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.domain.price_ledger import (
     RULE_VERSION,
@@ -302,10 +303,18 @@ class PriceReleases:
         return sorted(chosen, key=lambda row: row.id)
 
     def review(self, observation_id: str, verdict: Verdict, note: str, actor: str) -> int:
-        self._ledger.observation(observation_id)  # raises when there is none
+        """Holds for the same record under other identifiers too, or one of those would count."""
+        row = self._ledger.observation(observation_id)  # raises when there is none
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
-            return Changes(reviews=(Review(observation_id, verdict, actor, note),))
+            copies = twins_of(state, known, row)[0] if visible(row, state) else ()
+            also = f"{note} (trùng với {observation_id})".strip()
+            return Changes(
+                reviews=(
+                    Review(observation_id, verdict, actor, note),
+                    *(Review(name, verdict, actor, also) for name in copies),
+                )
+            )
 
         return self._must(self._ledger.append("review", actor, note or verdict.value, change))
 
@@ -329,14 +338,7 @@ class PriceReleases:
             found.append("không có giá nào")
         if rules.as_of > today:
             found.append("ngày tính ở tương lai")
-        # The age counts to the day of the decision, whatever day the release was built for.
-        old = [
-            row.id
-            for row in rows
-            if rules.max_age_days is not None and age_days(row, today) > rules.max_age_days
-        ]
-        if old:
-            found.append(f"có quan sát đã quá thời hạn tính đến hôm nay: {', '.join(old[:5])}")
+        found += _aged(release, rows, today)
         if not self.reproduces(release.id):
             found.append("lập lại không cho cùng nội dung")
         return found
@@ -362,9 +364,9 @@ class PriceReleases:
     def active(self) -> InForce:
         """The latest published release that was not revoked, unless it may no longer be used.
 
-        Without the right to use one of its sources it is out of force at once. One that comes
-        back after a revocation must be free of every known problem, because nobody looked at it
-        again.
+        Without the right to use one of its sources it is out of force at once. Other problems,
+        its age included, are reported and left to the owner. One that comes back after a
+        revocation must be free of all of them, because nobody looked at it again.
         """
         state = self._ledger.state()
         published = _published(state)
@@ -372,7 +374,7 @@ class PriceReleases:
             return InForce(None, None, ())
         name = published[-1]
         release, rows = self._ledger.release(name), self._ledger.evidence_of(name)
-        problems = tuple(_standing(release, rows, state))
+        problems = (*_standing(release, rows, state), *_aged(release, rows, self._today()))
         last = next(
             d.release_id
             for _, d in reversed(state.release_decisions)
@@ -397,6 +399,10 @@ class PriceReleases:
         if not self.reproduces(release_id):
             raise ConflictError("bản giá không lập lại được nên không khóa được")
         text = json.dumps(wanted, ensure_ascii=False, sort_keys=True)
+        try:
+            text.encode()
+        except UnicodeEncodeError as error:  # half a character, written as \ud800
+            raise ValidationError("metrics", "có ký tự hỏng") from error
         name = f"lock-{fingerprint([release.content_hash, text])[:10]}"
         lock = VerificationLock(
             name, release_id, release.content_hash, release.dataset_hash, text, self._today()
@@ -450,6 +456,15 @@ class PriceReleases:
 def _closed_sources(release: Release, rows: Iterable[Observation], now: LedgerState) -> list[str]:
     sources = {row.source_id for row in rows}
     return sorted(s for s in sources if not rights_allow(s, now, release.rules))
+
+
+def _aged(release: Release, rows: Iterable[Observation], today: str) -> list[str]:
+    """The age counts to today, whatever day the release was built for."""
+    limit = release.rules.max_age_days
+    old = [row.id for row in rows if limit is not None and age_days(row, today) > limit]
+    if not old:
+        return []
+    return [f"có quan sát đã quá thời hạn tính đến hôm nay: {', '.join(old[:5])}"]
 
 
 def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -> list[str]:

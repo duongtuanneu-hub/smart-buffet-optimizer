@@ -75,6 +75,14 @@ class ImportReport:
         return [issue for issue in self.issues if issue.level is Level.ERROR]
 
 
+@dataclass(frozen=True)
+class Corrected:
+    event: int
+    copies: tuple[str, ...] = ()  # the same record under other identifiers, withdrawn as well
+    alike: tuple[str, ...] = ()  # the same price, read differently: somebody has to look
+    hidden: bool = False  # a verification price: nothing is said about others like it
+
+
 class PriceImporter:
     def __init__(self, ledger: PriceLedgerRepository, today: Callable[[], str]) -> None:
         self._ledger = ledger
@@ -98,10 +106,11 @@ class PriceImporter:
 
     def correct(
         self, observation_id: str, replacement: Observation | None, reason: str, actor: str
-    ) -> int:
+    ) -> Corrected:
         """The old row stays and keeps its place in older releases."""
         if not reason.strip():
             raise ValidationError("reason", "cần ghi lý do")
+        done: list[Corrected] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
             old = known.stored(observation_id)
@@ -110,10 +119,11 @@ class PriceImporter:
             if observation_id in state.corrections:
                 raise ConflictError("quan sát này đã được đính chính, hãy sửa bản thay thế")
             # Copies of the same record are just as wrong, and one of them would count instead.
+            shown = visible(old, state)
+            same, alike = twins_of(state, known, old) if shown else ((), ())
+            done.append(Corrected(0, same, alike, not shown))
             copies = tuple(
-                Correction(twin, None, f"{reason} (trùng với {observation_id})")
-                for twin in known.with_duplicate_key(old.duplicate_key)
-                if twin != observation_id and twin not in state.corrections
+                Correction(twin, None, f"{reason} (trùng với {observation_id})") for twin in same
             )
             if replacement is None:
                 return Changes(corrections=(Correction(observation_id, None, reason), *copies))
@@ -137,7 +147,7 @@ class PriceImporter:
 
         event = self._ledger.append("correction", actor, reason, change)
         assert event is not None
-        return event
+        return replace(done[-1], event=event)
 
     # -- One batch -----------------------------------------------------------------------------
 
@@ -225,8 +235,8 @@ class PriceImporter:
             latest = state.latest_check(check.source_id)
             if check.source_id not in state.sources:
                 error("unknown_source", check.source_id, "nơi bán chưa được khai báo")
-            elif check.checked_date and not is_day(check.checked_date):
-                error("checked_date", check.source_id, "ngày kiểm tra không có thật")
+            elif not is_day(check.checked_date):  # without a day nobody knows which check is newer
+                error("checked_date", check.source_id, "cần ngày kiểm tra có thật")
             elif check.checked_date > self._today():
                 error("checked_date", check.source_id, "ngày kiểm tra ở tương lai")
             elif found.get(check.source_id, check) != check:
@@ -303,6 +313,7 @@ class PriceImporter:
     ) -> tuple[Observation, ...]:
         today, found = self._today(), dict[str, Observation]()
         keys: dict[str, tuple[str, ...]] = {}
+        moved: dict[str, str] = {}
         for row in batch.observations:
             try:
                 _refuse_unknown(state, row)
@@ -330,11 +341,26 @@ class PriceImporter:
             ):
                 error("closed_set", row.id, "tập kiểm chứng cũ đã xem giá, không nhận thêm giá")
             row = replace(row, role=role)
+            if role is Role.CALIBRATION:
+                if row.source_id not in moved:
+                    moved[row.source_id] = known.last_verification_day(row.source_id)
+                if row.observed_date <= moved[row.source_id]:
+                    # Under a new identifier an old verification price would become calibration.
+                    # Refused by its day alone, which says nothing about the hidden prices.
+                    message = (
+                        "nơi bán từng ở tập kiểm chứng; chỉ nhận giá đọc sau ngày "
+                        f"{moved[row.source_id]}"
+                    )
+                    error("moved_role", row.id, message)
+                    continue
             if visible(row, state):
                 key = row.duplicate_key
-                twins = (*keys.get(key, ()), *known.with_duplicate_key(key))
-                if twins and all(twin in state.corrections for twin in twins):
-                    error("withdrawn", row.id, f"trùng với {twins[0]}, đã bị đính chính hoặc rút")
+                stored = known.with_duplicate_key(key)
+                twins = (*keys.get(key, ()), *stored)
+                same = [t for t in stored if (r := known.stored(t)) and r.says_the_same(row)]
+                if same and all(state.rejected(twin) for twin in same):
+                    message = f"trùng với {same[0]}, đã bị đính chính, rút hoặc thấy không khớp"
+                    error("withdrawn", row.id, message)
                 elif twins:
                     message = f"trùng với {twins[0]}; vẫn lưu, chỉ tính một lần"
                     report.issues.append(Issue(Level.WARNING, "duplicate", row.id, message))
@@ -344,6 +370,18 @@ class PriceImporter:
             report.issues += record_issues(row, spec, today, state.sources[row.source_id].host)
         report.issues += set_issues(found.values(), state)
         return tuple(found.values())
+
+
+def twins_of(
+    state: LedgerState, known: KnownObservations, row: Observation
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Other rows of the same price that still stand: the same record, and those read otherwise."""
+    same, alike = list[str](), list[str]()
+    for name in known.with_duplicate_key(row.duplicate_key):
+        twin = known.stored(name)
+        if twin and name != row.id and name not in state.corrections:
+            (same if row.says_the_same(twin) else alike).append(name)
+    return tuple(same), tuple(alike)
 
 
 def _refuse_unknown(state: LedgerState, row: Observation) -> None:

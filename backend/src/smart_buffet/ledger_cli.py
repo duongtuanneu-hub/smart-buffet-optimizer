@@ -53,9 +53,14 @@ def default_ledger() -> Path:
 
 
 def _say(text: str = "", file: TextIO | None = None) -> None:
-    """What a file or an old ledger holds may not steer the terminal, so it is spelled out."""
-    safe = "".join(c if c.isprintable() or c in " \n\u00a0" else ascii(c)[1:-1] for c in text)
-    print(safe, file=file)
+    """One line. What a file or an old ledger holds may not steer the terminal or look like a line
+    of its own, so it is spelled out; only a blank line in front is meant."""
+    if text.startswith("\n"):
+        print(file=file)
+        text = text[1:]
+    print(
+        "".join(c if c.isprintable() or c == "\u00a0" else ascii(c)[1:-1] for c in text), file=file
+    )
 
 
 def _today() -> str:
@@ -255,10 +260,14 @@ class _Commands:
         o, ledger = self._options, self._ledger()
         state = ledger.state()
         new = read_one_observation(o.file, state.specs, state.ingredients) if o.file else None
-        PriceImporter(ledger, _today).correct(o.observation, new, o.reason, o.actor)
-        more = len(ledger.state().corrections) - len(state.corrections) - 1
-        copies = f" {more} dòng trùng hệt cũng được rút." if more > 0 else ""
-        _say(f"Đã ghi. Dòng cũ vẫn còn trong lịch sử nhưng không được tính nữa.{copies}")
+        done = PriceImporter(ledger, _today).correct(o.observation, new, o.reason, o.actor)
+        _say("Đã ghi. Dòng cũ vẫn còn trong lịch sử nhưng không được tính nữa.")
+        if done.hidden:  # said of every hidden price, so it gives nothing away
+            _say("Giá kiểm chứng chưa mở: nếu có dòng trùng thì chúng không được rút theo.")
+        if done.copies:
+            _say(f"Cũng rút dòng giống hệt: {', '.join(done.copies)}")
+        if done.alike:
+            _say(f"Còn tính dòng cùng giá nhưng ghi khác, hãy xem lại: {', '.join(done.alike)}")
         return 0
 
     # -- Releases ------------------------------------------------------------------------------
@@ -391,7 +400,8 @@ def _print_issues(issues: Sequence[Issue]) -> None:
 
 
 def _print_release(release: Release) -> None:
-    _say(f"{release.id}\nNội dung {release.content_hash[:10]}, dữ liệu {release.dataset_hash[:10]}")
+    _say(release.id)
+    _say(f"Nội dung {release.content_hash[:10]}, dữ liệu {release.dataset_hash[:10]}")
     for p in release.prices:
         size = f"{p.groups} chủ, {p.confirmed_groups} xác nhận, {p.observations} quan sát"
         _say(f"  {p.spec_id:<8} {_money(p.price_per_kg):>10}  {size}  {p.note}".rstrip())

@@ -371,7 +371,7 @@ def _checks(
                 row["robots_detail"],
                 row["terms_url"],
                 row["terms_summary"],
-                _day(row, "checked_date"),
+                _text(row, "checked_date") and _day(row, "checked_date"),
             )
         except ValidationError as problem:
             reader.error(problem.field, f"{where} {source}", problem.message)

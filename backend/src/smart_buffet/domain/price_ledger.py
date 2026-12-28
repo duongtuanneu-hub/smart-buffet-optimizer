@@ -269,9 +269,17 @@ class Observation:
         paid = f"{self.price:.12g} {self.currency} / {self.quantity:.12g} {self.unit}"
         text = f"{paid} × {factor:g} = {amount:.0f} VND/kg"
         if self.piece_g_low and self.piece_g_high:
-            # Sold by the piece: the weight above is an average of what the page prints.
-            text += f" (bán theo con, mỗi con {self.piece_g_low:.12g}-{self.piece_g_high:.12g} g)"
+            # Sold by the piece: whoever read the page worked out the weight, it is not printed.
+            text += (
+                f" (bán theo con, mỗi con {self.piece_g_low:.12g}-{self.piece_g_high:.12g} g;"
+                " khối lượng tính khi đọc, trang không ghi)"
+            )
         return text
+
+    def says_the_same(self, other: Observation) -> bool:
+        """One record under two identifiers. Stricter than a shared `duplicate_key`, which two
+        readings of one price can have although one of them got the species wrong."""
+        return self == replace(other, id=self.id, role=self.role, comment=self.comment)
 
     @property
     def page_host(self) -> str:

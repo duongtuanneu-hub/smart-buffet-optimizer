@@ -95,7 +95,7 @@ CREATE TABLE rights_checks (
     robots_detail TEXT NOT NULL,
     terms_url TEXT NOT NULL,
     terms_summary TEXT NOT NULL,
-    checked_date TEXT NOT NULL CHECK (checked_date = '' OR checked_date IS date(checked_date)),
+    checked_date TEXT NOT NULL CHECK (checked_date IS date(checked_date)),
     content_hash TEXT NOT NULL,
     event_id INTEGER NOT NULL REFERENCES ledger_events (id),
     PRIMARY KEY (source_id, event_id)

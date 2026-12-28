@@ -13,7 +13,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
+from smart_buffet.domain.errors import (
+    ConflictError,
+    NotFoundError,
+    SmartBuffetError,
+    StorageError,
+)
 from smart_buffet.infrastructure.ledger_migrations import __name__ as MIGRATIONS
 from smart_buffet.infrastructure.migrations import load_migrations
 from smart_buffet.infrastructure.sqlite import _storage_errors
@@ -26,6 +31,7 @@ from smart_buffet.infrastructure.sqlite_ledger import (
 
 # What SQLite says of a file it can open but not make sense of. A locked one is not broken.
 _BROKEN = (sqlite3.SQLITE_ERROR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
+_HEADER = b"SQLite format 3\0"
 
 
 @dataclass(frozen=True)
@@ -110,14 +116,27 @@ def restore(backup: Path, ledger: Path, *, replace: bool, safety_folder: Path) -
             raise ConflictError("đã có sổ giá ở đây; thêm --replace để thay sau khi giữ lại nó")
         if _is_damaged(ledger):
             kept, existed = _move_aside(ledger), False
-    SqlitePriceLedger.create(ledger)
-    copy = _replace_contents(ledger, backup, safety_folder if existed else None)
-    SqlitePriceLedger.open(ledger)
+    try:
+        SqlitePriceLedger.create(ledger)
+        copy = _replace_contents(ledger, backup, safety_folder if existed else None)
+        SqlitePriceLedger.open(ledger)
+    except SmartBuffetError as error:
+        if kept is None:
+            raise
+        raise StorageError(f"{error}; chưa khôi phục được, sổ cũ đã dời sang {kept}") from error
     return copy or kept
 
 
 def _is_damaged(ledger: Path) -> bool:
-    """Refuses a file that belongs to another program."""
+    """Refuses a file that belongs to another program or to a newer version of this one."""
+    if ledger.suffix != ".sqlite3":  # with that name, a broken beginning is a broken ledger
+        try:
+            with ledger.open("rb") as file:
+                start = file.read(len(_HEADER))
+        except OSError as error:
+            raise StorageError("không đọc được file ở đây") from error
+        if start not in (_HEADER, b""):
+            raise ConflictError("file ở đây không phải sổ giá, nên không thay")
     with _storage_errors():
         # Not read-only: after a crash SQLite first has to bring the side files in order.
         connection = sqlite3.connect(
@@ -129,6 +148,9 @@ def _is_damaged(ledger: Path) -> bool:
             filled = connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
             if owner != APPLICATION_ID and (owner or filled):
                 raise ConflictError("file ở đây không phải sổ giá, nên không thay")
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            if version > len(load_migrations(MIGRATIONS)):
+                raise ConflictError("sổ ở đây do phiên bản mới hơn tạo, nên không thay")
             return bool(filled) and bool(damage(connection))
         except sqlite3.DatabaseError as error:
             if getattr(error, "sqlite_errorcode", 0) & 0xFF not in _BROKEN:
@@ -146,7 +168,9 @@ def _move_aside(ledger: Path) -> Path:
         for end in ("-wal", "-shm"):
             side = ledger.with_name(ledger.name + end)
             if side.exists():
+                side.chmod(0o600)
                 side.rename(target.with_name(target.name + end))
+        ledger.chmod(0o600)
         ledger.rename(target)
     except OSError as error:
         raise StorageError("không dời được sổ hỏng sang chỗ khác") from error
