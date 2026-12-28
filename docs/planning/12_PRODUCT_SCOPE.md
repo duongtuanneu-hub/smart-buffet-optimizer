@@ -18,7 +18,7 @@ Ngày 2026-12-23. **Đây là phạm vi hiện hành**, thay cho [planning/11](1
 | Phân tích | So sánh hai hạng vé cùng một hồ sơ | C8 | D-34 |
 | Phân tích | Câu hỏi ưu tiên cần hỏi nhà hàng | I5 | D-35 |
 
-**Chưa chốt:** frontend được phép phát triển (D-28), nhưng framework và mức độ trong MVP chờ P-28.
+**Frontend:** được phép phát triển (D-28), công nghệ chốt ở D-61, hướng thị giác ở D-62.
 
 - Từ điển món (C4), giá trị tham chiếu (C5) và hồ sơ dị ứng (C6) là phần lõi mà các tính năng trên cần. Đây là suy luận của AI từ D-05, D-15, D-16.
 - Slider sở thích (tài liệu cũ gọi là "thanh trượt") khác slider sức ăn. Nó vẫn trong phạm vi, được phép cắt nếu cần (D-24), chờ P-31.

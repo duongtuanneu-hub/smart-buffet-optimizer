@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import HTMLResponse
 
 from smart_buffet import __version__
-from smart_buffet.api import errors
+from smart_buffet.api import errors, website
 from smart_buffet.api.dependencies import Restaurants
 from smart_buffet.api.guard import RequestGuard
 from smart_buffet.api.routes import calculations, previews, restaurants
@@ -42,8 +42,13 @@ Vé buffet này có đáng với bạn không, trước khi mua?
 """
 
 # The page at /docs shares its origin with the API, so it could read whatever is typed there. One
-# exact version, which the CDN never changes, and no connection to anywhere but this server.
+# exact version, checked by the browser against its hash, and no connection to anywhere but this
+# server. A new version needs new hashes: https://data.jsdelivr.com/v1/packages/npm/swagger-ui-dist@…
 SWAGGER = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui"
+SWAGGER_HASHES = {
+    f"{SWAGGER}-bundle.js": "sha256-wuSp7wgUSDn/R8FCAgY+z+TlnnCk5xVKJr1Q2IDIi6E=",
+    f"{SWAGGER}.css": "sha256-QBcPDuhZ0X+SExunBzKaiKBw5PZodNETZemnfSMvYRc=",
+}
 DOCS_POLICY = (
     f"default-src 'none'; script-src 'unsafe-inline' {SWAGGER}-bundle.js; "
     f"style-src 'unsafe-inline' {SWAGGER}.css; img-src data:; connect-src 'self'; "
@@ -86,8 +91,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             swagger_css_url=f"{SWAGGER}.css",
             swagger_favicon_url="data:,",
         )
-        page.headers["Content-Security-Policy"] = DOCS_POLICY
-        return page
+        html = bytes(page.body).decode()
+        for address, digest in SWAGGER_HASHES.items():
+            html = html.replace(
+                f'"{address}"', f'"{address}" integrity="{digest}" crossorigin="anonymous"'
+            )
+        return HTMLResponse(html, headers={"Content-Security-Policy": DOCS_POLICY})
 
     errors.install(app)
     app.add_middleware(RequestGuard, max_body_bytes=MAX_BODY_BYTES)
@@ -98,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         calculations.router,
     ):
         app.include_router(router, prefix="/api/v1")
+    website.install(app)
     return app
 
 

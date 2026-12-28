@@ -23,7 +23,7 @@ version = { attr = "smart_buffet.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-smart_buffet = ["data/*.json", "infrastructure/migrations/*.sql", "py.typed"]
+smart_buffet = ["data/*.json", "infrastructure/migrations/*.sql", "py.typed", "web/**/*"]
 
 [tool.ruff]
 line-length = 100

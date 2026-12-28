@@ -218,6 +218,8 @@ class Concurrency(DatabaseCase):
 
     def test_opening_again_keeps_the_lock_of_a_running_write(self):
         self.open()
+        # In WAL mode the lock is in the "-shm" file, so closing the database file proves nothing.
+        self.sql("PRAGMA journal_mode = DELETE")
         attempt = (
             "import sqlite3, sys;"
             "sqlite3.connect(sys.argv[1], timeout=0, isolation_level=None).execute('BEGIN IMMEDIATE')"

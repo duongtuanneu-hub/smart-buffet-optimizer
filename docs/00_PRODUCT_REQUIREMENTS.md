@@ -1,6 +1,6 @@
 # 00 — Product Requirements
 
-Cập nhật: 2026-12-24. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
+Cập nhật: 2026-12-28. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
 
 Cột "Trạng thái" nói về quyết định của PO, không nói đã lập trình hay chưa. Phần đã lập trình nằm ở [PROGRESS](../PROGRESS.md).
 
@@ -72,7 +72,7 @@ Một người có thể thuộc nhiều nhóm. Tài khoản và phân quyền n
 | FR-15 | Phân tích độ nhạy giá | Confirmed | D-21 | – |
 | FR-16 | Giải thích kết quả | Confirmed | D-21 | – |
 | FR-17 | Có sức ăn mặc định, tùy chỉnh được và ghi rõ là giả định | Confirmed | D-18 | – |
-| FR-18 | Slider sức ăn tương tác; thay đổi thì kết quả phân tích được cập nhật | Confirmed, chờ chi tiết | D-32 | P-28 |
+| FR-18 | Slider sức ăn tương tác; thay đổi thì kết quả phân tích được cập nhật | Confirmed | D-32, D-61 | – |
 | FR-19 | So sánh hai hạng vé theo cùng một hồ sơ người dùng | Confirmed, chờ chi tiết | D-34 | P-35 |
 | FR-20 | Gợi ý câu hỏi cần xác minh với nhà hàng, ưu tiên theo mức ảnh hưởng tới quyết định mua vé. Phân tích từng món chưa xác minh dị ứng; mặc định hiện một câu quan trọng nhất; tính lại thứ tự sau mỗi câu trả lời | Confirmed, chờ chi tiết | D-35, D-51 | P-33 |
 
@@ -94,7 +94,7 @@ Các mục "Định hướng" chưa có ngưỡng đo. Ngưỡng chỉ được 
 | :--- | :--- | :--- | :--- |
 | NFR-01 | Accuracy: con số có nguồn; thiếu dữ liệu thì nói thiếu | Confirmed phần nguồn; phần còn lại là định hướng | D-05; Vision |
 | NFR-02 | Explainability: người dùng hiểu vì sao có kết luận | Định hướng | Vision; tính năng tương ứng là FR-16 |
-| NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework và mức độ từng hạng mục chờ P-28. Cách làm design system đã chốt | D-38, D-40; Vision; D-28 |
+| NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework đã chốt (D-61). Cách làm design system đã chốt | D-28, D-38, D-40, D-61, D-62; Vision |
 | NFR-04 | Maintainability, scalability: thêm nhà hàng, nguồn dữ liệu và tính năng mà không viết lại lõi | Định hướng | Vision |
 | NFR-08 | Premium Minimalism: tối giản giao diện, thao tác, nội dung; progressive disclosure; không hy sinh accessibility, tính minh bạch và an toàn dị ứng | Confirmed | D-52 |
 | NFR-05 | Resilience: chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng | Định hướng | Vision; CLAUDE mục 7 |
@@ -150,8 +150,7 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 
 | Chủ đề | Mục chờ | Yêu cầu liên quan |
 | :--- | :--- | :--- |
-| Framework và mức độ frontend trong MVP | P-28 | FR-18, NFR-03 |
-| Hướng thiết kế hình ảnh; mức dùng ảnh món và landing page (nguồn ảnh đã chốt ở D-45) | P-37, P-39 | NFR-03 |
+| Mức dùng ảnh món và landing page (nguồn ảnh đã chốt ở D-45, hướng thiết kế ở D-62) | P-39 | NFR-03 |
 | Slider **sở thích**, khác slider sức ăn; còn trong phạm vi, được phép cắt nếu cần (D-24) | P-31 | FR-12 |
 | Tham số thuật toán | P-10 | FR-12 |
 | Quy tắc kết luận và nhãn "sát ngưỡng" | P-17 | OBJ-03, FR-13 |
