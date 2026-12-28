@@ -44,7 +44,7 @@ Cập nhật: 2026-12-28
 
 **Test:** lõi (PR #16) 112 test PASS tại `88deabc` trên Python 3.11 và 3.14. Backend (PR #18) 200 test PASS tại `158ccc1` trên Python 3.11 đến 3.14, kèm demo, server thật, `/docs`, lint, kiểu dữ liệu và lỗ hổng thư viện: [CI run 51756535867](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/51756535867).
 
-**Test giao diện:** CI run [52213425902](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52213425902) trên `dabf0aa`: hợp đồng API, kiểu dữ liệu, lint, unit test, `npm audit`, license, trình duyệt ở hai cỡ màn hình, và cài đặt trên Mac.
+**Test giao diện:** CI run [52214251298](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52214251298) trên `65e42ab` PASS: hợp đồng API, kiểu dữ liệu, lint, 23 unit test, `npm audit`, license, 64 ca trình duyệt ở hai cỡ màn hình, và cài đặt trên Mac (job Mac phải chạy lại một lần vì GitHub hết máy).
 
 **Lần chạy FAIL của giao diện:** run `52211155113` trên `fed057f` FAIL lint và 48 ca trình duyệt, phần lớn vì một liên kết bỏ qua không có đích; có lỗi thật là hộp thoại không trả lại focus. Run `52212282167` FAIL kiểm tra hợp đồng (thứ tự khóa) và `npm audit` (5 lỗ hổng ở công cụ test, đã nâng phiên bản). Run `52212572853` FAIL vì lock file chưa cập nhật.
 
