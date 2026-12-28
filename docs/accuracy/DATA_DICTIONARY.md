@@ -50,3 +50,27 @@ Ba file trong [data/](data/), UTF-8, ngăn bằng dấu phẩy. Chỉ ghi số l
 ## buffet_facts.csv
 
 `fact_id`, `restaurant`, `city`, `fact_type`, `value`, `unit`, `source_url`, `source_date`, `observed_date`, `evidence_level`, `note`. Ghi chú `BÊN THỨ BA` nghĩa là số không đọc trên trang của nhà hàng. Không ghi giá vốn của nhà hàng.
+
+## v2/
+
+| File | Nội dung |
+| :--- | :--- |
+| `price_evidence.csv` | 147 dòng cũ sau khi đọc lại nguồn, tập hiệu chỉnh |
+| `price_verification.csv` | Dòng `PV###` từ nơi bán mới, tập kiểm chứng. Không dùng để lập giá |
+| `source_rights.csv` | Quyền dùng của từng nơi bán; `use` = `no` thì mọi dòng của nơi đó bị loại |
+| `price_reference_v2.csv` | Bộ giá V2, do `accuracy.price_set build` tạo. Không sửa tay |
+
+Hai file giá dùng chung cột. Các cột khác với `price_observations.csv`:
+
+| Cột | Ý nghĩa và giá trị |
+| :--- | :--- |
+| `status` | `match`, `price_changed`, `contradictory`, `page_gone`, `blocked`, `different_product`, `not_read_rights`; `read` cho dòng mới |
+| `product_name`, `price_quote` | Trích ngắn từ trang |
+| `size_low`, `size_high`, `size_unit` | Khoảng cỡ trên trang: `con_per_kg` hoặc `g_each`. Trống nếu trang không ghi đủ hai cận |
+| `type_ok` | `no` khi khác loại; lý do ở `comment` |
+| `unit_explicit` | `no` khi trang không in đơn vị của giá |
+| `piece_g_low`, `piece_g_high` | Khối lượng một con hoặc một miếng, khi giá tính theo con |
+| `several_prices_unclear` | `yes` khi nhiều giá mà không rõ giá nào cho quy cách nào |
+| `form` | Chỉ ghi điều trang nói; không suy ra "sống" |
+
+`portion_evidence.csv` (mã `BP###`): khối lượng một con, một người hoặc một phần; `what_is_measured` cho biết là đại lượng nào.

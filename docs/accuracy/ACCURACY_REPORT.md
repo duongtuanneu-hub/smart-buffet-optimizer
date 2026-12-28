@@ -71,7 +71,7 @@ Chưa tham số nào bị đổi. Đây là đề xuất, không phải quyết 
 
 | Mục | Evidence | Đề xuất |
 | :--- | :--- | :--- |
-| P-27, bộ giá | 2 trên 28 món đủ chuẩn VERIFIED; giá lệch khoảng +19% | Không dùng bộ mẫu cho sản phẩm thật. Lập bộ giá mới theo trung vị nơi bán, mỗi món ghi rõ cỡ và dạng hàng. Dùng tập kiểm để lập giá thì phải thu tập kiểm mới |
+| P-27, bộ giá (đã có [kết quả V2](PRICE_V2_REPORT.md)) | 2 trên 28 món đủ chuẩn VERIFIED; giá lệch khoảng +19% | Không dùng bộ mẫu cho sản phẩm thật. Lập bộ giá mới theo trung vị nơi bán, mỗi món ghi rõ cỡ và dạng hàng. Dùng tập kiểm để lập giá thì phải thu tập kiểm mới |
 | P-10, thuật toán | Bộ giải tối ưu với tham số hiện tại. Không có dữ liệu nào nói về trần nhóm 250 g, hệ số 0,6 và 0,8, hay sàn rau 80 g | Giữ tạm. Chỉ chốt sau khi có nhật ký bữa ăn thật |
 | P-17, quy tắc kết luận | Khoảng giá chứa 28 trên 33 cặp, là evidence yếu; không có dữ liệu cho hệ số khối lượng và tỷ lệ ăn được | Tạm giữ khoảng 0,65 đến 1,5 cho tới khi có bộ giá mới. Chưa có cơ sở để đổi ngưỡng 5%, 70% và 80% |
 

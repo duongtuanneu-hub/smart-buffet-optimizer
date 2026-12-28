@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-28
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được, tất cả chờ PO review.
-**Trạng thái:** sáu PR xếp chồng, chưa PR nào merge. Prototype đã đóng băng (D-47).
+**Trạng thái:** bảy PR xếp chồng, chưa PR nào merge. Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -36,6 +36,7 @@ Cập nhật: 2026-12-28
 | Tốc độ với thực đơn lớn | Xong, số đo ở [backend/README.md](backend/README.md) |
 | Nhập, sửa và xóa giá chế biến sẵn; sửa giá không làm mất nguồn | Xong, có test |
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
+| Bộ giá V2 và tập kiểm chứng mới (D-65), Issue #25 | Xong bản đầu. WAPE 34,0% (V1) và 26,1% (V2), **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |
 | Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 19%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
 | Cài và chạy bằng một lệnh trên Mac | Xong, chạy trong CI trên macOS không có Node |
@@ -54,7 +55,7 @@ Cập nhật: 2026-12-28
 
 **Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, năm lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. Review lại bản sửa trên `99e485b` không thấy kết luận sai, có thêm một lỗi vừa về khóa database, đã sửa ở `efc5388`; bản sửa này có test nhưng chưa được review lại.
 
-**NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên chính máy PO.
+**NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên máy khác. PO báo website đã chạy trên máy Mac của PO (2026-12-28).
 
 ## Checkpoint Phase 2B
 
@@ -96,8 +97,8 @@ Cập nhật: 2026-12-28
 
 ## Việc tiếp theo
 
-1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
-2. PO xem đề xuất cho P-10, P-17, P-27 ở [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md) và bắt đầu đo thực địa.
+1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23, rồi PR của Issue #25. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
+2. PO trả lời bốn đề xuất ở [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 

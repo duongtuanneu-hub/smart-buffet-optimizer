@@ -94,3 +94,10 @@ Ghi thêm cùng ngày, sau khi V2 đã commit (`db830f8`) và **trước khi in 
 6. Ngao cỡ lớn (SEA10) không ghi loài ở mục 3, nên giữ đúng chữ: tính mọi loài đạt cỡ. Tập hiệu chỉnh là ngao sần, tập kiểm chứng là ngao hai cồi và ngao tím, nên món này so khác loài.
 7. Nhiều trang không ghi "sống". Các dòng đó bị loại ở kết quả chính; thêm một phân tích phụ có tính chúng.
 8. Cá ngừ ghi "cắt lát (sashimi)", cấp đông, được tính là dạng đã cắt, giống khối saku đông lạnh ở tập hiệu chỉnh.
+
+Sau khi đã thấy kết quả:
+
+9. Reviewer độc lập phát hiện phân tích phụ nhận cả dòng phạm thêm quy tắc khác. Đã sửa; kết quả chính không đổi. Trước khi sửa, hai phép "không ghi dạng hàng" và "đơn vị hoặc nhiều giá" in ra V1/V2 là 37,6/29,1% và 41,7/33,0%.
+10. Thêm hai phép đo ngoài quy trình: mức lệch giữa các nơi bán, và bỏ hai dòng tranh cãi PV001, PV097. Hai dòng này vẫn ở kết quả chính.
+11. Hàu bán theo con được đổi theo điểm giữa của số con/kg, không phải của khối lượng. Tính theo khối lượng thì giá hàu V2 là 94.000 thay vì 96.000.
+12. Quy cách ở mục 3 không nói rõ trang phải ghi "cắt lát" với ba chỉ bò, nên mã nhận cả dòng không ghi; giới hạn 40 con/kg của nghêu chưa được mã kiểm tra, hiện không dòng nào bị ảnh hưởng.
