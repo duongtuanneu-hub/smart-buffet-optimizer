@@ -10,34 +10,39 @@ Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
-## Trạng thái của nhánh này
+## Trạng thái
 
-| Mục | Giá trị |
-| :--- | :--- |
-| Branch | `feature/21-web-frontend`, Issue [#21](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/21), PR [#23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23). Đã chứa cả nhánh của #22 và #24 |
-| Thứ tự merge | #14 → #16 → #18 → #22 → #24 → #23 → #26, dùng **merge commit**. Cách kiểm tra sau mỗi lần: `HANDOVER.md` ở nhánh của #26 |
-| File của PO | `SBO_VISUAL_REVIEW.zip`: không commit, không xóa |
+6 trên 7 PR đã merge vào `main` (`f20457b`, CI PASS): #14, #16, #18, #22, #24, #23. Còn PR [#26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26), nhánh `feature/25-price-reference-v2`, base `main`, chờ PO.
+
+- Dữ liệu: app dùng V1 (demo, D-68). V2.1 là ứng viên, chưa đạt mục tiêu (D-69); merge #26 không đổi giá trong app. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md).
+- `SBO_VISUAL_REVIEW.zip` là file của PO: không commit, không xóa.
+
+## Merge PR #26
+
+1. Chỉ merge khi head đúng SHA đã nghiệm thu, CI xanh, GitHub báo không xung đột. Dùng **merge commit**.
+2. Sau đó `git fetch origin && git diff --stat origin/main origin/feature/25-price-reference-v2` không được in gì.
+3. `git grep -c -E "haisantrungnam|gofood" origin/main -- '*.csv'` chỉ được in `source_rights.csv` (bảng quyền, không có giá).
+4. Đợi CI trên `main` xanh.
 
 ## Việc tiếp theo
 
-1. PO review và merge theo thứ tự trên.
-2. PO xem đề xuất P-10, P-17, P-27 ở [báo cáo accuracy](docs/accuracy/ACCURACY_REPORT.md), rồi đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md).
-3. Các lượt sửa tới `ac02f8d` đã được AI độc lập review; không còn lỗi nặng, ba điểm nhỏ được sửa ở commit mã cuối của nhánh (chưa review lại), một điểm còn mở: khóa `_OPENING` chưa có phép thử.
-4. Thống nhất quy tắc loại dòng giá, rồi lập bộ giá mới có ghi cỡ và dạng hàng.
-5. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses`; hash cho thư viện Python. Đã xong: hash của Swagger UI, ghim GitHub Actions theo SHA.
+1. PO nghiệm thu và merge #26.
+2. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
+3. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối báo cáo V2. V3 cần tập kiểm chứng mới.
+4. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses` (tra phiên bản bằng pip bị quy tắc chặn); hash cho thư viện Python; phép thử cho khóa `_OPENING` khi nhiều luồng cùng tạo file.
 
 ## Blocker
 
-- Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện và cài đặt chỉ được chạy trên GitHub Actions (B-04). PO báo website đã chạy trên máy Mac của mình.
-- Ảnh cho 18 món còn thiếu: cần ảnh đúng món và có license.
-- Đọc văn bản, URL và AI local: chờ P-11, P-12.
+- Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện chỉ được kiểm thử tự động trên GitHub Actions (B-04).
+- Lệnh shell có tên file `.py` hay bị chặn: đọc và sửa bằng công cụ file; bị chặn thì ghi BLOCKED, không đi đường khác.
+- Ảnh cho 18 món còn thiếu. Đọc văn bản, URL và AI local: chờ P-11, P-12.
 
 ## Đối chiếu khi tiếp quản
 
 ```bash
 git status --short && git branch --show-current && git log --oneline -8
 cd backend && .venv/bin/python -m unittest
-gh run list --branch feature/21-web-frontend --limit 4
+gh pr list
 ```
 
-Kết quả lệch với bảng trên thì tin Git và sửa lại file này.
+Kết quả lệch với phần trên thì tin Git và sửa lại file này.

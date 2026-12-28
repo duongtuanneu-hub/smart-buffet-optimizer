@@ -1,0 +1,26 @@
+version,ingredient_id,dish_id,dish_name,precooked,dish_kind_known,specification,states,price_per_kg,low,high,evidence,sellers,observations,cities,read_from,read_to,seller_groups,observation_ids
+v2.1-2026-12-28,SEA01,tom-su,Tôm sú nướng muối ớt,no,yes,"sống, nguyên con, 20-35 con/kg",song,550000,429000,650000,SUPPORTED,5,5,Hà Nội|TP.HCM|không rõ,2026-12-28,2026-12-28,24hseamart|camudo|daohaisan|haisan24h|haisanhoanggia,PC003|PC004|PH001|PH002|PH003
+v2.1-2026-12-28,SEA03,ghe,Ghẹ hấp sả,no,yes,"sống, 3-5 con/kg",song,665000,599000,799000,SUPPORTED,4,4,Hà Nội|TP.HCM|không rõ,2026-12-28,2026-12-28,camudo|daohaisan|haisan24h|haisanhoanggia,PC008|PH009|PH015|PH016
+v2.1-2026-12-28,SEA04,ghe,Ghẹ hấp sả,yes,yes,"hấp sẵn, nguyên con",che_bien_san,349000,349000,349000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC010
+v2.1-2026-12-28,SEA05,cua,Cua hấp bia,no,yes,"cua thịt, sống, 300-700 g/con",song,633000,550000,890000,SUPPORTED,4,4,Hà Nội|TP.HCM|không rõ,2026-12-28,2026-12-28,camudo|daohaisan|haisan24h|haisanhoanggia,PC013|PH019|PH023|PH024
+v2.1-2026-12-28,SEA06,cua,Cua hấp bia,yes,yes,"hấp sẵn, nguyên con",che_bien_san,269000,269000,269000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC014
+v2.1-2026-12-28,SEA07L,muc,Mực nướng sa tế,no,no,"mực ống lớn, đến 10 con/kg, nguyên con chưa làm sạch, ướp hoặc đông lạnh",dong_lanh|tuoi_mat,538000,350000,838950,SUPPORTED,3,3,Hà Nội|TP.HCM|không rõ,2026-12-28,2026-12-28,daohaisan|haisan24h|haisanhoanggia,PC018|PH045|PH047
+v2.1-2026-12-28,SEA07S,muc,Mực nướng sa tế,no,no,"mực ống nhỏ, từ 12 con/kg, nguyên con chưa làm sạch, ướp hoặc đông lạnh",dong_lanh,518000,518000,518000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC017
+v2.1-2026-12-28,SEA08,hau,Hàu nướng mỡ hành,no,yes,còn vỏ,UNKNOWN|song,96000,89000,108043,SUPPORTED,3,3,Hà Nội|TP.HCM|không rõ,2026-12-28,2026-12-28,daohaisan|haisanbiendong|haisanhoanggia,PC020|PC021|PH033
+v2.1-2026-12-28,SEA09,oc-huong,Ốc hương sốt trứng muối,no,yes,"sống, 40-70 con/kg",song,574000,549000,599000,WEAK,2,2,TP.HCM|không rõ,2026-12-28,2026-12-28,daohaisan|haisanhoanggia,PC023|PH037
+v2.1-2026-12-28,SEA10,ngao,Ngao hấp Thái,no,no,"ngao sần còn vỏ, 10-20 con/kg",UNKNOWN|song,299000,269000,329000,WEAK,2,2,Hà Nội|TP.HCM,2026-12-28,2026-12-28,haisanbiendong|haisanhoanggia,PC025|PH050
+v2.1-2026-12-28,SEA11,ngheu,Nghêu nướng phô mai,no,no,ngao trắng còn vỏ,song,89000,89000,89000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC026
+v2.1-2026-12-28,FIS01,ca-hoi,Sashimi cá hồi,no,yes,sashimi đã cắt lát,so_che,1290000,819000,1498333,SUPPORTED,3,5,Hà Nội|không rõ,2026-12-28,2026-12-28,daohaisan|haisanbiendong|homefarm,PC028|PC029|PC030|PH060|PH061
+v2.1-2026-12-28,FIS03,ca-ngu,Cá ngừ áp chảo,no,yes,sashimi đã cắt lát hoặc cắt khối,so_che,463000,463333,463333,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC036
+v2.1-2026-12-28,MEA01,ba-chi-bo,Ba chỉ bò nướng,no,yes,"cắt lát, nhập khẩu, không phải wagyu",so_che,365000,329000,394500,SUPPORTED,3,4,không rõ,2026-12-28,2026-12-28,homefarm|kingfoodmart|winmart,PC037|PC038|PC039|PH068
+v2.1-2026-12-28,MEA03,ba-chi-heo,Ba chỉ heo quay,no,yes,"tươi hoặc mát, trong nước",UNKNOWN,199000,155000,209000,SUPPORTED,3,3,Hà Nội|không rõ,2026-12-28,2026-12-28,cleverfood|coop|kingfoodmart,PC040|PH072|PH073
+v2.1-2026-12-28,MEA04,suon-heo,Sườn heo nướng mật ong,no,yes,"tươi hoặc mát, trong nước",UNKNOWN,223000,155000,281000,SUPPORTED,3,3,Hà Nội|không rõ,2026-12-28,2026-12-28,cleverfood|coop|kingfoodmart,PC044|PH074|PH075
+v2.1-2026-12-28,MEA05,uc-ga,Gà xiên nướng,no,yes,"phi lê, tươi hoặc mát, trong nước",so_che,96000,88000,103000,WEAK,2,4,không rõ,2026-12-28,2026-12-28,coop|kingfoodmart,PC047|PC048|PC049|PH076
+v2.1-2026-12-28,MEA06,canh-ga,Cánh gà chiên mắm,no,yes,"nguyên cánh, chưa chế biến",UNKNOWN,104000,99000,109800,WEAK,2,4,không rõ,2026-12-28,2026-12-28,coop|kingfoodmart,PC051|PC052|PC053|PH077
+v2.1-2026-12-28,VEG01,nam-kim-cham,Nấm kim châm nướng,no,yes,"tươi, không hữu cơ",,,,,NONE,0,0,,,,,
+v2.1-2026-12-28,VEG02,cai-thao,Cải thảo nhúng lẩu,no,yes,"tươi, không hữu cơ",,,,,NONE,0,0,,,,,
+v2.1-2026-12-28,VEG03,rau-muong,Rau muống xào tỏi,no,yes,"tươi, không hữu cơ",UNKNOWN,30000,30000,30000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,kingfoodmart,PC058
+v2.1-2026-12-28,STA02,ha-cao,Há cảo tôm,no,yes,"há cảo tôm, đông lạnh hoặc mát",dong_lanh,298000,298000,298000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,daohaisan,PC060
+v2.1-2026-12-28,DES01,banh-flan,Bánh flan,no,yes,thành phẩm,UNKNOWN,145000,145000,145000,SINGLE,1,1,không rõ,2026-12-28,2026-12-28,kingfoodmart,PC061
+v2.1-2026-12-28,DES02,dua-hau,Dưa hấu,no,yes,"nguyên quả, ruột đỏ",,,,,NONE,0,0,,,,,
+v2.1-2026-12-28,DES03,kem,Kem dừa,no,yes,hộp hoặc cây,,,,,NONE,0,0,,,,,

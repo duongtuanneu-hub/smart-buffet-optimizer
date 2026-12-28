@@ -2,10 +2,10 @@ name: Backend
 
 on:
   pull_request:
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -70,6 +70,8 @@ jobs:
           python-version: "3.13"
       - run: PYTHONPATH=src python -m accuracy.validate_data
       - run: PYTHONPATH=src python -m accuracy.run
+      - run: PYTHONPATH=src python -m accuracy.price_set check
+      - run: PYTHONPATH=src python -m accuracy.price_set compare
 
   quality:
     name: Lint, types and dependencies

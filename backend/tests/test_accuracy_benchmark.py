@@ -405,6 +405,23 @@ class SensitivityAndReport(unittest.TestCase):
         dish = menu_of("premium")[0][0]
         self.assertEqual(sensitivity.dearer(dish, 10).price.price_per_kg, 657800)
         self.assertAlmostEqual(sensitivity.heavier(dish, -30).portion_g, 26.6)
+        share = dish.edible_ratio
+        self.assertAlmostEqual(sensitivity.meatier(dish, -30).edible_ratio, share * 0.7)
+        self.assertLessEqual(
+            sensitivity.meatier(replace(dish, edible_ratio=0.9), 30).edible_ratio, 1
+        )
+
+    def test_a_yes_that_would_lose_money_is_counted(self):
+        case, _ = next(iter(algorithm.demo_cases()))
+        before = Evaluator().evaluate(case.dishes, 1000, case.profile)
+        after = replace(before, value=replace(before.value, base=999.0))
+        effect = sensitivity.Effect()
+        effect.add(-10, before, after)
+        effect.add(-10, before, before)
+        self.assertTrue(before.verdict.is_favourable)
+        report = effect.report()
+        self.assertEqual(report["favourable_trials"], 2)
+        self.assertEqual(report["favourable_but_below_ticket"], 1)
 
     def test_the_report_never_merges_the_parts(self):
         one_case, menus = list(algorithm.demo_cases())[:1], list(allergy.small_menus(1))

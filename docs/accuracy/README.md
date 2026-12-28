@@ -3,9 +3,12 @@
 | File | Nội dung |
 | :--- | :--- |
 | [ACCURACY_REPORT.md](ACCURACY_REPORT.md) | Kết quả, việc cần cải thiện, đề xuất chờ PO |
+| [PRICE_V2_REPORT.md](PRICE_V2_REPORT.md) | Bộ giá V2 so với V1 trên tập kiểm chứng mới |
+| [PRICE_V2_PROTOCOL.md](PRICE_V2_PROTOCOL.md) | Quy tắc chốt trước khi lập V2 |
+| [PORTION_YIELD_PLAN.md](PORTION_YIELD_PLAN.md) | Kiểm chứng khẩu phần và tỷ lệ ăn được miễn phí |
 | [DATA_AUDIT.md](DATA_AUDIT.md) | Chất lượng từng số của 28 món mẫu |
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Ý nghĩa từng cột của [data/](data/) |
-| [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật |
+| [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật, bằng hai file CSV |
 
 ```bash
 cd backend
@@ -13,6 +16,9 @@ export PYTHONPATH=src                       # không cần nếu đã cài gói
 python3 -m accuracy.validate_data           # kiểm tra file dữ liệu
 python3 -m accuracy.run                     # khoảng nửa phút
 python3 -m accuracy.run --thorough --seed 7 # khoảng ba phút, là số trong báo cáo
+python3 -m accuracy.price_set compare       # V1 và V2 trên tập kiểm chứng mới
+python3 -m accuracy.price_set check         # V2 có đúng là kết quả của dữ liệu không
+python3 -m accuracy.field check             # nhật ký bữa ăn thật, xem FIELD_PROTOCOL.md
 ```
 
 Cùng seed cho cùng kết quả. `accuracy.run` trả mã lỗi 1 khi engine lệch với đáp án đối chiếu; dữ liệu đầu vào kém thì chỉ báo, không trả lỗi.

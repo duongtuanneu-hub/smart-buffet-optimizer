@@ -38,7 +38,7 @@ Khi có mâu thuẫn, ưu tiên theo thứ tự:
 
 ## 4. Định hướng kỹ thuật và engineering standards
 
-- Backend: Python và FastAPI. Được phát triển frontend; framework và mức độ **chưa chốt** (P-28).
+- Backend: Python và FastAPI. Frontend: React, TypeScript strict, Vite, Tailwind CSS, shadcn/ui tùy biến; FastAPI phục vụ bản build tĩnh (D-61).
 - Được dùng thư viện open-source phù hợp. Kiểm tra license và mức độ bảo trì trước khi đề xuất.
 - AI chạy local. Không mặc định AI local chạy được trên free hosting (P-29).
 - Không chốt kiến trúc, database, thuật toán hay model AI khi PO chưa duyệt. Cấu trúc `main.py`, `schema.py`, `service/` trong tài liệu cũ chỉ là **đề xuất**, không ràng buộc P-09.
