@@ -163,9 +163,46 @@ class Editing(unittest.TestCase):
         dish = self.stored("ghe")
         self.assertIs(dish.price.provenance, Provenance.USER)
         self.assertIs(dish.portion_provenance, Provenance.USER)
-        self.assertIsNone(dish.precooked_price)
         status = dish.allergen_status(AllergenGroup.MOLLUSCS)
         self.assertIs(status, AllergenStatus.NOT_REPORTED)
+
+    def test_each_price_changes_alone_and_keeps_its_evidence(self):
+        before = self.stored("ghe")
+        self.editor.update_dish("mau", "ghe", DishChanges(price_per_kg=500_000))
+        after = self.stored("ghe")
+        self.assertEqual(after.precooked_price, before.precooked_price)
+        self.assertIsNone(after.price.source_label, "the shop never said this number")
+
+        self.editor.update_dish("mau", "cua", DishChanges(precooked_price_per_kg=300_000))
+        crab = self.stored("cua")
+        self.assertEqual(crab.price, CATALOG.restaurants[0].dish("cua").price)
+        self.assertEqual(crab.precooked_price.price_per_kg, 300_000)
+        self.assertIs(crab.precooked_price.provenance, Provenance.USER)
+
+    def test_sending_the_same_prices_keeps_their_source(self):
+        before = self.stored("ghe")
+        same = DishChanges(
+            price_per_kg=before.price.price_per_kg,
+            precooked_price_per_kg=before.precooked_price.price_per_kg,
+        )
+        self.assertEqual(self.editor.update_dish("mau", "ghe", same), before)
+
+    def test_erasing_is_explicit_and_touches_nothing_else(self):
+        before = self.stored("ghe")
+        self.editor.update_dish("mau", "ghe", DishChanges(erase=frozenset({"price_per_kg"})))
+        self.assertEqual(self.stored("ghe"), replace(before, price=None))
+        everything = frozenset(
+            {"price_per_kg", "precooked_price_per_kg", "portion_g", "max_portions"}
+        )
+        self.editor.update_dish("mau", "ghe", DishChanges(erase=everything))
+        dish = self.stored("ghe")
+        self.assertFalse(dish.is_valued)
+        self.assertIsNone(dish.precooked_price)
+        self.assertEqual((dish.name, dish.allergens), (before.name, before.allergens))
+        with self.assertRaises(ValidationError):
+            DishChanges(erase=frozenset({"name"}))
+        with self.assertRaises(ValidationError):
+            DishChanges(portion_g=5, erase=frozenset({"portion_g"}))
 
     def test_renaming_does_not_confirm_a_suggested_classification(self):
         self.editor.update_dish("mau", "chao-tom", DishChanges(name="Chạo tôm"))

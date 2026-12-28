@@ -57,7 +57,18 @@ Trùng nghĩa là cùng tên, không phân biệt hoa thường và khoảng tr�
 
 Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58). Khi ghi câu trả lời, nên gửi kèm `asked_name` và `asked_group` là tên và nhóm món lúc hỏi: món đã bị đổi thì trả 409, để câu trả lời không gán nhầm cho món mới.
 
-Đổi giá một món qua `PATCH` hoặc `update` thì giá hàng hấp sẵn của món đó bị xóa, vì hai giá được thu thập cùng nhau. API chưa có chỗ nhập lại giá này.
+### Giá món và giá chế biến sẵn
+
+`price_per_kg` và `precooked_price_per_kg` là hai dữ kiện riêng: đổi giá này không đụng tới giá kia. Áp dụng cho cả `PATCH` lẫn nhập món.
+
+| Gửi trong `PATCH` | Kết quả |
+| :--- | :--- |
+| Không có trường đó | Giữ nguyên giá trị, nguồn, độ tin cậy và ngày |
+| Số bằng giá đang có | Giữ nguyên nguồn |
+| Số khác | Lưu là giá bạn nhập, độ tin cậy thấp. Nguồn cũ bị bỏ vì nguồn đó không nói con số mới |
+| `null` | Xóa có chủ đích. Chỉ với `price_per_kg`, `precooked_price_per_kg`, `portion_g`, `max_portions`; trường khác trả 422 |
+
+Khi nhập món với `update`, `null` hay bỏ trống đều là giữ giá trị cũ. Món chỉ có giá chế biến sẵn mà không có `price_per_kg` vẫn tính là chưa có giá.
 
 ## 3. Request và response của `/advice`
 

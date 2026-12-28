@@ -27,18 +27,30 @@ from smart_buffet.domain.models import (
 MAX_DISHES = 500  # per restaurant; keeps one calculation bounded
 MAX_TIERS = 50
 
+# What a dish can do without. Its name, group and edible share always have a value.
+ERASABLE_FIELDS = frozenset({"price_per_kg", "precooked_price_per_kg", "portion_g", "max_portions"})
+
 
 @dataclass(frozen=True, slots=True)
 class DishChanges:
-    """None keeps the current value."""
+    """None keeps the current value; `erase` names the values to make unknown on purpose."""
 
     name: str | None = None
     group: DishGroup | None = None
     price_per_kg: int | None = None
+    precooked_price_per_kg: int | None = None
     portion_g: float | None = None
     edible_ratio: float | None = None
     max_portions: int | None = None
     tier_ids: Collection[str] | None = None  # every tier that serves the dish
+    erase: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        for name in self.erase:
+            if name not in ERASABLE_FIELDS:
+                raise ValidationError("erase", "names a value a dish cannot do without")
+            if getattr(self, name) is not None:
+                raise ValidationError(name, "cannot be changed and erased at once")
 
 
 class DuplicateAction(StrEnum):
@@ -57,6 +69,7 @@ class DishEntry:
     name: str
     group: DishGroup
     price_per_kg: int | None = None
+    precooked_price_per_kg: int | None = None
     portion_g: float | None = None
     edible_ratio: float | None = None
     max_portions: int | None = None
@@ -119,18 +132,34 @@ def changed_dish(before: Dish, changes: DishChanges) -> Dish:
         implied = ALLERGEN_OF_GROUP.get(before.group)
         if implied:
             dish = dish.with_allergen(implied, AllergenStatus.CONTAINS)
-    if changes.price_per_kg is not None and (
-        dish.price is None or dish.price.price_per_kg != changes.price_per_kg
-    ):
-        # The precooked price was collected next to the old one, so it no longer pairs with it.
-        dish = replace(dish, price=_user_price(changes.price_per_kg), precooked_price=None)
+    # The two prices are separate facts: changing one says nothing about the other.
+    dish = replace(
+        dish,
+        price=_new_price(dish.price, changes.price_per_kg),
+        precooked_price=_new_price(dish.precooked_price, changes.precooked_price_per_kg),
+    )
     if changes.portion_g is not None and changes.portion_g != dish.portion_g:
         dish = replace(dish, portion_g=changes.portion_g, portion_provenance=Provenance.USER)
     if changes.edible_ratio is not None:
         dish = replace(dish, edible_ratio=changes.edible_ratio)
     if changes.max_portions is not None:
         dish = replace(dish, max_portions=changes.max_portions)
+    if "price_per_kg" in changes.erase:
+        dish = replace(dish, price=None)
+    if "precooked_price_per_kg" in changes.erase:
+        dish = replace(dish, precooked_price=None)
+    if "portion_g" in changes.erase:
+        dish = replace(dish, portion_g=None, portion_provenance=Provenance.USER)
+    if "max_portions" in changes.erase:
+        dish = replace(dish, max_portions=None)
     return dish
+
+
+def _new_price(before: PriceReference | None, price_per_kg: int | None) -> PriceReference | None:
+    """The same number keeps its source. Another number is the user's: the source never said it."""
+    if price_per_kg is None or (before is not None and before.price_per_kg == price_per_kg):
+        return before
+    return _user_price(price_per_kg)
 
 
 def _user_price(price_per_kg: int | None) -> PriceReference | None:
@@ -145,7 +174,7 @@ def _changed_fields(before: Dish, after: Dish) -> tuple[str, ...]:
         "group": "group",
         "classification_confirmed": "classification_confirmed",
         "price": "price_per_kg",
-        "precooked_price": "precooked_price",
+        "precooked_price": "precooked_price_per_kg",
         "portion_g": "portion_g",
         "edible_ratio": "edible_ratio",
         "max_portions": "max_portions",
@@ -357,6 +386,7 @@ def _new_dish(name: str, entry: DishEntry, where: str) -> Dish:
             name=name,
             group=entry.group,
             price=_user_price(entry.price_per_kg),
+            precooked_price=_user_price(entry.precooked_price_per_kg),
             portion_g=entry.portion_g,
             portion_provenance=Provenance.USER,
             edible_ratio=1.0 if entry.edible_ratio is None else entry.edible_ratio,
@@ -373,6 +403,7 @@ def _updated_dish(before: Dish, entry: DishEntry, where: str) -> Dish:
             DishChanges(
                 group=entry.group,
                 price_per_kg=entry.price_per_kg,
+                precooked_price_per_kg=entry.precooked_price_per_kg,
                 portion_g=entry.portion_g,
                 edible_ratio=entry.edible_ratio,
                 max_portions=entry.max_portions,

@@ -328,10 +328,55 @@ class BadInput(ApiCase):
                 self.error("POST", path, 422, "validation_error", field, json=body)
 
     def test_a_patch_must_say_something(self):
-        for body in ({}, {"price_per_kg": None}, {"name": "A", "group": None}):
+        for body in ({}, {"name": None}, {"edible_ratio": None}, {"name": "A", "group": None}):
             with self.subTest(body):
                 path = "restaurants/mau/dishes/ghe"
                 self.error("PATCH", path, 422, "validation_error", json=body)
+
+    def test_a_patch_keeps_changes_or_erases(self):
+        path = "restaurants/mau/dishes/ghe"
+        before = self.ok("GET", "restaurants/mau")
+        old = next(d for d in before["dishes"] if d["id"] == "ghe")
+        dish = self.ok("PATCH", path, json={"price_per_kg": 700_000})
+        self.assertEqual(dish["precooked_price"], old["precooked_price"])
+        self.assertEqual(dish["price"]["provenance"], "user")
+        dish = self.ok("PATCH", path, json={"precooked_price_per_kg": 360_000})
+        self.assertEqual(dish["precooked_price"]["price_per_kg"], 360_000)
+        self.assertEqual(dish["price"]["price_per_kg"], 700_000)
+        dish = self.ok("PATCH", path, json={"precooked_price_per_kg": None, "portion_g": None})
+        self.assertIsNone(dish["precooked_price"])
+        self.assertIsNone(dish["portion_g"])
+        self.assertEqual(dish["price"]["price_per_kg"], 700_000)
+        after = self.ok("GET", "restaurants/mau")
+        self.assertEqual(next(d for d in after["dishes"] if d["id"] == "ghe"), dish)
+
+    def test_precooked_price_can_be_entered_and_updated_by_import(self):
+        path = "restaurants/mau/dishes"
+        entry = {"name": "Tôm hấp", "group": "crustacean", "precooked_price_per_kg": 200_000}
+        dish_id = self.ok("POST", path, json={"dishes": [entry]})["results"][0]["dish_id"]
+
+        def stored():
+            return next(
+                d for d in self.ok("GET", "restaurants/mau")["dishes"] if d["id"] == dish_id
+            )
+
+        self.assertEqual(stored()["precooked_price"]["price_per_kg"], 200_000)
+        self.assertIsNone(stored()["price"])
+        priced = {"name": "Tôm hấp", "group": "crustacean", "price_per_kg": 300_000}
+        update = {"dishes": [{**priced, "on_duplicate": "update"}]}
+        result = self.ok("POST", path, json=update)["results"][0]
+        self.assertEqual(result["changed"], ["price_per_kg"])
+        self.assertEqual(stored()["precooked_price"]["price_per_kg"], 200_000)
+        for wrong in (0, -1, 1.5, "200000", True):
+            with self.subTest(wrong):
+                self.error(
+                    "PATCH",
+                    f"{path}/{dish_id}",
+                    422,
+                    "validation_error",
+                    "precooked_price_per_kg",
+                    json={"precooked_price_per_kg": wrong},
+                )
 
     def test_unreadable_bodies(self):
         headers = {"content-type": "application/json"}

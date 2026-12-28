@@ -127,5 +127,5 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 - Kết quả là giá trị nguyên liệu tham chiếu, không phải lời khuyên về dị ứng hay sức khỏe.
 - Một câu trả lời dị ứng không đưa kết luận này sang kết luận khác, nhưng có thể đưa về "Chưa đủ dữ liệu".
 - Xóa món rồi tạo lại cùng tên thì mất điều đã biết về dị ứng: món mới là chưa xác minh, vẫn bị loại cho tới khi có câu trả lời.
-- Đổi giá món thì giá hàng hấp sẵn của món đó bị xóa, và API chưa có chỗ nhập lại.
+- File CSV chưa có cột giá chế biến sẵn; giá này nhập qua API.
 - Chưa kiểm trên Windows.

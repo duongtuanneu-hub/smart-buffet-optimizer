@@ -46,6 +46,10 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-58 | 2026-12-25 | **An toàn dị ứng**: món giáp xác, nhuyễn thể, cá đã được xác định luôn được coi là chứa dị nguyên tương ứng. Câu trả lời phủ định không ghi đè bằng chứng thành phần đã biết. Chuyển nhóm món không tự xóa cảnh báo. Có mâu thuẫn thì loại món khỏi gợi ý và yêu cầu xác minh lại. Không tuyên bố món nào an toàn tuyệt đối | Bổ sung D-16 |
 | D-59 | 2026-12-25 | **Làm rõ D-51**: nếu xác minh riêng một món có thể đổi kết luận thì trả "Chưa đủ dữ liệu". Phân tích từng món và trường hợp xác minh toàn bộ; không khẳng định đã xét mọi tổ hợp. Ưu tiên câu hỏi có tác động lớn nhất | Bổ sung D-51 |
 | D-60 | 2026-12-25 | **Tham số và dữ liệu tạm** (P-10, P-17, P-27): giữ giá trị hiện hành để phát triển và kiểm thử, tách khỏi thuật toán, ghi rõ là tạm. **Chưa duyệt cho production** | P-10, P-17, P-27 vẫn mở |
+| D-61 | 2026-12-28 | **Frontend** (P-28): React, TypeScript strict, Vite, Tailwind CSS, shadcn/ui tùy biến; Motion khi thực sự cần; Recharts khi phù hợp. FastAPI phục vụ bản build tĩnh; SQLite ở giai đoạn local | Giải quyết P-28 |
+| D-62 | 2026-12-28 | **Hướng thị giác** (P-37): Concept D là nền tảng thiết kế chính thức, theo Premium Minimalism (D-52), giữ bản sắc ẩm thực cao cấp với xanh ngọc, kem và champagne. Được cải tiến dựa trên evidence; không sao chép nguyên xi prototype | Giải quyết P-37 |
+| D-63 | 2026-12-28 | **Dị ứng**: chấp nhận kết luận chuyển thành "Chưa đủ dữ liệu" sau khi có câu trả lời mới, nếu dữ liệu còn thiếu có thể làm đổi kết quả | Bổ sung D-51, D-59. Giữ nguyên D-16 và các quyết định an toàn dị ứng |
+| D-64 | 2026-12-28 | **Độ chính xác**: triển khai hệ thống kiểm chứng độc lập. P-10, P-17, P-27 vẫn tạm cho tới khi có evidence; dữ liệu demo không tự trở thành dữ liệu production | Bổ sung D-60 |
 
 ## 3. Quyết định trước đó
 
@@ -98,7 +102,6 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-34 | Món AI phân loại được nhưng chưa có giá: người dùng có được nhập giá không | Chốt API Spec |
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
-| P-37 | Hướng thị giác cụ thể cho sản phẩm chính thức: Premium Minimalism (D-52) kế thừa hay thay các hướng đã thử (Men Ngọc, Đường Hoà Vốn, Cân Đồng Hồ). Tham khảo: [Design Directions](docs/design-research/07_DESIGN_DIRECTIONS.md) | Viết `DESIGN.md` |
 | P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
 
 ### Requires technical validation
@@ -107,7 +110,6 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | :--- | :--- | :--- |
 | P-11 | Model AI, cơ chế độ tin cậy, ngưỡng giữ hay bỏ cho **cả** trích xuất và phân loại; quy tắc "AI không tạo giá" (BR-08). PO chốt ngưỡng trước khi benchmark (D-23). Bản công khai có dùng AI trong trình duyệt không: [nghiên cứu feasibility](docs/design-research/02_FRONTEND_FRAMEWORK_COMPARISON.md), mục 9, chưa đo | Chạy model trên máy thật, đo trên menu thật |
 | P-12 | Website được hỗ trợ (đề xuất Cửu Vân Long) và cách trích xuất | Tên món có trong HTML gốc; tải được bằng code. PO quyết định riêng về rủi ro khi website không ghi điều khoản |
-| P-28 | Frontend framework, mức độ giao diện trong MVP, và cách làm slider. Đề xuất của AI: [Recommended Tech Stack](docs/design-research/08_RECOMMENDED_TECH_STACK.md) | Thử độ phản hồi, chi phí bảo trì, cách deploy |
 | P-29 | Deployment miễn phí: nơi chạy backend, frontend, database và AI; có cần tài khoản người dùng không | AI local có chạy được trên free hosting không; phương án khi không |
 
 ### Resolved by Owner decision
@@ -127,6 +129,8 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-14 | Cách phối hợp khi Claude không cài được dependency | D-54 |
 | P-15 | Response Schema | D-55 |
 | P-19 | Lưu hồ sơ người ăn | D-56: không lưu |
+| P-28 | Frontend framework | D-61 |
+| P-37 | Hướng thị giác | D-62 |
 
 ### Obsolete
 

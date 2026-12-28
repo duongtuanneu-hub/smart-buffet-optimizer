@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from smart_buffet.application.advisor import Changes, TicketRequest
 from smart_buffet.application.menu_editor import (
+    ERASABLE_FIELDS,
     MAX_DISHES,
     DishChanges,
     DishEntry,
@@ -92,6 +93,9 @@ class DishIn(ApiModel):
     name: Name
     group: DishGroup
     price_per_kg: Price | None = Field(default=None, description="Bỏ trống nếu chưa biết")
+    precooked_price_per_kg: Price | None = Field(
+        default=None, description="Giá của cùng món khi mua loại chế biến sẵn"
+    )
     portion_g: Portion | None = None
     edible_ratio: Ratio | None = Field(default=None, description="Bỏ trống thì tính là 1")
     max_portions: Portions | None = None
@@ -126,12 +130,15 @@ class DishesIn(ApiModel):
 
 
 class DishPatch(ApiModel):
-    """Chỉ gửi các trường cần đổi."""
+    """Trường không gửi giữ nguyên. Gửi `null` là xóa, chỉ với `price_per_kg`,
+    `precooked_price_per_kg`, `portion_g` và `max_portions`. Giá mới là giá do bạn nhập; giá không
+    đổi giữ nguyên nguồn."""
 
     model_config = _example({"price_per_kg": 720000})
     name: Name | None = None
     group: DishGroup | None = None
     price_per_kg: Price | None = None
+    precooked_price_per_kg: Price | None = None
     portion_g: Portion | None = None
     edible_ratio: Ratio | None = None
     max_portions: Portions | None = None
@@ -141,14 +148,17 @@ class DishPatch(ApiModel):
 
     @model_validator(mode="after")
     def _says_something(self) -> DishPatch:
-        sent = [getattr(self, name) for name in self.model_fields_set]
-        # A null would look like "erase", which would silently do nothing.
-        if not sent or any(value is None for value in sent):
+        if not self.model_fields_set:
             raise ValueError("send at least one field, and leave out what should stay the same")
+        if not self._erased() <= ERASABLE_FIELDS:
+            raise ValueError("null erases a value, and one of these fields cannot be erased")
         return self
 
+    def _erased(self) -> frozenset[str]:
+        return frozenset(name for name in self.model_fields_set if getattr(self, name) is None)
+
     def changes(self) -> DishChanges:
-        return DishChanges(**self.model_dump())
+        return DishChanges(**self.model_dump(), erase=self._erased())
 
 
 class AllergenAnswerIn(ApiModel):
