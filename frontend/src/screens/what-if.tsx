@@ -96,8 +96,8 @@ function Side({ title, evaluation, live }: { title: string; evaluation: Evaluati
       <p className="text-soft">
         {title}: {grams(evaluation.capacity_g)}, vé {price(evaluation.payable_price)}
       </p>
-      <h2 className="mt-1 text-4xl" role={live ? "status" : undefined}>
-        {HEADLINES[evaluation.verdict]}
+      <h2 className="mt-1 text-4xl">
+        <span role={live ? "status" : undefined}>{HEADLINES[evaluation.verdict]}</span>
       </h2>
       <div className="mt-3 mb-5">
         <Reason evaluation={evaluation} />

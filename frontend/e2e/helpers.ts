@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 /** Every test also fails on a console error, a page error or a request to another site. */
 export const test = base.extend<{ page: Page }>({
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, baseURL }, run) => {
     const troubles: string[] = [];
     page.on("pageerror", (error) => troubles.push(error.message));
     page.on("console", (message) => {
@@ -13,7 +13,7 @@ export const test = base.extend<{ page: Page }>({
       const url = request.url();
       if (!url.startsWith(baseURL ?? "") && !url.startsWith("data:")) troubles.push(`left: ${url}`);
     });
-    await use(page);
+    await run(page);
     // The browser reports every 4xx itself. Tests that expect one check what the screen says.
     expect(troubles.filter((t) => !t.includes("Failed to load resource"))).toEqual([]);
   },

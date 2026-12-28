@@ -69,7 +69,7 @@ export function App() {
           </button>
         </nav>
       </header>
-      <main ref={main} tabIndex={-1} className="min-h-[70dvh] outline-none">
+      <main id="noi-dung" ref={main} tabIndex={-1} className="min-h-[70dvh] outline-none">
         <Guard key={address}>
           <Screen route={route} />
         </Guard>
@@ -101,7 +101,7 @@ function Screen({ route }: { route: Route }) {
     case "missing":
       return (
         <div className="edge py-10">
-          <Empty title="Không có trang này">
+          <Empty title="Không có trang này" page>
             <a className="link" href={to.restaurants}>
               Xem các nhà hàng
             </a>
@@ -161,7 +161,7 @@ function WithRestaurant({ route }: { route: Extract<Route, { restaurant: string 
   if (!tier) {
     return (
       <div className="edge py-10">
-        <Empty title="Không tìm thấy vé này">
+        <Empty title="Không tìm thấy vé này" page>
           <a className="link" href={to.restaurant(id)}>
             Chọn vé khác của {restaurant.name}
           </a>

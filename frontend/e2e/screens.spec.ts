@@ -33,7 +33,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("fits a small phone and 200% text", async ({ page }) => {
+test("fits a screen 320 px wide, or 1280 px at 400% zoom", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const hash of Object.values(SCREENS)) {
     await open(page, hash);

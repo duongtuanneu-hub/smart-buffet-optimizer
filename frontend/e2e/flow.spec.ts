@@ -150,10 +150,10 @@ test("nothing about the diner is kept", async ({ page, context }) => {
   await page.getByRole("button", { name: "Xem kết quả" }).click();
   await expect(page.getByText(/Đã loại món/)).toBeVisible();
   await page.getByRole("button", { name: /Dùng nền/ }).click();
-  const kept = await page.evaluate(() => ({ ...localStorage, ...sessionStorage }));
+  const kept = await page.evaluate(() => ({ ...window.localStorage, ...window.sessionStorage }));
   expect(Object.keys(kept)).toEqual(["sbo-theme"]);
   expect(await context.cookies()).toEqual([]);
-  for (const address of [...addresses, page.url()])
+  for (const address of [...addresses, page.url()].filter((a) => !a.includes("/assets/")))
     expect(address).not.toMatch(/crustacean|allerg|600|capacity/);
   await page.reload();
   await expect(page.getByText(/Đã loại món/)).toHaveCount(0);

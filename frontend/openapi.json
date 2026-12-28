@@ -1,3904 +1,3904 @@
 {
- "components": {
-  "schemas": {
-   "AdviceIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "profile": {
-       "allergens": [
-        "crustaceans"
-       ],
-       "capacity_g": 450,
-       "stars": {
-        "muc": 5
-       }
-      },
-      "restaurant_id": "mau",
-      "tier_id": "premium"
-     }
-    ],
-    "properties": {
-     "answered": {
-      "default": [],
-      "description": "Câu hỏi chung đã hỏi rồi",
-      "items": {
-       "enum": [
-        "precooked",
-        "portion_limit",
-        "price_includes"
-       ],
-       "type": "string"
-      },
-      "maxItems": 3,
-      "title": "Answered",
-      "type": "array"
-     },
-     "assumptions": {
-      "$ref": "#/components/schemas/AssumptionsIn",
-      "default": {
-       "precooked": false
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Smart Buffet Optimizer",
+    "description": "\nVé buffet này có đáng với bạn không, trước khi mua?\n\n- Chỉ dùng trên máy cá nhân: chưa có đăng nhập.\n- Hồ sơ người ăn chỉ nằm trong thân request, không được lưu.\n- Không kết quả nào khẳng định một món dùng được cho người dị ứng.\n- Tham số của bộ tính và bộ giá mẫu là **tạm thời**, chưa được duyệt cho sản phẩm thật.\n",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Hệ thống"
+        ],
+        "summary": "Ứng dụng và database còn chạy không",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
-     },
-     "profile": {
-      "$ref": "#/components/schemas/ProfileIn"
-     },
-     "restaurant_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Restaurant Id",
-      "type": "string"
-     },
-     "style": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EatingStyle"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống thì dùng `balanced`"
-     },
-     "tier_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Tier Id",
-      "type": "string"
-     }
     },
-    "required": [
-     "restaurant_id",
-     "tier_id",
-     "profile"
-    ],
-    "title": "AdviceIn",
-    "type": "object"
-   },
-   "AdviceOut": {
-    "additionalProperties": false,
-    "properties": {
-     "evaluation": {
-      "$ref": "#/components/schemas/EvaluationOut"
-     },
-     "not_chosen": {
-      "items": {
-       "$ref": "#/components/schemas/NotChosenOut"
+    "/api/v1/restaurants": {
+      "get": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Danh sách nhà hàng, xếp theo tên",
+        "operationId": "list_restaurants_api_v1_restaurants_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
       },
-      "title": "Not Chosen",
-      "type": "array"
-     },
-     "other_styles": {
-      "items": {
-       "$ref": "#/components/schemas/StyleSummaryOut"
-      },
-      "title": "Other Styles",
-      "type": "array"
-     },
-     "questions": {
-      "description": "Câu ảnh hưởng nhất đứng đầu",
-      "items": {
-       "$ref": "#/components/schemas/QuestionOut"
-      },
-      "title": "Questions",
-      "type": "array"
-     },
-     "restaurant": {
-      "$ref": "#/components/schemas/RestaurantRef"
-     },
-     "tier": {
-      "$ref": "#/components/schemas/TierRef"
-     }
-    },
-    "required": [
-     "restaurant",
-     "tier",
-     "evaluation",
-     "other_styles",
-     "questions",
-     "not_chosen"
-    ],
-    "title": "AdviceOut",
-    "type": "object"
-   },
-   "AllergenAnswerIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "status": "not_reported"
-     }
-    ],
-    "properties": {
-     "asked_group": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/DishGroup"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Nhóm món lúc hỏi, dùng như `asked_name`"
-     },
-     "asked_name": {
-      "anyOf": [
-       {
-        "maxLength": 200,
-        "minLength": 1,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Tên món lúc hỏi. Nên luôn gửi: món đã bị đổi tên thì câu trả lời bị từ chối (409), không gán nhầm cho món mới",
-      "title": "Asked Name"
-     },
-     "status": {
-      "description": "`contains` có; `not_reported` nhà hàng nói không dùng, vẫn có thể nhiễm chéo; `unanswered` nhà hàng không trả lời được",
-      "enum": [
-       "contains",
-       "not_reported",
-       "unanswered"
-      ],
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "status"
-    ],
-    "title": "AllergenAnswerIn",
-    "type": "object"
-   },
-   "AllergenGroup": {
-    "description": "The 14 EU groups. A group nobody asked about counts as unverified, never as absent.",
-    "enum": [
-     "crustaceans",
-     "molluscs",
-     "fish",
-     "eggs",
-     "milk",
-     "gluten",
-     "peanuts",
-     "soybeans",
-     "nuts",
-     "sesame",
-     "celery",
-     "mustard",
-     "sulphites",
-     "lupin"
-    ],
-    "title": "AllergenGroup",
-    "type": "string"
-   },
-   "AssumptionsIn": {
-    "additionalProperties": false,
-    "properties": {
-     "max_portions": {
-      "anyOf": [
-       {
-        "maximum": 20.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Portions"
-     },
-     "precooked": {
-      "default": false,
-      "title": "Precooked",
-      "type": "boolean"
-     }
-    },
-    "title": "AssumptionsIn",
-    "type": "object"
-   },
-   "Body_preview_csv_api_v1_menu_previews_csv_post": {
-    "properties": {
-     "file": {
-      "contentMediaType": "application/octet-stream",
-      "format": "binary",
-      "title": "File",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file"
-    ],
-    "title": "Body_preview_csv_api_v1_menu_previews_csv_post",
-    "type": "object"
-   },
-   "ChangesIn": {
-    "additionalProperties": false,
-    "description": "Trường bỏ trống giữ nguyên.",
-    "properties": {
-     "capacity_g": {
-      "anyOf": [
-       {
-        "description": "Sức ăn, gram ăn được",
-        "maximum": 800.0,
-        "minimum": 150.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Capacity G"
-     },
-     "max_portions": {
-      "anyOf": [
-       {
-        "maximum": 20.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Portions"
-     },
-     "payable_price": {
-      "anyOf": [
-       {
-        "maximum": 10000000000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Payable Price"
-     },
-     "precooked": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Precooked"
-     },
-     "stars": {
-      "default": {},
-      "description": "Mã món và số sao; món không nhắc tới là 3 sao",
-      "maxProperties": 500,
-      "patternProperties": {
-       "^[A-Za-z0-9_-]{1,64}$": {
-        "maximum": 5.0,
-        "minimum": 1.0,
-        "type": "integer"
-       }
-      },
-      "title": "Stars",
-      "type": "object"
-     },
-     "style": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EatingStyle"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "title": "ChangesIn",
-    "type": "object"
-   },
-   "ComparisonIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "other_tier_id": "standard",
-      "profile": {
-       "allergens": [
-        "crustaceans"
-       ],
-       "capacity_g": 450,
-       "stars": {
-        "muc": 5
-       }
-      },
-      "restaurant_id": "mau",
-      "tier_id": "premium"
-     }
-    ],
-    "properties": {
-     "assumptions": {
-      "$ref": "#/components/schemas/AssumptionsIn",
-      "default": {
-       "precooked": false
-      }
-     },
-     "other_tier_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Other Tier Id",
-      "type": "string"
-     },
-     "profile": {
-      "$ref": "#/components/schemas/ProfileIn"
-     },
-     "restaurant_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Restaurant Id",
-      "type": "string"
-     },
-     "style": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EatingStyle"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống thì dùng `balanced`"
-     },
-     "tier_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Tier Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "restaurant_id",
-     "tier_id",
-     "profile",
-     "other_tier_id"
-    ],
-    "title": "ComparisonIn",
-    "type": "object"
-   },
-   "ComparisonOut": {
-    "additionalProperties": false,
-    "properties": {
-     "first": {
-      "$ref": "#/components/schemas/EvaluationOut"
-     },
-     "outcome": {
-      "$ref": "#/components/schemas/ComparisonOutcome"
-     },
-     "reference": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ComparisonReferenceOut"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Cùng phép so sánh theo Giá trị cao nhất; `null` khi đang chọn chính nó"
-     },
-     "restaurant": {
-      "$ref": "#/components/schemas/RestaurantRef"
-     },
-     "second": {
-      "$ref": "#/components/schemas/EvaluationOut"
-     }
-    },
-    "required": [
-     "restaurant",
-     "outcome",
-     "first",
-     "second",
-     "reference"
-    ],
-    "title": "ComparisonOut",
-    "type": "object"
-   },
-   "ComparisonOutcome": {
-    "enum": [
-     "first",
-     "second",
-     "neither",
-     "insufficient_data"
-    ],
-    "title": "ComparisonOutcome",
-    "type": "string"
-   },
-   "ComparisonReferenceOut": {
-    "additionalProperties": false,
-    "properties": {
-     "first": {
-      "$ref": "#/components/schemas/StyleSummaryOut"
-     },
-     "outcome": {
-      "$ref": "#/components/schemas/ComparisonOutcome"
-     },
-     "second": {
-      "$ref": "#/components/schemas/StyleSummaryOut"
-     }
-    },
-    "required": [
-     "outcome",
-     "first",
-     "second"
-    ],
-    "title": "ComparisonReferenceOut",
-    "type": "object"
-   },
-   "Confidence": {
-    "enum": [
-     "low",
-     "medium",
-     "high"
-    ],
-    "title": "Confidence",
-    "type": "string"
-   },
-   "ConflictOut": {
-    "additionalProperties": false,
-    "properties": {
-     "answers_to_ask_again": {
-      "description": "Câu trả lời dị ứng sẽ mất hiệu lực nếu chọn `update`",
-      "items": {
-       "$ref": "#/components/schemas/AllergenGroup"
-      },
-      "title": "Answers To Ask Again",
-      "type": "array"
-     },
-     "existing_dish_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "`null` khi món trùng với một món khác trong chính request",
-      "title": "Existing Dish Id"
-     },
-     "existing_name": {
-      "title": "Existing Name",
-      "type": "string"
-     },
-     "index": {
-      "description": "Vị trí của món trong danh sách gửi lên, từ 0",
-      "title": "Index",
-      "type": "integer"
-     },
-     "would_change": {
-      "description": "Các trường sẽ đổi nếu chọn `update`",
-      "items": {
-       "type": "string"
-      },
-      "title": "Would Change",
-      "type": "array"
-     }
-    },
-    "required": [
-     "index",
-     "existing_dish_id",
-     "existing_name",
-     "would_change",
-     "answers_to_ask_again"
-    ],
-    "title": "ConflictOut",
-    "type": "object"
-   },
-   "CsvPreviewOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dishes": {
-      "items": {
-       "$ref": "#/components/schemas/PreviewDishOut"
-      },
-      "title": "Dishes",
-      "type": "array"
-     },
-     "duplicates": {
-      "description": "Dòng trùng tên với dòng phía trên",
-      "items": {
-       "$ref": "#/components/schemas/RepeatedRowOut"
-      },
-      "title": "Duplicates",
-      "type": "array"
-     },
-     "errors": {
-      "description": "Dòng sai, không nằm trong `dishes`",
-      "items": {
-       "$ref": "#/components/schemas/RowErrorOut"
-      },
-      "title": "Errors",
-      "type": "array"
-     }
-    },
-    "required": [
-     "dishes",
-     "errors",
-     "duplicates"
-    ],
-    "title": "CsvPreviewOut",
-    "type": "object"
-   },
-   "DataGap": {
-    "description": "Why no verdict can be given yet.",
-    "enum": [
-     "empty_menu",
-     "allergens_unverified",
-     "allergens_unanswered",
-     "too_few_valued_dishes",
-     "capacity_not_filled"
-    ],
-    "title": "DataGap",
-    "type": "string"
-   },
-   "DishGroup": {
-    "enum": [
-     "crustacean",
-     "mollusc",
-     "fish",
-     "meat",
-     "vegetable",
-     "starch",
-     "dimsum",
-     "dessert"
-    ],
-    "title": "DishGroup",
-    "type": "string"
-   },
-   "DishIn": {
-    "additionalProperties": false,
-    "properties": {
-     "edible_ratio": {
-      "anyOf": [
-       {
-        "description": "Phần ăn được, 1 là tất cả",
-        "exclusiveMinimum": 0.0,
-        "maximum": 1.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống thì tính là 1",
-      "title": "Edible Ratio"
-     },
-     "group": {
-      "$ref": "#/components/schemas/DishGroup"
-     },
-     "max_portions": {
-      "anyOf": [
-       {
-        "maximum": 100.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Portions"
-     },
-     "name": {
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Name",
-      "type": "string"
-     },
-     "new_name": {
-      "anyOf": [
-       {
-        "maxLength": 200,
-        "minLength": 1,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "New Name"
-     },
-     "on_duplicate": {
-      "$ref": "#/components/schemas/DuplicateAction",
-      "default": "report",
-      "description": "Khi nhà hàng đã có món cùng tên: `report` báo 409 và không lưu gì; `skip` giữ món cũ; `update` sửa món cũ, ô bỏ trống giữ giá trị cũ; `create` tạo món khác, cần `new_name`"
-     },
-     "portion_g": {
-      "anyOf": [
-       {
-        "description": "Gram khi mua, gồm cả vỏ và xương",
-        "exclusiveMinimum": 0.0,
-        "maximum": 5000.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Portion G"
-     },
-     "precooked_price_per_kg": {
-      "anyOf": [
-       {
-        "description": "đồng",
-        "maximum": 1000000000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Giá của cùng món khi mua loại chế biến sẵn",
-      "title": "Precooked Price Per Kg"
-     },
-     "price_per_kg": {
-      "anyOf": [
-       {
-        "description": "đồng",
-        "maximum": 1000000000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống nếu chưa biết",
-      "title": "Price Per Kg"
-     },
-     "tier_ids": {
-      "default": [],
-      "description": "Các hạng vé có món này",
-      "items": {
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "type": "string"
-      },
-      "maxItems": 50,
-      "title": "Tier Ids",
-      "type": "array"
-     }
-    },
-    "required": [
-     "name",
-     "group"
-    ],
-    "title": "DishIn",
-    "type": "object"
-   },
-   "DishOut": {
-    "additionalProperties": false,
-    "properties": {
-     "allergens": {
-      "additionalProperties": {
-       "enum": [
-        "contains",
-        "not_reported",
-        "unanswered"
-       ],
-       "type": "string"
-      },
-      "description": "Chất không có trong danh sách là chưa xác minh, không phải là không có",
-      "propertyNames": {
-       "$ref": "#/components/schemas/AllergenGroup"
-      },
-      "title": "Allergens",
-      "type": "object"
-     },
-     "classification_confirmed": {
-      "title": "Classification Confirmed",
-      "type": "boolean"
-     },
-     "edible_ratio": {
-      "title": "Edible Ratio",
-      "type": "number"
-     },
-     "group": {
-      "$ref": "#/components/schemas/DishGroup"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "max_portions": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Portions"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "portion_basis": {
-      "$ref": "#/components/schemas/Provenance"
-     },
-     "portion_g": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Portion G"
-     },
-     "precooked_price": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/PriceOut"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "price": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/PriceOut"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "group",
-     "classification_confirmed",
-     "price",
-     "precooked_price",
-     "portion_g",
-     "portion_basis",
-     "edible_ratio",
-     "max_portions",
-     "allergens"
-    ],
-    "title": "DishOut",
-    "type": "object"
-   },
-   "DishPatch": {
-    "additionalProperties": false,
-    "description": "Trường không gửi giữ nguyên. Gửi `null` là xóa, chỉ với `price_per_kg`,\n`precooked_price_per_kg`, `portion_g` và `max_portions`. Giá mới là giá do bạn nhập; giá không\nđổi giữ nguyên nguồn.",
-    "examples": [
-     {
-      "price_per_kg": 720000
-     }
-    ],
-    "properties": {
-     "edible_ratio": {
-      "anyOf": [
-       {
-        "description": "Phần ăn được, 1 là tất cả",
-        "exclusiveMinimum": 0.0,
-        "maximum": 1.0,
-        "type": "number"
-       }
-      ],
-      "title": "Edible Ratio"
-     },
-     "group": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/DishGroup"
-       }
-      ]
-     },
-     "max_portions": {
-      "anyOf": [
-       {
-        "maximum": 100.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Portions"
-     },
-     "name": {
-      "anyOf": [
-       {
-        "maxLength": 200,
-        "minLength": 1,
-        "type": "string"
-       }
-      ],
-      "title": "Name"
-     },
-     "portion_g": {
-      "anyOf": [
-       {
-        "description": "Gram khi mua, gồm cả vỏ và xương",
-        "exclusiveMinimum": 0.0,
-        "maximum": 5000.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Portion G"
-     },
-     "precooked_price_per_kg": {
-      "anyOf": [
-       {
-        "description": "đồng",
-        "maximum": 1000000000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Precooked Price Per Kg"
-     },
-     "price_per_kg": {
-      "anyOf": [
-       {
-        "description": "đồng",
-        "maximum": 1000000000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Price Per Kg"
-     },
-     "tier_ids": {
-      "anyOf": [
-       {
-        "items": {
-         "pattern": "^[A-Za-z0-9_-]{1,64}$",
-         "type": "string"
+      "post": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Tạo nhà hàng",
+        "description": "Tên nhà hàng không được trùng.",
+        "operationId": "create_restaurant_api_v1_restaurants_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestaurantIn"
+              }
+            }
+          }
         },
-        "maxItems": 50,
-        "type": "array"
-       }
-      ],
-      "description": "Toàn bộ hạng vé có món này, thay danh sách cũ",
-      "title": "Tier Ids"
-     }
-    },
-    "title": "DishPatch",
-    "type": "object"
-   },
-   "DishesIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "dishes": [
-       {
-        "edible_ratio": 0.35,
-        "group": "crustacean",
-        "name": "Ghẹ hấp",
-        "portion_g": 125,
-        "price_per_kg": 769000
-       }
-      ]
-     }
-    ],
-    "properties": {
-     "dishes": {
-      "items": {
-       "$ref": "#/components/schemas/DishIn"
-      },
-      "maxItems": 500,
-      "minItems": 1,
-      "title": "Dishes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "dishes"
-    ],
-    "title": "DishesIn",
-    "type": "object"
-   },
-   "DuplicateAction": {
-    "description": "What to do when the restaurant already has a dish of that name (D-57).",
-    "enum": [
-     "report",
-     "skip",
-     "update",
-     "create"
-    ],
-    "title": "DuplicateAction",
-    "type": "string"
-   },
-   "EatingStyle": {
-    "enum": [
-     "max_value",
-     "balanced",
-     "personalized"
-    ],
-    "title": "EatingStyle",
-    "type": "string"
-   },
-   "ErrorDetail": {
-    "additionalProperties": false,
-    "properties": {
-     "code": {
-      "title": "Code",
-      "type": "string"
-     },
-     "conflicts": {
-      "default": [],
-      "description": "Chỉ có với `duplicate_dishes`",
-      "items": {
-       "$ref": "#/components/schemas/ConflictOut"
-      },
-      "title": "Conflicts",
-      "type": "array"
-     },
-     "field": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Field"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     }
-    },
-    "required": [
-     "code",
-     "field",
-     "message"
-    ],
-    "title": "ErrorDetail",
-    "type": "object"
-   },
-   "ErrorOut": {
-    "additionalProperties": false,
-    "properties": {
-     "error": {
-      "$ref": "#/components/schemas/ErrorDetail"
-     }
-    },
-    "required": [
-     "error"
-    ],
-    "title": "ErrorOut",
-    "type": "object"
-   },
-   "EvaluationOut": {
-    "additionalProperties": false,
-    "properties": {
-     "break_even_g": {
-      "$ref": "#/components/schemas/GramsOut",
-      "description": "Điểm hòa vốn ổn định"
-     },
-     "capacity_g": {
-      "title": "Capacity G",
-      "type": "integer"
-     },
-     "first_break_even_g": {
-      "$ref": "#/components/schemas/GramsOut",
-      "description": "Điểm hòa vốn đầu tiên, chỉ hiện trong phân tích chuyên sâu"
-     },
-     "gaps": {
-      "description": "Vì sao chưa kết luận được",
-      "items": {
-       "$ref": "#/components/schemas/GapOut"
-      },
-      "title": "Gaps",
-      "type": "array"
-     },
-     "margin": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Margin"
-     },
-     "menu": {
-      "items": {
-       "$ref": "#/components/schemas/MenuItemOut"
-      },
-      "title": "Menu",
-      "type": "array"
-     },
-     "near_threshold": {
-      "title": "Near Threshold",
-      "type": "boolean"
-     },
-     "not_usable": {
-      "items": {
-       "$ref": "#/components/schemas/NotUsableOut"
-      },
-      "title": "Not Usable",
-      "type": "array"
-     },
-     "notes": {
-      "description": "Lưu ý phải hiện cùng kết quả",
-      "items": {
-       "type": "string"
-      },
-      "title": "Notes",
-      "type": "array"
-     },
-     "payable_price": {
-      "title": "Payable Price",
-      "type": "integer"
-     },
-     "provisional": {
-      "description": "`true`: các số chỉ tính trên món đủ thông tin, không phải kết quả",
-      "title": "Provisional",
-      "type": "boolean"
-     },
-     "reference_value": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ValueRangeOut"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "`null` khi chưa có món nào dùng được, không phải 0"
-     },
-     "sensitivity": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/SensitivityOut"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Mức đổi của mọi giá nguyên liệu làm đổi kết luận"
-     },
-     "style": {
-      "$ref": "#/components/schemas/EatingStyle"
-     },
-     "verdict": {
-      "$ref": "#/components/schemas/Verdict"
-     },
-     "verdict_label": {
-      "title": "Verdict Label",
-      "type": "string"
-     }
-    },
-    "required": [
-     "style",
-     "verdict",
-     "verdict_label",
-     "gaps",
-     "provisional",
-     "near_threshold",
-     "capacity_g",
-     "payable_price",
-     "reference_value",
-     "margin",
-     "break_even_g",
-     "first_break_even_g",
-     "sensitivity",
-     "menu",
-     "not_usable",
-     "notes"
-    ],
-    "title": "EvaluationOut",
-    "type": "object"
-   },
-   "EvaluationsIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "profile": {
-       "allergens": [
-        "crustaceans"
-       ],
-       "capacity_g": 450,
-       "stars": {
-        "muc": 5
-       }
-      },
-      "restaurant_id": "mau",
-      "tier_id": "premium"
-     }
-    ],
-    "properties": {
-     "assumptions": {
-      "$ref": "#/components/schemas/AssumptionsIn",
-      "default": {
-       "precooked": false
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
       }
-     },
-     "profile": {
-      "$ref": "#/components/schemas/ProfileIn"
-     },
-     "restaurant_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Restaurant Id",
-      "type": "string"
-     },
-     "style": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EatingStyle"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống thì dùng `balanced`"
-     },
-     "tier_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Tier Id",
-      "type": "string"
-     }
     },
-    "required": [
-     "restaurant_id",
-     "tier_id",
-     "profile"
-    ],
-    "title": "EvaluationsIn",
-    "type": "object"
-   },
-   "EvaluationsOut": {
-    "additionalProperties": false,
-    "properties": {
-     "evaluations": {
-      "description": "Cả ba cách ăn: cách đang chọn đứng đầu, rồi tới Giá trị cao nhất",
-      "items": {
-       "$ref": "#/components/schemas/EvaluationOut"
-      },
-      "title": "Evaluations",
-      "type": "array"
-     },
-     "restaurant": {
-      "$ref": "#/components/schemas/RestaurantRef"
-     },
-     "tier": {
-      "$ref": "#/components/schemas/TierRef"
-     }
-    },
-    "required": [
-     "restaurant",
-     "tier",
-     "evaluations"
-    ],
-    "title": "EvaluationsOut",
-    "type": "object"
-   },
-   "ExclusionReason": {
-    "enum": [
-     "avoided",
-     "contains_allergen",
-     "classification_unconfirmed",
-     "missing_value",
-     "allergen_unverified",
-     "allergen_unanswered"
-    ],
-    "title": "ExclusionReason",
-    "type": "string"
-   },
-   "GapOut": {
-    "additionalProperties": false,
-    "properties": {
-     "code": {
-      "$ref": "#/components/schemas/DataGap"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     }
-    },
-    "required": [
-     "code",
-     "message"
-    ],
-    "title": "GapOut",
-    "type": "object"
-   },
-   "GramsOut": {
-    "additionalProperties": false,
-    "description": "Một mức cho mỗi kịch bản giá; `null` là không đạt trong mức ăn được xét.",
-    "properties": {
-     "base": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Base"
-     },
-     "high": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "High"
-     },
-     "low": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Low"
-     }
-    },
-    "required": [
-     "low",
-     "base",
-     "high"
-    ],
-    "title": "GramsOut",
-    "type": "object"
-   },
-   "HealthOut": {
-    "additionalProperties": false,
-    "properties": {
-     "status": {
-      "const": "ok",
-      "title": "Status",
-      "type": "string"
-     },
-     "version": {
-      "title": "Version",
-      "type": "string"
-     }
-    },
-    "required": [
-     "status",
-     "version"
-    ],
-    "title": "HealthOut",
-    "type": "object"
-   },
-   "ImportOut": {
-    "additionalProperties": false,
-    "properties": {
-     "results": {
-      "description": "Cùng thứ tự với danh sách gửi lên",
-      "items": {
-       "$ref": "#/components/schemas/ImportedDishOut"
-      },
-      "title": "Results",
-      "type": "array"
-     }
-    },
-    "required": [
-     "results"
-    ],
-    "title": "ImportOut",
-    "type": "object"
-   },
-   "ImportOutcome": {
-    "enum": [
-     "created",
-     "updated",
-     "skipped"
-    ],
-    "title": "ImportOutcome",
-    "type": "string"
-   },
-   "ImportedDishOut": {
-    "additionalProperties": false,
-    "properties": {
-     "changed": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Changed",
-      "type": "array"
-     },
-     "dish_id": {
-      "title": "Dish Id",
-      "type": "string"
-     },
-     "outcome": {
-      "$ref": "#/components/schemas/ImportOutcome"
-     }
-    },
-    "required": [
-     "outcome",
-     "dish_id",
-     "changed"
-    ],
-    "title": "ImportedDishOut",
-    "type": "object"
-   },
-   "MenuItemOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_id": {
-      "title": "Dish Id",
-      "type": "string"
-     },
-     "dish_name": {
-      "title": "Dish Name",
-      "type": "string"
-     },
-     "edible_g": {
-      "title": "Edible G",
-      "type": "integer"
-     },
-     "portion_basis": {
-      "$ref": "#/components/schemas/Provenance"
-     },
-     "portions": {
-      "title": "Portions",
-      "type": "integer"
-     },
-     "price_source": {
-      "$ref": "#/components/schemas/PriceSourceOut"
-     },
-     "reference_value": {
-      "title": "Reference Value",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "dish_id",
-     "dish_name",
-     "portions",
-     "edible_g",
-     "reference_value",
-     "price_source",
-     "portion_basis"
-    ],
-    "title": "MenuItemOut",
-    "type": "object"
-   },
-   "NotChosenOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_id": {
-      "title": "Dish Id",
-      "type": "string"
-     },
-     "dish_name": {
-      "title": "Dish Name",
-      "type": "string"
-     },
-     "value_change_if_included": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "`null`: một phần không vừa",
-      "title": "Value Change If Included"
-     }
-    },
-    "required": [
-     "dish_id",
-     "dish_name",
-     "value_change_if_included"
-    ],
-    "title": "NotChosenOut",
-    "type": "object"
-   },
-   "NotUsableOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_id": {
-      "title": "Dish Id",
-      "type": "string"
-     },
-     "dish_name": {
-      "title": "Dish Name",
-      "type": "string"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     },
-     "reason": {
-      "$ref": "#/components/schemas/ExclusionReason"
-     }
-    },
-    "required": [
-     "dish_id",
-     "dish_name",
-     "reason",
-     "message"
-    ],
-    "title": "NotUsableOut",
-    "type": "object"
-   },
-   "PreviewDishOut": {
-    "additionalProperties": false,
-    "description": "Bỏ `line` thì gửi thẳng được vào `POST /restaurants/{id}/dishes`.",
-    "properties": {
-     "edible_ratio": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Edible Ratio"
-     },
-     "group": {
-      "$ref": "#/components/schemas/DishGroup"
-     },
-     "line": {
-      "title": "Line",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "portion_g": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Portion G"
-     },
-     "price_per_kg": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Price Per Kg"
-     }
-    },
-    "required": [
-     "line",
-     "name",
-     "group",
-     "price_per_kg",
-     "portion_g",
-     "edible_ratio"
-    ],
-    "title": "PreviewDishOut",
-    "type": "object"
-   },
-   "PriceOut": {
-    "additionalProperties": false,
-    "properties": {
-     "confidence": {
-      "$ref": "#/components/schemas/Confidence"
-     },
-     "observed_on": {
-      "anyOf": [
-       {
-        "format": "date",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Observed On"
-     },
-     "price_per_kg": {
-      "title": "Price Per Kg",
-      "type": "integer"
-     },
-     "provenance": {
-      "$ref": "#/components/schemas/Provenance"
-     },
-     "source_label": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Source Label"
-     },
-     "source_url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Source Url"
-     }
-    },
-    "required": [
-     "price_per_kg",
-     "provenance",
-     "confidence",
-     "source_label",
-     "source_url",
-     "observed_on"
-    ],
-    "title": "PriceOut",
-    "type": "object"
-   },
-   "PriceSourceOut": {
-    "additionalProperties": false,
-    "properties": {
-     "confidence": {
-      "$ref": "#/components/schemas/Confidence"
-     },
-     "label": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Label"
-     },
-     "observed_on": {
-      "anyOf": [
-       {
-        "format": "date",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Observed On"
-     },
-     "provenance": {
-      "$ref": "#/components/schemas/Provenance"
-     },
-     "url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Url"
-     }
-    },
-    "required": [
-     "provenance",
-     "label",
-     "url",
-     "observed_on",
-     "confidence"
-    ],
-    "title": "PriceSourceOut",
-    "type": "object"
-   },
-   "Priority": {
-    "enum": [
-     "high",
-     "medium",
-     "low"
-    ],
-    "title": "Priority",
-    "type": "string"
-   },
-   "ProfileIn": {
-    "additionalProperties": false,
-    "description": "Người ăn. Chỉ dùng cho một request, không lưu và không ghi log.",
-    "properties": {
-     "allergens": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/AllergenGroup"
-      },
-      "maxItems": 14,
-      "title": "Allergens",
-      "type": "array"
-     },
-     "avoided_dish_ids": {
-      "default": [],
-      "items": {
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "type": "string"
-      },
-      "maxItems": 500,
-      "title": "Avoided Dish Ids",
-      "type": "array"
-     },
-     "capacity_g": {
-      "description": "Sức ăn, gram ăn được",
-      "maximum": 800.0,
-      "minimum": 150.0,
-      "title": "Capacity G",
-      "type": "integer"
-     },
-     "stars": {
-      "default": {},
-      "description": "Mã món và số sao; món không nhắc tới là 3 sao",
-      "maxProperties": 500,
-      "patternProperties": {
-       "^[A-Za-z0-9_-]{1,64}$": {
-        "maximum": 5.0,
-        "minimum": 1.0,
-        "type": "integer"
-       }
-      },
-      "title": "Stars",
-      "type": "object"
-     }
-    },
-    "required": [
-     "capacity_g"
-    ],
-    "title": "ProfileIn",
-    "type": "object"
-   },
-   "Provenance": {
-    "description": "Where a number comes from (D-05).",
-    "enum": [
-     "sourced",
-     "assumption",
-     "user"
-    ],
-    "title": "Provenance",
-    "type": "string"
-   },
-   "QuestionOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dish Ids",
-      "type": "array"
-     },
-     "priority": {
-      "$ref": "#/components/schemas/Priority"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     },
-     "topic": {
-      "$ref": "#/components/schemas/QuestionTopic"
-     }
-    },
-    "required": [
-     "topic",
-     "priority",
-     "dish_ids",
-     "text"
-    ],
-    "title": "QuestionOut",
-    "type": "object"
-   },
-   "QuestionTopic": {
-    "enum": [
-     "allergens",
-     "remaining_allergens",
-     "precooked",
-     "portion_limit",
-     "portion_weight",
-     "price_includes"
-    ],
-    "title": "QuestionTopic",
-    "type": "string"
-   },
-   "RepeatedRowOut": {
-    "additionalProperties": false,
-    "properties": {
-     "line": {
-      "title": "Line",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "line",
-     "name"
-    ],
-    "title": "RepeatedRowOut",
-    "type": "object"
-   },
-   "RestaurantIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "name": "Buffet Ví Dụ"
-     }
-    ],
-    "properties": {
-     "name": {
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name"
-    ],
-    "title": "RestaurantIn",
-    "type": "object"
-   },
-   "RestaurantOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dishes": {
-      "items": {
-       "$ref": "#/components/schemas/DishOut"
-      },
-      "title": "Dishes",
-      "type": "array"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "is_sample": {
-      "title": "Is Sample",
-      "type": "boolean"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "tiers": {
-      "items": {
-       "$ref": "#/components/schemas/TierOut"
-      },
-      "title": "Tiers",
-      "type": "array"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "is_sample",
-     "tiers",
-     "dishes"
-    ],
-    "title": "RestaurantOut",
-    "type": "object"
-   },
-   "RestaurantPageOut": {
-    "additionalProperties": false,
-    "properties": {
-     "items": {
-      "items": {
-       "$ref": "#/components/schemas/RestaurantSummaryOut"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "limit": {
-      "title": "Limit",
-      "type": "integer"
-     },
-     "offset": {
-      "title": "Offset",
-      "type": "integer"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "total",
-     "limit",
-     "offset"
-    ],
-    "title": "RestaurantPageOut",
-    "type": "object"
-   },
-   "RestaurantRef": {
-    "additionalProperties": false,
-    "properties": {
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "is_sample": {
-      "description": "Dữ liệu mẫu, hư cấu; giao diện phải nói rõ",
-      "title": "Is Sample",
-      "type": "boolean"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "is_sample"
-    ],
-    "title": "RestaurantRef",
-    "type": "object"
-   },
-   "RestaurantSummaryOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_count": {
-      "title": "Dish Count",
-      "type": "integer"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "is_sample": {
-      "description": "Dữ liệu mẫu, hư cấu",
-      "title": "Is Sample",
-      "type": "boolean"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "tier_count": {
-      "title": "Tier Count",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "is_sample",
-     "tier_count",
-     "dish_count"
-    ],
-    "title": "RestaurantSummaryOut",
-    "type": "object"
-   },
-   "RowErrorOut": {
-    "additionalProperties": false,
-    "properties": {
-     "column": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Column"
-     },
-     "line": {
-      "title": "Line",
-      "type": "integer"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     }
-    },
-    "required": [
-     "line",
-     "column",
-     "message"
-    ],
-    "title": "RowErrorOut",
-    "type": "object"
-   },
-   "SensitivityOut": {
-    "additionalProperties": false,
-    "properties": {
-     "down_percent": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Down Percent"
-     },
-     "up_percent": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Up Percent"
-     },
-     "verdict_after_down": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Verdict"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "verdict_after_up": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Verdict"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "required": [
-     "down_percent",
-     "verdict_after_down",
-     "up_percent",
-     "verdict_after_up"
-    ],
-    "title": "SensitivityOut",
-    "type": "object"
-   },
-   "StyleSummaryOut": {
-    "additionalProperties": false,
-    "description": "Các số là `null` khi cách ăn này chưa đủ dữ liệu.",
-    "properties": {
-     "break_even_g": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/GramsOut"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "margin": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Margin"
-     },
-     "reference_value": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ValueRangeOut"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "style": {
-      "$ref": "#/components/schemas/EatingStyle"
-     },
-     "verdict": {
-      "$ref": "#/components/schemas/Verdict"
-     },
-     "verdict_label": {
-      "title": "Verdict Label",
-      "type": "string"
-     }
-    },
-    "required": [
-     "style",
-     "verdict",
-     "verdict_label",
-     "reference_value",
-     "margin",
-     "break_even_g"
-    ],
-    "title": "StyleSummaryOut",
-    "type": "object"
-   },
-   "TierIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "list_price": 625000,
-      "name": "Premium",
-      "tax_percent": 8
-     }
-    ],
-    "properties": {
-     "dish_ids": {
-      "default": [],
-      "description": "Món đã lưu",
-      "items": {
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "type": "string"
-      },
-      "maxItems": 500,
-      "title": "Dish Ids",
-      "type": "array"
-     },
-     "list_price": {
-      "description": "đồng",
-      "maximum": 1000000000.0,
-      "minimum": 1.0,
-      "title": "List Price",
-      "type": "integer"
-     },
-     "name": {
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Name",
-      "type": "string"
-     },
-     "surcharge_percent": {
-      "default": 0,
-      "description": "8 nghĩa là 8%",
-      "maximum": 100.0,
-      "minimum": 0.0,
-      "title": "Surcharge Percent",
-      "type": "number"
-     },
-     "tax_percent": {
-      "default": 0,
-      "description": "8 nghĩa là 8%",
-      "maximum": 100.0,
-      "minimum": 0.0,
-      "title": "Tax Percent",
-      "type": "number"
-     }
-    },
-    "required": [
-     "name",
-     "list_price"
-    ],
-    "title": "TierIn",
-    "type": "object"
-   },
-   "TierOut": {
-    "additionalProperties": false,
-    "properties": {
-     "dish_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dish Ids",
-      "type": "array"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "list_price": {
-      "title": "List Price",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "payable_price": {
-      "description": "Giá phải trả, đã gồm phụ thu và thuế",
-      "title": "Payable Price",
-      "type": "integer"
-     },
-     "surcharge_percent": {
-      "title": "Surcharge Percent",
-      "type": "number"
-     },
-     "tax_percent": {
-      "title": "Tax Percent",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "list_price",
-     "surcharge_percent",
-     "tax_percent",
-     "payable_price",
-     "dish_ids"
-    ],
-    "title": "TierOut",
-    "type": "object"
-   },
-   "TierRef": {
-    "additionalProperties": false,
-    "properties": {
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "list_price": {
-      "title": "List Price",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "list_price"
-    ],
-    "title": "TierRef",
-    "type": "object"
-   },
-   "ValueRangeOut": {
-    "additionalProperties": false,
-    "properties": {
-     "base": {
-      "title": "Base",
-      "type": "integer"
-     },
-     "high": {
-      "title": "High",
-      "type": "integer"
-     },
-     "low": {
-      "title": "Low",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "low",
-     "base",
-     "high"
-    ],
-    "title": "ValueRangeOut",
-    "type": "object"
-   },
-   "Verdict": {
-    "enum": [
-     "worth_it",
-     "leaning_worth_it",
-     "leaning_not_worth_it",
-     "not_worth_it",
-     "insufficient_data"
-    ],
-    "title": "Verdict",
-    "type": "string"
-   },
-   "WhatIfIn": {
-    "additionalProperties": false,
-    "examples": [
-     {
-      "changes": {
-       "capacity_g": 300,
-       "payable_price": 500000
-      },
-      "profile": {
-       "allergens": [
-        "crustaceans"
-       ],
-       "capacity_g": 450,
-       "stars": {
-        "muc": 5
-       }
-      },
-      "restaurant_id": "mau",
-      "tier_id": "premium"
-     }
-    ],
-    "properties": {
-     "assumptions": {
-      "$ref": "#/components/schemas/AssumptionsIn",
-      "default": {
-       "precooked": false
+    "/api/v1/restaurants/{restaurant_id}": {
+      "get": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Hạng vé và thực đơn",
+        "operationId": "get_restaurant_api_v1_restaurants__restaurant_id__get",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
       }
-     },
-     "changes": {
-      "$ref": "#/components/schemas/ChangesIn"
-     },
-     "profile": {
-      "$ref": "#/components/schemas/ProfileIn"
-     },
-     "restaurant_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Restaurant Id",
-      "type": "string"
-     },
-     "style": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EatingStyle"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Bỏ trống thì dùng `balanced`"
-     },
-     "tier_id": {
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "title": "Tier Id",
-      "type": "string"
-     }
     },
-    "required": [
-     "restaurant_id",
-     "tier_id",
-     "profile",
-     "changes"
-    ],
-    "title": "WhatIfIn",
-    "type": "object"
-   },
-   "WhatIfOut": {
-    "additionalProperties": false,
-    "properties": {
-     "after": {
-      "$ref": "#/components/schemas/EvaluationOut"
-     },
-     "before": {
-      "$ref": "#/components/schemas/EvaluationOut"
-     },
-     "reference": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/WhatIfReferenceOut"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "restaurant": {
-      "$ref": "#/components/schemas/RestaurantRef"
-     }
+    "/api/v1/restaurants/{restaurant_id}/tiers": {
+      "post": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Tạo hạng vé",
+        "operationId": "create_tier_api_v1_restaurants__restaurant_id__tiers_post",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TierOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
     },
-    "required": [
-     "restaurant",
-     "before",
-     "after",
-     "reference"
-    ],
-    "title": "WhatIfOut",
-    "type": "object"
-   },
-   "WhatIfReferenceOut": {
-    "additionalProperties": false,
-    "properties": {
-     "after": {
-      "$ref": "#/components/schemas/StyleSummaryOut"
-     },
-     "before": {
-      "$ref": "#/components/schemas/StyleSummaryOut"
-     }
+    "/api/v1/restaurants/{restaurant_id}/dishes": {
+      "post": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Lưu các món đã xem trước hoặc nhập tay",
+        "description": "Lưu tất cả hoặc không lưu gì.\n\nMón trùng tên mà chưa chọn cách xử lý thì trả 409 `duplicate_dishes` kèm danh sách, không\nmón nào bị ghi đè. Gửi lại với `on_duplicate` cho từng món.",
+        "operationId": "save_dishes_api_v1_restaurants__restaurant_id__dishes_post",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DishesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
     },
-    "required": [
-     "before",
-     "after"
-    ],
-    "title": "WhatIfReferenceOut",
-    "type": "object"
-   }
+    "/api/v1/restaurants/{restaurant_id}/dishes/{dish_id}": {
+      "patch": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Sửa món",
+        "description": "Đổi tên hoặc nhóm thì các câu trả lời dị ứng cũ mất hiệu lực, trừ \"có\".",
+        "operationId": "update_dish_api_v1_restaurants__restaurant_id__dishes__dish_id__patch",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          },
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "muc"
+              ],
+              "title": "Dish Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DishPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Xóa món",
+        "operationId": "delete_dish_api_v1_restaurants__restaurant_id__dishes__dish_id__delete",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          },
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "muc"
+              ],
+              "title": "Dish Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/dishes/{dish_id}/allergens/{group}": {
+      "put": {
+        "tags": [
+          "Nhà hàng"
+        ],
+        "summary": "Ghi câu trả lời của nhà hàng về một chất gây dị ứng",
+        "description": "Chỉ ghi điều nhà hàng nói về món, không ghi ai hỏi.\n\nMón đã biết là có chất đó thì không nhận câu trả lời ngược lại (409). Món đã đổi tên hoặc\nnhóm so với `asked_name`, `asked_group` thì cũng trả 409, phải hỏi lại.",
+        "operationId": "record_allergen_answer_api_v1_restaurants__restaurant_id__dishes__dish_id__allergens__group__put",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "mau"
+              ],
+              "title": "Restaurant Id"
+            }
+          },
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "muc"
+              ],
+              "title": "Dish Id"
+            }
+          },
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AllergenGroup"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllergenAnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/menu-previews/csv": {
+      "post": {
+        "tags": [
+          "Xem trước thực đơn"
+        ],
+        "summary": "Đọc thử file CSV, không lưu gì",
+        "description": "Cột: `ten_mon,nhom,gia_kg,gram_phan` và có thể thêm `ty_le_an_duoc`. Mã UTF-8, tối đa 2 MB\nvà 500 món. Dòng sai được báo riêng, không chặn dòng đúng.",
+        "operationId": "preview_csv_api_v1_menu_previews_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_csv_api_v1_menu_previews_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvPreviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/advice": {
+      "post": {
+        "tags": [
+          "Tính toán"
+        ],
+        "summary": "Kết luận đầy đủ cho một vé",
+        "description": "Kết luận, thực đơn, hai cách ăn còn lại, câu nên hỏi nhà hàng và vì sao không chọn món.\n\n\"Chưa đủ dữ liệu\" và \"Không đáng\" là kết quả bình thường. Khi còn món chưa hỏi dị ứng, đã thử\ntừng món và tất cả cùng lúc, không thử mọi nhóm món.",
+        "operationId": "advice_api_v1_advice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations": {
+      "post": {
+        "tags": [
+          "Tính toán"
+        ],
+        "summary": "Cả ba cách ăn, cho thanh kéo sức ăn",
+        "description": "Như `/advice` nhưng không có câu hỏi và giải thích, nên nhanh hơn.",
+        "operationId": "evaluations_api_v1_evaluations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comparisons": {
+      "post": {
+        "tags": [
+          "Tính toán"
+        ],
+        "summary": "So hai hạng vé",
+        "operationId": "comparisons_api_v1_comparisons_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparisonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/what-ifs": {
+      "post": {
+        "tags": [
+          "Tính toán"
+        ],
+        "summary": "Thử thay đổi, không lưu gì",
+        "operationId": "what_ifs_api_v1_what_ifs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIfOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdviceIn": {
+        "properties": {
+          "restaurant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Restaurant Id"
+          },
+          "tier_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Tier Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileIn"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EatingStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bỏ trống thì dùng `balanced`"
+          },
+          "assumptions": {
+            "$ref": "#/components/schemas/AssumptionsIn",
+            "default": {
+              "precooked": false
+            }
+          },
+          "answered": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "precooked",
+                "portion_limit",
+                "price_includes"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Answered",
+            "description": "Câu hỏi chung đã hỏi rồi",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant_id",
+          "tier_id",
+          "profile"
+        ],
+        "title": "AdviceIn",
+        "examples": [
+          {
+            "profile": {
+              "allergens": [
+                "crustaceans"
+              ],
+              "capacity_g": 450,
+              "stars": {
+                "muc": 5
+              }
+            },
+            "restaurant_id": "mau",
+            "tier_id": "premium"
+          }
+        ]
+      },
+      "AdviceOut": {
+        "properties": {
+          "restaurant": {
+            "$ref": "#/components/schemas/RestaurantRef"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/TierRef"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/EvaluationOut"
+          },
+          "other_styles": {
+            "items": {
+              "$ref": "#/components/schemas/StyleSummaryOut"
+            },
+            "type": "array",
+            "title": "Other Styles"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "Câu ảnh hưởng nhất đứng đầu"
+          },
+          "not_chosen": {
+            "items": {
+              "$ref": "#/components/schemas/NotChosenOut"
+            },
+            "type": "array",
+            "title": "Not Chosen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant",
+          "tier",
+          "evaluation",
+          "other_styles",
+          "questions",
+          "not_chosen"
+        ],
+        "title": "AdviceOut"
+      },
+      "AllergenAnswerIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "not_reported",
+              "unanswered"
+            ],
+            "title": "Status",
+            "description": "`contains` có; `not_reported` nhà hàng nói không dùng, vẫn có thể nhiễm chéo; `unanswered` nhà hàng không trả lời được"
+          },
+          "asked_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Name",
+            "description": "Tên món lúc hỏi. Nên luôn gửi: món đã bị đổi tên thì câu trả lời bị từ chối (409), không gán nhầm cho món mới"
+          },
+          "asked_group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DishGroup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nhóm món lúc hỏi, dùng như `asked_name`"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AllergenAnswerIn",
+        "examples": [
+          {
+            "status": "not_reported"
+          }
+        ]
+      },
+      "AllergenGroup": {
+        "type": "string",
+        "enum": [
+          "crustaceans",
+          "molluscs",
+          "fish",
+          "eggs",
+          "milk",
+          "gluten",
+          "peanuts",
+          "soybeans",
+          "nuts",
+          "sesame",
+          "celery",
+          "mustard",
+          "sulphites",
+          "lupin"
+        ],
+        "title": "AllergenGroup",
+        "description": "The 14 EU groups. A group nobody asked about counts as unverified, never as absent."
+      },
+      "AssumptionsIn": {
+        "properties": {
+          "precooked": {
+            "type": "boolean",
+            "title": "Precooked",
+            "default": false
+          },
+          "max_portions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Portions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssumptionsIn"
+      },
+      "Body_preview_csv_api_v1_menu_previews_csv_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_csv_api_v1_menu_previews_csv_post"
+      },
+      "ChangesIn": {
+        "properties": {
+          "capacity_g": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 800.0,
+                "minimum": 150.0,
+                "description": "Sức ăn, gram ăn được"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity G"
+          },
+          "payable_price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payable Price"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EatingStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_portions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Portions"
+          },
+          "precooked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precooked"
+          },
+          "stars": {
+            "patternProperties": {
+              "^[A-Za-z0-9_-]{1,64}$": {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              }
+            },
+            "type": "object",
+            "maxProperties": 500,
+            "title": "Stars",
+            "description": "Mã món và số sao; món không nhắc tới là 3 sao",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChangesIn",
+        "description": "Trường bỏ trống giữ nguyên."
+      },
+      "ComparisonIn": {
+        "properties": {
+          "restaurant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Restaurant Id"
+          },
+          "tier_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Tier Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileIn"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EatingStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bỏ trống thì dùng `balanced`"
+          },
+          "assumptions": {
+            "$ref": "#/components/schemas/AssumptionsIn",
+            "default": {
+              "precooked": false
+            }
+          },
+          "other_tier_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Other Tier Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant_id",
+          "tier_id",
+          "profile",
+          "other_tier_id"
+        ],
+        "title": "ComparisonIn",
+        "examples": [
+          {
+            "other_tier_id": "standard",
+            "profile": {
+              "allergens": [
+                "crustaceans"
+              ],
+              "capacity_g": 450,
+              "stars": {
+                "muc": 5
+              }
+            },
+            "restaurant_id": "mau",
+            "tier_id": "premium"
+          }
+        ]
+      },
+      "ComparisonOut": {
+        "properties": {
+          "restaurant": {
+            "$ref": "#/components/schemas/RestaurantRef"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ComparisonOutcome"
+          },
+          "first": {
+            "$ref": "#/components/schemas/EvaluationOut"
+          },
+          "second": {
+            "$ref": "#/components/schemas/EvaluationOut"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonReferenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cùng phép so sánh theo Giá trị cao nhất; `null` khi đang chọn chính nó"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant",
+          "outcome",
+          "first",
+          "second",
+          "reference"
+        ],
+        "title": "ComparisonOut"
+      },
+      "ComparisonOutcome": {
+        "type": "string",
+        "enum": [
+          "first",
+          "second",
+          "neither",
+          "insufficient_data"
+        ],
+        "title": "ComparisonOutcome"
+      },
+      "ComparisonReferenceOut": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/ComparisonOutcome"
+          },
+          "first": {
+            "$ref": "#/components/schemas/StyleSummaryOut"
+          },
+          "second": {
+            "$ref": "#/components/schemas/StyleSummaryOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "first",
+          "second"
+        ],
+        "title": "ComparisonReferenceOut"
+      },
+      "Confidence": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Confidence"
+      },
+      "ConflictOut": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Vị trí của món trong danh sách gửi lên, từ 0"
+          },
+          "existing_dish_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Dish Id",
+            "description": "`null` khi món trùng với một món khác trong chính request"
+          },
+          "existing_name": {
+            "type": "string",
+            "title": "Existing Name"
+          },
+          "would_change": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Would Change",
+            "description": "Các trường sẽ đổi nếu chọn `update`"
+          },
+          "answers_to_ask_again": {
+            "items": {
+              "$ref": "#/components/schemas/AllergenGroup"
+            },
+            "type": "array",
+            "title": "Answers To Ask Again",
+            "description": "Câu trả lời dị ứng sẽ mất hiệu lực nếu chọn `update`"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "existing_dish_id",
+          "existing_name",
+          "would_change",
+          "answers_to_ask_again"
+        ],
+        "title": "ConflictOut"
+      },
+      "CsvPreviewOut": {
+        "properties": {
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewDishOut"
+            },
+            "type": "array",
+            "title": "Dishes"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/RowErrorOut"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "Dòng sai, không nằm trong `dishes`"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatedRowOut"
+            },
+            "type": "array",
+            "title": "Duplicates",
+            "description": "Dòng trùng tên với dòng phía trên"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dishes",
+          "errors",
+          "duplicates"
+        ],
+        "title": "CsvPreviewOut"
+      },
+      "DataGap": {
+        "type": "string",
+        "enum": [
+          "empty_menu",
+          "allergens_unverified",
+          "allergens_unanswered",
+          "too_few_valued_dishes",
+          "capacity_not_filled"
+        ],
+        "title": "DataGap",
+        "description": "Why no verdict can be given yet."
+      },
+      "DishGroup": {
+        "type": "string",
+        "enum": [
+          "crustacean",
+          "mollusc",
+          "fish",
+          "meat",
+          "vegetable",
+          "starch",
+          "dimsum",
+          "dessert"
+        ],
+        "title": "DishGroup"
+      },
+      "DishIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "group": {
+            "$ref": "#/components/schemas/DishGroup"
+          },
+          "price_per_kg": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1.0,
+                "description": "đồng"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Kg",
+            "description": "Bỏ trống nếu chưa biết"
+          },
+          "precooked_price_per_kg": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1.0,
+                "description": "đồng"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precooked Price Per Kg",
+            "description": "Giá của cùng món khi mua loại chế biến sẵn"
+          },
+          "portion_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Gram khi mua, gồm cả vỏ và xương"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion G"
+          },
+          "edible_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Phần ăn được, 1 là tất cả"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edible Ratio",
+            "description": "Bỏ trống thì tính là 1"
+          },
+          "max_portions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Portions"
+          },
+          "tier_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Tier Ids",
+            "description": "Các hạng vé có món này",
+            "default": []
+          },
+          "on_duplicate": {
+            "$ref": "#/components/schemas/DuplicateAction",
+            "description": "Khi nhà hàng đã có món cùng tên: `report` báo 409 và không lưu gì; `skip` giữ món cũ; `update` sửa món cũ, ô bỏ trống giữ giá trị cũ; `create` tạo món khác, cần `new_name`",
+            "default": "report"
+          },
+          "new_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "group"
+        ],
+        "title": "DishIn"
+      },
+      "DishOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group": {
+            "$ref": "#/components/schemas/DishGroup"
+          },
+          "classification_confirmed": {
+            "type": "boolean",
+            "title": "Classification Confirmed"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "precooked_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "portion_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion G"
+          },
+          "portion_basis": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "edible_ratio": {
+            "type": "number",
+            "title": "Edible Ratio"
+          },
+          "max_portions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Portions"
+          },
+          "allergens": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "contains",
+                "not_reported",
+                "unanswered"
+              ]
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/AllergenGroup"
+            },
+            "type": "object",
+            "title": "Allergens",
+            "description": "Chất không có trong danh sách là chưa xác minh, không phải là không có"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "group",
+          "classification_confirmed",
+          "price",
+          "precooked_price",
+          "portion_g",
+          "portion_basis",
+          "edible_ratio",
+          "max_portions",
+          "allergens"
+        ],
+        "title": "DishOut"
+      },
+      "DishPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              }
+            ],
+            "title": "Name"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DishGroup"
+              }
+            ]
+          },
+          "price_per_kg": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1.0,
+                "description": "đồng"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Kg"
+          },
+          "precooked_price_per_kg": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1.0,
+                "description": "đồng"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precooked Price Per Kg"
+          },
+          "portion_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Gram khi mua, gồm cả vỏ và xương"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion G"
+          },
+          "edible_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Phần ăn được, 1 là tất cả"
+              }
+            ],
+            "title": "Edible Ratio"
+          },
+          "max_portions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Portions"
+          },
+          "tier_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "type": "array",
+                "maxItems": 50
+              }
+            ],
+            "title": "Tier Ids",
+            "description": "Toàn bộ hạng vé có món này, thay danh sách cũ"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DishPatch",
+        "description": "Trường không gửi giữ nguyên. Gửi `null` là xóa, chỉ với `price_per_kg`,\n`precooked_price_per_kg`, `portion_g` và `max_portions`. Giá mới là giá do bạn nhập; giá không\nđổi giữ nguyên nguồn.",
+        "examples": [
+          {
+            "price_per_kg": 720000
+          }
+        ]
+      },
+      "DishesIn": {
+        "properties": {
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Dishes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dishes"
+        ],
+        "title": "DishesIn",
+        "examples": [
+          {
+            "dishes": [
+              {
+                "edible_ratio": 0.35,
+                "group": "crustacean",
+                "name": "Ghẹ hấp",
+                "portion_g": 125,
+                "price_per_kg": 769000
+              }
+            ]
+          }
+        ]
+      },
+      "DuplicateAction": {
+        "type": "string",
+        "enum": [
+          "report",
+          "skip",
+          "update",
+          "create"
+        ],
+        "title": "DuplicateAction",
+        "description": "What to do when the restaurant already has a dish of that name (D-57)."
+      },
+      "EatingStyle": {
+        "type": "string",
+        "enum": [
+          "max_value",
+          "balanced",
+          "personalized"
+        ],
+        "title": "EatingStyle"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictOut"
+            },
+            "type": "array",
+            "title": "Conflicts",
+            "description": "Chỉ có với `duplicate_dishes`",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "field",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorOut": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorOut"
+      },
+      "EvaluationOut": {
+        "properties": {
+          "style": {
+            "$ref": "#/components/schemas/EatingStyle"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "verdict_label": {
+            "type": "string",
+            "title": "Verdict Label"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/GapOut"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "description": "Vì sao chưa kết luận được"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "description": "`true`: các số chỉ tính trên món đủ thông tin, không phải kết quả"
+          },
+          "near_threshold": {
+            "type": "boolean",
+            "title": "Near Threshold"
+          },
+          "capacity_g": {
+            "type": "integer",
+            "title": "Capacity G"
+          },
+          "payable_price": {
+            "type": "integer",
+            "title": "Payable Price"
+          },
+          "reference_value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` khi chưa có món nào dùng được, không phải 0"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "break_even_g": {
+            "$ref": "#/components/schemas/GramsOut",
+            "description": "Điểm hòa vốn ổn định"
+          },
+          "first_break_even_g": {
+            "$ref": "#/components/schemas/GramsOut",
+            "description": "Điểm hòa vốn đầu tiên, chỉ hiện trong phân tích chuyên sâu"
+          },
+          "sensitivity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SensitivityOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mức đổi của mọi giá nguyên liệu làm đổi kết luận"
+          },
+          "menu": {
+            "items": {
+              "$ref": "#/components/schemas/MenuItemOut"
+            },
+            "type": "array",
+            "title": "Menu"
+          },
+          "not_usable": {
+            "items": {
+              "$ref": "#/components/schemas/NotUsableOut"
+            },
+            "type": "array",
+            "title": "Not Usable"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Lưu ý phải hiện cùng kết quả"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "style",
+          "verdict",
+          "verdict_label",
+          "gaps",
+          "provisional",
+          "near_threshold",
+          "capacity_g",
+          "payable_price",
+          "reference_value",
+          "margin",
+          "break_even_g",
+          "first_break_even_g",
+          "sensitivity",
+          "menu",
+          "not_usable",
+          "notes"
+        ],
+        "title": "EvaluationOut"
+      },
+      "EvaluationsIn": {
+        "properties": {
+          "restaurant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Restaurant Id"
+          },
+          "tier_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Tier Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileIn"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EatingStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bỏ trống thì dùng `balanced`"
+          },
+          "assumptions": {
+            "$ref": "#/components/schemas/AssumptionsIn",
+            "default": {
+              "precooked": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant_id",
+          "tier_id",
+          "profile"
+        ],
+        "title": "EvaluationsIn",
+        "examples": [
+          {
+            "profile": {
+              "allergens": [
+                "crustaceans"
+              ],
+              "capacity_g": 450,
+              "stars": {
+                "muc": 5
+              }
+            },
+            "restaurant_id": "mau",
+            "tier_id": "premium"
+          }
+        ]
+      },
+      "EvaluationsOut": {
+        "properties": {
+          "restaurant": {
+            "$ref": "#/components/schemas/RestaurantRef"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/TierRef"
+          },
+          "evaluations": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationOut"
+            },
+            "type": "array",
+            "title": "Evaluations",
+            "description": "Cả ba cách ăn: cách đang chọn đứng đầu, rồi tới Giá trị cao nhất"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant",
+          "tier",
+          "evaluations"
+        ],
+        "title": "EvaluationsOut"
+      },
+      "ExclusionReason": {
+        "type": "string",
+        "enum": [
+          "avoided",
+          "contains_allergen",
+          "classification_unconfirmed",
+          "missing_value",
+          "allergen_unverified",
+          "allergen_unanswered"
+        ],
+        "title": "ExclusionReason"
+      },
+      "GapOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/DataGap"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "GapOut"
+      },
+      "GramsOut": {
+        "properties": {
+          "low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "base",
+          "high"
+        ],
+        "title": "GramsOut",
+        "description": "Một mức cho mỗi kịch bản giá; `null` là không đạt trong mức ăn được xét."
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthOut"
+      },
+      "ImportOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedDishOut"
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "Cùng thứ tự với danh sách gửi lên"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "ImportOut"
+      },
+      "ImportOutcome": {
+        "type": "string",
+        "enum": [
+          "created",
+          "updated",
+          "skipped"
+        ],
+        "title": "ImportOutcome"
+      },
+      "ImportedDishOut": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "dish_id": {
+            "type": "string",
+            "title": "Dish Id"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "dish_id",
+          "changed"
+        ],
+        "title": "ImportedDishOut"
+      },
+      "MenuItemOut": {
+        "properties": {
+          "dish_id": {
+            "type": "string",
+            "title": "Dish Id"
+          },
+          "dish_name": {
+            "type": "string",
+            "title": "Dish Name"
+          },
+          "portions": {
+            "type": "integer",
+            "title": "Portions"
+          },
+          "edible_g": {
+            "type": "integer",
+            "title": "Edible G"
+          },
+          "reference_value": {
+            "type": "integer",
+            "title": "Reference Value"
+          },
+          "price_source": {
+            "$ref": "#/components/schemas/PriceSourceOut"
+          },
+          "portion_basis": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dish_id",
+          "dish_name",
+          "portions",
+          "edible_g",
+          "reference_value",
+          "price_source",
+          "portion_basis"
+        ],
+        "title": "MenuItemOut"
+      },
+      "NotChosenOut": {
+        "properties": {
+          "dish_id": {
+            "type": "string",
+            "title": "Dish Id"
+          },
+          "dish_name": {
+            "type": "string",
+            "title": "Dish Name"
+          },
+          "value_change_if_included": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Change If Included",
+            "description": "`null`: một phần không vừa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dish_id",
+          "dish_name",
+          "value_change_if_included"
+        ],
+        "title": "NotChosenOut"
+      },
+      "NotUsableOut": {
+        "properties": {
+          "dish_id": {
+            "type": "string",
+            "title": "Dish Id"
+          },
+          "dish_name": {
+            "type": "string",
+            "title": "Dish Name"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ExclusionReason"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dish_id",
+          "dish_name",
+          "reason",
+          "message"
+        ],
+        "title": "NotUsableOut"
+      },
+      "PreviewDishOut": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group": {
+            "$ref": "#/components/schemas/DishGroup"
+          },
+          "price_per_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Kg"
+          },
+          "portion_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion G"
+          },
+          "edible_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edible Ratio"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "name",
+          "group",
+          "price_per_kg",
+          "portion_g",
+          "edible_ratio"
+        ],
+        "title": "PreviewDishOut",
+        "description": "Bỏ `line` thì gửi thẳng được vào `POST /restaurants/{id}/dishes`."
+      },
+      "PriceOut": {
+        "properties": {
+          "price_per_kg": {
+            "type": "integer",
+            "title": "Price Per Kg"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "source_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "observed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price_per_kg",
+          "provenance",
+          "confidence",
+          "source_label",
+          "source_url",
+          "observed_on"
+        ],
+        "title": "PriceOut"
+      },
+      "PriceSourceOut": {
+        "properties": {
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "observed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed On"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provenance",
+          "label",
+          "url",
+          "observed_on",
+          "confidence"
+        ],
+        "title": "PriceSourceOut"
+      },
+      "Priority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "Priority"
+      },
+      "ProfileIn": {
+        "properties": {
+          "capacity_g": {
+            "type": "integer",
+            "maximum": 800.0,
+            "minimum": 150.0,
+            "title": "Capacity G",
+            "description": "Sức ăn, gram ăn được"
+          },
+          "allergens": {
+            "items": {
+              "$ref": "#/components/schemas/AllergenGroup"
+            },
+            "type": "array",
+            "maxItems": 14,
+            "title": "Allergens",
+            "default": []
+          },
+          "avoided_dish_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Avoided Dish Ids",
+            "default": []
+          },
+          "stars": {
+            "patternProperties": {
+              "^[A-Za-z0-9_-]{1,64}$": {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              }
+            },
+            "type": "object",
+            "maxProperties": 500,
+            "title": "Stars",
+            "description": "Mã món và số sao; món không nhắc tới là 3 sao",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capacity_g"
+        ],
+        "title": "ProfileIn",
+        "description": "Người ăn. Chỉ dùng cho một request, không lưu và không ghi log."
+      },
+      "Provenance": {
+        "type": "string",
+        "enum": [
+          "sourced",
+          "assumption",
+          "user"
+        ],
+        "title": "Provenance",
+        "description": "Where a number comes from (D-05)."
+      },
+      "QuestionOut": {
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/QuestionTopic"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "dish_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dish Ids"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic",
+          "priority",
+          "dish_ids",
+          "text"
+        ],
+        "title": "QuestionOut"
+      },
+      "QuestionTopic": {
+        "type": "string",
+        "enum": [
+          "allergens",
+          "remaining_allergens",
+          "precooked",
+          "portion_limit",
+          "portion_weight",
+          "price_includes"
+        ],
+        "title": "QuestionTopic"
+      },
+      "RepeatedRowOut": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "name"
+        ],
+        "title": "RepeatedRowOut"
+      },
+      "RestaurantIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RestaurantIn",
+        "examples": [
+          {
+            "name": "Buffet Ví Dụ"
+          }
+        ]
+      },
+      "RestaurantOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/TierOut"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishOut"
+            },
+            "type": "array",
+            "title": "Dishes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_sample",
+          "tiers",
+          "dishes"
+        ],
+        "title": "RestaurantOut"
+      },
+      "RestaurantPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RestaurantSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "RestaurantPageOut"
+      },
+      "RestaurantRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample",
+            "description": "Dữ liệu mẫu, hư cấu; giao diện phải nói rõ"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_sample"
+        ],
+        "title": "RestaurantRef"
+      },
+      "RestaurantSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample",
+            "description": "Dữ liệu mẫu, hư cấu"
+          },
+          "tier_count": {
+            "type": "integer",
+            "title": "Tier Count"
+          },
+          "dish_count": {
+            "type": "integer",
+            "title": "Dish Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_sample",
+          "tier_count",
+          "dish_count"
+        ],
+        "title": "RestaurantSummaryOut"
+      },
+      "RowErrorOut": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "column",
+          "message"
+        ],
+        "title": "RowErrorOut"
+      },
+      "SensitivityOut": {
+        "properties": {
+          "down_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Down Percent"
+          },
+          "verdict_after_down": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "up_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Up Percent"
+          },
+          "verdict_after_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "down_percent",
+          "verdict_after_down",
+          "up_percent",
+          "verdict_after_up"
+        ],
+        "title": "SensitivityOut"
+      },
+      "StyleSummaryOut": {
+        "properties": {
+          "style": {
+            "$ref": "#/components/schemas/EatingStyle"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "verdict_label": {
+            "type": "string",
+            "title": "Verdict Label"
+          },
+          "reference_value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "break_even_g": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GramsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "style",
+          "verdict",
+          "verdict_label",
+          "reference_value",
+          "margin",
+          "break_even_g"
+        ],
+        "title": "StyleSummaryOut",
+        "description": "Các số là `null` khi cách ăn này chưa đủ dữ liệu."
+      },
+      "TierIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "list_price": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "List Price",
+            "description": "đồng"
+          },
+          "surcharge_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Surcharge Percent",
+            "description": "8 nghĩa là 8%",
+            "default": 0
+          },
+          "tax_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Tax Percent",
+            "description": "8 nghĩa là 8%",
+            "default": 0
+          },
+          "dish_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Dish Ids",
+            "description": "Món đã lưu",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "list_price"
+        ],
+        "title": "TierIn",
+        "examples": [
+          {
+            "list_price": 625000,
+            "name": "Premium",
+            "tax_percent": 8
+          }
+        ]
+      },
+      "TierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "list_price": {
+            "type": "integer",
+            "title": "List Price"
+          },
+          "surcharge_percent": {
+            "type": "number",
+            "title": "Surcharge Percent"
+          },
+          "tax_percent": {
+            "type": "number",
+            "title": "Tax Percent"
+          },
+          "payable_price": {
+            "type": "integer",
+            "title": "Payable Price",
+            "description": "Giá phải trả, đã gồm phụ thu và thuế"
+          },
+          "dish_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dish Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "list_price",
+          "surcharge_percent",
+          "tax_percent",
+          "payable_price",
+          "dish_ids"
+        ],
+        "title": "TierOut"
+      },
+      "TierRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "list_price": {
+            "type": "integer",
+            "title": "List Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "list_price"
+        ],
+        "title": "TierRef"
+      },
+      "ValueRangeOut": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          },
+          "base": {
+            "type": "integer",
+            "title": "Base"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "base",
+          "high"
+        ],
+        "title": "ValueRangeOut"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "worth_it",
+          "leaning_worth_it",
+          "leaning_not_worth_it",
+          "not_worth_it",
+          "insufficient_data"
+        ],
+        "title": "Verdict"
+      },
+      "WhatIfIn": {
+        "properties": {
+          "restaurant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Restaurant Id"
+          },
+          "tier_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Tier Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileIn"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EatingStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bỏ trống thì dùng `balanced`"
+          },
+          "assumptions": {
+            "$ref": "#/components/schemas/AssumptionsIn",
+            "default": {
+              "precooked": false
+            }
+          },
+          "changes": {
+            "$ref": "#/components/schemas/ChangesIn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant_id",
+          "tier_id",
+          "profile",
+          "changes"
+        ],
+        "title": "WhatIfIn",
+        "examples": [
+          {
+            "changes": {
+              "capacity_g": 300,
+              "payable_price": 500000
+            },
+            "profile": {
+              "allergens": [
+                "crustaceans"
+              ],
+              "capacity_g": 450,
+              "stars": {
+                "muc": 5
+              }
+            },
+            "restaurant_id": "mau",
+            "tier_id": "premium"
+          }
+        ]
+      },
+      "WhatIfOut": {
+        "properties": {
+          "restaurant": {
+            "$ref": "#/components/schemas/RestaurantRef"
+          },
+          "before": {
+            "$ref": "#/components/schemas/EvaluationOut"
+          },
+          "after": {
+            "$ref": "#/components/schemas/EvaluationOut"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhatIfReferenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "restaurant",
+          "before",
+          "after",
+          "reference"
+        ],
+        "title": "WhatIfOut"
+      },
+      "WhatIfReferenceOut": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/StyleSummaryOut"
+          },
+          "after": {
+            "$ref": "#/components/schemas/StyleSummaryOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "WhatIfReferenceOut"
+      }
+    }
   }
- },
- "info": {
-  "description": "\nVé buffet này có đáng với bạn không, trước khi mua?\n\n- Chỉ dùng trên máy cá nhân: chưa có đăng nhập.\n- Hồ sơ người ăn chỉ nằm trong thân request, không được lưu.\n- Không kết quả nào khẳng định một món dùng được cho người dị ứng.\n- Tham số của bộ tính và bộ giá mẫu là **tạm thời**, chưa được duyệt cho sản phẩm thật.\n",
-  "title": "Smart Buffet Optimizer",
-  "version": "0.2.0"
- },
- "openapi": "3.1.0",
- "paths": {
-  "/api/v1/advice": {
-   "post": {
-    "description": "Kết luận, thực đơn, hai cách ăn còn lại, câu nên hỏi nhà hàng và vì sao không chọn món.\n\n\"Chưa đủ dữ liệu\" và \"Không đáng\" là kết quả bình thường. Khi còn món chưa hỏi dị ứng, đã thử\ntừng món và tất cả cùng lúc, không thử mọi nhóm món.",
-    "operationId": "advice_api_v1_advice_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/AdviceIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/AdviceOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Kết luận đầy đủ cho một vé",
-    "tags": [
-     "Tính toán"
-    ]
-   }
-  },
-  "/api/v1/comparisons": {
-   "post": {
-    "operationId": "comparisons_api_v1_comparisons_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ComparisonIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ComparisonOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "So hai hạng vé",
-    "tags": [
-     "Tính toán"
-    ]
-   }
-  },
-  "/api/v1/evaluations": {
-   "post": {
-    "description": "Như `/advice` nhưng không có câu hỏi và giải thích, nên nhanh hơn.",
-    "operationId": "evaluations_api_v1_evaluations_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/EvaluationsIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/EvaluationsOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Cả ba cách ăn, cho thanh kéo sức ăn",
-    "tags": [
-     "Tính toán"
-    ]
-   }
-  },
-  "/api/v1/health": {
-   "get": {
-    "operationId": "health_api_v1_health_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HealthOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Ứng dụng và database còn chạy không",
-    "tags": [
-     "Hệ thống"
-    ]
-   }
-  },
-  "/api/v1/menu-previews/csv": {
-   "post": {
-    "description": "Cột: `ten_mon,nhom,gia_kg,gram_phan` và có thể thêm `ty_le_an_duoc`. Mã UTF-8, tối đa 2 MB\nvà 500 món. Dòng sai được báo riêng, không chặn dòng đúng.",
-    "operationId": "preview_csv_api_v1_menu_previews_csv_post",
-    "requestBody": {
-     "content": {
-      "multipart/form-data": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_preview_csv_api_v1_menu_previews_csv_post"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/CsvPreviewOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "415": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unsupported Media Type"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Đọc thử file CSV, không lưu gì",
-    "tags": [
-     "Xem trước thực đơn"
-    ]
-   }
-  },
-  "/api/v1/restaurants": {
-   "get": {
-    "operationId": "list_restaurants_api_v1_restaurants_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 20,
-       "maximum": 100,
-       "minimum": 1,
-       "title": "Limit",
-       "type": "integer"
-      }
-     },
-     {
-      "in": "query",
-      "name": "offset",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "maximum": 1000000,
-       "minimum": 0,
-       "title": "Offset",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RestaurantPageOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Danh sách nhà hàng, xếp theo tên",
-    "tags": [
-     "Nhà hàng"
-    ]
-   },
-   "post": {
-    "description": "Tên nhà hàng không được trùng.",
-    "operationId": "create_restaurant_api_v1_restaurants_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/RestaurantIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RestaurantOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Tạo nhà hàng",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/restaurants/{restaurant_id}": {
-   "get": {
-    "operationId": "get_restaurant_api_v1_restaurants__restaurant_id__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RestaurantOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Hạng vé và thực đơn",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/restaurants/{restaurant_id}/dishes": {
-   "post": {
-    "description": "Lưu tất cả hoặc không lưu gì.\n\nMón trùng tên mà chưa chọn cách xử lý thì trả 409 `duplicate_dishes` kèm danh sách, không\nmón nào bị ghi đè. Gửi lại với `on_duplicate` cho từng món.",
-    "operationId": "save_dishes_api_v1_restaurants__restaurant_id__dishes_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/DishesIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ImportOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Lưu các món đã xem trước hoặc nhập tay",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/restaurants/{restaurant_id}/dishes/{dish_id}": {
-   "delete": {
-    "operationId": "delete_dish_api_v1_restaurants__restaurant_id__dishes__dish_id__delete",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "dish_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "muc"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Dish Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Xóa món",
-    "tags": [
-     "Nhà hàng"
-    ]
-   },
-   "patch": {
-    "description": "Đổi tên hoặc nhóm thì các câu trả lời dị ứng cũ mất hiệu lực, trừ \"có\".",
-    "operationId": "update_dish_api_v1_restaurants__restaurant_id__dishes__dish_id__patch",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "dish_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "muc"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Dish Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/DishPatch"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DishOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Sửa món",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/restaurants/{restaurant_id}/dishes/{dish_id}/allergens/{group}": {
-   "put": {
-    "description": "Chỉ ghi điều nhà hàng nói về món, không ghi ai hỏi.\n\nMón đã biết là có chất đó thì không nhận câu trả lời ngược lại (409). Món đã đổi tên hoặc\nnhóm so với `asked_name`, `asked_group` thì cũng trả 409, phải hỏi lại.",
-    "operationId": "record_allergen_answer_api_v1_restaurants__restaurant_id__dishes__dish_id__allergens__group__put",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "dish_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "muc"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Dish Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "group",
-      "required": true,
-      "schema": {
-       "$ref": "#/components/schemas/AllergenGroup"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/AllergenAnswerIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DishOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Ghi câu trả lời của nhà hàng về một chất gây dị ứng",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/restaurants/{restaurant_id}/tiers": {
-   "post": {
-    "operationId": "create_tier_api_v1_restaurants__restaurant_id__tiers_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "restaurant_id",
-      "required": true,
-      "schema": {
-       "examples": [
-        "mau"
-       ],
-       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-       "title": "Restaurant Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/TierIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/TierOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Tạo hạng vé",
-    "tags": [
-     "Nhà hàng"
-    ]
-   }
-  },
-  "/api/v1/what-ifs": {
-   "post": {
-    "operationId": "what_ifs_api_v1_what_ifs_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/WhatIfIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/WhatIfOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "413": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Content Too Large"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Unprocessable Content"
-     },
-     "500": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Internal Server Error"
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      },
-      "description": "Service Unavailable"
-     }
-    },
-    "summary": "Thử thay đổi, không lưu gì",
-    "tags": [
-     "Tính toán"
-    ]
-   }
-  }
- }
 }

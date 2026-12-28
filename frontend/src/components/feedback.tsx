@@ -33,10 +33,11 @@ export function SampleNote() {
   );
 }
 
-export function Empty({ title, children }: { title: string; children: ReactNode }) {
+/** `page` when it is all the screen has to say, so its title is the title of the page. */
+export function Empty({ title, page, children }: { title: string; page?: boolean; children: ReactNode }) {
   return (
     <div className="rounded-2xl border border-line bg-raise px-6 py-8">
-      <h2>{title}</h2>
+      {page ? <h1 className="text-4xl">{title}</h1> : <h2>{title}</h2>}
       <div className="mt-2 max-w-xl text-soft">{children}</div>
     </div>
   );

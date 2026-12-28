@@ -32,7 +32,7 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
       </a>
       {!other ? (
         <div className="mt-4">
-          <Empty title="Nhà hàng này mới có một vé">
+          <Empty title="Nhà hàng này mới có một vé" page>
             <a className="link" href={to.restaurant(restaurant.id)}>
               Thêm hạng vé để so sánh
             </a>
@@ -40,8 +40,8 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
         </div>
       ) : (
         <>
-          <h1 className="mt-2" role="status">
-            {result ? headline(result, tier, other) : "So sánh hai vé"}
+          <h1 className="mt-2">
+            <span role="status">{result ? headline(result, tier, other) : "So sánh hai vé"}</span>
           </h1>
           <p className="mt-3 text-soft">
             Cùng một người: {grams(diner.capacity)}, phong cách {STYLES[diner.style].name}

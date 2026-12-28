@@ -2,10 +2,10 @@ name: Frontend
 
 on:
   pull_request:
-    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", "start.command", ".github/workflows/frontend.yml"]
   push:
     branches: [main]
-    paths: ["frontend/**", "backend/src/**", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend/src/**", "start.command", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read
@@ -19,10 +19,10 @@ defaults:
     working-directory: frontend
 
 jobs:
-  web:
-    name: Types, tests, build and browser
+  check:
+    name: Contract, types, lint, unit tests, dependencies
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,36 +30,100 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: python -m pip install -c requirements.lock -e ".[api]"
         working-directory: backend
-      - name: Install (first run writes the lock file)
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
-      - run: npm run api:types
+      - run: npm ci
+      - name: The client speaks the contract the server has now
+        run: |
+          python -c "import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=2))" > openapi.json
+          npm run api:types
+          git diff --exit-code openapi.json src/api/schema.d.ts
       - run: npm run typecheck
         if: always()
       - run: npm run lint
         if: always()
       - run: npm test
         if: always()
-      - run: npx vite build
-        id: build
+      - run: npm audit --audit-level=moderate
         if: always()
+      - name: Licences of everything that reaches the browser
+        if: always()
+        run: |
+          python - <<'END'
+          import json
+          allowed = {"MIT", "ISC", "Apache-2.0", "0BSD", "BSD-2-Clause", "BSD-3-Clause"}
+          packages = json.load(open("package-lock.json"))["packages"]
+          shipped = {k: v.get("license") for k, v in packages.items() if k and not v.get("dev")}
+          wrong = {k: v for k, v in shipped.items() if v not in allowed}
+          print(len(shipped), "packages;", "not allowed:", wrong)
+          raise SystemExit(bool(wrong))
+          END
+
+  browser:
+    name: Real browser, server and database (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile, desktop]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -c requirements.lock -e ".[api]"
+        working-directory: backend
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
-        if: always() && steps.build.outcome == 'success'
-      - run: npm run e2e
-        if: always() && steps.build.outcome == 'success'
+      - run: npm run e2e -- --project=${{ matrix.project }}
         env:
           SBO_PYTHON: python
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: frontend
+          name: browser-${{ matrix.project }}
           retention-days: 7
           path: |
-            frontend/package-lock.json
-            frontend/src/api/schema.d.ts
             frontend/shots
             frontend/playwright-report
+
+  mac:
+    name: One command on a Mac
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Start it as a person would, without a Node of the runner
+        run: |
+          export PATH="$(dirname "$(which python3)"):/usr/bin:/bin:/usr/sbin:/sbin"
+          if command -v node; then echo "this test must not find Node"; exit 1; fi
+          export SMART_BUFFET_DB="$RUNNER_TEMP/mac.sqlite3" SBO_NO_BROWSER=1
+          ./start.command > "$RUNNER_TEMP/start.log" 2>&1 &
+          for _ in $(seq 120); do
+            curl --silent --fail http://127.0.0.1:8000/api/v1/health && break
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/start.log"
+          curl --silent --fail http://127.0.0.1:8000/ | grep -q 'id="root"'
