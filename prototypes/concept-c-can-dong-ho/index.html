@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cân Đồng Hồ – Smart Buffet Optimizer</title>
+<meta name="description" content="Prototype: đặt sức ăn của bạn lên cân trước khi mua vé buffet.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main" data-act="skip">Tới nội dung chính</a>
+<header class="top" id="top">
+  <div class="top-row">
+    <a class="brand" href="#/home"><span class="brand-dial" aria-hidden="true"></span><span>Cân Đồng Hồ</span></a>
+    <p class="notice" id="notice"></p>
+    <div class="top-tools">
+      <button type="button" class="tool xconcept" data-act="concepts">Concept khác</button>
+      <button type="button" class="tool" data-act="theme" id="theme-btn">Chợ đêm</button>
+    </div>
+  </div>
+  <nav class="rod" aria-label="Các bước"><ol id="tags"></ol></nav>
+</header>
+<div class="stall" id="stall">
+  <aside class="stage" id="stage" aria-label="Chiếc cân">
+    <div class="stage-in" id="stage-in">
+      <div class="scales">
+        <figure class="scale-fig" id="fig1"><div class="scale" id="scale1"></div><figcaption id="cap1"></figcaption></figure>
+        <figure class="scale-fig" id="fig2" hidden><div class="scale" id="scale2"></div><figcaption id="cap2"></figcaption></figure>
+      </div>
+      <div class="stage-side">
+        <div class="readout" id="readout"></div>
+        <div class="beams" id="beams"></div>
+      </div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<nav class="stepbar" aria-label="Chuyển bước" id="stepbar"></nav>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Prototype này cần JavaScript để chạy.</p></noscript>
+<script src="../shared/data.js"></script>
+<script src="../shared/simulation.js"></script>
+<script src="../shared/utilities.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

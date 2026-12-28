@@ -12,7 +12,7 @@ Ngày 2026-12-23. **Đây là phạm vi hiện hành**, thay cho [planning/11](1
 | Nhập liệu | CSV; dán văn bản | C3, I2 | D-21 |
 | Nhập liệu | URL từ đúng 1 website | I3 | D-31 |
 | AI local | Trích xuất tên món và phân loại món mới | I0, I2, I1 | D-30, D-23 |
-| Tối ưu | Quy hoạch động; Max Value, Balanced, Personalized | C7, C10 | D-03, D-21 |
+| Tối ưu | Quy hoạch động; Max Value, Balanced, Personalized, mỗi chế độ có kết luận riêng | C7, C10 | D-03, D-21, D-46 |
 | Phân tích | Hoà vốn, độ nhạy giá, giải thích kết quả | C8, I4, C9 | D-21 |
 | Phân tích | Slider sức ăn | Mới | D-32 |
 | Phân tích | So sánh hai hạng vé cùng một hồ sơ | C8 | D-34 |

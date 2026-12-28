@@ -10,11 +10,11 @@ Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây đ�
 | :--- | :--- |
 | **Confirmed** | Product Owner (PO) đã chốt, có Decision ID |
 | **Confirmed, chờ chi tiết** | Yêu cầu đã chốt; con số, quy tắc hoặc cách làm còn chờ mục P-xx |
-| **Định hướng** | Có trong Product Vision hoặc quy tắc dự án ([CLAUDE.md](../CLAUDE.md)), nhưng chưa có Decision ID riêng |
+| **Định hướng** | Có trong Product Vision hoặc quy tắc dự án ([AGENTS.md](../AGENTS.md)), nhưng chưa có Decision ID riêng |
 | **Suy luận** | AI suy ra từ các quyết định đã chốt; PO chưa duyệt riêng |
 | **Pending** | Chưa chốt, không được coi là yêu cầu cho tới khi PO quyết định |
 
-**Định hướng không có nghĩa là tùy chọn.** Các quy tắc bảo mật, an toàn dị ứng và quality gate trong [CLAUDE.md](../CLAUDE.md) vẫn bắt buộc; nhãn này chỉ cho biết chúng chưa có Decision ID riêng.
+**Định hướng không có nghĩa là tùy chọn.** Các quy tắc bảo mật, an toàn dị ứng và quality gate trong [AGENTS.md](../AGENTS.md) vẫn bắt buộc; nhãn này chỉ cho biết chúng chưa có Decision ID riêng.
 
 `D-xx` là quyết định, `P-xx` là mục đang chờ. Cả hai được định nghĩa trong [DECISIONS](../DECISIONS.md).
 
@@ -23,7 +23,7 @@ Chưa có mã nguồn ứng dụng, nên chưa yêu cầu nào dưới đây đ�
 | ID | Mục tiêu | Trạng thái | Nguồn |
 | :--- | :--- | :--- | :--- |
 | OBJ-01 | Giúp người dùng biết vé buffet có đáng tiền với chính họ hay không **trước khi mua** | Confirmed | D-11 |
-| OBJ-02 | Gợi ý nên ăn gì và mấy phần theo ba chế độ Max Value, Balanced, Personalized | Confirmed | D-03 |
+| OBJ-02 | Gợi ý nên ăn gì và mấy phần theo ba chế độ Max Value, Balanced, Personalized; mỗi chế độ có kết luận riêng | Confirmed | D-03, D-46 |
 | OBJ-03 | Cho biết vì sao có kết luận, kết luận chắc đến đâu và cần hỏi nhà hàng điều gì | Confirmed, chờ chi tiết | D-05, D-21, D-35; Vision; P-17 |
 | OBJ-04 | Dùng được cho nhiều nhà hàng, không gắn với một thương hiệu | Confirmed | D-01 |
 
@@ -66,7 +66,7 @@ Một người có thể thuộc nhiều nhóm. Tài khoản và phân quyền n
 
 | ID | Yêu cầu | Trạng thái | Quyết định | Chi tiết còn chờ |
 | :--- | :--- | :--- | :--- | :--- |
-| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized | Confirmed, chờ chi tiết | D-03, D-21 | P-10, P-31 |
+| FR-12 | Tối ưu thực đơn bằng quy hoạch động, có ba chế độ Max Value, Balanced, Personalized. Giá trị, khoảng, điểm hòa vốn và kết luận tính riêng theo chế độ người dùng chọn | Confirmed, chờ chi tiết | D-03, D-21, D-46 | P-10, P-31, P-40 |
 | FR-13 | Đưa ra kết luận về vé theo các mức đã chọn | Confirmed, chờ chi tiết | D-19 | P-17 |
 | FR-14 | Tính điểm hoà vốn | Confirmed | D-21 | – |
 | FR-15 | Phân tích độ nhạy giá | Confirmed | D-21 | – |
@@ -150,7 +150,7 @@ Các mục này **chưa được chốt**: hoặc là chi tiết còn thiếu c�
 | Chủ đề | Mục chờ | Yêu cầu liên quan |
 | :--- | :--- | :--- |
 | Framework và mức độ frontend trong MVP | P-28 | FR-18, NFR-03 |
-| Hướng thiết kế hình ảnh; nguồn ảnh món ăn và landing page | P-37, P-39 | NFR-03 |
+| Hướng thiết kế hình ảnh; mức dùng ảnh món và landing page (nguồn ảnh đã chốt ở D-45) | P-37, P-39 | NFR-03 |
 | Slider **sở thích**, khác slider sức ăn; còn trong phạm vi, được phép cắt nếu cần (D-24) | P-31 | FR-12 |
 | Kiến trúc, database và tổ chức router | P-09 | FR-01 |
 | Response Schema có bắt buộc cho mọi endpoint không | P-15 | FR-01 |

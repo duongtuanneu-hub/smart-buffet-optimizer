@@ -1,0 +1,498 @@
+{
+ "licences": {
+  "cc0": {
+   "name": "CC0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "pd": {
+   "name": "Phạm vi công cộng",
+   "url": ""
+  },
+  "cc-by-2.0": {
+   "name": "CC BY 2.0",
+   "url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "cc-by-3.0-us": {
+   "name": "CC BY 3.0 US",
+   "url": "https://creativecommons.org/licenses/by/3.0/us/"
+  },
+  "cc-by-4.0": {
+   "name": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "openai-output": {
+   "name": "Điều khoản sử dụng OpenAI, hiệu lực 2026-01-01",
+   "url": "https://openai.com/policies/row-terms-of-use/"
+  }
+ },
+ "assets": [
+  {
+   "id": "tom-su",
+   "hero": true,
+   "name": "Tôm sú nướng muối ớt",
+   "audit": "REPLACE",
+   "note": "Tôm đã bóc vỏ trên lá chuối; món là tôm nguyên con",
+   "brief": "two whole tiger prawns grilled in the shell, heads and tails on, bright orange-red shells with light char marks, dusted with coarse chilli salt, curled side by side",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Vishnu Chandra",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/9669f70ef5/",
+    "date": "2026-12-24",
+    "file": "tom-su-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ghe",
+   "hero": true,
+   "name": "Ghẹ hấp sả",
+   "audit": "REPLACE",
+   "note": "Cả thùng ghẹ ở chợ, có vẻ là loài khác; không phải món dọn trên đĩa",
+   "brief": "one whole steamed blue swimming crab, wide flat shell turned orange with faint pale mottling, one long sharp spine on each side of the shell, long slender claws, paddle-shaped back legs, resting on two bruised lemongrass stalks",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Jeffrey Paul",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/2656622dea/",
+    "date": "2026-12-24",
+    "file": "ghe-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "cua",
+   "hero": true,
+   "name": "Cua hấp bia",
+   "audit": "REPLACE",
+   "note": "Cua trong nước sốt có rau, không phải cua hấp; ám vàng",
+   "brief": "half of one steamed mud crab, cut cleanly through the middle, thick smooth deep orange-red shell and one heavy rounded claw, white meat visible at the cut, plain steamed, no sauce, no side dish",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Gary Stevens (Gary Soup)",
+    "licence": "cc-by-2.0",
+    "url": "https://www.flickr.com/photos/87117631@N00/20835458410",
+    "date": "2026-12-24",
+    "file": "cua-v1.jpg",
+    "balance": true,
+    "title": "Steamed Crab"
+   },
+   "candidate": null
+  },
+  {
+   "id": "hau",
+   "name": "Hàu nướng mỡ hành",
+   "audit": "REPLACE",
+   "note": "Hàu tỏi và miến, không phải mỡ hành",
+   "brief": "two grilled oysters on the half shell topped with glossy chopped spring onion in oil, plump oyster flesh visible, lightly charred shell edges, no noodles, no garlic crust, no peanuts",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Fumikas Sagisavas",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:Freshippo_garlic_oysters.jpg",
+    "date": "2026-12-24",
+    "file": "hau-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "oc-huong",
+   "hero": true,
+   "name": "Ốc hương sốt trứng muối",
+   "audit": "REPLACE",
+   "note": "Ốc nước sốt nâu, vỏ tròn, không giống ốc hương",
+   "brief": "seven babylon sea snails, elongated pointed ivory spiral shells with regular brown spots, coated in a grainy golden salted egg yolk sauce",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Pierre André Leclercq",
+    "licence": "cc-by-4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Beijing_Wangfujing.-_Market_of_seafood_and_snails_cooked_in_the_Chinese_style.jpg",
+    "date": "2026-12-24",
+    "file": "oc-huong-v1.jpg",
+    "title": "Beijing Wangfujing.- Market of seafood and snails cooked in the Chinese style"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ngao",
+   "name": "Ngao hấp Thái",
+   "audit": "REPLACE",
+   "note": "Ánh sáng gắt, nồi kim loại, lẫn nhiều vỏ rỗng",
+   "vessel": "bowl",
+   "brief": "about ten steamed small white hard clams, all opened with flesh visible, in a little clear light broth with lime leaves and a few red chilli rings",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "morning_rumtea (Nha Le Hoan)",
+    "licence": "cc-by-2.0",
+    "url": "https://www.flickr.com/photos/19709871@N00/3032559724",
+    "date": "2026-12-24",
+    "file": "ngao-v1.jpg",
+    "title": "Steamed clam with lemongrass and ginger"
+   },
+   "candidate": null
+  },
+  {
+   "id": "muc",
+   "hero": true,
+   "name": "Mực nướng sa tế",
+   "audit": "REPLACE",
+   "note": "Không thấy sa tế; đĩa hoa và cà chua kéo mắt đi chỗ khác",
+   "brief": "three pieces of grilled squid scored in a fine crosshatch that has opened like dragon scales, brushed with glossy red Vietnamese sa te, a lemongrass and chilli oil, light char marks, no peanut sauce",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "whologwhy",
+    "licence": "cc-by-2.0",
+    "url": "https://www.flickr.com/photos/60417477@N00/4997841338",
+    "date": "2026-12-24",
+    "file": "muc-v1.jpg",
+    "title": "GRILLED SQUID"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ca-hoi",
+   "hero": true,
+   "name": "Sashimi cá hồi",
+   "audit": "IMPROVE",
+   "note": "Đúng món, màu đẹp; nhiều hơn ba lát và có rau mùi tây ngoài mô tả",
+   "brief": "exactly three thick slices of raw salmon sashimi, bright orange with clean white fat lines, slightly overlapped, nothing else on the plate",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Wilfredo Rodríguez (Wilfredor)",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:Salmon_and_tuna_sashimi_garnished_with_parsley_at_a_Japanese_restaurant,_S%C3%A3o_Paulo.jpg",
+    "date": "2026-12-24",
+    "file": "ca-hoi-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "suon-heo",
+   "name": "Sườn heo nướng mật ong",
+   "audit": "REPLACE",
+   "note": "Mờ, bám hơi nước, một khối nâu khó nhận ra",
+   "brief": "two honey-glazed grilled pork ribs, mahogany lacquered glaze, clean bone ends visible, light char",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Fumikas Sagisavas",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:Freshippo_honey-grilled_pork_ribs.jpg",
+    "date": "2026-12-24",
+    "file": "suon-heo-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "rau-muong",
+   "name": "Rau muống xào tỏi",
+   "audit": "IMPROVE",
+   "note": "Đúng món, cả đĩa trong khung; có cà chua ngoài mô tả",
+   "brief": "a small loose mound of stir-fried Vietnamese water spinach, glossy deep green hollow stems and narrow leaves, with golden sliced garlic, no tomato, no chilli",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Heru Irawan",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/93165ac8d1/",
+    "date": "2026-12-24",
+    "file": "rau-muong-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "rau-cu",
+   "name": "Rau củ luộc",
+   "audit": "REPLACE",
+   "note": "Sai món: súp lơ và bông cải, không có cà rốt, su su",
+   "brief": "a small portion of boiled vegetables in tidy groups: thick carrot batons, pale green chayote wedges and white cauliflower florets, plain and just tender, no broccoli, no sauce",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Jadi",
+    "licence": "cc-by-2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Having_some_boiled_vegetables_sith_salt._(5374992293).jpg",
+    "date": "2026-12-24",
+    "file": "rau-cu-v1.jpg",
+    "balance": true,
+    "title": "Having some boiled vegetables sith salt."
+   },
+   "candidate": null
+  },
+  {
+   "id": "ba-chi-bo",
+   "name": "Ba chỉ bò nướng",
+   "audit": "KEEP",
+   "note": "Đúng món nướng tại bàn; đĩa xanh khác tông",
+   "brief": "five thin slices of raw marbled beef short plate, loosely rolled and arranged in a ring, clear bands of red meat and white fat, ready for table grilling",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "J. Samuel Burner",
+    "licence": "cc-by-2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Raw_beef_slices.jpg",
+    "date": "2026-12-24",
+    "file": "ba-chi-bo-v1.jpg",
+    "title": "Raw beef slices"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ba-chi-heo",
+   "name": "Ba chỉ heo quay",
+   "audit": "IMPROVE",
+   "note": "Đúng món; góc nghiêng, bì không rõ",
+   "brief": "five bite-size pieces of Vietnamese crispy roast pork belly, some lying cut side up to show the layers of white fat and pale meat, others showing the blistered golden crackling, no sauce",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Andy Li",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:Crispy_Pork_-_Good_Friends_2023-09-06.jpg",
+    "date": "2026-12-24",
+    "file": "ba-chi-heo-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "canh-ga",
+   "name": "Cánh gà chiên mắm",
+   "audit": "REPLACE",
+   "note": "Sốt BBQ và mè, không phải chiên mắm",
+   "brief": "two fried chicken wing pieces glazed in a thin amber caramelised fish sauce with bits of fried garlic, crisp skin visible, no sesame, no thick barbecue sauce",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Manoj Gyawali",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/2646a1d27f/",
+    "date": "2026-12-24",
+    "file": "canh-ga-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "uc-ga",
+   "name": "Gà xiên nướng",
+   "audit": "IMPROVE",
+   "note": "Giống thịt đùi với hành lá hơn ức gà với hành tây; nền rối",
+   "brief": "one bamboo skewer of grilled chicken breast cubes alternating with onion petals, golden with light char, laid diagonally, the whole skewer inside the plate",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Surendra Shrestha",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/872679b30b/",
+    "date": "2026-12-24",
+    "file": "uc-ga-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ngheu",
+   "name": "Nghêu nướng phô mai",
+   "audit": "MISSING",
+   "note": "Chưa có ảnh đủ quyền và đúng nguyên liệu",
+   "brief": "six small white clams on the half shell covered with melted golden-brown cheese, shell rims visible, no bacon, no herbs",
+   "current": null,
+   "candidate": null
+  },
+  {
+   "id": "ca-ngu",
+   "name": "Cá ngừ áp chảo",
+   "audit": "IMPROVE",
+   "note": "Không thấy mè rang; đĩa đá tối, cắt sát",
+   "brief": "three slices of seared tuna, thin pale cooked edge and deep ruby raw centre, toasted white sesame on the crust, overlapped in a gentle arc",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Benoît Prieur",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:Tataki_de_thon_chez_Mika_Sushi_(Lyon).jpg",
+    "date": "2026-12-24",
+    "file": "ca-ngu-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "nam-kim-cham",
+   "name": "Nấm kim châm nướng",
+   "audit": "REPLACE",
+   "note": "Nấm sống, không phải nướng",
+   "brief": "two small loose bundles of grilled enoki mushrooms on a small open sheet of foil, softened, glistening, lightly browned tips",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Wendell Smith",
+    "licence": "cc-by-2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Albino_enokitake_mushrooms_(10843680863).jpg",
+    "date": "2026-12-24",
+    "file": "nam-kim-cham-v1.jpg",
+    "title": "Albino enokitake mushrooms"
+   },
+   "candidate": null
+  },
+  {
+   "id": "cai-thao",
+   "name": "Cải thảo nhúng lẩu",
+   "audit": "IMPROVE",
+   "note": "Đúng nguyên liệu; ám vàng, không có đĩa",
+   "brief": "a small stack of fresh raw napa cabbage leaves cut into wide pieces for hotpot, crisp white ribs and pale green frilled edges",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Forest and Kim Starr",
+    "licence": "cc-by-3.0-us",
+    "url": "https://commons.wikimedia.org/wiki/File:Starr-070730-7855-Brassica_rapa-Napa_cabbage-Foodland_Pukalani-Maui_(24890474225).jpg",
+    "date": "2026-12-24",
+    "file": "cai-thao-v1.jpg",
+    "balance": true,
+    "title": "Starr-070730-7855-Brassica rapa-Napa cabbage-Foodland Pukalani-Maui"
+   },
+   "candidate": null
+  },
+  {
+   "id": "com-rang",
+   "name": "Cơm rang trứng",
+   "audit": "MISSING",
+   "note": "Ảnh tìm được có thịt muối hoặc hải sản ngoài mô tả",
+   "brief": "a low round mound of Vietnamese egg fried rice, separate golden grains with small pieces of scrambled egg and chopped spring onion, no meat, no shrimp, no peas",
+   "current": null,
+   "candidate": null
+  },
+  {
+   "id": "mi-xao",
+   "name": "Mì xào rau",
+   "audit": "REPLACE",
+   "note": "Giống mì Ý, có dĩa",
+   "brief": "a small loose nest of stir-fried yellow egg noodles with bright green choy sum leaves and stems, lightly glossy, no meat, no seafood",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Dilip Modhavadiya",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/9146ac0f5e/",
+    "date": "2026-12-24",
+    "file": "mi-xao-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "ha-cao",
+   "name": "Há cảo tôm",
+   "audit": "IMPROVE",
+   "note": "Đúng món; cận quá, bóng nhựa",
+   "brief": "two har gow shrimp dumplings, thin translucent pleated wrappers with pink shrimp showing through",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "LAUSP Leuwm GFEZA",
+    "licence": "cc0",
+    "url": "https://commons.wikimedia.org/wiki/File:HK_TKO_寶琳_Po_Lam_MCP_新都城中心_Metro_City_Plaza_mall_One_shop_海港酒家_Victoria_Harbour_Seafood_Restaurant_點心_dim_sum_white_Shrimp_dumpling_蝦餃_Har_gow_January_2024_R12S_01.jpg",
+    "date": "2026-12-24",
+    "file": "ha-cao-v1.jpg"
+   },
+   "candidate": null,
+   "glaze": "jade"
+  },
+  {
+   "id": "banh-bao",
+   "name": "Bánh bao kim sa",
+   "audit": "IMPROVE",
+   "note": "Đúng món; đặt trên gỗ, vỏ rách",
+   "brief": "one round smooth white steamed bun torn into two halves lying cut side up, molten golden salted egg custard flowing out",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Eat me, I'm an azuki",
+    "licence": "pd",
+    "url": "https://commons.wikimedia.org/wiki/File:Creamy_custard_bun.jpg",
+    "date": "2026-12-24",
+    "file": "banh-bao-v1.jpg"
+   },
+   "candidate": null,
+   "glaze": "jade"
+  },
+  {
+   "id": "banh-flan",
+   "name": "Bánh flan",
+   "audit": "IMPROVE",
+   "note": "Đẹp, nhưng có bạc hà và anh đào ngoài mô tả",
+   "brief": "one round creme caramel with one narrow wedge cut and pulled away to show the pale custard side, dark amber caramel top and a thin pool of caramel, no garnish",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Swetha B Chandran",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/4616ac6295/",
+    "date": "2026-12-24",
+    "file": "banh-flan-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "dua-hau",
+   "name": "Dưa hấu",
+   "audit": "KEEP",
+   "note": "Đúng món, màu đẹp; góc nghiêng, thiếu đĩa",
+   "brief": "two triangular watermelon slices with green rind, crisp red flesh and a few black seeds, lying flat",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "auksainis",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/76a2145798/",
+    "date": "2026-12-24",
+    "file": "dua-hau-v1.jpg"
+   },
+   "candidate": null
+  },
+  {
+   "id": "kem",
+   "name": "Kem dừa",
+   "audit": "REPLACE",
+   "note": "Có anh đào, nền quán rối",
+   "vessel": "bowl",
+   "brief": "one single scoop of white coconut ice cream in the centre, slight melt at the base, no topping, no fruit",
+   "current": {
+    "version": 1,
+    "method": "photo",
+    "by": "Tremi Dkhar",
+    "licence": "cc0",
+    "url": "https://wordpress.org/photos/photo/97963297b5/",
+    "date": "2026-12-24",
+    "file": "kem-v1.jpg"
+   },
+   "candidate": null,
+   "glaze": "jade"
+  },
+  {
+   "id": "chao-tom",
+   "name": "Chạo tôm bọc mía",
+   "audit": "MISSING",
+   "note": "Ảnh tìm được có đậu phộng ngoài mô tả",
+   "brief": "two Vietnamese sugarcane shrimp sticks, pink-golden grilled shrimp paste moulded around the middle of pale peeled sugarcane batons, both cane ends exposed, no peanuts",
+   "current": null,
+   "candidate": null
+  },
+  {
+   "id": "chao-tom-hum",
+   "name": "Cháo tôm hùm",
+   "audit": "MISSING",
+   "note": "Chưa rõ lượng tôm hùm mỗi bát; ảnh không được gợi ý nhiều tôm",
+   "vessel": "bowl",
+   "brief": "smooth white rice porridge with only a few small shreds of cooked lobster meat on top, no lobster shell, no whole lobster, no garnish",
+   "current": null,
+   "candidate": null,
+   "glaze": "jade"
+  }
+ ]
+}

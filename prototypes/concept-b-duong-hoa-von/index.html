@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Prototype Đường Hòa Vốn: xem giá trị nguyên liệu tham chiếu theo sức ăn so với giá vé buffet. Dữ liệu mô phỏng.">
+<title>Đường Hòa Vốn – Smart Buffet Optimizer</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main" data-act="skip">Tới nội dung chính</a>
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Các màn hình"></nav>
+  <div class="col">
+    <section class="bar" id="bar" aria-label="Câu trả lời hiện tại"></section>
+    <p class="simnote">Dữ liệu mô phỏng, nhà hàng hư cấu.</p>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabs" id="tabs" aria-label="Các màn hình chính"></nav>
+<div class="vh" id="live" aria-live="polite" aria-atomic="true"></div>
+<noscript><p class="noscript">Prototype này cần JavaScript để tính và vẽ biểu đồ.</p></noscript>
+<script src="../shared/data.js"></script>
+<script src="../shared/simulation.js"></script>
+<script src="../shared/utilities.js"></script>
+<script src="art.js"></script>
+<script src="chart.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

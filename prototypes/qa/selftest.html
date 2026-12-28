@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tự kiểm tra – Smart Buffet Optimizer</title>
+<style>
+body{margin:0;padding:28px max(20px,4vw);font:1rem/1.5 "Avenir Next",system-ui,Arial,sans-serif;color:#13211f;background:#f2f5f5}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px}h2{margin:28px 0 8px;font-size:1.25rem}
+p{max-width:72ch}.stage{display:flex;gap:16px;height:210px;overflow:hidden}.cell{flex:1;position:relative;overflow:hidden;border:1px solid #6b7b7a;background:#fff}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;height:900px}
+li{margin:3px 0;overflow-wrap:anywhere}.fail{color:#a11616;font-weight:600}.pass{color:#1d4b86}.nv{color:#6b4a00}
+.scroll{overflow-x:auto}table{border-collapse:collapse;background:#fff}th,td{text-align:left;padding:6px 12px;border:1px solid #b5c0bf}summary{cursor:pointer;min-height:44px;font-weight:600}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:0;border-radius:7px;background:#13211f;color:#fff;cursor:pointer;margin-right:8px}button:disabled{background:#5a6968}
+textarea{width:100%;height:240px;font:.875rem/1.5 Menlo,Consolas,monospace;box-sizing:border-box}
+#sum{font-size:1.125rem;font-weight:600}
+/* Trong lúc chạy, các khung xem thử ghim ở đáy cửa sổ nên cuộn trang không làm chúng ra khỏi màn hình */
+.stage.live{position:fixed;left:max(20px,4vw);right:max(20px,4vw);bottom:0;z-index:9;background:#f2f5f5;padding-top:8px}body.running{padding-bottom:250px}
+</style>
+</head>
+<body>
+<main>
+<h1>Tự kiểm tra prototype</h1>
+<p>Phần một kiểm tra phép tính. Phần hai mở thật 25 màn hình ở 5 độ rộng và 2 theme, lặp lại với cách ăn Cân bằng và ở trạng thái chưa đủ dữ liệu, đổi cỡ khi màn hình đang mở, thử việc tự chuyển trang ở màn Tính toán, rồi mở trang so sánh (388 lượt). Tìm lỗi JavaScript, tràn ngang, nút thiếu tên, vùng chạm nhỏ và contrast thấp. NOT VERIFIED là phần máy không đo được và cần nhìn bằng mắt. Nếu tab bị ẩn, bài kiểm tra tạm dừng rồi chạy lại đúng lượt bị gián đoạn. Bạn có thể cuộn trang thoải mái. Trang không đo dialog, thông báo, trạng thái hover và mục lục của Men Ngọc. Kết quả không thay cho việc nhìn và dùng thử.</p>
+<p><button id="run">Chạy phần hai</button><button id="again" hidden>Chạy lại lượt chưa xác minh</button><button id="copy">Chép báo cáo</button><button id="save">Tải báo cáo JSON</button> <span id="copied" role="status"></span></p>
+<p id="sum" role="status"></p>
+<h2>Phép tính</h2><ul id="unit"></ul>
+<h2>Giao diện</h2><div class="stage" id="stage"></div><div class="scroll"><table id="table" hidden><thead><tr><th>Phần</th><th>Kết quả</th><th>Số lượt</th><th>Loại lỗi</th><th>Số lần xuất hiện</th><th>Cao / trung bình / thấp</th><th>Contrast đạt</th><th>Trượt</th><th>Chưa đo được</th></tr></thead><tbody></tbody></table></div><ul id="ui"></ul><details><summary>Ghi chú, không tính là lỗi</summary><ul id="notes"></ul></details>
+<h2>Báo cáo dạng chữ</h2><label for="out">Chép phần này gửi lại nếu có lỗi</label><textarea id="out" readonly></textarea>
+</main>
+<script src="../shared/data.js"></script><script src="../shared/simulation.js"></script><script src="../shared/utilities.js"></script><script src="../concept-b-duong-hoa-von/chart.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, E = SBO.engine, D = SBO.data, S = SBO.store, lines = [], nPass = 0, nFail = 0, nSkip = 0;
+  function log(list, ok, text) { ok ? nPass++ : nFail++; lines.push((ok ? "PASS " : "FAIL ") + text); var li = document.createElement("li"); li.className = ok ? "pass" : "fail"; li.textContent = (ok ? "PASS " : "FAIL ") + text; $(list).appendChild(li); write(); }
+  function unsure(text) { nSkip++; lines.push("NOT VERIFIED " + text); var li = document.createElement("li"); li.className = "nv"; li.textContent = "NOT VERIFIED " + text; $("unit").appendChild(li); write(); }
+  function write() { $("out").value = "Bộ kiểm tra bản 3\n" + navigator.userAgent + "\nTỉ lệ điểm ảnh " + devicePixelRatio + ", cửa sổ " + innerWidth + "×" + innerHeight + "\n" + ($("sum").textContent || "") + "\n" + lines.join("\n"); }
+  function unitLines() { return $("unit").children.length; }
+  function eq(name, got, want) { log("unit", JSON.stringify(got) === JSON.stringify(want), name + ": " + JSON.stringify(got) + (JSON.stringify(got) === JSON.stringify(want) ? "" : ", cần " + JSON.stringify(want))); }
+  function test(name, fn) { try { fn(); } catch (err) { log("unit", false, name + ": lỗi " + err.message); } }
+  /* Trên file:// các trang local có thể dùng chung storage, nên so trước và sau thay vì so với 0 */
+  function stored() { try { return [localStorage.length, sessionStorage.length]; } catch (x) { return [0, 0]; } }
+  var before = stored();
+  var r0 = function (c) { return [c.low, c.base, c.high].map(Math.round); };
+  /* Bộ 9 nguyên liệu của docs/sprint/data/optimization_test_vectors.json */
+  var nine = ["tom-su", "ghe", "cua", "hau", "oc-huong", "ngao", "muc", "ca-hoi", "suon-heo"].map(function (id) { return SBO.by(D.dishes, id); });
+  function ev(o) { return E.evaluate(Object.assign({ dishes: nine, price: 675000, capacity: 450 }, o)); }
+
+  test("vector", function () {
+    eq("Giá trần 450 g", r0(ev({}).ceiling), [426099, 793275, 1487391]);
+    eq("Giá trần 300 g", r0(ev({ capacity: 300 }).ceiling), [311195, 580299, 1088061]);
+    eq("Dị ứng giáp xác", r0(ev({ allergies: ["giap_xac"] }).ceiling), [229749, 451869, 847254]);
+    eq("Dị ứng hai nhóm", r0(ev({ allergies: ["giap_xac", "nhuyen_the"] }).ceiling), [110666, 227007, 425638]);
+    eq("TV-45 tối đa 2 phần", r0(ev({ maxPortions: 2 }).ceiling), [347640, 672758, 1261421]);
+    eq("TV-45 sát ngưỡng", [ev({ maxPortions: 2 }).verdict.code, ev({ maxPortions: 2 }).near], ["lean_not", true]);
+    eq("TV-46 hòa vốn cơ sở, lạc quan", [ev({}).breakEven.base, ev({}).breakEven.high], [360, 180]);
+    eq("TV-47 không hòa vốn", ev({ allergies: ["giap_xac"] }).breakEven.base, null);
+    var s = ev({}).sensitivity; eq("TV-48 độ nhạy", [s.downPct.toFixed(1), s.upPct.toFixed(1)], ["-14.9", "58.4"]);
+    eq("TV-30 vé 420.000đ", ev({ price: 420000 }).verdict.label, "Đáng");
+    var veg = nine.concat(["rau-muong", "rau-cu"].map(function (id) { return SBO.by(D.dishes, id); })), b = E.evaluate({ dishes: veg, price: 675000, capacity: 450 });
+    eq("TV-50 Max Value, Balanced", [b.modes.max_value.value, b.modes.balanced.value].map(Math.round), [793275, 635104]);
+    eq("Tổng gram khớp thực đơn", b.modes.balanced.items.reduce(function (n, x) { return n + x.grams; }, 0), b.modes.balanced.grams);
+  });
+  /* D-46: mỗi phong cách ăn có kết luận riêng. Số kỳ vọng lấy từ một mô hình viết riêng bằng Python, không chép từ engine này */
+  var eleven = nine.concat(["rau-muong", "rau-cu"].map(function (id) { return SBO.by(D.dishes, id); }));
+  function by(mode, o) { return E.evaluate(Object.assign({ dishes: eleven, price: 675000, capacity: 450, mode: mode }, o)); }
+  function be3(r) { return [r.breakEven.low, r.breakEven.base, r.breakEven.high]; }
+  test("phong cách ăn", function () {
+    var m = by("max_value"), b = by("balanced"), s = b.sensitivity;
+    eq("Hai phong cách trái chiều", [m.verdict.code, b.verdict.code], ["lean_worth", "lean_not"]);
+    eq("Khoảng giá trị của Cân bằng", r0(b.ceiling), [292475, 635104, 1190820]);
+    eq("Hòa vốn của từng phong cách", [be3(m), be3(b)], [[null, 360, 180], [null, 495, 290]]);
+    eq("Độ nhạy của Cân bằng", [s.downPct.toFixed(1), s.upPct.toFixed(1)], ["-43.3", "6.3"]);
+    eq("Kết quả của một phong cách không phụ thuộc phong cách đang chọn", [r0(m.modes.balanced.ceiling), m.modes.balanced.verdict.code, r0(b.modes.max_value.ceiling), b.modes.max_value.verdict.code], [r0(b.ceiling), b.verdict.code, r0(m.ceiling), m.verdict.code]);
+    eq("Mặc định vẫn là Giá trị cao nhất", E.evaluate({ dishes: eleven, price: 675000, capacity: 450 }).mode, "max_value");
+    var c = E.contrast(m.menu, b.menu), ids = function (a) { return a.map(function (x) { return x.dish.id; }); };
+    eq("Giải thích chênh lệch giữa hai bữa", [c.valueGap, ids(c.less).indexOf("ghe") >= 0, ids(c.more).indexOf("rau-muong") >= 0], [-158000, true, true]);
+    eq("Vé 420.000đ", [by("max_value", { price: 420000 }), by("balanced", { price: 420000 })].map(function (r) { return [r.verdict.code, r.near]; }), [["worth", true], ["lean_worth", false]]);
+    eq("Vé 650.000đ, Cân bằng sát ngưỡng", [by("balanced", { price: 650000 }).verdict.code, by("balanced", { price: 650000 }).near], ["lean_not", true]);
+    eq("Vé 1.200.000đ", [by("max_value", { price: 1200000 }).verdict.code, by("balanced", { price: 1200000 }).verdict.code], ["lean_not", "not_worth"]);
+    eq("Cân bằng quanh điểm hòa vốn, chạm rồi tụt trước 495 g", [465, 470, 480, 485, 490, 495, 500].map(function (g) { return by("balanced", { capacity: g }).passed; }), [1, 2, 1, 2, 1, 2, 2]);
+    eq("Không có món rau thì Cân bằng cảnh báo", [Math.round(ev({ mode: "balanced" }).ceiling.base), !!ev({ mode: "balanced" }).menu.warning, !!b.menu.warning], [723148, true, false]);
+    eq("Mỗi món một phần", r0(by("balanced", { maxPortions: 1 }).ceiling), [195365, 406448, 762090]);
+    eq("Ghẹ, cua hấp sẵn", r0(by("balanced", { precooked: true }).ceiling), [197720, 402379, 754461]);
+    var big = { dishes: [Object.assign({}, SBO.by(D.dishes, "suon-heo"), { portionG: 300, edibleRatio: 1, pricePerKg: 1500000 })], price: 200000, capacity: 450 };
+    eq("Giá trị cao nhất giữ nguyên cách tính cũ khi khẩu phần rất lớn", [r0(E.evaluate(big).ceiling), E.evaluate(big).verdict.code], [[219375, 0, 0], "lean_not"]);
+    var al = E.evaluate({ dishes: S.dishes("premium"), price: 220000, capacity: 450, allergies: ["giap_xac"], mode: "balanced" });
+    eq("Đã đạt cả ba kịch bản nhưng món chưa xác minh có thể kéo xuống thì chưa kết luận", [al.passed, al.verdict.code], [3, "insufficient"]);
+    eq("Thực đơn trống", D.modes.map(function (x) { return E.evaluate({ dishes: [], price: 675000, capacity: 450, mode: x.id }).verdict.code; }), D.modes.map(function () { return "insufficient"; }));
+  });
+  test("phong cách ăn, tính chất chung", function () {
+    var bad = [];
+    for (var g = D.settings.minCapacity; g <= D.settings.maxCapacity; g += 50) {
+      var r = by("max_value", { capacity: g });
+      D.modes.forEach(function (m) {
+        var x = r.modes[m.id], c = x.ceiling, k = g / D.settings.step;
+        if (!(c.low <= c.base && c.base <= c.high) || c.base > r.ceiling.base + 0.01 || x.value !== c.base || x.grams > g || x.curve.base[k] !== c.base) bad.push(m.id + " " + g);
+        if (x.breakEven.base != null && x.curve.base.slice(x.breakEven.base / D.settings.step).some(function (v) { return v < 675000; })) bad.push("hòa vốn " + m.id + " " + g);
+      });
+    }
+    eq("Không phong cách nào vượt Giá trị cao nhất, khoảng luôn đúng thứ tự, từ điểm hòa vốn trở lên luôn đạt giá vé", bad, []);
+    D.modes.push({ id: "thu", name: "Thử", when: "thử", desc: "", rule: { decay: 0.9 } });
+    try { var t = by("thu"); eq("Thêm một phong cách chỉ bằng một dòng dữ liệu", [t.mode, t.known, t.menu.name, Object.keys(t.modes).length], ["thu", true, "Thử", 4]); } finally { D.modes.pop(); }
+  });
+  test("phong cách ăn, trạng thái chung", function () {
+    var got = {};
+    D.profiles.forEach(function (p) { D.tiers.forEach(function (t) { got[p.id + " " + t.id] = E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: p.capacity, allergies: p.allergies, mode: "balanced" }).verdict.code; }); });
+    eq("Kết luận sáu tổ hợp khi ăn Cân bằng", got, { "p1 standard": "not_worth", "p1 premium": "lean_not", "p2 standard": "not_worth", "p2 premium": "lean_not", "p3 standard": "not_worth", "p3 premium": "lean_not" });
+    try {
+      S.reset(); S.set({ mode: "balanced" }); eq("So sánh p1 theo Cân bằng", [S.compare().code, S.compare().mode, S.compare().standard.mode], ["none", "balanced", "balanced"]);
+      S.toggle("allergies", "sua"); S.set({ mode: "max_value" }); eq("Đổi phong cách không làm mất dị ứng", S.get().allergies, ["sua"]); S.toggle("allergies", "sua");
+      S.set({ mode: "balanced" }); S.setProfile("p3"); eq("Đổi hồ sơ mẫu giữ phong cách ăn", [S.get().mode, S.get().capacity], ["balanced", 300]);
+      S.setSim({ mode: "max_value" }); eq("Thử phong cách khác không đụng kết quả thật", [S.simResult().mode, S.result().mode], ["max_value", "balanced"]); S.resetSim();
+      S.setProfile("p1"); S.set({ mode: "max_value", capacity: 480, allergies: ["nhuyen_the"] }); eq("Một phong cách kết luận được, phong cách kia thì chưa", [S.result().modes.max_value.known, S.result().modes.balanced.known], [true, false]);
+      S.setProfile("p2", { confirmed: true }); S.set({ restaurantId: "chua-hoi" }); eq("Chưa hỏi dị ứng thì phong cách nào cũng chưa kết luận", D.modes.map(function (m) { return S.result().modes[m.id].known; }), D.modes.map(function () { return false; }));
+    } finally { S.reset(); }
+  });
+  test("hồ sơ", function () {
+    var got = {};
+    D.profiles.forEach(function (p) { D.tiers.forEach(function (t) { got[p.id + " " + t.id] = E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: p.capacity, allergies: p.allergies }).verdict.code; }); });
+    eq("Kết luận sáu tổ hợp", got, { "p1 standard": "lean_not", "p1 premium": "lean_worth", "p2 standard": "not_worth", "p2 premium": "lean_not", "p3 standard": "not_worth", "p3 premium": "lean_not" });
+    S.setProfile("p2"); eq("So sánh p2: cả hai không đáng", S.compare().code, "none");
+    S.set({ restaurantId: "chua-hoi" }); eq("Nhà hàng chưa hỏi, p2: thiếu dữ liệu", [S.result().verdict.code, S.compare().code], ["insufficient", "insufficient"]);
+    log("unit", S.questions().some(function (q) { return q.type === "allergen" && q.priority === "Cao"; }), "Có câu hỏi dị ứng ưu tiên cao");
+    S.reset(); eq("So sánh p1", S.compare().code, "premium");
+  });
+  test("an toàn dữ liệu dị ứng", function () {
+    var bad = [];
+    D.allergens.forEach(function (a) { D.modes.forEach(function (m) { D.tiers.forEach(function (t) {
+      E.evaluate({ dishes: S.dishes(t.id), price: t.price, capacity: 450, allergies: [a.id], mode: m.id }).menu.items.forEach(function (x) { if (x.dish.allergens[a.id] !== "khong_ghi_nhan") bad.push(x.dish.id); });
+    }); }); });
+    eq("D-16: món chưa xác minh lọt vào thực đơn", bad, []);
+    S.setAllergen("suon-heo", "giap_xac", "khong_ghi_nhan");
+    eq("Đổi tên món thì xác nhận cũ bị xóa", [S.updateDish("suon-heo", { name: "Sườn sốt" }), S.dish("suon-heo").allergens.giap_xac], [true, "chua_ro"]);
+    S.reset();
+    S.toggle("allergies", "sua"); var u = SBO.conceptUrl("b"); eq("URL không chứa dị ứng tự khai", [/sua|allerg/i.test(u), /lost=1/.test(u)], [false, true]); S.reset();
+    eq("Không ghi thêm vào localStorage, sessionStorage", stored(), before);
+  });
+  /* Thông báo là chỗ duy nhất để hoàn tác và khôi phục dị ứng, nên việc gộp thông báo không được làm mất nút nào */
+  test("thông báo", function () {
+    function shown() { return [].map.call(document.querySelectorAll(".sbo-toast"), function (t) { return t.querySelector("span").textContent; }); }
+    function press(i) { document.querySelectorAll(".sbo-toast")[i].querySelector("button").click(); }
+    function clear() { [].forEach.call(document.querySelectorAll(".sbo-toast"), function (t) { t.querySelector("button:last-child").click(); }); }
+    try {
+      clear(); SBO.toast("Đã chép"); SBO.toast("Đã chép"); eq("Hai thông báo trùng chữ gộp làm một", shown().length, 1); clear();
+      var undone = []; ["Premium", "Standard"].forEach(function (t) { SBO.toast("Đã xóa ghẹ", { action: "Hoàn tác", onAction: function () { undone.push(t); } }); });
+      eq("Trùng chữ nhưng còn nút hoàn tác thì giữ cả hai", shown().length, 2); press(0); eq("Nút hoàn tác đầu vẫn đúng việc của nó", undone, ["Premium"]); clear();
+      SBO.toast("Bản 1", { key: "x" }); SBO.toast("Bản 2", { key: "x" }); eq("Cùng khóa thì bản mới thay bản cũ", shown(), ["Bản 2"]); clear();
+      var remind = function (n) { SBO.toast("Nhắc dị ứng " + n, { action: "Khôi phục", sticky: true }); }; remind(1); remind(2);
+      SBO.toast("một"); SBO.toast("hai"); SBO.toast("ba"); eq("Lời nhắc dị ứng không bị thông báo khác đẩy ra", shown(), ["Nhắc dị ứng 1", "Nhắc dị ứng 2", "ba"]);
+    } finally { clear(); }
+  });
+  test("không mất dị ứng tự khai", function () {
+    function shown() { return [].map.call(document.querySelectorAll(".sbo-toast span"), function (t) { return t.textContent; }).join(" "); }
+    function clear() { [].forEach.call(document.querySelectorAll(".sbo-toast"), function (t) { t.querySelector("button:last-child").click(); }); }
+    try {
+      clear(); S.reset(); S.setProfile("p2"); S.setProfile("p1"); eq("Chỉ đổi qua lại hồ sơ mẫu thì không nhắc", shown(), "");
+      S.toggle("allergies", "giap_xac"); S.setProfile("p2"); S.setProfile("p1"); eq("Tự khai giáp xác, qua hồ sơ có sẵn giáp xác rồi về: vẫn được nhắc", /giáp xác/.test(shown()), true); clear();
+      S.toggle("allergies", "dau_phong"); S.setProfile("p2"); S.toggle("allergies", "sua"); S.setProfile("p3"); eq("Đổi hồ sơ mẫu hai lần: nhắc đủ cả hai chất", [/đậu phộng/.test(shown()), /sữa/.test(shown())], [true, true]); clear();
+      S.reset(); S.toggle("allergies", "sua"); S.setProfile("p2"); S.toggle("allergies", "ca"); document.querySelector(".sbo-toast button").click();
+      eq("Khôi phục hồ sơ cũ vẫn giữ dị ứng vừa khai thêm", S.get().allergies, ["sua", "ca"]);
+    } finally { clear(); S.reset(); }
+  });
+  test("câu hỏi khối lượng", function () {
+    function asks(portionG) { return E.questions(Object.assign({}, S.result(), { missing: [{ id: "x", name: "Món thử", portionG: portionG }] })).some(function (q) { return q.id === "missing"; }); }
+    eq("Chỉ hỏi gram khi món thật sự thiếu gram", [asks(null), asks(60)], [true, false]);
+  });
+  test("biên", function () {
+    eq("Menu rỗng", E.evaluate({ dishes: [], price: 1e5, capacity: 450 }).verdict.code, "insufficient");
+    eq("Né hết món", E.evaluate({ dishes: nine, price: 675000, capacity: 450, avoid: nine.map(function (x) { return x.id; }) }).verdict.code, "not_worth");
+    var t = E.parseText(D.sampleMenuText), c = E.parseCsv(D.sampleCsv);
+    eq("Dán văn bản: món, dòng bỏ qua", [t.rows.length, t.skipped.length], [5, 4]);
+    eq("CSV: món đúng, dòng lỗi", [c.rows.length, c.errors.map(function (x) { return x.line; })], [2, [4, 5]]);
+    eq("CSV sai tiêu đề", E.parseCsv("a,b\n1,2").errors.length, 1);
+    eq("Escape HTML", SBO.esc('<img src=x onerror="1">'), "&lt;img src=x onerror=&quot;1&quot;&gt;");
+    S.setSim({ capacity: 300, price: 500000 }); eq("What-if không đổi hồ sơ", [S.get().capacity, S.simResult().capacity], [450, 300]);
+    S.applySim(); eq("Áp dụng: đổi sức ăn, giữ giá vé", [S.get().capacity, S.result().price], [300, 675000]); S.reset();
+    var undo = S.removeDish("ghe"), n = S.dishes().length; undo(); eq("Xóa món rồi hoàn tác", S.dishes().length - n, 1);
+  });
+  /* ---- Tự kiểm tra bộ đo: mẫu dựng sẵn, biết trước đáp án. Có cả mẫu phải trượt, để bộ đo không đạt nhờ bỏ qua lỗi ---- */
+  function fixture(html, fn) {
+    var h = document.createElement("div"); h.style.cssText = "position:fixed;left:0;top:0;width:320px;height:200px;z-index:9999;background:#fff;font:400 16px/1.5 Arial,sans-serif;overflow:hidden"; h.innerHTML = html; document.body.appendChild(h);
+    try { return fn(h); } finally { h.remove(); }
+  }
+  function shade(name, html, want) { test(name, function () { eq(name, fixture(html, function (h) { return SBO.contrast(h.querySelector("[data-t]")).state; }), want); }); }
+  var out1 = function (bg) { return '<div style="position:absolute;inset:0;background:' + bg + '"><div style="position:absolute;left:40px;top:80px;width:2px;height:40px;background:#111"><b data-t style="position:absolute;bottom:100%;left:0;white-space:nowrap;color:#111">Giá vé</b></div></div>'; };
+  shade("Bộ đo: nhãn nằm ngoài khung cha cùng màu, nền sáng", out1("#fff"), "pass");
+  shade("Bộ đo: nhãn nằm ngoài khung cha, nền tối thật", out1("#222"), "fail");
+  var sib = function (cover) { return '<div style="position:relative;background:#d2e0ea;width:200px;height:50px">' + (cover ? '<i style="position:absolute;inset:0;background:#17509a"></i>' : "") + '<span data-t style="position:relative;color:#fff;pointer-events:none">Đang chọn</span></div>'; };
+  shade("Bộ đo: nền là phần tử anh em", sib(true), "pass");
+  shade("Bộ đo: cùng chữ đó khi không có nền", sib(false), "fail");
+  var grad = function (g) { return '<div style="position:absolute;inset:0;background:linear-gradient(' + g + ')"><span data-t style="color:#fff">Chữ</span></div>'; };
+  shade("Bộ đo: gradient đạt ở mọi điểm", grad("#000,#333"), "pass");
+  shade("Bộ đo: gradient trượt ở mọi điểm", grad("#fff,#eee"), "fail");
+  shade("Bộ đo: gradient chỗ đạt chỗ trượt", grad("#fff,#000"), "unknown");
+  shade("Bộ đo: ảnh nền không đọc được", '<div style="position:absolute;inset:0;background:url(data:,x)"><span data-t>Chữ</span></div>', "unknown");
+  shade("Bộ đo: lớp phủ trong suốt", '<div style="background:rgba(0,0,0,.8)"><span data-t style="color:#fff">Chữ</span></div>', "pass");
+  shade("Bộ đo: opacity làm chữ mờ", '<div style="opacity:.3"><span data-t style="color:#000">Chữ</span></div>', "fail");
+  var svgT = function (halo) { return '<svg width="200" height="60"><rect width="200" height="60" fill="#111"/><text data-t x="20" y="35" font-size="16" fill="#111"' + (halo ? ' stroke="#fff" stroke-width="4" paint-order="stroke"' : "") + ">Hòa vốn</text></svg>"; };
+  shade("Bộ đo: chữ SVG có viền sáng", svgT(true), "pass");
+  shade("Bộ đo: chữ SVG trùng màu hình phía sau", svgT(false), "fail");
+  if (!SBO.readsPlaceholder()) unsure("Trình duyệt không cho đọc màu placeholder, nên placeholder không được đo"); else shade("Bộ đo: placeholder nhạt", '<style>.fx::placeholder{color:#ccc;opacity:1}</style><input data-t class="fx" placeholder="Tìm món" style="background:#fff">', "fail");
+  test("chữ SVG không trúng khi hỏi điểm", function () {
+    /* Tái hiện cách mặt cân của concept C xếp lớp: nhóm có transform, thẻ xoay rồi xoay ngược. pointer-events: none !important buộc đi đường đo hình học */
+    var dial = function (bg, after) { return '<svg width="200" height="150"><circle cx="100" cy="75" r="70" fill="' + bg + '"/><g transform="rotate(130 100 75)"><g transform="translate(100 40) rotate(-130)"><text data-t text-anchor="middle" font-size="16" fill="#14243b" style="pointer-events:none!important">360 g</text></g></g>' + (after || "") + "</svg>"; };
+    var run = function (html) { return fixture(html, function (h) { var m = SBO.contrast(h.querySelector("[data-t]")); return [m.state, !!m.drawn, !!m.covered]; }); };
+    eq("Bộ đo: chữ SVG xoay, đo hình học, nền sáng", run(dial("#fffef8")), ["pass", true, false]);
+    eq("Bộ đo: chữ SVG xoay, đo hình học, nền tối", run(dial("#1b2b40")), ["fail", true, false]);
+    eq("Bộ đo: chữ SVG bị hình vẽ sau che", run(dial("#fffef8", '<rect width="200" height="150" fill="#fff"/>'))[2], true);
+    /* Tấm HTML đục nằm trên SVG không được nhận nhầm là nền của chữ: chữ sáng trên mặt sáng vẫn trượt dù tấm phủ màu tối, và phải báo là bị che */
+    var panel = '<div style="position:absolute;inset:0;background:#fff"></div>';
+    eq("Bộ đo: chữ SVG dưới một tấm HTML đục", run(dial("#1b2b40") + panel), ["fail", true, true]);
+    eq("Bộ đo: chữ SVG bị cắt bởi clip-path thì không kết luận", run(dial("#fffef8").replace("<text", '<text clip-path="inset(50%)"'))[0], "unknown");
+    eq("Bộ đo: chữ HTML không trúng thì không đoán", fixture('<p data-t style="pointer-events:none!important;color:#fff">Chữ</p>', function (h) { return SBO.contrast(h.querySelector("[data-t]")).state; }), "unknown");
+  });
+  test("chữ SVG bị ẩn", function () {
+    var g = function (css) { return fixture('<svg width="200" height="60"><g style="' + css + '"><text data-t x="20" y="35">360 g</text></g></svg>', function (h) { return SBO.svgShown(h.querySelector("[data-t]")); }); };
+    eq("Bộ đo: chữ SVG trong nhóm bị ẩn thì không tính là chữ đang hiện (mặt cân nhỏ của concept C)", [g("display:none"), g("visibility:hidden"), g("")], [false, false, true]);
+  });
+  test("vùng bấm mở rộng", function () {
+    var b = function (more) { return fixture("<style>.rx{position:absolute;left:100px;top:60px;width:28px;height:28px;padding:0;border:0;min-width:0;min-height:0;margin:0;border-radius:0}.rx::after{content:\"\";position:absolute;inset:" + (more ? "-9.5px" : "0") + '}</style><button class="rx">?</button>', function (h) { return SBO.reach(h.querySelector("button"), 44); }); };
+    eq("Bộ đo: nút 28px có vùng bấm mở rộng 47px, và nút 28px thường", [b(true), b(false)], [true, false]);
+  });
+  test("khung dính", function () {
+    /* Chữ trên một khung dính trượt tới: đúng loại lỗi đã thấy ở Hồ sơ của Men Ngọc */
+    eq("Bộ đo: chữ nằm đè lên nút của khung dính", fixture('<div style="position:sticky;top:0;height:50px;background:#175a4a"></div><div style="position:relative;margin-top:-40px"><b data-t style="color:#1b2a25">Cân bằng</b></div>', function (h) { return SBO.contrast(h.querySelector("[data-t]")).state; }), "fail");
+  });
+  test("chồng lấn", function () {
+    var two = function (css, inner) { return fixture([0, 82].map(function (x, i) { return '<button id="ov' + i + '" style="position:absolute;padding:0;border:0;min-width:0;min-height:0;width:100px;height:100px;left:' + x + "px;top:" + (i ? 82 : 0) + "px;" + css + '">' + (inner || "") + "</button>"; }).join(""), function (h) { var o = SBO.overlap(h.children[0], h.children[1]); return [o.both > 0, o.seen > 0]; }); };
+    eq("Bộ đo: hai nút vuông đè góc", two(""), [true, true]);
+    eq("Bộ đo: hai nút tròn chỉ giao khung", two("border-radius:50%"), [false, true]);
+    var sq = '<svg style="display:block;width:100%;height:100%PE" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5"/></svg>';
+    eq("Bộ đo: nút tròn chứa hình vuông nhận bấm (lỗi cũ của Men Ngọc)", two("border-radius:50%", sq.replace("PE", "")), [true, true]);
+    eq("Bộ đo: nút tròn, hình bên trong không nhận bấm", two("border-radius:50%", sq.replace("PE", ";pointer-events:none")), [false, true]);
+  });
+  test("vùng chạm", function () {
+    var big = function (css, tag) { return fixture("<" + (tag || "button") + ' data-t style="padding:0;border:0;min-width:0;min-height:0;' + css + '">x</' + (tag || "button") + ">", function (h) { var s = SBO.targetSize(h.querySelector("[data-t]")); return s && [s.w, s.h]; }); };
+    /* Kích thước đo được phải nằm trong đúng một bước lưu của trình duyệt so với kích thước khai báo */
+    [20, 23, 23.5, 23.99, 24, 43.99, 44, 48].forEach(function (n) {
+      var s = big("width:" + n + "px;height:" + n + "px"), step = SBO.layoutStep() + 1e-4;
+      log("unit", s.every(function (v) { return Math.abs(v - n) <= step; }), "Bộ đo: ô " + n + "px đo được " + s.join("×") + ", sai số cho phép " + step.toFixed(4) + "px");
+    });
+    eq("Bộ đo: không lẫn chiều rộng với chiều cao", (function (s) { return [Math.round(s[0]), Math.round(s[1])]; })(big("width:20px;height:44px")), [20, 44]);
+    /* Phân loại với tỉ lệ điểm ảnh cho trước, nên kết quả không phụ thuộc máy chạy. Số cuối là giá trị thật PO đo được ở tỉ lệ 1,8 */
+    var kind = function (v, dpr) { return !SBO.atLeast(v, 24, dpr) ? "dưới 24" : !SBO.atLeast(v, 44, dpr) ? "dưới 44" : "đủ 44"; };
+    eq("Ngưỡng ở tỉ lệ 1,8", [20, 23, 23.5, 23.99, 24, 43.99, 44, 48].map(function (v) { return kind(v, 1.8); }), ["dưới 24", "dưới 24", "dưới 24", "dưới 24", "dưới 44", "dưới 44", "đủ 44", "đủ 44"]);
+    eq("Ngưỡng với 24px và 44px bị làm tròn xuống ở tỉ lệ 1,8", [kind(23.993057250976562, 1.8), kind(43.99305725097656, 1.8)], ["dưới 44", "đủ 44"]);
+    eq("Ngưỡng ở tỉ lệ 1: 23,5px và 23,98px vẫn trượt", [kind(23.5, 1), kind(23.98, 1)], ["dưới 24", "dưới 24"]);
+    eq("Bộ đo: link trong câu là ngoại lệ", big("", "a"), null);
+  });
+  /* Lỗi ResizeObserver: tái hiện cách viết cũ để xác nhận nguyên nhân, rồi chạy đúng biểu đồ của concept B.
+     Mẫu cũ cố ý sinh ra một lỗi, nên Console của trang này có thể có dòng "ResizeObserver loop…" */
+  function loops(from) { return SBO.errors.slice(from).filter(function (e) { return /ResizeObserver loop/.test(e.text); }).length; }
+  async function observerTest() {
+    /* Tab ẩn thì trình duyệt không vẽ và observer không chạy: đợi tới khi tab hiển thị */
+    if (document.hidden) await new Promise(function (r) { document.addEventListener("visibilitychange", function on() { if (!document.hidden) { document.removeEventListener("visibilitychange", on); r(); } }); });
+    var gone = false, see = function () { gone = gone || document.hidden; }; document.addEventListener("visibilitychange", see);
+    var h = document.createElement("div"); h.style.cssText = "position:fixed;left:0;top:0;width:1000px;opacity:0;pointer-events:none"; document.body.appendChild(h);
+    try {
+      var el = document.createElement("div"); h.appendChild(el); var n = SBO.errors.length;
+      var ro = new ResizeObserver(function () { el.style.height = Math.round(el.clientWidth / 2) + "px"; }); ro.observe(el);
+      await wait(200); h.style.width = "400px"; await wait(200); ro.disconnect(); el.remove();
+      var old = loops(n) > 0;
+      h.style.width = "1000px"; n = SBO.errors.length; var box = document.createElement("div"); h.appendChild(box);
+      var r = E.evaluate({ dishes: S.dishes("premium"), price: 675000, capacity: 450 }), c = BChart.create(box, {}), got = [];
+      c.update({ curve: r.curve, price: r.price, capacity: r.capacity, breakEven: r.breakEven, known: true, desc: "" });
+      for (var i = 0, ws = [1000, 400, 700, 1000]; i < ws.length; i++) { h.style.width = ws[i] + "px"; await wait(150); got.push(box.querySelector(".ch-plot").clientHeight); }
+      c.destroy();
+      if (gone) { unsure("ResizeObserver: tab bị ẩn trong lúc thử, hãy tải lại trang"); return; }
+      eq("ResizeObserver: cách viết cũ sinh lỗi vòng lặp", old, true);
+      eq("ResizeObserver: biểu đồ B vẽ lại đúng cỡ", got, [496, 346, 426, 496]);
+      eq("ResizeObserver: biểu đồ B không còn vòng lặp", loops(n), 0);
+    } catch (err) { log("unit", false, "ResizeObserver: lỗi " + err.message); } finally { h.remove(); document.removeEventListener("visibilitychange", see); }
+  }
+
+  /* ================= Phần hai: giao diện ================= */
+  var ui = [], running = "Phần hai chưa chạy";
+  /* Đếm theo phép thử và theo lượt màn hình; số loại lỗi đếm riêng vì một loại có thể xuất hiện ở nhiều lượt */
+  function totals() {
+    var t = { calculations: { pass: nPass, fail: nFail, notVerified: nSkip }, runs: { pass: 0, fail: 0, notVerified: 0 }, failKinds: nFail, notVerifiedKinds: nSkip };
+    ui.forEach(function (c) { c.runs.forEach(function (r) { if (r.result) t.runs[r.result === "PASS" ? "pass" : r.result === "FAIL" ? "fail" : "notVerified"]++; }); t.failKinds += Object.keys(c.found).length; t.notVerifiedKinds += Object.keys(c.unknown).length; });
+    return t;
+  }
+  function sum(extra) {
+    if (extra) running = extra;
+    var t = totals(), c = t.calculations, r = t.runs;
+    $("sum").textContent = "Phép tính và bộ đo: PASS " + c.pass + ", FAIL " + c.fail + ", NOT VERIFIED " + c.notVerified + ". Lượt màn hình: PASS " + r.pass + ", FAIL " + r.fail + ", NOT VERIFIED " + r.notVerified + ". Tổng cộng " + t.failKinds + " loại lỗi, " + t.notVerifiedKinds + " loại chưa xác minh. " + running;
+  }
+
+  var WIDTHS = [375, 390, 768, 1024, 1440], THEMES = ["light", "dark"], TOTAL = SBO.ALL.reduce(function (n, c) { return n + expected(c); }, 10), waiters = {}, asked = 0; /* id để câu trả lời trễ không bị nhận nhầm cho lượt sau */
+  window.addEventListener("message", function (e) { Object.keys(waiters).forEach(function (k) {
+    var w = waiters[k], d = e.data; if (w.win() !== e.source || !d) return;
+    if (d.type === "sbo:audit-result" && d.id !== w.id) w.stray(d); /* trả lời trễ: số đo bỏ đi, nhưng lỗi JS trong đó chỉ được báo một lần nên phải giữ */
+    else if (w.fn) w.fn(d);
+  }); });
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* Concept B tự sang Kết quả sau 3.300 ms ở màn Tính toán khi người dùng chưa làm gì. Đó là thiết kế, nên có ba khả năng khi màn hình không như mong đợi:
+     "late": lượt đo tới sau mốc đó, phải đo lại; "wrong": chuyển sai hoặc chuyển sớm, là lỗi ứng dụng; "ok": đúng màn */
+  var AUTO = { b: 3300 };
+  function judgeScreen(id, want, got, ms) { return got === want ? "ok" : AUTO[id] && want === "optimize" && got === "results" && ms >= AUTO[id] ? "late" : "wrong"; }
+  test("màn hình đang mở", function () {
+    eq("Màn Tính toán của B, đo trễ sau khi đổi cỡ (tình huống PO gặp)", judgeScreen("b", "optimize", "results", 4100), "late");
+    eq("B chuyển sớm hơn 3,3 giây là lỗi", judgeScreen("b", "optimize", "results", 1200), "wrong");
+    eq("B sang màn khác Kết quả là lỗi", judgeScreen("b", "optimize", "home", 4100), "wrong");
+    eq("A và C tự chuyển là lỗi", [judgeScreen("a", "optimize", "results", 9000), judgeScreen("c", "optimize", "results", 9000)], ["wrong", "wrong"]);
+    eq("Màn khác Tính toán không được miễn", judgeScreen("b", "menu", "results", 9000), "wrong");
+  });
+
+  /* Theo dõi việc trình duyệt có đang vẽ các khung hay không. Mỗi lần mất hiển thị tăng breaks, để biết đúng lượt nào bị ảnh hưởng */
+  var breaks = 0, pauses = [], inView = true, t0 = 0, wake = [];
+  function clock() { return Math.round((performance.now() - t0) / 1000); }
+  function shown() { return !document.hidden && inView; }
+  function lost(why) { breaks++; pauses.push({ at: clock(), wallTime: new Date().toLocaleTimeString("vi-VN"), why: why }); }
+  function maybeWake() { if (shown()) wake.splice(0).forEach(function (r) { r(); }); }
+  function steady() { return shown() ? Promise.resolve() : new Promise(function (r) { wake.push(r); sum("Tạm dừng vì tab hoặc khung xem thử không hiển thị. Quay lại tab để chạy tiếp"); }); }
+
+  function severity(k) { return /^(Bộ kiểm tra|Lỗi JS|Không phản hồi|Không khởi động|Sai màn hình|Tự chuyển trang|Tràn ngang)/.test(k) ? "Cao" : /^(Contrast|Thiếu tên|Vùng chạm dưới 24|Vượt mép|Trùng id|Số h1)/.test(k) ? "Trung bình" : "Thấp"; }
+  function frameFor(id, name) {
+    var cell = document.createElement("div"), f = document.createElement("iframe"); cell.className = "cell"; f.title = name; cell.appendChild(f); $("stage").appendChild(cell);
+    f.style.width = "1440px"; f.style.transform = "scale(.22)";
+    var w = (waiters[id] = { win: function () { return f.contentWindow; }, fn: null, id: null, stray: function (d) { c.jsErrors(d, { screen: d.screen, width: "", state: "trả lời trễ" }); } });
+    var c = { name: name, found: {}, unknown: {}, notes: {}, count: 0, text: { pass: 0, fail: 0, unknown: 0 }, done: false, f: f, id: id, runs: [], retries: [] }; ui.push(c);
+    c.ask = function (msg, type, ms) { return new Promise(function (res) { w.id = msg ? msg.id : null; var t = setTimeout(function () { w.fn = null; w.id = null; res(null); }, ms); w.fn = function (d) { if (d && d.type === type && (!msg || d.id === msg.id)) { clearTimeout(t); w.fn = null; res(d); } }; if (msg) f.contentWindow.postMessage(msg, "*"); }); };
+    c.set = function (m) { m.type = "sbo:set"; f.contentWindow.postMessage(m, "*"); };
+    function put(map, k, at) { (map[k] = map[k] || []).push(at); }
+    c.put = put;
+    /* Lỗi JS mang màn hình và bề rộng lúc nó xảy ra, và chỉ được đếm một lần. Trả về số lỗi */
+    c.jsErrors = function (a, at) { var list = a && a.report && a.report.errors || []; list.forEach(function (x) { put(c.found, "Lỗi JS: " + x.text, at.screen === "portal" ? at : { screen: x.screen, width: x.width, state: at.state }); }); return list.length; };
+    /* Một lượt: prepare() đưa khung về trạng thái cần đo, rồi đo. Lượt bị mất hiển thị hoặc đo quá trễ thì làm lại từ prepare(), tối đa 3 lần.
+       Lỗi JS và lỗi thấy ở lần bị bỏ vẫn được giữ. Hết 3 lần mà chưa có lần nào sạch thì là NOT VERIFIED, không phải PASS */
+    c.audit = async function (screen, width, state, tick, prepare) {
+      var at = { screen: screen, width: width, state: state }, run = { screen: screen, width: width, state: state, result: "", tries: 0 }, why = "", redo = c.redo && c.redo[[screen, width, state]];
+      if (c.redo && !redo) return;
+      c.runs.push(run);
+      while (run.tries < 3) {
+        await steady(); run.tries++; var mark = breaks; if (prepare) await prepare();
+        var from = c.since || performance.now(), a = await c.ask({ type: "sbo:audit", id: ++asked }, "sbo:audit-result", 15000), ms = performance.now() - from, cut = breaks !== mark;
+        if (c.jsErrors(a, at)) run.result = "FAIL"; /* ghi ngay, kể cả khi lượt này bị bỏ */
+        if (a && !a.report.failed && cut) a.report.problems.forEach(function (x) { put(c.unknown, "Chỉ thấy trong lượt bị gián đoạn: " + x, at); });
+        var screenIs = !a || screen === "portal" ? "ok" : judgeScreen(c.id, screen, a.screen, ms);
+        if (cut || screenIs === "late") { why = cut ? "khung không hiển thị lúc đo" + (!a ? " (không có trả lời)" : a.report.failed ? " (bộ đo lỗi: " + a.report.failed + ")" : screenIs === "wrong" ? " (đang ở màn " + a.screen + ")" : "") : "đo sau khi B tự chuyển trang, " + Math.round(ms) + " ms"; c.retries.push({ screen: screen, width: width, state: state, why: why, at: clock() }); continue; }
+        c.count++; tick();
+        if (!a) { put(c.found, "Không phản hồi", at); run.result = "FAIL"; return; }
+        if (screenIs === "wrong") { put(c.found, "Sai màn hình (" + a.screen + ")", at); run.result = "FAIL"; return; } /* số đo thuộc màn khác, không cộng vào màn này */
+        if (a.report.failed) { put(c.found, "Bộ kiểm tra bị lỗi khi đo: " + a.report.failed, at); run.result = "FAIL"; return; }
+        var r = a.report; ["pass", "fail", "unknown"].forEach(function (k) { c.text[k] += r.text[k]; });
+        r.problems.forEach(function (x) { put(c.found, x, at); }); r.notes.forEach(function (x) { put(c.notes, x, at); });
+        r.unknown.forEach(function (x) { put(c.unknown, x, r.detail && r.detail[x] ? { screen: screen, width: width, state: state, detail: r.detail[x] } : at); });
+        run.result = r.problems.length || run.result === "FAIL" ? "FAIL" : r.unknown.length ? "NOT VERIFIED" : "PASS"; return;
+      }
+      c.count++; tick(); if (run.result !== "FAIL") run.result = "NOT VERIFIED"; run.why = why; run.cut = true; put(c.unknown, "Lượt chưa đo được sau 3 lần: " + why.replace(/, \d+ ms/, ""), at);
+    };
+    return c;
+  }
+  var HOLD = 6000;
+  /* Để yên màn Tính toán: B phải tự sang Kết quả và không sớm hơn 3,3 giây, A và C phải đứng yên. Nghe thông báo đổi màn của khung thay vì đoán thời gian.
+     sbo:state cũng được gửi khi trạng thái khác thay đổi, nên chỉ tính lúc màn hình khác optimize */
+  async function autoTest(x, tick) {
+    var name = "tự chuyển trang", at = { screen: "optimize", width: 1440, state: name }, run = { screen: "optimize", width: 1440, state: name, result: "", tries: 0 };
+    if (x.redo && !x.redo[["optimize", 1440, name]]) return;
+    x.runs.push(run);
+    while (run.tries < 3) {
+      await steady(); run.tries++; var mark = breaks; x.f.style.width = "1440px"; x.set({ restaurant: "mau", profile: "p1", theme: "light", screen: "home" }); await wait(420);
+      var left = null, opened = false, start = performance.now(), end = new Promise(function (res) {
+        var t = setTimeout(done, AUTO[x.id] ? 15000 : HOLD); function done() { clearTimeout(t); window.removeEventListener("message", on); res(); }
+        function on(e) { if (e.source === x.f.contentWindow && e.data && e.data.type === "sbo:state" && e.data.screen !== "optimize" && opened) { left = { to: e.data.screen, ms: performance.now() - start }; done(); } else if (e.source === x.f.contentWindow && e.data && e.data.screen === "optimize") opened = true; }
+        window.addEventListener("message", on);
+      });
+      x.set({ screen: "optimize" }); await end;
+      if (x.jsErrors(await x.ask({ type: "sbo:audit", id: ++asked }, "sbo:audit-result", 15000), at)) run.result = "FAIL"; /* chỉ lấy lỗi JS, số đo của màn này đã có ở các lượt khác */
+      if (breaks !== mark) { x.retries.push({ screen: "optimize", width: 1440, state: name, why: "khung không hiển thị lúc đo", at: clock() }); continue; }
+      x.count++; tick(); var still = SBO.reducedMotion(), bad = "";
+      if (!opened) bad = "màn Tính toán không mở được";
+      else if (AUTO[x.id] && !still) bad = !left ? "không tự sang Kết quả trong 15 giây" : judgeScreen(x.id, "optimize", left.to, left.ms) === "late" ? "" : "sang " + left.to + " sau " + Math.round(left.ms) + " ms";
+      else if (left) bad = "không được tự chuyển nhưng đã sang " + left.to;
+      if (bad) x.put(x.found, "Tự chuyển trang ở màn Tính toán: " + bad, at); run.result = bad || run.result === "FAIL" ? "FAIL" : "PASS"; run.why = left ? "sang " + left.to + " sau " + Math.round(left.ms) + " ms" : "đứng yên"; return;
+    }
+    x.count++; tick(); if (run.result !== "FAIL") run.result = "NOT VERIFIED"; run.cut = true; x.put(x.unknown, "Lượt chưa đo được sau 3 lần: khung không hiển thị lúc đo", at);
+  }
+  async function runConcept(c, tick, redo) {
+    var SCREENS = SBO.screensOf(c.id);
+    var x = frameFor(c.id, c.name); x.redo = redo; var loaded = x.ask(null, "sbo:state", 10000); x.f.src = "../" + c.dir + "/index.html?theme=light&profile=p1#/home";
+    if (!(await loaded)) { x.found["Không khởi động được (xem Console)"] = [{ screen: "home", width: 1440, state: "light" }]; x.done = true; return; }
+    /* x.since: lúc mở màn hình, để biết B đã tới mốc tự chuyển hay chưa. Gửi lại cùng một màn thì trang không dựng lại, nên lần làm lại phải đi qua trang chủ */
+    async function open(id, again) { if (again || x.redo) { x.set({ screen: id === "home" ? "restaurant" : "home" }); await wait(120); } /* concept chỉ có một màn bỏ qua lệnh này: trang vẽ lại theo dữ liệu, không theo màn */ x.since = performance.now(); x.set({ screen: id }); await wait(420); }
+    async function sweep(width, state) { for (var s = 0; s < SCREENS.length; s++) await (function (id) { var n = 0; return x.audit(id, width, state, tick, function () { return open(id, n++ > 0); }); })(SCREENS[s].id); }
+    for (var i = 0; i < WIDTHS.length; i++) for (var t = 0; t < 2; t++) { x.f.style.width = WIDTHS[i] + "px"; x.set({ theme: THEMES[t] }); await wait(350); await sweep(WIDTHS[i], THEMES[t]); }
+    /* Phong cách ăn khác mặc định: thực đơn dài hơn, có cảnh báo, kết luận khác (D-46) */
+    x.set({ theme: "light", mode: "balanced" });
+    for (var b = 0; b < 2; b++) { x.f.style.width = [375, 1440][b] + "px"; await wait(350); await sweep([375, 1440][b], "light, ăn cân bằng"); }
+    x.set({ theme: "dark", mode: D.settings.defaultMode }); await wait(350);
+    x.set({ restaurant: "chua-hoi", profile: "p2" });
+    for (var j = 0; j < 2; j++) { x.f.style.width = [390, 1440][j] + "px"; await wait(200); await sweep([390, 1440][j], "dark, chưa đủ dữ liệu"); }
+    /* Đổi cỡ khi màn hình đang mở: vòng trên chỉ đổi cỡ ở trang chủ hoặc trang so sánh, nên không chạm tới biểu đồ của các màn khác */
+    if (SBO.by(SCREENS, "optimize")) await autoTest(x, tick); /* trước vòng đổi cỡ, để lỗi JS xảy ra ở đây còn được các lượt đo sau thu lại */
+    x.set({ restaurant: "mau", profile: "p1", theme: "light" });
+    for (var s = 0; s < SCREENS.length; s++) await (function (id) {
+      var n = 0; return x.audit(id, 1440, "light, sau khi đổi cỡ", tick, async function () {
+        await open(id, n++ > 0); for (var k = 0, ws = [700, 375, 900, 1440]; k < ws.length; k++) { x.f.style.width = ws[k] + "px"; await wait(140); }
+      });
+    })(SCREENS[s].id);
+    x.done = true;
+  }
+  async function runPortal(tick, redo) {
+    var x = frameFor("portal", "Trang so sánh"); x.redo = redo;
+    /* Nền sáng đi từ rộng xuống hẹp, nền tối đi ngược lại: portal mở mọi concept khi vào ở màn rộng, mở một concept khi vào ở màn hẹp */
+    for (var t = 0; t < 2; t++) {
+      var order = t ? WIDTHS : WIDTHS.slice().reverse(); x.f.style.width = order[0] + "px"; var loaded = new Promise(function (r) { x.f.onload = r; setTimeout(r, 10000); }); x.f.src = "../index.html?theme=" + THEMES[t]; await loaded; await wait(900);
+      for (var i = 0; i < order.length; i++) await (function (w) { return x.audit("portal", w, THEMES[t], tick, function () { x.f.style.width = w + "px"; return wait(350); }); })(order[i]);
+    }
+    x.done = true;
+  }
+  function uniq(list, k) { var o = []; list.forEach(function (a) { if (o.indexOf(a[k]) < 0) o.push(a[k]); }); return o.join(", "); }
+  function row(kind, c, k, list) {
+    var text = c.name + " | " + (kind === "FAIL" ? severity(k) + " | " : "") + k + " | " + list.length + " lần | màn: " + uniq(list, "screen") + " | rộng: " + uniq(list, "width") + " | trạng thái: " + uniq(list, "state");
+    var li = document.createElement("li"); li.className = kind === "FAIL" ? "fail" : "nv"; li.textContent = kind + " " + text; $(kind === "NOTE" ? "notes" : "ui").appendChild(li); lines.push(kind + " " + text);
+  }
+  /* Một phần chỉ PASS khi đủ số lượt, không có lỗi và không có gì chưa đo được */
+  /* Mỗi màn hình 15 lượt: 5 bề rộng × 2 nền, 2 lượt ăn cân bằng, 2 lượt thiếu dữ liệu, 1 lượt đổi cỡ. Màn Tính toán thêm 1 lượt tự chuyển trang */
+  function expected(c) { if (c.id === "portal") return 10; var s = SBO.screensOf(c.id); return s.length * 15 + (SBO.by(s, "optimize") ? 1 : 0); }
+  function stateOf(c) { return Object.keys(c.found).length ? "FAIL" : Object.keys(c.unknown).length || c.count !== expected(c) ? "NOT VERIFIED" : "PASS"; }
+  function report() {
+    return { version: 3, complete: finished, userAgent: navigator.userAgent, devicePixelRatio: devicePixelRatio, window: [innerWidth, innerHeight], seconds: clock(), totals: totals(),
+      calculations: lines.slice(0, unitLines()), interruptions: pauses,
+      parts: ui.map(function (c) { return { id: c.id, name: c.name, state: stateOf(c), runsDone: c.count, runsExpected: expected(c), contrast: c.text, found: Object.keys(c.found).map(function (k) { return { what: k, severity: severity(k), where: c.found[k] }; }), notVerified: Object.keys(c.unknown).map(function (k) { return { what: k, where: c.unknown[k] }; }), notes: Object.keys(c.notes).map(function (k) { return { what: k, where: c.notes[k] }; }), retries: c.retries, runs: c.runs }; }) };
+  }
+  function publish() {
+    var rank = { "Cao": 0, "Trung bình": 1, "Thấp": 2 }, body = $("table").tBodies[0]; body.textContent = "";
+    ui.forEach(function (c) {
+      var kinds = Object.keys(c.found).sort(function (a, b) { return rank[severity(a)] - rank[severity(b)]; }), un = Object.keys(c.unknown), times = kinds.reduce(function (n, k) { return n + c.found[k].length; }, 0);
+      var by = { "Cao": 0, "Trung bình": 0, "Thấp": 0 }; kinds.forEach(function (k) { by[severity(k)]++; });
+      var state = stateOf(c);
+      var cells = [c.name, state, c.count, kinds.length, times, by["Cao"] + " / " + by["Trung bình"] + " / " + by["Thấp"], c.text.pass, c.text.fail, c.text.unknown];
+      var tr = document.createElement("tr"); cells.forEach(function (v, i) { var td = document.createElement(i ? "td" : "th"); td.textContent = v; if (i === 1) td.className = kinds.length ? "fail" : un.length ? "nv" : "pass"; tr.appendChild(td); }); body.appendChild(tr);
+      lines.push("", state + " " + c.name + ": " + c.count + " lượt, " + kinds.length + " loại lỗi, " + times + " lần xuất hiện, mức cao/trung bình/thấp " + cells[5] + "; contrast đạt " + c.text.pass + ", trượt " + c.text.fail + ", chưa đo được " + c.text.unknown);
+      kinds.forEach(function (k) { row("FAIL", c, k, c.found[k]); }); un.forEach(function (k) { row("NOT VERIFIED", c, k, c.unknown[k]); });
+    });
+    /* Ghi lại từng lượt phải làm lại và từng lần tạm dừng, kể cả khi lần sau đã đo được */
+    ui.forEach(function (c) { c.retries.forEach(function (r) { lines.push("LÀM LẠI " + c.name + " | " + r.screen + " | " + r.width + " | " + r.state + " | giây " + r.at + " | " + r.why); }); });
+    pauses.forEach(function (p) { lines.push("GIÁN ĐOẠN giây " + p.at + " (" + p.wallTime + ") | " + p.why); });
+    lines.push("", "Ghi chú, không tính là lỗi");
+    ui.forEach(function (c) { Object.keys(c.notes).forEach(function (k) { row("NOTE", c, k, c.notes[k]); }); });
+    $("table").hidden = false;
+  }
+  var ready = observerTest().then(function () { sum(); });
+  sum();
+  function key(r) { return [r.screen, r.width, r.state].join(); }
+  /* Gộp kết quả chạy lại vào kết quả cũ: chỉ thay các lượt trước đó bị gián đoạn, giữ nguyên mọi lượt và mọi lỗi khác */
+  function merge(old, now) {
+    now.forEach(function (c) {
+      var o = old.filter(function (x) { return x.id === c.id; })[0], redone = {}; c.runs.forEach(function (r) { redone[key(r)] = 1; if (o.runs.some(function (p) { return p.result === "FAIL" && key(p) === key(r); })) r.result = "FAIL"; });
+      o.runs = o.runs.filter(function (r) { return !redone[key(r)]; }).concat(c.runs); o.count += c.count - Object.keys(redone).length; o.retries = o.retries.concat(c.retries);
+      Object.keys(o.unknown).forEach(function (k) { if (!/^Lượt chưa đo được/.test(k)) return; o.unknown[k] = o.unknown[k].filter(function (r) { return !redone[key(r)]; }); if (!o.unknown[k].length) delete o.unknown[k]; });
+      ["found", "unknown", "notes"].forEach(function (m) { Object.keys(c[m]).forEach(function (k) { o[m][k] = (o[m][k] || []).concat(c[m][k]); }); });
+      ["pass", "fail", "unknown"].forEach(function (k) { o.text[k] += c.text[k]; });
+    });
+    return old;
+  }
+  test("gộp kết quả chạy lại", function () {
+    var part = function (runs, found, unknown, n) { return { id: "x", runs: runs, found: found, unknown: unknown, notes: {}, retries: [], count: n, text: { pass: 5, fail: 0, unknown: 0 } }; }, a = { screen: "menu", width: 375, state: "light" }, b = { screen: "home", width: 375, state: "light" };
+    var m = merge([part([a, b], { "Lỗi cũ": [b] }, { "Lượt chưa đo được sau 3 lần: x": [a] }, 2)], [part([a], {}, {}, 1)])[0];
+    eq("Chạy lại chỉ thay lượt gián đoạn, giữ lỗi cũ", [m.count, m.runs.length, Object.keys(m.found), Object.keys(m.unknown), m.text.pass], [2, 2, ["Lỗi cũ"], [], 10]);
+  });
+  test("số lượt cần chạy", function () {
+    eq("Ba concept đủ 121 lượt, concept một màn 15 lượt", SBO.ALL.map(expected), [121, 121, 121, 15]);
+    eq("Danh sách màn của từng concept", SBO.ALL.map(function (c) { return SBO.screensOf(c.id).length; }), [8, 8, 8, 1]);
+  });
+  var finished = false;
+  async function start(redo) {
+    finished = false; $("run").disabled = $("again").disabled = true; ["stage", "ui", "notes"].forEach(function (k) { $(k).textContent = ""; }); $("table").hidden = true;
+    var old = ui; ui = []; if (!redo) { pauses.length = 0; t0 = performance.now(); }
+    await ready; lines.length = unitLines();
+    $("stage").classList.add("live"); document.body.classList.add("running");
+    var n = 0, tick = function () { n++; sum(redo ? "Đang chạy lại: " + n + " lượt" : "Đang chạy: " + n + "/" + TOTAL); }, see = function () { if (document.hidden) lost("tab bị ẩn hoặc cửa sổ bị che kín"); else maybeWake(); };
+    /* Trình duyệt có thể ngừng vẽ khung nằm ngoài màn hình, khi đó observer không chạy và kết quả không đáng tin */
+    var view = new IntersectionObserver(function (list) { var on = list[list.length - 1].isIntersecting; if (inView && !on) { inView = false; lost("khung xem thử ra khỏi màn hình"); } else if (on) { inView = true; maybeWake(); } });
+    function crash(id, name) { return function (err) { var c = ui.filter(function (x) { return x.id === id; })[0]; if (!c) ui.push(c = { id: id, name: name, found: {}, unknown: {}, notes: {}, count: 0, text: { pass: 0, fail: 0, unknown: 0 }, runs: [], retries: [] }); c.found["Bộ kiểm tra bị lỗi: " + (err && err.message)] = [{ screen: "", width: "", state: "" }]; }; }
+    function wants(id) { return !redo || !!redo[id]; }
+    document.addEventListener("visibilitychange", see); view.observe($("stage"));
+    try {
+      await Promise.all(SBO.ALL.filter(function (c) { return wants(c.id); }).map(function (c) { return runConcept(c, tick, redo && redo[c.id]).catch(crash(c.id, c.name)); }));
+      /* Khung của các concept đã đo xong; gỡ đi trước khi mở portal, vì portal lại mở chúng bên trong nó */
+      ui.forEach(function (c) { if (c.f) c.f.src = "about:blank"; });
+      if (wants("portal")) await runPortal(tick, redo && redo.portal).catch(crash("portal", "Trang so sánh"));
+    } finally {
+      document.removeEventListener("visibilitychange", see); view.disconnect(); inView = true;
+      $("stage").classList.remove("live"); document.body.classList.remove("running");
+      if (redo) ui = merge(old, ui);
+      var cut = ui.reduce(function (k, c) { return k + c.runs.filter(function (r) { return r.cut; }).length; }, 0);
+      finished = true; publish(); sum("Đã xong cả hai phần" + (cut ? ", còn " + cut + " lượt bị gián đoạn. Bấm “Chạy lại lượt chưa xác minh”" : "")); write();
+      $("run").disabled = $("again").disabled = false; $("again").hidden = !cut;
+    }
+  }
+  $("run").onclick = function () { return start(null); };
+  $("again").onclick = function () {
+    var redo = {}; ui.forEach(function (c) { c.runs.forEach(function (r) { if (r.cut) (redo[c.id] = redo[c.id] || {})[key(r)] = true; }); });
+    return start(redo);
+  };
+  $("save").onclick = function () {
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" }));
+    a.href = url; a.download = "selftest-report.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    $("copied").textContent = "Đã gửi báo cáo tới thư mục tải về.";
+  };
+  /* Cho qa/run_qa.py: đọc trạng thái và báo cáo mà không cần đọc chữ trên trang */
+  window.SBO_QA = { done: function () { return finished; }, report: report, text: function () { return $("out").value; } };
+  $("copy").onclick = async function () {
+    var ok = false, o = $("out");
+    try { await navigator.clipboard.writeText(o.value); ok = true; } catch (x) { /* Clipboard API có thể bị chặn trên file:// */ }
+    if (!ok) { o.focus(); o.select(); try { ok = document.execCommand("copy"); } catch (x) { ok = false; } }
+    $("copied").textContent = ok ? "Đã chép báo cáo." : "Trình duyệt không cho chép tự động. Báo cáo đã được chọn sẵn, hãy bấm Cmd+C hoặc Ctrl+C.";
+  };
+})();
+</script>
+</body>
+</html>
