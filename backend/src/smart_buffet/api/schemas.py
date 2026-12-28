@@ -68,6 +68,14 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+def _only_erasable_null(schema: dict[str, Any]) -> None:
+    """The contract must not offer a null that the API refuses."""
+    schema["examples"] = [{"price_per_kg": 720000, "precooked_price_per_kg": None}]
+    for name, field in schema["properties"].items():
+        if name not in ERASABLE_FIELDS:
+            field["anyOf"] = [kind for kind in field["anyOf"] if kind != {"type": "null"}]
+
+
 def _example(value: dict[str, Any]) -> ConfigDict:
     return ConfigDict(json_schema_extra={"examples": [value]})
 
@@ -134,7 +142,7 @@ class DishPatch(ApiModel):
     `precooked_price_per_kg`, `portion_g` và `max_portions`. Giá mới là giá do bạn nhập; giá không
     đổi giữ nguyên nguồn."""
 
-    model_config = _example({"price_per_kg": 720000})
+    model_config = ConfigDict(json_schema_extra=_only_erasable_null)
     name: Name | None = None
     group: DishGroup | None = None
     price_per_kg: Price | None = None
@@ -150,8 +158,8 @@ class DishPatch(ApiModel):
     def _says_something(self) -> DishPatch:
         if not self.model_fields_set:
             raise ValueError("send at least one field, and leave out what should stay the same")
-        if not self._erased() <= ERASABLE_FIELDS:
-            raise ValueError("null erases a value, and one of these fields cannot be erased")
+        if refused := self._erased() - ERASABLE_FIELDS:
+            raise ValueError(f"null erases a value, which is not possible for {min(refused)}")
         return self
 
     def _erased(self) -> frozenset[str]:

@@ -129,3 +129,4 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 - Xóa món rồi tạo lại cùng tên thì mất điều đã biết về dị ứng: món mới là chưa xác minh, vẫn bị loại cho tới khi có câu trả lời.
 - File CSV chưa có cột giá chế biến sẵn; giá này nhập qua API.
 - Chưa kiểm trên Windows.
+- Xóa file database đúng lúc ứng dụng đang ghi thì lần ghi đó mất mà không báo lỗi. Tắt ứng dụng trước khi xóa hay chép file.

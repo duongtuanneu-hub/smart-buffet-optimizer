@@ -74,7 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         docs_url=None,  # replaced below
         redoc_url=None,
-        responses={status: {"model": ErrorOut} for status in (403, 413, 422, 503)},
+        responses={status: {"model": ErrorOut} for status in (400, 403, 413, 422, 500, 503)},
     )
 
     @app.get("/docs", include_in_schema=False)

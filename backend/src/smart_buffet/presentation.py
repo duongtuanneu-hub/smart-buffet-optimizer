@@ -108,7 +108,7 @@ def gap_text(evaluation: Evaluation, gap: DataGap) -> str:
 def notes(evaluation: Evaluation) -> list[str]:
     result = [VALUE_NOTE]
     if not evaluation.assumptions.precooked and any(
-        item.dish.precooked_price for item in evaluation.items
+        _cheaper_precooked(item.dish) for item in evaluation.items
     ):
         result.append(LIVE_NOTE)
     if evaluation.assumptions.precooked and not any(
@@ -129,6 +129,15 @@ def notes(evaluation: Evaluation) -> list[str]:
     if evaluation.profile.allergens:
         result.append(ALLERGY_REMINDER)
     return result
+
+
+def _cheaper_precooked(dish: Dish) -> bool:
+    """The two prices are entered apart, so the precooked one is not always the lower one."""
+    return (
+        dish.price is not None
+        and dish.precooked_price is not None
+        and dish.precooked_price.price_per_kg < dish.price.price_per_kg
+    )
 
 
 def _shared_notes(named: dict[str, Evaluation]) -> list[str]:
