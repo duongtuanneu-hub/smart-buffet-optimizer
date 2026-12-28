@@ -3,7 +3,7 @@ import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Restaurant, type Tier } from "@/api/client";
 import { Empty, Problem, Waiting } from "@/components/feedback";
 import { parse, type Route, to, useHash } from "@/lib/router";
-import { SessionProvider } from "@/lib/session";
+import { SessionProvider, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { useRequest } from "@/lib/use-request";
 import { About } from "@/screens/about";
@@ -139,6 +139,7 @@ export interface TicketProps extends RestaurantProps {
 
 function WithRestaurant({ route }: { route: Extract<Route, { restaurant: string }> }) {
   const id = route.restaurant;
+  const { confirmed } = useSession();
   // The scope stays the same, so the screen (and an open form) keeps standing during a reload.
   const [version, setVersion] = useState(0);
   const request = useRequest(`${id} ${version}`, id, (signal) => api.restaurant(id, signal));
@@ -170,6 +171,7 @@ function WithRestaurant({ route }: { route: Extract<Route, { restaurant: string 
     );
   }
   const ticket = { ...props, tier, settled: !request.updating };
+  if (route.screen !== "profile" && !confirmed) return <Profile {...ticket} again />;
   switch (route.screen) {
     case "profile":
       return <Profile {...ticket} />;

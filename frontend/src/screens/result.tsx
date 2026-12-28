@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import type { TicketProps } from "@/app";
 import { type Advice, api, type Evaluation } from "@/api/client";
 import { Balance } from "@/components/balance";
-import { Problem, SampleNote, Waiting } from "@/components/feedback";
+import { Notes, Problem, Waiting } from "@/components/feedback";
 import { Plate } from "@/components/plate";
 import { Questions } from "@/components/questions";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,22 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
   );
   const advice = request.data;
   const evaluation = advice?.evaluation;
+  // Recording an answer replaces the question that had the focus: go on at the next one.
+  const [said, setSaid] = useState("");
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!advice || !answered.current) return;
+    answered.current = false;
+    setSaid("Đã ghi câu trả lời và tính lại.");
+    (document.getElementById("ask") ?? document.getElementById("noi-dung"))?.focus();
+  }, [advice]);
   const stable = evaluation?.provisional ? null : evaluation?.break_even_g.base;
 
   return (
     <>
+      <p role="status" className="sr-only">
+        {said}
+      </p>
       <div className="edge pt-4 pb-12">
         <div className="flex flex-wrap items-center justify-between gap-x-6">
           <p className="text-soft">
@@ -71,11 +84,13 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
               <div className="mt-4 max-w-lg text-lg">
                 <Reason evaluation={evaluation} />
               </div>
-              {diner.allergens.length > 0 && (
+              {diner.allergens.length > 0 ? (
                 <p className="mt-3 text-sm font-semibold">
                   Đã loại món có hoặc chưa rõ về:{" "}
                   {diner.allergens.map((group) => ALLERGENS[group]).join(", ")}.
                 </p>
+              ) : (
+                <p className="mt-3 text-sm text-soft">Bạn chưa khai dị ứng nào.</p>
               )}
               <div className="mt-6">
                 <Margin evaluation={evaluation} />
@@ -105,7 +120,7 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
 
       {advice && evaluation && (
         <>
-          <MenuBand evaluation={evaluation} />
+          <MenuBand evaluation={evaluation} allergic={diner.allergens.length > 0} />
           <div className="edge grid gap-14 py-14">
             <Questions
               restaurant={restaurant}
@@ -113,7 +128,11 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
               allergens={diner.allergens}
               place={place}
               onPlace={(part) => changeAt(restaurant.id, part)}
-              reload={reload}
+              onAnswered={(changedMenu) => {
+                answered.current = true;
+                setSaid("");
+                if (changedMenu) reload();
+              }}
             />
             <MaxValue advice={advice} onChoose={() => change({ style: "max_value" })} />
             <section aria-labelledby="next">
@@ -130,14 +149,7 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
               </div>
             </section>
             <Deep advice={advice} />
-            <section aria-label="Lưu ý" className="max-w-3xl">
-              {restaurant.is_sample && <SampleNote />}
-              <ul className="mt-2 grid gap-1 text-sm text-soft">
-                {evaluation.notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            </section>
+            <Notes evaluations={[evaluation]} sample={restaurant.is_sample} />
           </div>
         </>
       )}
@@ -145,7 +157,7 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
   );
 }
 
-function MenuBand({ evaluation }: { evaluation: Evaluation }) {
+function MenuBand({ evaluation, allergic }: { evaluation: Evaluation; allergic: boolean }) {
   if (evaluation.menu.length === 0) return null;
   const total = evaluation.menu.reduce((sum, item) => sum + item.edible_g, 0);
   return (
@@ -159,6 +171,11 @@ function MenuBand({ evaluation }: { evaluation: Evaluation }) {
             ? "Mới tính trên các món đủ thông tin, chưa phải kết quả cuối."
             : `${grams(total)} ăn được, theo phong cách ${STYLES[evaluation.style].name}.`}
         </p>
+        {allergic && (
+          <p className="mt-2 max-w-2xl">
+            Vẫn cần hỏi lại nhà hàng về thành phần và nhiễm chéo của từng món trước khi ăn.
+          </p>
+        )}
         <ul className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-3 sm:gap-y-10 lg:grid-cols-4">
           {evaluation.menu.map((item) => (
             <li

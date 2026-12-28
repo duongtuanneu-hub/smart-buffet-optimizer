@@ -115,6 +115,7 @@ test("an allergy removes dishes at once, and an answer brings the next question"
   await dialog.getByRole("button", { name: "Lưu câu trả lời" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(ask.locator("p").first()).not.toHaveText(before);
+  await expect(page.locator("#ask")).toBeFocused();
 });
 
 test("an old answer never lands on a new allergy", async ({ page }) => {
@@ -155,16 +156,44 @@ test("nothing about the diner is kept", async ({ page, context }) => {
   expect(await context.cookies()).toEqual([]);
   for (const address of [...addresses, page.url()].filter((a) => !a.includes("/assets/")))
     expect(address).not.toMatch(/crustacean|allerg|600|capacity/);
-  await page.reload();
-  await expect(page.getByText(/Đã loại món/)).toHaveCount(0);
+
+  // Forgotten also means: no result until the allergies are declared again.
+  for (const screen of ["ket-qua", "thu-thay-doi", "so-sanh"]) {
+    await page.goto(`/${SAMPLE}/${screen}`);
+    await page.reload();
+    await expect(page.getByText(/Hồ sơ không được lưu, nên hãy khai lại/)).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /Giáp xác/ })).not.toBeChecked();
+    await expect(page.getByRole("heading", { name: "Cua hấp bia" })).toHaveCount(0);
+  }
+});
+
+test("a dish the diner cannot eat is no advantage of a ticket", async ({ page }) => {
+  await open(page, `${SAMPLE}/ho-so`);
+  await page.getByRole("checkbox", { name: /Giáp xác/ }).check();
+  await page.getByRole("button", { name: "Xem kết quả" }).click();
+  await expect(page.getByText(/Đã loại món/)).toBeVisible();
+  await page.goto(`/${SAMPLE}/so-sanh`);
+  await expect(page.getByText(/^Chỉ có ở vé Premium/)).not.toContainText("Cua");
+  await expect(page.getByText(/không tính cho bạn/).first()).toContainText("Cua hấp bia");
+  await expect(page.getByText(/nhiễm chéo/).first()).toBeVisible();
+});
+
+test("a general answer is shown and can be taken back", async ({ page }) => {
+  await open(page, `${SAMPLE}/ket-qua`);
+  await page.getByRole("button", { name: "Hàng hấp sẵn" }).click();
+  await expect(page.getByText("Đang tính theo: hàng hấp sẵn.")).toBeVisible();
+  await expect(page.locator("#ask")).toBeFocused();
+  await page.getByRole("button", { name: "Bỏ câu trả lời này" }).click();
+  await expect(page.getByRole("button", { name: "Hàng hấp sẵn" })).toBeVisible();
 });
 
 test("works with the keyboard alone", async ({ page }) => {
-  await open(page, `${SAMPLE}/ket-qua`);
+  await open(page, "#/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Tới nội dung chính" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  await open(page, `${SAMPLE}/ket-qua`);
   const slider = page.getByRole("slider", { name: "Sức ăn của bạn" });
   await slider.focus();
   await page.keyboard.press("ArrowRight");

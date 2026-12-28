@@ -1,15 +1,15 @@
 import { useState } from "react";
 import type { TicketProps } from "@/app";
 import { api, type Comparison, type Evaluation, type Restaurant, type Tier } from "@/api/client";
-import { Empty, Problem, SampleNote, Waiting } from "@/components/feedback";
+import { Empty, Notes, Problem, Waiting } from "@/components/feedback";
 import { Plate } from "@/components/plate";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { Margin, Reason } from "@/components/verdict";
 import { estimate, grams, price } from "@/lib/format";
-import { HEADLINES, STYLES } from "@/lib/labels";
+import { ALLERGENS, HEADLINES, STYLES } from "@/lib/labels";
 import { to } from "@/lib/router";
-import { safetyScope, ticketOf, useSession } from "@/lib/session";
+import { answersOf, safetyScope, ticketOf, useSession } from "@/lib/session";
 import { useRequest } from "@/lib/use-request";
 
 export function Compare({ restaurant, tier, settled }: TicketProps) {
@@ -45,7 +45,10 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
           </h1>
           <p className="mt-3 text-soft">
             Cùng một người: {grams(diner.capacity)}, phong cách {STYLES[diner.style].name}
-            {diner.allergens.length > 0 && ", cùng khai báo dị ứng"}.
+            {diner.allergens.length > 0
+              ? `, dị ứng ${diner.allergens.map((group) => ALLERGENS[group]).join(", ")}`
+              : ", chưa khai dị ứng nào"}
+            {answersOf(at(restaurant.id)).map(({ text }) => `, ${text}`)}.
           </p>
           {others.length > 1 && (
             <div className="mt-5 max-w-sm">
@@ -75,7 +78,7 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
                 <Column restaurant={restaurant} tier={tier} evaluation={result.first} />
                 <Column restaurant={restaurant} tier={other} evaluation={result.second} />
               </div>
-              <OnlyIn restaurant={restaurant} one={tier} two={other} />
+              <OnlyIn restaurant={restaurant} one={tier} two={other} result={result} />
               {result.reference && (
                 <p className="mt-10 max-w-2xl text-soft">
                   Nếu chỉ ăn món đắt tiền: vé {tier.name}{" "}
@@ -83,11 +86,12 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
                   {HEADLINES[result.reference.second.verdict].toLowerCase()}.
                 </p>
               )}
-              {restaurant.is_sample && (
-                <div className="mt-6 max-w-2xl">
-                  <SampleNote />
-                </div>
-              )}
+              <div className="mt-8">
+                <Notes
+                  evaluations={[result.first, result.second]}
+                  sample={restaurant.is_sample}
+                />
+              </div>
             </>
           )}
         </>
@@ -103,7 +107,7 @@ function headline(result: Comparison, one: Tier, two: Tier): string {
     case "second":
       return `${two.name} hợp với bạn hơn`;
     case "neither":
-      return "Cả hai vé đều không đáng với bạn";
+      return "Chưa vé nào nghiêng về đáng";
     default:
       return "Chưa đủ dữ liệu để so sánh";
   }
@@ -165,25 +169,48 @@ function Column({ restaurant, tier, evaluation }: { restaurant: Restaurant; tier
   );
 }
 
-function OnlyIn({ restaurant, one, two }: { restaurant: Restaurant; one: Tier; two: Tier }) {
-  const lines = [
-    [one, two],
-    [two, one],
-  ].flatMap(([a, b]) => {
-    if (!a || !b) return [];
-    const names = restaurant.dishes
-      .filter((dish) => a.dish_ids.includes(dish.id) && !b.dish_ids.includes(dish.id))
-      .map((dish) => dish.name);
-    return names.length ? [{ tier: a.name, names }] : [];
+/** Dishes this diner cannot use are named apart: they are no advantage of a ticket. */
+function OnlyIn({
+  restaurant,
+  one,
+  two,
+  result,
+}: {
+  restaurant: Restaurant;
+  one: Tier;
+  two: Tier;
+  result: Comparison;
+}) {
+  const sides = [
+    { a: one, b: two, evaluation: result.first },
+    { a: two, b: one, evaluation: result.second },
+  ];
+  const lines = sides.flatMap(({ a, b, evaluation }) => {
+    const unusable = new Set(evaluation.not_usable.map((dish) => dish.dish_id));
+    const only = restaurant.dishes.filter(
+      (dish) => a.dish_ids.includes(dish.id) && !b.dish_ids.includes(dish.id),
+    );
+    const names = only.filter((dish) => !unusable.has(dish.id)).map((dish) => dish.name);
+    const out = only.filter((dish) => unusable.has(dish.id)).map((dish) => dish.name);
+    return only.length ? [{ tier: a.name, names, out }] : [];
   });
   if (!lines.length) return null;
   return (
     <section className="mt-12 max-w-3xl border-t border-line pt-6" aria-labelledby="only">
       <h2 id="only">Khác nhau ở món nào</h2>
-      {lines.map(({ tier, names }) => (
-        <p key={tier} className="mt-3">
-          Chỉ có ở vé {tier}: {names.join(", ")}.
-        </p>
+      {lines.map(({ tier, names, out }) => (
+        <div key={tier} className="mt-3">
+          {names.length > 0 && (
+            <p>
+              Chỉ có ở vé {tier}: {names.join(", ")}.
+            </p>
+          )}
+          {out.length > 0 && (
+            <p className="text-soft">
+              Có ở vé {tier} nhưng không tính cho bạn: {out.join(", ")}.
+            </p>
+          )}
+        </div>
       ))}
     </section>
   );

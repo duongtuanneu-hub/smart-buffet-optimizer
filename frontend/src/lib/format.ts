@@ -21,9 +21,11 @@ export function parsePrice(text: string): number | null {
   return /^\d{1,10}$/.test(digits) && Number(digits) > 0 ? Number(digits) : null;
 }
 
-/** "62,5" or "62.5". Null when it is not a positive number. */
+/** "62,5" or "62.5", and "1.250" as the app itself writes 1250. Null when not a positive number. */
 export function parseNumber(text: string): number | null {
-  const plain = text.trim().replace(",", ".");
+  const typed = text.trim();
+  const thousands = /^[1-9]\d{0,2}(\.\d{3})+$/.test(typed);
+  const plain = thousands ? typed.replaceAll(".", "") : typed.replace(",", ".");
   return /^\d+(\.\d+)?$/.test(plain) && Number(plain) > 0 ? Number(plain) : null;
 }
 

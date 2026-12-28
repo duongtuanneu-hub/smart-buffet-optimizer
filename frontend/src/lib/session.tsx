@@ -28,6 +28,12 @@ const NOTHING: AtRestaurant = {
 };
 
 interface Session {
+  /**
+   * The diner has gone through the profile since the page opened. A reload forgets the allergies,
+   * so without this a result would come back with the very dishes they had ruled out.
+   */
+  confirmed: boolean;
+  confirm: () => void;
   diner: Diner;
   change: (part: Partial<Diner>) => void;
   at: (restaurant: string) => AtRestaurant;
@@ -40,8 +46,11 @@ const Context = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [diner, setDiner] = useState(NEW_DINER);
   const [places, setPlaces] = useState<Record<string, AtRestaurant>>({});
+  const [confirmed, setConfirmed] = useState(false);
   const session = useMemo<Session>(
     () => ({
+      confirmed,
+      confirm: () => setConfirmed(true),
       diner,
       change: (part) => setDiner((old) => ({ ...old, ...part })),
       at: (id) => places[id] ?? NOTHING,
@@ -50,9 +59,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       forget: () => {
         setDiner(NEW_DINER);
         setPlaces({});
+        setConfirmed(false);
       },
     }),
-    [diner, places],
+    [diner, places, confirmed],
   );
   return <Context value={session}>{children}</Context>;
 }
@@ -61,6 +71,18 @@ export function useSession(): Session {
   const session = useContext(Context);
   if (!session) throw new Error("useSession needs a SessionProvider");
   return session;
+}
+
+/** The restaurant's general answers that every calculation for it uses, in words. */
+export function answersOf(place: AtRestaurant): { topic: AtRestaurant["answered"][number]; text: string }[] {
+  const texts: Record<string, string> = {
+    precooked: place.precooked ? "hàng hấp sẵn" : "hàng sống",
+    portion_limit: place.maxPortions
+      ? `tối đa ${place.maxPortions} phần mỗi món`
+      : "không giới hạn số phần",
+    price_includes: "đã hỏi vé gồm những gì",
+  };
+  return place.answered.flatMap((topic) => (texts[topic] ? [{ topic, text: texts[topic] }] : []));
 }
 
 /** The request body. Dishes deleted since are left out: the API refuses unknown ones. */

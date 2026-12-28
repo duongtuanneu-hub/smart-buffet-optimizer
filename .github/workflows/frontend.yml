@@ -2,7 +2,7 @@ name: Frontend
 
 on:
   pull_request:
-    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", "start.command", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", "backend/requirements.lock", "start.command", ".github/workflows/frontend.yml"]
   push:
     branches: [main]
     paths: ["frontend/**", "backend/src/**", "start.command", ".github/workflows/frontend.yml"]

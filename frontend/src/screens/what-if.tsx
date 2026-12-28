@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { TicketProps } from "@/app";
 import { api, type Evaluation } from "@/api/client";
 import { Balance } from "@/components/balance";
-import { Problem, SampleNote, Waiting } from "@/components/feedback";
+import { Notes, Problem, Waiting } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Margin, Reason } from "@/components/verdict";
@@ -81,9 +81,9 @@ export function WhatIfScreen({ restaurant, tier, settled }: TicketProps) {
           <Side title="Nếu đổi" evaluation={result.after} live />
         </div>
       )}
-      {result && restaurant.is_sample && (
-        <div className="mt-10 max-w-2xl">
-          <SampleNote />
+      {result && (
+        <div className="mt-10">
+          <Notes evaluations={[result.after]} sample={restaurant.is_sample} />
         </div>
       )}
     </div>

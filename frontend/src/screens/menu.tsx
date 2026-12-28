@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RestaurantProps } from "@/app";
 import { api, type Allergen, type Dish, type DishGroup } from "@/api/client";
 import { DishForm } from "@/components/dish-form";
@@ -41,9 +41,15 @@ export function Menu({ restaurant, reload }: RestaurantProps) {
       }),
     [dishes, search, filter],
   );
-  const done = (message: string) => {
+  // The button that opened a dialog goes away with a deleted dish; the message takes the focus.
+  const message = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message.current?.textContent && document.activeElement === document.body)
+      message.current.focus();
+  }, [restaurant]);
+  const done = (text: string) => {
     setOpen(null);
-    setSaid(message);
+    setSaid(text);
     reload();
   };
 
@@ -64,7 +70,7 @@ export function Menu({ restaurant, reload }: RestaurantProps) {
           Nhập từ file CSV
         </Button>
       </div>
-      <p role="status" className="mt-3 min-h-6 text-gold-ink">
+      <p ref={message} tabIndex={-1} role="status" className="mt-3 min-h-6 text-gold-ink">
         {said}
       </p>
 
@@ -124,7 +130,7 @@ export function Menu({ restaurant, reload }: RestaurantProps) {
         <DishForm
           restaurant={restaurant}
           onClose={() => setOpen(null)}
-          onSaved={(name) => done(`Đã lưu ${name}.`)}
+          onSaved={done}
         />
       )}
       {open?.kind === "edit" && (
@@ -132,7 +138,7 @@ export function Menu({ restaurant, reload }: RestaurantProps) {
           restaurant={restaurant}
           dish={open.dish}
           onClose={() => setOpen(null)}
-          onSaved={(name) => done(`Đã lưu ${name}.`)}
+          onSaved={done}
         />
       )}
       {open?.kind === "csv" && (

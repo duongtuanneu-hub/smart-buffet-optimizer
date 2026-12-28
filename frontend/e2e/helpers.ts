@@ -22,7 +22,13 @@ export { expect };
 
 export const SAMPLE = "#/nha-hang/mau/ve/premium";
 
+/** Results need a confirmed profile, so they are reached through it, as a person would. */
 export async function open(page: Page, hash: string) {
+  if (/\/(ket-qua|thu-thay-doi|so-sanh)$/.test(hash)) {
+    await page.goto(`/${hash.replace(/[^/]+$/, "ho-so")}`);
+    await page.getByRole("button", { name: "Xem kết quả" }).click();
+    await expect(page).toHaveURL(/ket-qua$/);
+  }
   await page.goto(`/${hash}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }

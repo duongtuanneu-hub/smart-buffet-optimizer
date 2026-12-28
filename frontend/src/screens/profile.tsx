@@ -19,8 +19,9 @@ const AMOUNTS = [
   { value: "600", name: "Ăn khỏe", hint: "600 g" },
 ];
 
-export function Profile({ restaurant, tier }: TicketProps) {
-  const { diner, change, at, changeAt, forget } = useSession();
+/** `again`: a result was opened directly, by a reload or a bookmark, and nobody said who is eating. */
+export function Profile({ restaurant, tier, again }: TicketProps & { again?: boolean }) {
+  const { diner, change, at, changeAt, forget, confirm } = useSession();
   const place = at(restaurant.id);
   const [search, setSearch] = useState("");
   const dishes = restaurant.dishes.filter((dish) => tier.dish_ids.includes(dish.id));
@@ -38,6 +39,11 @@ export function Profile({ restaurant, tier }: TicketProps) {
         Cho vé {tier.name}, {price(tier.payable_price)}. Chỉ dùng để tính, không lưu lại: đóng trang
         là mất.
       </p>
+      {again && (
+        <p className="mt-4 max-w-2xl rounded-xl border-[1.5px] border-gold px-4 py-3">
+          Hồ sơ không được lưu, nên hãy khai lại trước khi xem kết quả, nhất là dị ứng.
+        </p>
+      )}
       {restaurant.is_sample && (
         <div className="mt-2 max-w-2xl">
           <SampleNote />
@@ -48,6 +54,7 @@ export function Profile({ restaurant, tier }: TicketProps) {
         className="mt-10 grid max-w-3xl gap-12"
         onSubmit={(event) => {
           event.preventDefault();
+          confirm();
           window.location.hash = to.ticket(restaurant.id, tier.id, "result");
         }}
       >

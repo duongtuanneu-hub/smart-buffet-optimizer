@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Evaluation } from "@/api/client";
 import { explain } from "@/lib/labels";
 import { Button } from "./ui/button";
 
@@ -30,6 +31,21 @@ export function SampleNote() {
       <strong className="text-ink">Dữ liệu mẫu.</strong> Nhà hàng, thực đơn, giá vé và câu trả lời
       về dị ứng đều hư cấu. Đừng dùng để quyết định mua vé thật.
     </p>
+  );
+}
+
+/** What the API says must stand next to its results, each line once. */
+export function Notes({ evaluations, sample }: { evaluations: Evaluation[]; sample: boolean }) {
+  const lines = [...new Set(evaluations.flatMap((evaluation) => evaluation.notes))];
+  return (
+    <section aria-label="Lưu ý" className="max-w-3xl">
+      {sample && <SampleNote />}
+      <ul className="mt-2 grid gap-1 text-sm text-soft">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

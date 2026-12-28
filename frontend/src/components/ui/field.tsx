@@ -30,16 +30,32 @@ export function Field({ label, hint, problem, ...input }: Shared & ComponentProp
   );
 }
 
-export function Select({ label, children, ...select }: { label: string } & ComponentProps<"select">) {
+export function Select({
+  label,
+  problem,
+  children,
+  ...select
+}: Omit<Shared, "hint"> & ComponentProps<"select">) {
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block font-semibold">
         {label}
       </label>
-      <select id={id} className="field" {...select}>
+      <select
+        id={id}
+        className="field"
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={problem ? `${id}-about` : undefined}
+        {...select}
+      >
         {children}
       </select>
+      {problem && (
+        <p id={`${id}-about`} className="mt-1 text-sm text-below">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }

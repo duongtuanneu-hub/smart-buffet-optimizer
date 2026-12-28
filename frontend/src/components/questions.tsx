@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Allergen, Dish, Question, Restaurant } from "@/api/client";
-import type { AtRestaurant } from "@/lib/session";
+import { answersOf, type AtRestaurant } from "@/lib/session";
 import { AnswerDialog } from "./answer-dialog";
 import { DishForm } from "./dish-form";
 import { Button } from "./ui/button";
@@ -12,19 +12,51 @@ interface Props {
   allergens: Allergen[];
   place: AtRestaurant;
   onPlace: (part: Partial<AtRestaurant>) => void;
-  reload: () => void;
+  /** An answer was kept: `reload` when it went into the restaurant's menu. */
+  onAnswered: (reload: boolean) => void;
 }
 
 /** The question that can change the answer most is in view; the others fold (D-51). */
 export function Questions(props: Props) {
   const [first, ...others] = props.questions;
-  if (!first) return null;
+  const { place, onPlace } = props;
+  const given = answersOf(place);
+  if (!first && given.length === 0) return null;
   return (
     <section aria-labelledby="ask">
-      <h2 id="ask">Nên hỏi nhà hàng trước khi mua</h2>
-      <div className="mt-4 rounded-2xl bg-raise px-5 py-5 sm:px-7">
-        <One {...props} question={first} large />
-      </div>
+      <h2 id="ask" tabIndex={-1}>
+        Nên hỏi nhà hàng trước khi mua
+      </h2>
+      {first ? (
+        <div className="mt-4 rounded-2xl bg-raise px-5 py-5 sm:px-7">
+          <One {...props} question={first} large />
+        </div>
+      ) : (
+        <p className="mt-3">Không còn câu nào có thể làm đổi kết luận.</p>
+      )}
+      {given.length > 0 && (
+        <ul className="mt-3" aria-label="Đang tính theo">
+          {given.map(({ topic, text }) => (
+            <li key={topic} className="flex flex-wrap items-center gap-x-4">
+              Đang tính theo: {text}.
+              <Button
+                look="quiet"
+                className="px-0"
+                onClick={() => {
+                  onPlace({
+                    answered: place.answered.filter((other) => other !== topic),
+                    ...(topic === "precooked" && { precooked: false }),
+                    ...(topic === "portion_limit" && { maxPortions: null }),
+                  });
+                  props.onAnswered(false);
+                }}
+              >
+                Bỏ câu trả lời này
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
       {others.length > 0 && (
         <div className="mt-4">
           <Fold title={`${others.length} câu khác, ít ảnh hưởng hơn`}>
@@ -43,11 +75,13 @@ export function Questions(props: Props) {
 }
 
 function One({ question, large, ...props }: Props & { question: Question; large?: boolean }) {
-  const { restaurant, place, onPlace, reload } = props;
+  const { restaurant, place, onPlace, onAnswered } = props;
   const [answering, setAnswering] = useState(false);
   const [weighing, setWeighing] = useState<Dish>();
-  const asked = (topic: AtRestaurant["answered"][number], part: Partial<AtRestaurant> = {}) =>
+  const asked = (topic: AtRestaurant["answered"][number], part: Partial<AtRestaurant> = {}) => {
     onPlace({ ...part, answered: [...new Set([...place.answered, topic])] });
+    onAnswered(false);
+  };
   const topic = question.topic;
   const dishes = restaurant.dishes.filter((dish) => question.dish_ids.includes(dish.id));
 
@@ -106,7 +140,7 @@ function One({ question, large, ...props }: Props & { question: Question; large?
           onClose={() => setAnswering(false)}
           onSaved={() => {
             setAnswering(false);
-            reload();
+            onAnswered(true);
           }}
         />
       )}
@@ -117,7 +151,7 @@ function One({ question, large, ...props }: Props & { question: Question; large?
           onClose={() => setWeighing(undefined)}
           onSaved={() => {
             setWeighing(undefined);
-            reload();
+            onAnswered(true);
           }}
         />
       )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -36,6 +36,8 @@ interface Form {
   edible: string;
   max: string;
   tiers: string[];
+  /** Somebody agreed that the group is right. Until then the dish is left out. */
+  confirmed?: boolean;
 }
 type Problems = Partial<Record<keyof Form, string>>;
 
@@ -56,6 +58,7 @@ function formOf(restaurant: Restaurant, dish?: Dish): Form {
     edible: text(Math.round(dish.edible_ratio * 1000) / 10),
     max: text(dish.max_portions),
     tiers: restaurant.tiers.filter((t) => t.dish_ids.includes(dish.id)).map((t) => t.id),
+    confirmed: dish.classification_confirmed,
   };
 }
 
@@ -105,7 +108,7 @@ export function read(form: Form): { values: Values } | { problems: Problems } {
 export function patchOf(before: Form, now: Form, values: Values): DishPatch {
   const patch: DishPatch = {};
   if (now.name !== before.name) patch.name = values.name;
-  if (now.group !== before.group) patch.group = values.group;
+  if (now.group !== before.group || now.confirmed !== before.confirmed) patch.group = values.group;
   if (now.price !== before.price) patch.price_per_kg = values.price_per_kg;
   if (now.precooked !== before.precooked)
     patch.precooked_price_per_kg = values.precooked_price_per_kg;
@@ -120,22 +123,35 @@ export function patchOf(before: Form, now: Form, values: Values): DishPatch {
 
 export function DishForm({
   restaurant,
-  dish,
+  dish: opened,
   onClose,
   onSaved,
 }: {
   restaurant: Restaurant;
   dish?: Dish;
   onClose: () => void;
-  onSaved: (name: string) => void;
+  onSaved: (message: string) => void;
 }) {
-  const [before] = useState(() => formOf(restaurant, dish));
+  // Saving takes several requests. After a failure half way, the next try starts from what is kept.
+  const [dish, setDish] = useState(opened);
+  const kept = useRef(false);
+  const [before, setBefore] = useState(() => formOf(restaurant, opened));
   const [form, setForm] = useState(before);
   const [answers, setAnswers] = useState<Partial<Record<Allergen, AllergenAnswer>>>({});
   const [problems, setProblems] = useState<Problems>({});
   const [failure, setFailure] = useState<string>();
   const [asked, setAsked] = useState<{ dishes: DishIn[]; conflicts: Conflict[] }>();
   const [saving, setSaving] = useState(false);
+  const fields = useRef<HTMLFormElement>(null);
+  const close = () => (kept.current ? onSaved(`Đã lưu một phần của ${form.name.trim()}.`) : onClose());
+
+  // A problem may sit in a closed section, where nobody would see why nothing happens.
+  useEffect(() => {
+    const wrong = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const section = wrong?.closest("details");
+    if (section) section.open = true;
+    wrong?.focus();
+  }, [problems]);
 
   const change = (part: Partial<Form>) => {
     setForm({ ...form, ...part });
@@ -149,15 +165,17 @@ export function DishForm({
   });
   const renamed = dish && (nameKey(form.name) !== nameKey(dish.name) || form.group !== dish.group);
 
-  async function run(work: () => Promise<boolean>) {
+  /** `work` gives the message to show, or nothing when there is a question to answer first. */
+  async function run(work: () => Promise<string | undefined>) {
     setSaving(true);
     setFailure(undefined);
     try {
-      if (await work()) return onSaved(form.name.trim());
+      const message = await work();
+      if (message) return onSaved(message);
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict" && dish && renamed)
         setProblems({ name: "Nhà hàng đã có món tên này." });
-      else setFailure(explain(error));
+      else setFailure(explain(error) + (kept.current ? " Phần trước đó đã lưu." : ""));
     }
     setSaving(false);
   }
@@ -165,8 +183,14 @@ export function DishForm({
   const create = (dishes: DishIn[]) =>
     run(async () => {
       const conflicts = await saveOrAsk(restaurant.id, dishes);
-      if (conflicts.length) setAsked({ dishes, conflicts });
-      return !conflicts.length;
+      if (conflicts.length) {
+        setAsked({ dishes, conflicts });
+        return undefined;
+      }
+      const [saved] = dishes;
+      if (saved?.on_duplicate === "skip") return `Giữ nguyên món cũ ${saved.name}, không lưu gì mới.`;
+      if (saved?.on_duplicate === "update") return `Đã cập nhật ${saved.name}.`;
+      return `Đã lưu ${(saved?.new_name ?? saved?.name ?? "").trim()}.`;
     });
 
   function submit() {
@@ -176,15 +200,20 @@ export function DishForm({
     void run(async () => {
       const patch = patchOf(before, form, result.values);
       let current = dish;
-      if (Object.keys(patch).length)
-        current = await api.updateDish(restaurant.id, dish.id, patch);
+      const keep = (now: Dish) => {
+        current = now;
+        kept.current = true;
+        setDish(now);
+        setBefore(form);
+      };
+      if (Object.keys(patch).length) keep(await api.updateDish(restaurant.id, dish.id, patch));
       // After the patch: a new name drops old answers, so these belong to the dish as it is now.
       for (const group of ALLERGEN_ORDER) {
         const answer = answers[group];
         if (answer && current.allergens[group] !== answer)
-          current = await api.recordAllergen(restaurant.id, current, group, answer);
+          keep(await api.recordAllergen(restaurant.id, current, group, answer));
       }
-      return true;
+      return `Đã lưu ${form.name.trim()}.`;
     });
   }
 
@@ -208,8 +237,9 @@ export function DishForm({
     );
   }
   return (
-    <Dialog title={dish ? `Sửa ${dish.name}` : "Thêm món"} onClose={onClose}>
+    <Dialog title={opened ? `Sửa ${opened.name}` : "Thêm món"} onClose={close}>
       <form
+        ref={fields}
         noValidate
         className="grid gap-5"
         onSubmit={(event) => {
@@ -222,7 +252,7 @@ export function DishForm({
           <Select
             label="Nhóm món"
             value={form.group}
-            aria-invalid={problems.group ? true : undefined}
+            problem={problems.group}
             onChange={(event) => change({ group: event.target.value as DishGroup })}
           >
             <option value="" disabled>
@@ -234,7 +264,13 @@ export function DishForm({
               </option>
             ))}
           </Select>
-          {problems.group && <p className="mt-1 text-sm text-below">{problems.group}</p>}
+          {opened && !opened.classification_confirmed && (
+            <Check
+              label="Nhóm này đúng. Chưa xác nhận thì món không được tính"
+              checked={form.confirmed ?? false}
+              onChange={(event) => change({ confirmed: event.target.checked })}
+            />
+          )}
         </div>
         {renamed && (
           <p className="rounded-xl border-[1.5px] border-gold px-4 py-3 text-sm">

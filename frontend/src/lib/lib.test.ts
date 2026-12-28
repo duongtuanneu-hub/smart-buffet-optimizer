@@ -16,6 +16,8 @@ describe("numbers", () => {
     expect(parsePrice("1.250.000 đ")).toBe(1_250_000);
     for (const wrong of ["", "0", "-5", "12,5", "abc", "1e9"]) expect(parsePrice(wrong)).toBeNull();
     expect(parseNumber("62,5")).toBe(62.5);
+    expect(parseNumber("1.250")).toBe(1250); // as the app writes it, not 1.25
+    expect(parseNumber("1.25")).toBe(1.25);
     for (const wrong of ["", "0", "-1", "1,2,3"]) expect(parseNumber(wrong)).toBeNull();
   });
   it("searches without accents", () => {
@@ -93,6 +95,13 @@ describe("the dish form", () => {
     const result = read(now);
     if ("problems" in result) throw new Error("should be valid");
     expect(patchOf(form, now, result.values)).toEqual({ portion_g: 130 });
+  });
+  it("can confirm a group that was already right", () => {
+    const before = { ...form, confirmed: false };
+    const now = { ...form, confirmed: true };
+    const result = read(now);
+    if ("problems" in result) throw new Error("should be valid");
+    expect(patchOf(before, now, result.values)).toEqual({ group: "crustacean" });
   });
   it("erases an emptied box and never sends a zero", () => {
     const now = { ...form, price: "", edible: "" };

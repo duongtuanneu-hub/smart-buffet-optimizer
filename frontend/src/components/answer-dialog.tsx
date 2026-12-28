@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   api,
   type Allergen,
@@ -34,6 +34,7 @@ export function AnswerDialog({
   const [answers, setAnswers] = useState<Record<string, AllergenAnswer>>({});
   const [failure, setFailure] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const kept = useRef(false);
   const open: { key: string; dish: Dish; group: Allergen }[] = restaurant.dishes
     .filter((dish) => question.dish_ids.includes(dish.id))
     .flatMap((dish) =>
@@ -48,11 +49,13 @@ export function AnswerDialog({
     try {
       for (const { key, dish, group } of open) {
         const answer = answers[key];
-        if (answer) await api.recordAllergen(restaurant.id, dish, group, answer);
+        if (!answer) continue;
+        await api.recordAllergen(restaurant.id, dish, group, answer);
+        kept.current = true;
       }
       onSaved();
     } catch (error) {
-      setFailure(explain(error));
+      setFailure(explain(error) + (kept.current ? " Các câu trước đó đã lưu." : ""));
       setSaving(false);
     }
   }
@@ -61,7 +64,7 @@ export function AnswerDialog({
     <Dialog
       title="Nhà hàng trả lời thế nào?"
       description="Câu trả lời được lưu vào thực đơn của nhà hàng, không ghi ai đã hỏi."
-      onClose={onClose}
+      onClose={() => (kept.current ? onSaved() : onClose())}
     >
       <div className="grid gap-6">
         {open.map(({ key, dish, group }) => (

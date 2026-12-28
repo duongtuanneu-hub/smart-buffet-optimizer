@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, type Conflict, type CsvPreview, type DishIn, type Restaurant } from "@/api/client";
 import { price } from "@/lib/format";
 import { explain, GROUPS } from "@/lib/labels";
@@ -32,15 +32,23 @@ export function CsvImport({
     setFailure(explain(error));
   };
 
+  const newest = useRef(0);
   function read(file: File | undefined) {
     if (!file) return;
+    const mine = ++newest.current;
     setPreview(undefined);
     setFailure(undefined);
     setBusy(true);
-    api.previewCsv(file).then((result) => {
-      setBusy(false);
-      setPreview(result);
-    }, fail);
+    api.previewCsv(file).then(
+      (result) => {
+        if (mine !== newest.current) return; // another file was chosen meanwhile
+        setBusy(false);
+        setPreview(result);
+      },
+      (error: unknown) => {
+        if (mine === newest.current) fail(error);
+      },
+    );
   }
 
   function save(dishes: DishIn[]) {
@@ -82,6 +90,9 @@ export function CsvImport({
               type="file"
               accept=".csv,text/csv"
               className="field file:mr-4 file:rounded-full file:border-0 file:bg-act file:px-4 file:py-1.5 file:font-semibold file:text-on-act"
+              onClick={(event) => {
+                event.currentTarget.value = ""; // a corrected file has the same name
+              }}
               onChange={(event) => read(event.target.files?.[0])}
             />
           </label>
