@@ -48,6 +48,7 @@ course-materials/
 *.dump
 **/data/private/
 **/data/raw/
+docs/accuracy/field/private/
 uploads/
 
 # --- Nội dung website thô ---

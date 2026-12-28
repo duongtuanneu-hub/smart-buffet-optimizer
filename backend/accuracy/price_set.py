@@ -128,7 +128,7 @@ class Spec:
     grade: str = ""
 
 
-def _spec(label: str, forms: str, *size: Any, **kind: str) -> Spec:
+def _spec(label: str, forms: str, *size: Any, **kind: Any) -> Spec:
     return Spec(label, frozenset(forms.split()), *size, **kind)
 
 
@@ -197,7 +197,7 @@ def read_table(path: Path, columns: Sequence[str]) -> list[Row]:
         reader = csv.DictReader(file, strict=True)
         if reader.fieldnames != list(columns):
             raise DataError(f"{path.name}: tiêu đề phải là {','.join(columns)}")
-        rows = list(reader)
+        rows: list[Row] = list(reader)
     for line, row in enumerate(rows, 2):
         if None in row or None in row.values():
             raise DataError(f"{path.name}:{line}: sai số ô")

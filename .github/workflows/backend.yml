@@ -2,10 +2,10 @@ name: Backend
 
 on:
   pull_request:
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/data/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
