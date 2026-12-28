@@ -67,7 +67,7 @@ export function CsvImport({
   }
 
   return (
-    <Dialog title="Nhập thực đơn từ CSV" onClose={onClose}>
+    <Dialog title="Nhập thực đơn từ CSV" onClose={onClose} busy={busy}>
       {failure && (
         <p role="alert" className="mb-4 text-below">
           {failure}

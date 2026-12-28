@@ -88,8 +88,9 @@ describe("editing a dish", () => {
         Promise.resolve({ ...now, allergens: { ...now.allergens, [group]: status } }),
       );
     const onSaved = vi.fn();
-    render(<DishForm restaurant={restaurant} dish={dish} onClose={vi.fn()} onSaved={onSaved} />);
-    return { update, record, onSaved };
+    const onClose = vi.fn();
+    render(<DishForm restaurant={restaurant} dish={dish} onClose={onClose} onSaved={onSaved} />);
+    return { update, record, onSaved, onClose };
   };
   const answer = () => userEvent.selectOptions(screen.getByLabelText("Sữa"), "not_reported");
   const save = () => userEvent.click(screen.getByRole("button", { name: "Lưu món" }));
@@ -108,6 +109,32 @@ describe("editing a dish", () => {
     await answer();
     await save();
     expect(record).toHaveBeenCalledWith("r", dish, "milk", "not_reported");
+  });
+  it("tells the server which dish was asked about when somebody else renamed it", async () => {
+    const { update, record } = start();
+    update.mockResolvedValue({ ...dish, name: "Mì xào tôm", portion_g: 120 });
+    await answer();
+    await userEvent.type(screen.getByLabelText("Một phần nặng (gram)"), "0");
+    await save();
+    expect(record.mock.calls[0]?.[1]).toMatchObject({ id: "mi", name: "Mì xào", group: "starch" });
+  });
+  it("says so when an answer goes against what the dish is known to contain", async () => {
+    const { update, record, onSaved } = start();
+    update.mockResolvedValue({ ...dish, allergens: { milk: "contains" } } as Dish);
+    await answer();
+    await userEvent.type(screen.getByLabelText("Một phần nặng (gram)"), "0");
+    await save();
+    expect(record).not.toHaveBeenCalled();
+    expect(onSaved.mock.calls[0]?.[0]).toContain("Không ghi câu trả lời về Sữa");
+  });
+  it("cannot be closed while it is being saved", async () => {
+    const { update, onClose } = start();
+    update.mockReturnValue(new Promise(() => undefined));
+    await userEvent.type(screen.getByLabelText("Một phần nặng (gram)"), "0");
+    await save();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Đóng" })).toBeDisabled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

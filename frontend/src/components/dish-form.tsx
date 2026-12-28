@@ -217,19 +217,34 @@ export function DishForm({
         patching.current = false;
       }
       // After the patch: a new name drops old answers, so these belong to the dish as it is now.
+      // They were given for the dish on screen. Should it have another name by now, the server refuses.
+      const { name, group: dishGroup } = result.values;
+      const refused: string[] = [];
       for (const group of ALLERGEN_ORDER) {
         const answer = answers[group];
         const known = current.allergens[group];
-        if (answer && known !== answer && known !== "contains")
-          keep(await api.recordAllergen(restaurant.id, current, group, answer));
+        if (!answer || known === answer) continue;
+        if (known === "contains") refused.push(ALLERGENS[group]);
+        else
+          keep(
+            await api.recordAllergen(
+              restaurant.id,
+              { ...current, name, group: dishGroup },
+              group,
+              answer,
+            ),
+          );
       }
-      return `Đã lưu ${form.name.trim()}.`;
+      const saved = `Đã lưu ${form.name.trim()}.`;
+      return refused.length
+        ? `${saved} Không ghi câu trả lời về ${refused.join(", ")}: món đã biết là có chất này.`
+        : saved;
     });
   }
 
   if (asked) {
     return (
-      <Dialog title="Món này đã có" onClose={onClose}>
+      <Dialog title="Món này đã có" onClose={onClose} busy={saving}>
         {failure && (
           <p role="alert" className="mb-4 text-below">
             {failure}
@@ -247,7 +262,7 @@ export function DishForm({
     );
   }
   return (
-    <Dialog title={opened ? `Sửa ${opened.name}` : "Thêm món"} onClose={close}>
+    <Dialog title={opened ? `Sửa ${opened.name}` : "Thêm món"} onClose={close} busy={saving}>
       <form
         ref={fields}
         noValidate
