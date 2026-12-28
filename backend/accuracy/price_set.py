@@ -1,0 +1,554 @@
+"""Builds price set V2 and judges V1 and V2 on the same rows from sellers neither has used.
+
+    python -m accuracy.price_set build     writes price_reference_v2.csv from the calibration rows
+    python -m accuracy.price_set check     fails when that file is not what the rows give
+    python -m accuracy.price_set compare   V1 against V2 on the verification rows
+
+The rules were written down before the rows were read: docs/accuracy/PRICE_V2_PROTOCOL.md. The app
+keeps using V1; nothing here changes it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+import sys
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from io import StringIO
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+from accuracy.algorithm import demo_cases
+from accuracy.input_data import (
+    INGREDIENTS,
+    PRECOOKED_INGREDIENTS,
+    Match,
+    Target,
+    coverage,
+    demo_dishes,
+    metric,
+)
+from accuracy.observations import DATA_DIR, UNITS_PER_KG, number, web_host
+from smart_buffet.domain.models import Dish, PriceReference
+from smart_buffet.engine.evaluation import Evaluator
+from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
+
+VERSION = "v2-2026-12-28"
+FOLDER = DATA_DIR / "v2"
+CALIBRATION, VERIFICATION = "price_evidence.csv", "price_verification.csv"
+RIGHTS, REFERENCE = "source_rights.csv", "price_reference_v2.csv"
+
+COLUMNS = [
+    "observation_id",
+    "ingredient_id",
+    "status",
+    "product_name",
+    "form",
+    "size_low",
+    "size_high",
+    "size_unit",
+    "type_ok",
+    "city",
+    "seller_group",
+    "price_quote",
+    "price_vnd",
+    "quantity",
+    "unit",
+    "unit_explicit",
+    "piece_g_low",
+    "piece_g_high",
+    "several_prices_unclear",
+    "promo",
+    "in_stock",
+    "price_type",
+    "source_url",
+    "source_date",
+    "read_date",
+    "comment",
+]
+STATUSES = {
+    "read",  # new rows
+    "match",
+    "price_changed",
+    "different_product",
+    "contradictory",
+    "page_gone",
+    "blocked",
+    "not_read_rights",
+}
+READABLE = {"read", "match", "price_changed", "different_product", "contradictory"}
+YES_NO = ("type_ok", "unit_explicit", "several_prices_unclear", "promo")
+RIGHTS_COLUMNS = [
+    "seller_group",
+    "host",
+    "robots_status",
+    "robots_detail",
+    "terms_url",
+    "terms_summary",
+    "use",
+    "checked_date",
+]
+WIDEST_PIECE = 1.5  # R3
+RESAMPLES = 2000
+
+Row = Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class Spec:
+    """What a V2 price is the price of. Sizes are in `unit`; without them any size counts."""
+
+    label: str
+    forms: frozenset[str]
+    low: float | None = None
+    high: float | None = None
+    unit: str = ""
+
+
+def _spec(label: str, forms: str, *size: Any) -> Spec:
+    return Spec(label, frozenset(forms.split()), *size)
+
+
+# Section 3 of the protocol. `unspecified` is allowed where the form hardly moves the price.
+SPECS = {
+    "SEA01": _spec("sống, nguyên con, 20-35 con/kg", "live", 20, 35, "con_per_kg"),
+    "SEA03": _spec("sống, 3-5 con/kg", "live", 3, 5, "con_per_kg"),
+    "SEA04": _spec("hấp sẵn, nguyên con", "cooked"),
+    "SEA05": _spec("cua thịt, sống, 300-700 g/con", "live", 300, 700, "g_each"),
+    "SEA06": _spec("hấp sẵn, nguyên con", "cooked"),
+    "SEA07": _spec("nguyên con chưa làm sạch, ướp hoặc đông lạnh", "chilled frozen unspecified"),
+    "SEA08": _spec("còn vỏ", "live chilled unspecified"),
+    "SEA09": _spec("sống, 40-70 con/kg", "live", 40, 70, "con_per_kg"),
+    "SEA10": _spec("còn vỏ, 10-20 con/kg", "live chilled unspecified", 10, 20, "con_per_kg"),
+    "SEA11": _spec("nghêu trắng còn vỏ", "live chilled unspecified"),
+    "FIS01": _spec("sashimi đã cắt lát", "cut"),
+    "FIS03": _spec("sashimi đã cắt lát hoặc cắt khối", "cut"),
+    "MEA01": _spec("cắt lát, nhập khẩu, không phải wagyu", "cut frozen chilled unspecified"),
+    "MEA03": _spec("tươi hoặc mát, trong nước", "chilled cut unspecified"),
+    "MEA04": _spec("tươi hoặc mát, trong nước", "chilled cut unspecified"),
+    "MEA05": _spec("phi lê, tươi hoặc mát, trong nước", "chilled fillet cut unspecified"),
+    "MEA06": _spec("nguyên cánh, chưa chế biến", "chilled frozen cut unspecified"),
+    "VEG01": _spec("tươi, không hữu cơ", "chilled unspecified"),
+    "VEG02": _spec("tươi, không hữu cơ", "chilled unspecified"),
+    "VEG03": _spec("tươi, không hữu cơ", "chilled cut unspecified"),
+    "STA02": _spec("há cảo tôm, đông lạnh hoặc mát", "chilled frozen unspecified"),
+    "DES01": _spec("thành phẩm", "chilled unspecified"),
+    "DES02": _spec("nguyên quả, ruột đỏ", "chilled unspecified"),
+    "DES03": _spec("hộp hoặc cây", "frozen unspecified"),
+}
+DISH_OF = {
+    **{ingredient: (dish_id, False) for dish_id, ingredient in INGREDIENTS.items()},
+    **{ingredient: (dish_id, True) for dish_id, ingredient in PRECOOKED_INGREDIENTS.items()},
+}
+EVIDENCE = {0: "NONE", 1: "SINGLE", 2: "WEAK"}
+
+
+class DataError(ValueError):
+    """The files do not say what the rules need."""
+
+
+def read_table(path: Path, columns: Sequence[str]) -> list[Row]:
+    with path.open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file, strict=True)
+        if reader.fieldnames != list(columns):
+            raise DataError(f"{path.name}: tiêu đề phải là {','.join(columns)}")
+        rows = list(reader)
+    for line, row in enumerate(rows, 2):
+        if None in row or None in row.values():
+            raise DataError(f"{path.name}:{line}: sai số ô")
+    return rows
+
+
+def price_per_kg(row: Row) -> float | None:
+    price, quantity = number(row["price_vnd"]), number(row["quantity"])
+    factor = UNITS_PER_KG.get(row["unit"])
+    return price / quantity * factor if price and quantity and factor else None
+
+
+def problems(rows: Sequence[Row], name: str) -> list[str]:
+    """Rows that cannot be read as the data dictionary says. Not the same as rows left out."""
+    wrong, seen = [], set[str]()
+    for line, row in enumerate(rows, 2):
+        found = []
+        if row["observation_id"] in seen:
+            found.append("observation_id bị trùng")
+        seen.add(row["observation_id"])
+        if row["status"] not in STATUSES:
+            found.append("status không hợp lệ")
+        if row["ingredient_id"] in SPECS and web_host(row["source_url"]) is None:
+            found.append("source_url không hợp lệ")
+        found += [f"{key} phải là yes hoặc no" for key in YES_NO if row[key] not in ("yes", "no")]
+        sizes = [number(row[key]) for key in ("size_low", "size_high") if row[key]]
+        if row["size_unit"] not in ("", "con_per_kg", "g_each") or None in sizes:
+            found.append("cỡ không hợp lệ")
+        elif bool(row["size_unit"]) != (len(sizes) == 2):
+            found.append("cỡ cần đủ hai cận và đơn vị")
+        if row["status"] in READABLE and row["price_vnd"] and price_per_kg(row) is None:
+            found.append("không tính được giá mỗi kg")
+        wrong += [f"{name}:{line}: {message}" for message in found]
+    return wrong
+
+
+def size_in(row: Row, unit: str) -> float | None:
+    """The middle of the range printed on the page, in the unit of the specification."""
+    low, high = number(row["size_low"]), number(row["size_high"])
+    if not low or not high:
+        return None
+    middle = (low + high) / 2
+    return middle if row["size_unit"] == unit else 1000 / middle
+
+
+def why_not(row: Row, usable_sellers: Callable[[str], bool]) -> str | None:
+    """The first rule of the protocol a row breaks. Never looks at how high the price is."""
+    if not usable_sellers(row["seller_group"]) or row["status"] == "not_read_rights":
+        return "quyền dữ liệu"
+    if row["status"] not in READABLE or not row["price_quote"] or price_per_kg(row) is None:
+        return "R1 không đọc được giá trên trang"
+    if row["price_type"] != "retail":
+        return "R6 không phải giá bán lẻ"
+    if row["unit_explicit"] != "yes":
+        return "R2 đơn vị không ghi rõ"
+    if row["piece_g_low"]:
+        low, high = number(row["piece_g_low"]), number(row["piece_g_high"])
+        if not low or not high or high > low * WIDEST_PIECE:
+            return "R3 khối lượng một con không rõ"
+    if row["several_prices_unclear"] == "yes":
+        return "R4 nhiều giá không rõ quy cách"
+    spec = SPECS.get(row["ingredient_id"])
+    if spec is None:
+        return "R5 nguyên liệu ngoài phạm vi"
+    if row["type_ok"] != "yes":
+        return "R5 khác loại"
+    if row["form"] not in spec.forms:
+        return "R5 khác dạng hàng"
+    if spec.low is not None and spec.high is not None:
+        size = size_in(row, spec.unit)
+        if size is None:
+            return "R5 không ghi cỡ"
+        if not spec.low <= size <= spec.high:
+            return "R5 khác cỡ"
+    return None
+
+
+def by_seller(rows: Iterable[Row]) -> dict[str, dict[str, float]]:
+    """ingredient -> seller -> the middle of that seller's prices."""
+    found: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        if (amount := price_per_kg(row)) is not None:
+            found[row["ingredient_id"]][row["seller_group"]].append(amount)
+    return {
+        ingredient: {seller: median(prices) for seller, prices in sellers.items()}
+        for ingredient, sellers in found.items()
+    }
+
+
+@dataclass(frozen=True)
+class Data:
+    calibration: list[Row]
+    verification: list[Row]
+    usable: frozenset[str]
+
+    def reason(self, row: Row) -> str | None:
+        return why_not(row, self.usable.__contains__)
+
+
+def load(folder: Path = FOLDER, *, verification: bool = True) -> Data:
+    calibration = read_table(folder / CALIBRATION, COLUMNS)
+    judged = read_table(folder / VERIFICATION, COLUMNS) if verification else []
+    rights = read_table(folder / RIGHTS, RIGHTS_COLUMNS)
+    wrong = problems(calibration, CALIBRATION) + problems(judged, VERIFICATION)
+    known = {row["seller_group"] for row in rights}
+    wrong += [
+        f"{row['observation_id']}: nơi bán {row['seller_group']} chưa có trong {RIGHTS}"
+        for row in (*calibration, *judged)
+        if row["seller_group"] not in known
+    ]
+    for key in ("seller_group", "source_url"):
+        used = {_owner(row[key]) for row in calibration}
+        shared = {_owner(row[key]) for row in judged} & used
+        wrong += [f"{who} có ở cả hai tập" for who in sorted(filter(None, shared))]
+    if wrong:
+        raise DataError("\n".join(wrong))
+    return Data(
+        calibration, judged, frozenset(r["seller_group"] for r in rights if r["use"] == "yes")
+    )
+
+
+def _owner(value: str) -> str:
+    return web_host(value) or ("" if "/" in value else value.casefold())
+
+
+def build(data: Data) -> list[dict[str, Any]]:
+    counted = [row for row in data.calibration if data.reason(row) is None]
+    sellers, names = by_seller(counted), {dish.id: dish.name for dish in demo_dishes()}
+    result = []
+    for ingredient, spec in SPECS.items():
+        prices = sellers.get(ingredient, {})
+        rows = [row for row in counted if row["ingredient_id"] == ingredient]
+        dish_id, precooked = DISH_OF[ingredient]
+        dates = sorted(row["read_date"] for row in rows)
+        result.append(
+            {
+                "version": VERSION,
+                "ingredient_id": ingredient,
+                "dish_id": dish_id,
+                "dish_name": names[dish_id],
+                "precooked": "yes" if precooked else "no",
+                "specification": spec.label,
+                "price_per_kg": int(round(median(prices.values()), -3)) if prices else "",
+                "low": round(min(prices.values())) if prices else "",
+                "high": round(max(prices.values())) if prices else "",
+                "evidence": EVIDENCE.get(len(prices), "SUPPORTED"),
+                "sellers": len(prices),
+                "observations": len(rows),
+                "cities": "|".join(sorted({row["city"] for row in rows})),
+                "read_from": dates[0] if dates else "",
+                "read_to": dates[-1] if dates else "",
+                "seller_groups": "|".join(sorted(prices)),
+                "observation_ids": "|".join(row["observation_id"] for row in rows),
+            }
+        )
+    return result
+
+
+def as_csv(rows: Sequence[Mapping[str, Any]]) -> str:
+    out = StringIO()
+    writer = csv.DictWriter(out, list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return out.getvalue()
+
+
+def v1_prices() -> dict[str, float]:
+    dishes, prices = {dish.id: dish for dish in demo_dishes()}, {}
+    for ingredient, (dish_id, precooked) in DISH_OF.items():
+        dish = dishes[dish_id]
+        if price := dish.precooked_price if precooked else dish.price:
+            prices[ingredient] = float(price.price_per_kg)
+    return prices
+
+
+def v2_prices(folder: Path = FOLDER) -> dict[str, float]:
+    with (folder / REFERENCE).open(encoding="utf-8", newline="") as file:
+        rows = [row for row in csv.DictReader(file) if row["price_per_kg"]]
+    return {row["ingredient_id"]: float(row["price_per_kg"]) for row in rows}
+
+
+def matches(prices: Mapping[str, float], seen: Mapping[str, Mapping[str, float]]) -> list[Match]:
+    groups = {dish.id: dish.group.value for dish in demo_dishes()}
+    return [
+        Match(
+            Target(ingredient, DISH_OF[ingredient][0], groups[DISH_OF[ingredient][0]], value),
+            seen[ingredient],
+            len(seen[ingredient]),
+        )
+        for ingredient, value in sorted(prices.items())
+        if seen.get(ingredient)
+    ]
+
+
+def score(prices: Mapping[str, float], seen: Mapping[str, Mapping[str, float]]) -> dict[str, Any]:
+    found = matches(prices, seen)
+    low, high = (float(DEFAULT_POLICY.scenarios[s].price) for s in (Scenario.LOW, Scenario.HIGH))
+    return {**metric(found), "coverage": coverage(found, low, high)}
+
+
+def resampled(
+    sets: Mapping[str, Mapping[str, float]], seen: Mapping[str, Mapping[str, float]], seed: int
+) -> dict[str, Any]:
+    """95% ranges when other shops had been drawn: whole sellers are drawn, not single prices."""
+    rng = random.Random(f"price-v2/{seed}")  # noqa: S311 - reproducible, not secret
+    sellers = sorted({seller for prices in seen.values() for seller in prices})
+    drawn: dict[str, list[float]] = defaultdict(list)
+    for _ in range(RESAMPLES):
+        times = Counter(rng.choices(sellers, k=len(sellers)))
+        observed = {
+            ingredient: median([p for s, p in prices.items() for _ in range(times[s])])
+            for ingredient, prices in seen.items()
+            if any(times[s] for s in prices)
+        }
+        total, wape = sum(observed.values()), {}
+        for name, prices in sets.items():
+            errors = [prices[i] - value for i, value in observed.items()]
+            wape[name] = sum(map(abs, errors)) / total
+            drawn[f"{name}_wape"].append(wape[name])
+            drawn[f"{name}_bias"].append(sum(errors) / total)
+        drawn["v2_minus_v1_wape"].append(wape["v2"] - wape["v1"])
+    cut = RESAMPLES // 40
+    return {name: [sorted(v)[cut], sorted(v)[-cut - 1]] for name, v in drawn.items()}
+
+
+LOOSER: dict[str, tuple[str, ...]] = {
+    "kèm dòng không ghi cỡ": ("R5 không ghi cỡ",),
+    "kèm dòng khác cỡ và không ghi cỡ": ("R5 không ghi cỡ", "R5 khác cỡ"),
+    "kèm dòng loại vì đơn vị hoặc nhiều giá": ("R2", "R4"),
+}
+
+
+def compare(folder: Path = FOLDER, seed: int = 25) -> dict[str, Any]:
+    """Both sets on the same dishes and rows. Dishes only one set prices are listed apart."""
+    data = load(folder)
+    v1, v2 = v1_prices(), v2_prices(folder)
+    reasons = {row["observation_id"]: data.reason(row) for row in data.verification}
+
+    def observed(*allowed: str) -> dict[str, dict[str, float]]:
+        rows = [
+            row
+            for row in data.verification
+            if (reason := reasons[row["observation_id"]]) is None
+            or any(reason.startswith(code) for code in allowed)
+        ]
+        return {i: s for i, s in by_seller(rows).items() if i in v1 and i in v2}
+
+    def both(seen: Mapping[str, Mapping[str, float]]) -> dict[str, Any]:
+        shared = {i: (v1[i], v2[i]) for i in seen}
+        return {
+            "v1": score({i: pair[0] for i, pair in shared.items()}, seen),
+            "v2": score({i: pair[1] for i, pair in shared.items()}, seen),
+        }
+
+    main = observed()
+    everything = by_seller(
+        row for row in data.verification if reasons[row["observation_id"]] is None
+    )
+    without = {i: both({k: v for k, v in main.items() if k != i}) for i in main}
+    return {
+        "version": VERSION,
+        "rows": {
+            "verification": len(data.verification),
+            "counted": sum(reason is None for reason in reasons.values()),
+            "left_out": dict(sorted(Counter(filter(None, reasons.values())).items())),
+        },
+        "main": both(main),
+        "ranges_95": resampled({"v1": v1, "v2": v2}, main, seed) if main else {},
+        "variants": {name: both(observed(*codes)) for name, codes in LOOSER.items()},
+        "leave_one_dish_out": {
+            i: {name: found[name].get("wape") for name in ("v1", "v2")}
+            for i, found in without.items()
+        },
+        "dishes": [
+            {
+                "ingredient_id": i,
+                "dish_id": DISH_OF[i][0],
+                "v1": v1[i],
+                "v2": v2[i],
+                "observed": median(sellers.values()),
+                "sellers": len(sellers),
+            }
+            for i, sellers in sorted(main.items())
+        ],
+        "not_compared": {
+            "observed_but_not_in_both_sets": sorted(set(everything) - set(main)),
+            "in_v2_but_not_observed": sorted(set(v2) - set(main)),
+            "in_v1_but_not_in_v2": sorted(set(v1) - set(v2)),
+        },
+        "verdicts": verdict_changes(v2),
+    }
+
+
+def repriced(dish: Dish, prices: Mapping[str, float]) -> Dish:
+    """The dish with V2 prices. A price V2 does not have stays as it is."""
+
+    def new(old: PriceReference | None, ingredient: str | None) -> PriceReference | None:
+        if old is None or ingredient not in prices:
+            return old
+        return replace(old, price_per_kg=int(prices[ingredient]))
+
+    return replace(
+        dish,
+        price=new(dish.price, INGREDIENTS.get(dish.id)),
+        precooked_price=new(dish.precooked_price, PRECOOKED_INGREDIENTS.get(dish.id)),
+    )
+
+
+def verdict_changes(prices: Mapping[str, float]) -> dict[str, Any]:
+    """How much swapping the set moves the advice on the sample menus. Effect, not correctness."""
+    evaluator, total, changed = Evaluator(DEFAULT_POLICY), 0, Counter[str]()
+    ratios = []
+    for case, price in demo_cases():
+        menu = [repriced(dish, prices) for dish in case.dishes]
+        for style in EatingStyle:
+            before = evaluator.evaluate(case.dishes, price, case.profile, style)
+            after = evaluator.evaluate(menu, price, case.profile, style)
+            total += 1
+            if before.verdict is not after.verdict:
+                changed[f"{before.verdict.value} -> {after.verdict.value}"] += 1
+            if before.value.base:
+                ratios.append(after.value.base / before.value.base)
+    return {
+        "situations": total,
+        "changed": sum(changed.values()),
+        "changes": dict(changed.most_common()),
+        "median_value_ratio": median(ratios) if ratios else None,
+    }
+
+
+def describe(result: Mapping[str, Any]) -> str:
+    rows = result["rows"]
+    lines = [
+        f"SO SÁNH V1 VÀ {result['version']} trên {rows['counted']}/{rows['verification']} dòng.",
+        *(f"  loại {count}: {reason}" for reason, count in rows["left_out"].items()),
+    ]
+    for title, pair in (("Kết quả chính", result["main"]), *result["variants"].items()):
+        lines.append(title)
+        for name, m in pair.items():
+            c = m["coverage"]
+            if m["status"] != "measured":
+                lines.append(f"  {name}: NOT MEASURABLE, {m['reason']}")
+                continue
+            lines.append(
+                f"  {name}: MAE {m['mae']:,.0f}, WAPE {m['wape']:.1%}, bias {m['bias']:+.1%}, "
+                f"coverage {c['inside']}/{c['n_dish_source_pairs']} "
+                f"({m['n_dishes']} giá, {m['n_independent_sources']} nơi bán)"
+            )
+    lines += [f"  95% {n}: {a:+.1%} .. {b:+.1%}" for n, (a, b) in result["ranges_95"].items()]
+    lines += [
+        f"  {d['dish_id']} {d['ingredient_id']}: quan sát {d['observed']:,.0f} ({d['sellers']}), "
+        f"v1 {d['v1'] / d['observed'] - 1:+.0%}, v2 {d['v2'] / d['observed'] - 1:+.0%}"
+        for d in result["dishes"]
+    ]
+    lines.append(f"  Bỏ một giá: {json.dumps(result['leave_one_dish_out'])}")
+    lines += [f"  {name}: {', '.join(v) or '-'}" for name, v in result["not_compared"].items()]
+    v = result["verdicts"]
+    lines.append(f"Đổi kết luận khi thay V1 bằng V2: {v['changed']}/{v['situations']}, {v}")
+    return "\n".join(lines)
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Lập và so sánh bộ giá tham chiếu V2.")
+    parser.add_argument("command", choices=("build", "check", "compare"))
+    parser.add_argument("--folder", type=Path, default=FOLDER)
+    parser.add_argument("--json", type=Path)
+    options = parser.parse_args(arguments)
+    try:
+        if options.command == "compare":
+            result = compare(options.folder)
+            print(describe(result))
+            if options.json:
+                text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True)
+                options.json.write_text(text + "\n", encoding="utf-8")
+            return 0
+        # Building must work, and be reviewed, before anyone opens the verification rows.
+        data = load(options.folder, verification=False)
+        text, path = as_csv(build(data)), options.folder / REFERENCE
+        if options.command == "build":
+            path.write_text(text, encoding="utf-8")
+        elif not path.is_file() or path.read_text("utf-8") != text:
+            print(f"LỖI: {REFERENCE} không khớp dữ liệu hiệu chỉnh. Chạy lại lệnh build.")
+            return 1
+        reasons = Counter(data.reason(row) or "tính" for row in data.calibration)
+        for reason, count in sorted(reasons.items()):
+            print(f"  {count:4d}  {reason}")
+    except (DataError, OSError) as error:
+        print(f"LỖI: {error}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
