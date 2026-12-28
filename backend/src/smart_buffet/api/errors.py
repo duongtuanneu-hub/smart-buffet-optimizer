@@ -95,7 +95,9 @@ def _invalid_request(request: Request, error: Exception) -> Response:
     """Reports the first problem."""
     assert isinstance(error, RequestValidationError)
     first = error.errors()[0]
-    return error_response(422, "validation_error", _reason(first), _field(first["loc"]))
+    # Unreadable JSON has a position in the text, not a field.
+    field = None if first["type"] == "json_invalid" else _field(first["loc"])
+    return error_response(422, "validation_error", _reason(first), field)
 
 
 def _field(location: Sequence[str | int]) -> str | None:

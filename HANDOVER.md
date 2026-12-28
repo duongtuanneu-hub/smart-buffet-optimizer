@@ -6,7 +6,7 @@ Cập nhật: 2026-12-25, Claude Code
 
 ## Đang giữ việc
 
-Không có.
+Claude Code | Issue #19 (backend), #20 (accuracy), #21 (frontend) | 2026-12-28 | không chạy QA prototype
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
