@@ -79,4 +79,11 @@ Mỗi nơi bán có một dòng ở `source_rights.csv`: `robots.txt` có cho đ
 
 ## 7. Thay đổi sau khi chốt
 
-Chưa có.
+Ghi ngày 2026-12-28, sau khi đọc lại nguồn, **trước khi lập V2 và trước khi mở tập kiểm chứng**. Người quyết định xem tên, dạng, cỡ và điều khoản; bản in ra để xem không có giá.
+
+1. **Quyền dữ liệu.** `haisantrungnam` yêu cầu xin phép khi sao chép hoặc dùng thương mại; `gofood` cấm sao chép; `bachhoaxanh` ngắt kết nối cả với `robots.txt`. Điều khoản không nhắc tới thu thập tự động, nhưng repo là công khai nên chọn cách thận trọng: không dùng cho V2.
+2. **Dạng hàng phải ghi trên trang** (tên, mô tả hoặc chú thích ảnh). Bản cũ suy ra "sống" cho 8 dòng ở `haisanbiendong` và `24hseamart`; các trang này không ghi, nên đổi thành `unspecified`.
+3. Giá chỉ có ở bài báo (3 dòng) không đạt R1.
+4. Dòng "khác loại" (`type_ok` = no) ghi lý do ở cột `comment`.
+
+V2 tính lại khi bỏ điểm 1 và điểm 2 được ghi ở [báo cáo](PRICE_V2_REPORT.md), để thấy hai lựa chọn này ảnh hưởng bao nhiêu.
