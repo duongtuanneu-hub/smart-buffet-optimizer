@@ -38,6 +38,14 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-50 | 2026-12-25 | **Theo sở thích** (P-40.3) có giá trị, khoảng bất định, điểm hòa vốn và kết luận riêng. Cho phép điều chỉnh mức độ yêu thích từng món, cập nhật kết quả trực tiếp. Không vượt qua ràng buộc dị ứng | Giải quyết P-40 (c), mở rộng D-46. Mức yêu thích **từng món** khác thanh trượt sở thích chung ở D-24, vẫn chờ P-31 |
 | D-51 | 2026-12-25 | **Câu hỏi về dị ứng** (P-40.4): phân tích tác động của từng món chưa xác minh dị ứng; tự động ưu tiên câu hỏi có khả năng thay đổi kết luận nhiều nhất; mặc định hiển thị một câu quan trọng nhất, các câu còn lại mở rộng; tính lại thứ tự sau mỗi câu trả lời. Giữ nguyên D-16 | Giải quyết P-40 (d), bổ sung D-35. Loại câu hỏi vẫn chờ P-33 |
 | D-52 | 2026-12-25 | **Premium Minimalism** là nguyên tắc thiết kế xuyên suốt sản phẩm: tối giản giao diện, thao tác, nội dung; progressive disclosure; không hy sinh accessibility, tính minh bạch và an toàn dị ứng | Bổ sung D-38. Phần còn lại của P-37 vẫn mở |
+| D-53 | 2026-12-25 | **Kiến trúc** (P-09): modular monolith, FastAPI, SQLite cho giai đoạn local và MVP ban đầu. Repository interface tách database khỏi business logic, để có thể chuyển PostgreSQL sau này. Chưa làm microservices, Redis hay infrastructure phức tạp | Duyệt [kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
+| D-54 | 2026-12-25 | **Môi trường phát triển** (P-14): cho phép tạo `backend/.venv` và cài dependency miễn phí cần thiết trong đó, bằng phương thức được cấp quyền. Không cài global, không sudo, không vượt sandbox. Bị chặn thì vẫn viết mã, kiểm thử phần chạy được, và chuẩn bị một lệnh để PO chạy. Cho phép GitHub Actions miễn phí: quyền tối thiểu, không tự deploy, không tự merge | Giải quyết P-14 |
+| D-55 | 2026-12-25 | **API** (P-15): duyệt contract và endpoint trong [docs/03](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md). Bắt buộc có request và response schema, OpenAPI đầy đủ, tiền tố `/api/v1`. Đọc văn bản và URL vẫn chờ P-11, P-12 | Giải quyết P-15 |
+| D-56 | 2026-12-25 | **Riêng tư** (P-19): không lưu hồ sơ cá nhân, dị ứng, sở thích, sức ăn; không để chúng vào URL, log, exception, analytics hay database. Dữ liệu xác minh thành phần của nhà hàng tách khỏi hồ sơ cá nhân. Chỉ bind `127.0.0.1`; chưa cho phép public deployment hay truy cập qua mạng LAN | Giải quyết P-19. Mở công khai cần quyết định mới, cùng P-29 |
+| D-57 | 2026-12-25 | **Nhập trùng món** (P-32): không tự ghi đè; phát hiện trùng và trả danh sách conflict; người dùng chọn bỏ qua, cập nhật có chủ đích, hoặc tạo món mới khi phù hợp. Thay đổi ảnh hưởng thành phần thì phải kiểm tra lại trạng thái xác minh dị ứng. Không làm mất dữ liệu âm thầm | Giải quyết phần nhập trùng của P-32 |
+| D-58 | 2026-12-25 | **An toàn dị ứng**: món giáp xác, nhuyễn thể, cá đã được xác định luôn được coi là chứa dị nguyên tương ứng. Câu trả lời phủ định không ghi đè bằng chứng thành phần đã biết. Chuyển nhóm món không tự xóa cảnh báo. Có mâu thuẫn thì loại món khỏi gợi ý và yêu cầu xác minh lại. Không tuyên bố món nào an toàn tuyệt đối | Bổ sung D-16 |
+| D-59 | 2026-12-25 | **Làm rõ D-51**: nếu xác minh riêng một món có thể đổi kết luận thì trả "Chưa đủ dữ liệu". Phân tích từng món và trường hợp xác minh toàn bộ; không khẳng định đã xét mọi tổ hợp. Ưu tiên câu hỏi có tác động lớn nhất | Bổ sung D-51 |
+| D-60 | 2026-12-25 | **Tham số và dữ liệu tạm** (P-10, P-17, P-27): giữ giá trị hiện hành để phát triển và kiểm thử, tách khỏi thuật toán, ghi rõ là tạm. **Chưa duyệt cho production** | P-10, P-17, P-27 vẫn mở |
 
 ## 3. Quyết định trước đó
 
@@ -78,18 +86,14 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | ID | Nội dung | Cần trước khi |
 | :--- | :--- | :--- |
 | P-08 | Chọn Plan A, B hay C và thứ tự ưu tiên khi thiếu nguồn lực. Tham khảo: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md), mục 5 | Lập roadmap |
-| P-09 | Kiến trúc chi tiết, database, tổ chức router | Viết code |
 | P-10 | Tham số thuật toán: trần nhóm, hệ số Balanced và Personalized, bước 5 g | Viết engine |
-| P-14 | Cách phối hợp khi Claude không cài được dependency, không gọi được localhost; có cho Claude chạy script Python tạm không | Viết code |
-| P-15 | Mọi endpoint bắt buộc có Response Schema | Chốt API Spec |
 | P-17 | Quy tắc "Chưa đủ dữ liệu", nhãn "sát ngưỡng", sửa đổi L1, L2 ở [sprint/05](docs/sprint/05_ALGORITHM_VALIDATION.md) | Viết engine |
-| P-19 | Hồ sơ người ăn, gồm dị ứng, có được lưu không. Đề xuất cũ: không lưu | Chốt API Spec |
 | P-21 | Các cổng kiểm soát chất lượng mới; bản cũ gắn với deadline cũ nên phải viết lại | Lập roadmap |
 | P-23 | Cảnh AI trong demo dùng đoạn copy từ trang thật (đúng D-17) hay đoạn tự tạo (phải sửa D-17) | Chuẩn bị demo |
 | P-27 | Bộ giá dùng cho sản phẩm và test: bộ case study cũ hay `food_reference.csv` | Viết engine |
 | P-30 | Deadline, nhịp làm việc và roadmap mới | Lập kế hoạch |
 | P-31 | Giữ thanh trượt sở thích bên cạnh slider sức ăn, hay cố định một mức | Thiết kế UX |
-| P-32 | Chi tiết của D-33: sửa trường nào thì mất xác nhận thành phần; nhập lại trùng món thì xử lý sao (GAP-09); xác nhận có thời hạn không | Chốt API Spec |
+| P-32 | Phần còn lại của D-33: ngoài tên và nhóm món, sửa trường nào nữa thì mất xác nhận thành phần; xác nhận có thời hạn không. Phần nhập trùng đã chốt ở D-57 | Mở cho người dùng thật |
 | P-33 | Loại câu hỏi của D-35: chỉ dị ứng, hay cả loại hàng, khối lượng và số phần tối đa | Chốt API Spec |
 | P-34 | Món AI phân loại được nhưng chưa có giá: người dùng có được nhập giá không | Chốt API Spec |
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
@@ -111,7 +115,7 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | ID | Nội dung | Giải quyết bởi |
 | :--- | :--- | :--- |
 | P-02 | Chấp nhận định hướng sản phẩm | D-26 |
-| P-05 | Dùng thư viện ngoài và cách tổ chức router | D-28; tổ chức router thuộc P-09 |
+| P-05 | Dùng thư viện ngoài và cách tổ chức router | D-28; tổ chức router: D-53 |
 | P-07 | Ai duyệt API Spec | D-27: PO. API Spec vẫn phải viết |
 | P-20 | Nhịp làm việc | D-25, nay là baseline (D-29); nhịp mới ở P-30 |
 | P-24 | Sửa, xóa món và so sánh hai hạng vé | D-33, D-34: giữ cả hai |
@@ -119,6 +123,10 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-26 | AI phân loại món lạ | D-30: có |
 | P-38 | Design skills cho Claude Code | D-40: phương án H, Custom Design System |
 | P-40 | Chi tiết của D-46: điểm hòa vốn, phong cách mặc định, Theo sở thích, tổ hợp câu trả lời dị ứng | D-48, D-49, D-50, D-51 |
+| P-09 | Kiến trúc, database, tổ chức router | D-53 |
+| P-14 | Cách phối hợp khi Claude không cài được dependency | D-54 |
+| P-15 | Response Schema | D-55 |
+| P-19 | Lưu hồ sơ người ăn | D-56: không lưu |
 
 ### Obsolete
 

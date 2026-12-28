@@ -4,11 +4,11 @@ Giúp người dùng biết vé buffet có đáng tiền với chính mình khô
 
 Đây là sản phẩm cá nhân độc lập, đang ở giai đoạn phát triển.
 
-> **Trạng thái:** lõi Python chạy được từ đầu đến cuối qua dòng lệnh. Chưa có API, giao diện web hay AI. Xem [PROGRESS.md](PROGRESS.md).
+> **Trạng thái:** backend chạy được trên máy cá nhân qua API và dòng lệnh. Chưa có giao diện web hay AI. Xem [PROGRESS.md](PROGRESS.md).
 
 ## Phạm vi MVP
 
-Phần đã chạy được: tối ưu, phân tích và import CSV. Sửa và xóa món đã có trong lõi, chưa có chỗ bấm. Phần còn lại chưa lập trình.
+Phần đã chạy được qua API: quản lý nhà hàng, hạng vé và món, import CSV, tối ưu và phân tích. Phần còn lại chưa lập trình.
 
 - **Dữ liệu nền:** quản lý nhà hàng, hạng vé và menu; sửa và xóa từng món, sửa cả phân loại của AI.
 - **Nhập liệu:** nhập tay, import CSV, dán văn bản, và lấy menu từ URL của đúng 1 website được hỗ trợ.
@@ -36,7 +36,7 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 | [Product Requirements](docs/00_PRODUCT_REQUIREMENTS.md) | Yêu cầu đã chốt và đang chờ, dẫn về Decision ID |
 | [Product Scope](docs/planning/12_PRODUCT_SCOPE.md) | Phạm vi hiện hành và lỗ hổng thiết kế cần xử lý |
 | [Developer Environment Guide](docs/02_DEVELOPER_ENVIRONMENT_GUIDE.md) | Công cụ cần có và cách kiểm tra môi trường |
-| [Đề xuất kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) | Chờ PO duyệt |
+| [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) | Đã duyệt (D-53 đến D-60) |
 | [Open Findings](docs/planning/13_OPEN_FINDINGS.md) | Các vấn đề review còn mở |
 | [DECISIONS.md](DECISIONS.md) | Quyết định đã chốt và đang chờ |
 | [PROGRESS.md](PROGRESS.md) | Tiến độ và việc tiếp theo |
@@ -56,15 +56,15 @@ Chi tiết: [Product Scope](docs/planning/12_PRODUCT_SCOPE.md).
 
 ## Cài đặt và chạy
 
-Cần Python 3.11 trở lên, không cần cài thư viện nào.
+Cần Python 3.11 trở lên. Lệnh dưới cài thư viện vào môi trường ảo riêng và mở API ở http://127.0.0.1:8000/docs:
 
 ```bash
 cd backend
-PYTHONPATH=src python3 -m smart_buffet evaluate --explain
-PYTHONPATH=src python3 -m unittest
+python3 -m venv .venv && .venv/bin/python -m pip install -c requirements.lock -e ".[api,dev]"
+.venv/bin/smart-buffet serve
 ```
 
-Đủ lệnh và cách đánh giá thực đơn của riêng bạn: [backend/README.md](backend/README.md).
+Dòng lệnh, kiểm thử, cấu trúc và giới hạn: [backend/README.md](backend/README.md).
 
 ## License
 

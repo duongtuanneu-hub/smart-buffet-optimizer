@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from smart_buffet.domain.errors import ValidationError
@@ -44,10 +45,17 @@ class RowError:
 
 
 @dataclass(frozen=True, slots=True)
+class CsvRow:
+    line: int
+    has_ratio: bool  # False: the edible share is our assumption of 100%, not the file's
+
+
+@dataclass(frozen=True, slots=True)
 class CsvMenu:
     dishes: tuple[Dish, ...]
     errors: tuple[RowError, ...]
     duplicates: tuple[Dish, ...]
+    rows: Mapping[str, CsvRow]  # by dish id
 
 
 class _BadCell(Exception):
@@ -67,6 +75,7 @@ def parse_csv_menu(content: bytes) -> CsvMenu:
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     dishes: list[Dish] = []
     errors: list[RowError] = []
+    origins: dict[str, CsvRow] = {}
     try:
         header = tuple(cell.strip().lower() for cell in next(reader, ()))
         if (
@@ -88,13 +97,16 @@ def parse_csv_menu(content: bytes) -> CsvMenu:
                 continue
             row = {name: cell.strip() for name, cell in zip(header, cells, strict=True)}
             try:
-                dishes.append(_dish(row, f"csv-{line}"))
+                dish = _dish(row, f"csv-{line}")
             except _BadCell as bad:
                 errors.append(RowError(line, bad.column, bad.message))
+                continue
+            dishes.append(dish)
+            origins[dish.id] = CsvRow(line, bool(row.get("ty_le_an_duoc")))
     except csv.Error:
         raise ValidationError("file", "is not valid CSV") from None
     unique, repeated = merge_duplicates(dishes)
-    return CsvMenu(unique, tuple(errors), repeated)
+    return CsvMenu(unique, tuple(errors), repeated, origins)
 
 
 def _dish(row: dict[str, str], dish_id: str) -> Dish:
