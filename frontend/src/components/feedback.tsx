@@ -34,14 +34,27 @@ export function SampleNote() {
   );
 }
 
-/** What the API says must stand next to its results, each line once. */
-export function Notes({ evaluations, sample }: { evaluations: Evaluation[]; sample: boolean }) {
-  const lines = [...new Set(evaluations.flatMap((evaluation) => evaluation.notes))];
+/** What the API says must stand next to its results. `names` says whose a line is, when not everyone's. */
+export function Notes({
+  evaluations,
+  names = [],
+  sample,
+}: {
+  evaluations: Evaluation[];
+  names?: string[];
+  sample: boolean;
+}) {
+  const shared = (line: string) => evaluations.every((evaluation) => evaluation.notes.includes(line));
+  const lines = new Set(
+    evaluations.flatMap((evaluation, i) =>
+      evaluation.notes.map((line) => (shared(line) ? line : `${names[i]}: ${line}`)),
+    ),
+  );
   return (
     <section aria-label="Lưu ý" className="max-w-3xl">
       {sample && <SampleNote />}
       <ul className="mt-2 grid gap-1 text-sm text-soft">
-        {lines.map((line) => (
+        {[...lines].map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

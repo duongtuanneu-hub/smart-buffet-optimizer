@@ -48,7 +48,7 @@ Cập nhật: 2026-12-28
 
 **Lần chạy FAIL của giao diện:** run `52211155113` trên `fed057f` FAIL lint và 48 ca trình duyệt, phần lớn vì một liên kết bỏ qua không có đích; có lỗi thật là hộp thoại không trả lại focus. Run `52212282167` FAIL kiểm tra hợp đồng (thứ tự khóa) và `npm audit` (5 lỗ hổng ở công cụ test, đã nâng phiên bản). Run `52212572853` FAIL vì lock file chưa cập nhật.
 
-**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (action chưa ghim theo SHA, thư viện Python chưa có hash). Bản sửa có test nhưng **chưa được review lại**.
+**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (action chưa ghim theo SHA, thư viện Python chưa có hash). Review lại `dabf0aa` thấy thêm một lỗi nặng: câu trả lời dị ứng đã chọn có thể bám sang món vừa đổi tên; cùng ba lỗi vừa và ba lỗi nhẹ. Đã sửa cả bảy, có test; lượt sửa cuối này **chưa được review lại**.
 
 **Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 

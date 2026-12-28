@@ -21,7 +21,8 @@ digest() { find "$@" -type f -print0 | sort -z | xargs -0 shasum | shasum; }
 
 echo "1/3 Cài backend…"
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-NEEDS="$(digest backend/pyproject.toml backend/requirements.lock)"
+# The install remembers this folder and this Python: a moved or copied folder installs again.
+NEEDS="$PWD $("$VENV/bin/python" -V) $(digest backend/pyproject.toml backend/requirements.lock)"
 if [ "$NEEDS" != "$(cat "$VENV/.sbo-backend" 2>/dev/null)" ]; then
   (cd backend && "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
     -c requirements.lock -e ".[api]")
@@ -29,7 +30,7 @@ if [ "$NEEDS" != "$(cat "$VENV/.sbo-backend" 2>/dev/null)" ]; then
 fi
 
 echo "2/3 Build giao diện…"
-NEEDS="$(digest frontend/src frontend/index.html frontend/*.json frontend/vite.config.ts)"
+NEEDS="$PWD $(digest frontend/src frontend/index.html frontend/*.json frontend/vite.config.ts)"
 if [ "$NEEDS" != "$(cat "$VENV/.sbo-web" 2>/dev/null)" ] || [ ! -f backend/src/smart_buffet/web/index.html ]; then
   # A Mac without Node gets a private copy inside .venv, from PyPI like the other packages.
   if ! node -e 'const [a, b] = process.versions.node.split("."); process.exit(a > 22 || (a == 22 && b >= 12) ? 0 : 1)' 2>/dev/null; then

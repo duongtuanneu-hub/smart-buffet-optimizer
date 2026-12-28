@@ -1,11 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import type { Conflict, Evaluation } from "@/api/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, type Conflict, type Dish, type Evaluation, type Restaurant } from "@/api/client";
 import { Balance } from "./balance";
 import { Conflicts } from "./conflicts";
+import { DishForm } from "./dish-form";
+import { Notes } from "./feedback";
 import { Stars } from "./stars";
 import { Margin, Reason } from "./verdict";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const evaluation = {
   verdict: "worth_it",
@@ -37,12 +43,71 @@ describe("a result without enough data", () => {
   });
 });
 
+describe("notes of two tickets", () => {
+  it("say which ticket they are about, unless they are about both", () => {
+    const [one, two] = [["Chung.", "Thiếu 3 món."], ["Chung.", "Thiếu 1 món."]].map(
+      (notes) => ({ ...evaluation, notes }) as Evaluation,
+    );
+    if (!one || !two) throw new Error("two evaluations");
+    render(<Notes evaluations={[one, two]} names={["Vé A", "Vé B"]} sample={false} />);
+    const lines = screen.getAllByRole("listitem").map((line) => line.textContent);
+    expect(lines).toEqual(["Chung.", "Vé A: Thiếu 3 món.", "Vé B: Thiếu 1 món."]);
+  });
+});
+
 describe("the balance", () => {
   it("gives the three amounts as text", () => {
     render(<Balance evaluation={evaluation} />);
     expect(screen.getByText("520.000đ")).toBeVisible();
     expect(screen.getByText("600.000đ")).toBeVisible();
     expect(screen.getByText("900.000đ")).toBeVisible();
+  });
+});
+
+describe("editing a dish", () => {
+  const dish = {
+    id: "mi",
+    name: "Mì xào",
+    group: "starch",
+    classification_confirmed: true,
+    price: null,
+    precooked_price: null,
+    portion_g: 100,
+    edible_ratio: 1,
+    max_portions: null,
+    allergens: {},
+  } as unknown as Dish;
+  const restaurant = { id: "r", name: "R", tiers: [], dishes: [dish] } as unknown as Restaurant;
+  const start = () => {
+    const update = vi
+      .spyOn(api, "updateDish")
+      .mockImplementation((_r, _d, patch) => Promise.resolve({ ...dish, ...patch } as Dish));
+    const record = vi
+      .spyOn(api, "recordAllergen")
+      .mockImplementation((_r, now, group, status) =>
+        Promise.resolve({ ...now, allergens: { ...now.allergens, [group]: status } }),
+      );
+    const onSaved = vi.fn();
+    render(<DishForm restaurant={restaurant} dish={dish} onClose={vi.fn()} onSaved={onSaved} />);
+    return { update, record, onSaved };
+  };
+  const answer = () => userEvent.selectOptions(screen.getByLabelText("Sữa"), "not_reported");
+  const save = () => userEvent.click(screen.getByRole("button", { name: "Lưu món" }));
+
+  it("never carries an allergy answer over to another name", async () => {
+    const { update, record, onSaved } = start();
+    await answer();
+    await userEvent.type(screen.getByLabelText("Tên món"), " tôm");
+    await save();
+    expect(update).toHaveBeenCalledWith("r", "mi", { name: "Mì xào tôm" });
+    expect(record).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledWith("Đã lưu Mì xào tôm.");
+  });
+  it("keeps the answers of a dish that stays the same", async () => {
+    const { record } = start();
+    await answer();
+    await save();
+    expect(record).toHaveBeenCalledWith("r", dish, "milk", "not_reported");
   });
 });
 

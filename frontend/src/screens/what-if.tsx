@@ -83,7 +83,11 @@ export function WhatIfScreen({ restaurant, tier, settled }: TicketProps) {
       )}
       {result && (
         <div className="mt-10">
-          <Notes evaluations={[result.after]} sample={restaurant.is_sample} />
+          <Notes
+            evaluations={[result.before, result.after]}
+            names={["Hiện tại", "Nếu đổi"]}
+            sample={restaurant.is_sample}
+          />
         </div>
       )}
     </div>

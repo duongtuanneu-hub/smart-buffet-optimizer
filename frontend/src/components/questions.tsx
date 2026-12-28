@@ -6,14 +6,16 @@ import { DishForm } from "./dish-form";
 import { Button } from "./ui/button";
 import { Fold } from "./ui/fold";
 
+const NOTED = "Đã ghi câu trả lời và tính lại.";
+
 interface Props {
   restaurant: Restaurant;
   questions: Question[];
   allergens: Allergen[];
   place: AtRestaurant;
   onPlace: (part: Partial<AtRestaurant>) => void;
-  /** An answer was kept: `reload` when it went into the restaurant's menu. */
-  onAnswered: (reload: boolean) => void;
+  /** An answer was kept or taken back: `reload` when the restaurant's menu has changed. */
+  onAnswered: (said: string, reload: boolean) => void;
 }
 
 /** The question that can change the answer most is in view; the others fold (D-51). */
@@ -35,10 +37,10 @@ export function Questions(props: Props) {
         <p className="mt-3">Không còn câu nào có thể làm đổi kết luận.</p>
       )}
       {given.length > 0 && (
-        <ul className="mt-3" aria-label="Đang tính theo">
-          {given.map(({ topic, text }) => (
+        <ul className="mt-3" aria-label="Đã trả lời">
+          {given.map(({ topic, text, counts }) => (
             <li key={topic} className="flex flex-wrap items-center gap-x-4">
-              Đang tính theo: {text}.
+              {counts ? "Đang tính theo" : "Đã hỏi"}: {text}.
               <Button
                 look="quiet"
                 className="px-0"
@@ -48,7 +50,7 @@ export function Questions(props: Props) {
                     ...(topic === "precooked" && { precooked: false }),
                     ...(topic === "portion_limit" && { maxPortions: null }),
                   });
-                  props.onAnswered(false);
+                  props.onAnswered("Đã bỏ câu trả lời và tính lại.", false);
                 }}
               >
                 Bỏ câu trả lời này
@@ -80,7 +82,7 @@ function One({ question, large, ...props }: Props & { question: Question; large?
   const [weighing, setWeighing] = useState<Dish>();
   const asked = (topic: AtRestaurant["answered"][number], part: Partial<AtRestaurant> = {}) => {
     onPlace({ ...part, answered: [...new Set([...place.answered, topic])] });
-    onAnswered(false);
+    onAnswered(NOTED, false);
   };
   const topic = question.topic;
   const dishes = restaurant.dishes.filter((dish) => question.dish_ids.includes(dish.id));
@@ -140,7 +142,7 @@ function One({ question, large, ...props }: Props & { question: Question; large?
           onClose={() => setAnswering(false)}
           onSaved={() => {
             setAnswering(false);
-            onAnswered(true);
+            onAnswered(NOTED, true);
           }}
         />
       )}
@@ -151,7 +153,7 @@ function One({ question, large, ...props }: Props & { question: Question; large?
           onClose={() => setWeighing(undefined)}
           onSaved={() => {
             setWeighing(undefined);
-            onAnswered(true);
+            onAnswered(NOTED, true);
           }}
         />
       )}

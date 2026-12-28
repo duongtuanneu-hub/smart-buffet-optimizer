@@ -73,16 +73,19 @@ export function useSession(): Session {
   return session;
 }
 
-/** The restaurant's general answers that every calculation for it uses, in words. */
-export function answersOf(place: AtRestaurant): { topic: AtRestaurant["answered"][number]; text: string }[] {
+/** The restaurant's general answers in words. `counts`: the calculation uses it. */
+export function answersOf(place: AtRestaurant): { topic: AtRestaurant["answered"][number]; text: string; counts: boolean }[] {
   const texts: Record<string, string> = {
     precooked: place.precooked ? "hàng hấp sẵn" : "hàng sống",
     portion_limit: place.maxPortions
       ? `tối đa ${place.maxPortions} phần mỗi món`
       : "không giới hạn số phần",
-    price_includes: "đã hỏi vé gồm những gì",
+    price_includes: "vé gồm những gì",
   };
-  return place.answered.flatMap((topic) => (texts[topic] ? [{ topic, text: texts[topic] }] : []));
+  return place.answered.flatMap((topic) => {
+    const text = texts[topic];
+    return text ? [{ topic, text, counts: topic !== "price_includes" }] : [];
+  });
 }
 
 /** The request body. Dishes deleted since are left out: the API refuses unknown ones. */

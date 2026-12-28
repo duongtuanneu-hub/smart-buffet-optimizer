@@ -158,13 +158,18 @@ test("nothing about the diner is kept", async ({ page, context }) => {
     expect(address).not.toMatch(/crustacean|allerg|600|capacity/);
 
   // Forgotten also means: no result until the allergies are declared again.
-  for (const screen of ["ket-qua", "thu-thay-doi", "so-sanh"]) {
+  for (const screen of ["thu-thay-doi", "so-sanh", "ket-qua"]) {
     await page.goto(`/${SAMPLE}/${screen}`);
     await page.reload();
     await expect(page.getByText(/Hồ sơ không được lưu, nên hãy khai lại/)).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /Giáp xác/ })).not.toBeChecked();
     await expect(page.getByRole("heading", { name: "Cua hấp bia" })).toHaveCount(0);
+    await expect(page).toHaveTitle(/^Bạn ăn thế nào/);
   }
+  await page.getByRole("button", { name: "Xem kết quả" }).click();
+  await expect(page.getByText("Bạn chưa khai dị ứng nào.")).toBeVisible();
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page).toHaveTitle(/^Kết quả/);
 });
 
 test("a dish the diner cannot eat is no advantage of a ticket", async ({ page }) => {

@@ -135,6 +135,7 @@ export function DishForm({
   // Saving takes several requests. After a failure half way, the next try starts from what is kept.
   const [dish, setDish] = useState(opened);
   const kept = useRef(false);
+  const patching = useRef(false);
   const [before, setBefore] = useState(() => formOf(restaurant, opened));
   const [form, setForm] = useState(before);
   const [answers, setAnswers] = useState<Partial<Record<Allergen, AllergenAnswer>>>({});
@@ -154,7 +155,10 @@ export function DishForm({
   }, [problems]);
 
   const change = (part: Partial<Form>) => {
-    setForm({ ...form, ...part });
+    const next = { ...form, ...part };
+    // Another name or group is another question: an answer given for the old dish must not follow.
+    if (nameKey(next.name) !== nameKey(form.name) || next.group !== form.group) setAnswers({});
+    setForm(next);
     setProblems({});
   };
   const input = (key: "name" | "price" | "precooked" | "portion" | "edible" | "max") => ({
@@ -169,11 +173,12 @@ export function DishForm({
   async function run(work: () => Promise<string | undefined>) {
     setSaving(true);
     setFailure(undefined);
+    patching.current = false;
     try {
       const message = await work();
       if (message) return onSaved(message);
     } catch (error) {
-      if (error instanceof ApiError && error.code === "conflict" && dish && renamed)
+      if (error instanceof ApiError && error.code === "conflict" && patching.current && renamed)
         setProblems({ name: "Nhà hàng đã có món tên này." });
       else setFailure(explain(error) + (kept.current ? " Phần trước đó đã lưu." : ""));
     }
@@ -206,11 +211,16 @@ export function DishForm({
         setDish(now);
         setBefore(form);
       };
-      if (Object.keys(patch).length) keep(await api.updateDish(restaurant.id, dish.id, patch));
+      if (Object.keys(patch).length) {
+        patching.current = true;
+        keep(await api.updateDish(restaurant.id, dish.id, patch));
+        patching.current = false;
+      }
       // After the patch: a new name drops old answers, so these belong to the dish as it is now.
       for (const group of ALLERGEN_ORDER) {
         const answer = answers[group];
-        if (answer && current.allergens[group] !== answer)
+        const known = current.allergens[group];
+        if (answer && known !== answer && known !== "contains")
           keep(await api.recordAllergen(restaurant.id, current, group, answer));
       }
       return `Đã lưu ${form.name.trim()}.`;
@@ -341,12 +351,14 @@ export function DishForm({
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {ALLERGEN_ORDER.map((group) => {
-                  const known = dish.allergens[group];
+                  const kept = dish.allergens[group];
+                  // What saving will leave: a renamed dish keeps only what it is known to contain.
+                  const known = renamed && kept !== "contains" ? undefined : kept;
                   return (
                     <Select
                       key={group}
                       label={ALLERGENS[group]}
-                      value={answers[group] ?? known ?? ""}
+                      value={known === "contains" ? known : (answers[group] ?? known ?? "")}
                       disabled={known === "contains"}
                       onChange={(event) =>
                         setAnswers({ ...answers, [group]: event.target.value as AllergenAnswer })

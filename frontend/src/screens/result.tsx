@@ -34,13 +34,22 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
   const evaluation = advice?.evaluation;
   // Recording an answer replaces the question that had the focus: go on at the next one.
   const [said, setSaid] = useState("");
-  const answered = useRef(false);
+  const answered = useRef<string>(undefined);
   useEffect(() => {
     if (!advice || !answered.current) return;
-    answered.current = false;
-    setSaid("Đã ghi câu trả lời và tính lại.");
+    setSaid(answered.current);
+    answered.current = undefined;
     (document.getElementById("ask") ?? document.getElementById("noi-dung"))?.focus();
   }, [advice]);
+  // Whoever has moved on, after an error or by changing something else, keeps their place.
+  const { error } = request;
+  useEffect(() => {
+    if (error) answered.current = undefined;
+  }, [error]);
+  const adjust = (part: Parameters<typeof change>[0]) => {
+    answered.current = undefined;
+    change(part);
+  };
   const stable = evaluation?.provisional ? null : evaluation?.break_even_g.base;
 
   return (
@@ -63,7 +72,7 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
           hideLabel
           options={STYLE_ORDER.map((style) => ({ value: style, name: STYLES[style].name }))}
           value={diner.style}
-          onChange={(style) => change({ style })}
+          onChange={(style) => adjust({ style })}
         />
         {request.error ? (
           <div className="mt-8">
@@ -105,7 +114,7 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
             value={diner.capacity}
             text={grams(diner.capacity)}
             {...CAPACITY}
-            onChange={(capacity) => change({ capacity })}
+            onChange={(capacity) => adjust({ capacity })}
             mark={stable ? { at: stable, text: `hòa vốn từ ${grams(stable)}` } : undefined}
           />
           {evaluation && !evaluation.provisional && evaluation.reference_value && (
@@ -128,13 +137,13 @@ export function Result({ restaurant, tier, reload, settled }: TicketProps) {
               allergens={diner.allergens}
               place={place}
               onPlace={(part) => changeAt(restaurant.id, part)}
-              onAnswered={(changedMenu) => {
-                answered.current = true;
+              onAnswered={(message, changedMenu) => {
+                answered.current = message;
                 setSaid("");
                 if (changedMenu) reload();
               }}
             />
-            <MaxValue advice={advice} onChoose={() => change({ style: "max_value" })} />
+            <MaxValue advice={advice} onChoose={() => adjust({ style: "max_value" })} />
             <section aria-labelledby="next">
               <h2 id="next">Muốn chắc hơn?</h2>
               <div className="mt-4 flex flex-wrap gap-3">

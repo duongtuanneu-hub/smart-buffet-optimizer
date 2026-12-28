@@ -48,7 +48,10 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
             {diner.allergens.length > 0
               ? `, dị ứng ${diner.allergens.map((group) => ALLERGENS[group]).join(", ")}`
               : ", chưa khai dị ứng nào"}
-            {answersOf(at(restaurant.id)).map(({ text }) => `, ${text}`)}.
+            {answersOf(at(restaurant.id))
+              .filter(({ counts }) => counts)
+              .map(({ text }) => `, ${text}`)}
+            .
           </p>
           {others.length > 1 && (
             <div className="mt-5 max-w-sm">
@@ -89,6 +92,7 @@ export function Compare({ restaurant, tier, settled }: TicketProps) {
               <div className="mt-8">
                 <Notes
                   evaluations={[result.first, result.second]}
+                  names={[`Vé ${tier.name}`, `Vé ${other.name}`]}
                   sample={restaurant.is_sample}
                 />
               </div>

@@ -88,9 +88,20 @@ export function App() {
 }
 
 function Screen({ route }: { route: Route }) {
+  const { confirmed } = useSession();
+  const shown = "tier" in route && !confirmed ? "profile" : route.screen;
   useEffect(() => {
-    document.title = `${TITLES[route.screen]} | Smart Buffet Optimizer`;
-  }, [route.screen]);
+    document.title = `${TITLES[shown]} | Smart Buffet Optimizer`;
+  }, [shown]);
+  // The profile gives way to a result at the same address: start that at its top as well.
+  const before = useRef(confirmed);
+  useEffect(() => {
+    if (confirmed && !before.current) {
+      window.scrollTo(0, 0);
+      document.getElementById("noi-dung")?.focus({ preventScroll: true });
+    }
+    before.current = confirmed;
+  }, [confirmed]);
   switch (route.screen) {
     case "home":
       return <Home />;
