@@ -87,3 +87,10 @@ Ghi ngày 2026-12-28, sau khi đọc lại nguồn, **trước khi lập V2 và 
 4. Dòng "khác loại" (`type_ok` = no) ghi lý do ở cột `comment`.
 
 V2 tính lại khi bỏ điểm 1 và điểm 2 được ghi ở [báo cáo](PRICE_V2_REPORT.md), để thấy hai lựa chọn này ảnh hưởng bao nhiêu.
+
+Ghi thêm cùng ngày, sau khi V2 đã commit (`db830f8`) và **trước khi in giá của tập kiểm chứng**:
+
+5. Cùng quy tắc quyền dữ liệu: không dùng `haisanxanh` và `akuruhi`, vì điều khoản cấm dùng nội dung cho mục đích thương mại.
+6. Ngao cỡ lớn (SEA10) không ghi loài ở mục 3, nên giữ đúng chữ: tính mọi loài đạt cỡ. Tập hiệu chỉnh là ngao sần, tập kiểm chứng là ngao hai cồi và ngao tím, nên món này so khác loài.
+7. Nhiều trang không ghi "sống". Các dòng đó bị loại ở kết quả chính; thêm một phân tích phụ có tính chúng.
+8. Cá ngừ ghi "cắt lát (sashimi)", cấp đông, được tính là dạng đã cắt, giống khối saku đông lạnh ở tập hiệu chỉnh.

@@ -19,3 +19,19 @@ gofood,gofood.vn,allows,"Disallow: /quan-tri/, /gio-hang, /xac-nhan-don-hang/; k
 soibien,soibien.vn,allows,"Disallow: /checkout/, /login/, /account/, /search; trang sản phẩm không bị chặn; không có nhóm riêng cho bot AI",https://soibien.vn/dieu-khoan-su-dung,không tìm thấy (URL thử trả về 404; phần đọc được của trang chủ không có link điều khoản),yes,2026-12-28
 nongsandungha,nongsandungha.com,allows,"Disallow: /wp-admin/, */feed/, */tag/, /*?s=, /*?srsltid= và tương tự; trang sản phẩm không bị chặn; không có nhóm riêng cho bot AI",https://nongsandungha.com/quyen-va-nghia-vu/,Không nói về sao chép hay thu thập dữ liệu; chân trang ghi bản quyền thuộc về nongsandungha.com,yes,2026-12-28
 cleverfood,cleverfood.com.vn,allows,"Disallow: /wp-admin/, /search, /*?query=, /*?q=; nhóm nêu tên ClaudeBot, Claude-SearchBot, GPTBot, CCBot có cùng quy tắc",,không tìm thấy (trang chủ không có link điều khoản),yes,2026-12-28
+hieuhaisan,hieuhaisan.com,allows,Chỉ chặn thư mục hệ thống và feed,https://hieuhaisan.com/chinh-sach-chung,Chính sách đã đọc không cấm trích dữ liệu,yes,2026-12-28
+ghesong,ghesong.vn,allows,Chỉ chặn thư mục hệ thống,,không tìm thấy,yes,2026-12-28
+giangghe,giangghe.com,allows,Chỉ chặn thư mục quản trị,,không tìm thấy,yes,2026-12-28
+haisanmrd,haisanmrd.com,allows,Nhóm * không chặn trang sản phẩm; nhóm Googlebot/Bingbot bị chặn /product/,,không tìm thấy,yes,2026-12-28
+hungtruongsa,hungtruongsa.vn,allows,Allow: / cho *; chặn riêng một số bot khác,,không tìm thấy,yes,2026-12-28
+haisanxanh,haisanxanh.com,allows,Allow: /,https://haisanxanh.com/chinh-sach-va-qui-dinh-chung.html,Cấm dùng nội dung cho mục đích thương mại khi chưa có văn bản; không nhắc thu thập tự động,no,2026-12-28
+haisanganhca,haisanganhca.com,allows,Chặn /tim-kiem và /form/,,không tìm thấy,yes,2026-12-28
+haisanhoanglong,haisanhoanglong.com,allows,"Chặn quản trị, giỏ hàng, tìm kiếm",,không tìm thấy,yes,2026-12-28
+khaihungseafood,khaihungseafood.vn,allows,Chỉ chặn /library/,,không tìm thấy,yes,2026-12-28
+thucphamsachhd,www.thucphamsachhd.com,allows,"Chặn tìm kiếm, bộ lọc, đơn hàng",http://www.thucphamsachhd.com/quy-dinh-va-huong-dan-mua-hang-5,Quy định mua hàng không cấm trích dữ liệu; có dòng All Rights Reserved,yes,2026-12-28
+khanhlongfood,khanhlongfood.vn,allows,Chặn quản trị và thư mục WooCommerce,,không tìm thấy,yes,2026-12-28
+kiwifood,kiwifood.com.vn,allows,"Chặn quản trị, tìm kiếm, feed",https://kiwifood.com.vn/dieu-kien-dieu-khoan/,"Trang là mẫu chính sách riêng tư, không cấm trích dữ liệu",yes,2026-12-28
+fohlafood,fohlafood.vn,allows,"Chặn giỏ hàng, tài khoản, lọc; trang sản phẩm trả 429 nên chỉ đọc trang chủ",https://fohlafood.vn/policies/terms-of-service,Không có điều khoản cấm trích dữ liệu,yes,2026-12-28
+farmersmarket,farmersmarket.vn,allows,"Chặn quản trị, giỏ hàng, tìm kiếm",,không tìm thấy,yes,2026-12-28
+thucphamnhanh,thucphamnhanh.com,allows,"Chặn quản trị, tìm kiếm",https://thucphamnhanh.com/quy-dinh-dat-hang/,Quy định đặt hàng không cấm trích dữ liệu,yes,2026-12-28
+akuruhi,akuruhifood.com,allows,Chặn quản trị và thư mục WooCommerce,https://akuruhifood.com/dieu-khoan-su-dung/,Cấm dùng nội dung cho mục đích thương mại; không nhắc thu thập tự động,no,2026-12-28
