@@ -175,7 +175,7 @@ function Row({
           {!dish.classification_confirmed && ". Nhóm món chưa xác nhận"}
         </p>
         <p className="text-sm text-soft">
-          Dị ứng: có {contains} chất, còn {pending} chất chưa rõ
+          Dị ứng: {allergyLine(contains, pending)}
         </p>
       </div>
       <div className="flex max-sm:col-start-2">
@@ -188,6 +188,11 @@ function Row({
       </div>
     </li>
   );
+}
+
+function allergyLine(contains: number, pending: number): string {
+  const parts = [contains && `có ${contains} chất`, pending && `${pending} chất chưa rõ`].filter(Boolean);
+  return parts.join(", ") || "đã hỏi hết, nhà hàng không báo chất nào";
 }
 
 function Delete({

@@ -152,7 +152,7 @@ function MenuBand({ evaluation }: { evaluation: Evaluation }) {
     <section className="table-band bg-page py-14 text-ink" aria-labelledby="menu">
       <div className="edge">
         <h2 id="menu">
-          {evaluation.provisional ? "Món đã đủ thông tin" : "Nên ăn gì để đáng tiền"}
+          {evaluation.provisional ? "Món đã đủ thông tin" : "Nên ăn gì với vé này"}
         </h2>
         <p className="mt-2 max-w-2xl text-soft">
           {evaluation.provisional
