@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-12-28
 
-**Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được, tất cả chờ PO review.
-**Trạng thái:** bảy PR xếp chồng, chưa PR nào merge. Prototype đã đóng băng (D-47).
+**Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
+**Trạng thái:** 6 trên 7 PR đã merge ngày 2026-12-28 (#14, #16, #18, #22, #24, #23; `main` ở `f20457b`, CI PASS). Còn PR [#26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26), bộ giá V2 ứng viên, chờ PO. Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -15,9 +15,9 @@ Cập nhật: 2026-12-28
 | Làm sạch tài liệu công khai, phần 1 (S2, S3) | Đã merge; Issue #7 đã đóng | [Issue #7](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/7), [PR #8](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/8), merge `56bd5ce` |
 | Làm sạch tài liệu công khai, phần 2 (S4, S5, S6) | Đã merge; Issue #9 đã đóng | [Issue #9](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/9), [PR #10](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/10), merge `ee671a3` |
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
-| 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; trạng thái merge xem trên PR liên kết với Issue | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
+| 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Backend chạy từ đầu đến cuối qua API và dòng lệnh, chờ PO review | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+| 3. Phát triển Python | Đã merge: backend, accuracy và giao diện web. Bộ giá V2 (Issue #25) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
 
 ## Checkpoint Phase 3
 
@@ -50,7 +50,7 @@ Cập nhật: 2026-12-28
 
 **Lần chạy FAIL của giao diện:** run `52211155113` trên `fed057f` FAIL lint và 48 ca trình duyệt, phần lớn vì một liên kết bỏ qua không có đích; có lỗi thật là hộp thoại không trả lại focus. Run `52212282167` FAIL kiểm tra hợp đồng (thứ tự khóa) và `npm audit` (5 lỗ hổng ở công cụ test, đã nâng phiên bản). Run `52212572853` FAIL vì lock file chưa cập nhật.
 
-**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (thư viện Python chưa có hash). Review lại `dabf0aa` thấy thêm một lỗi nặng: câu trả lời dị ứng đã chọn có thể bám sang món vừa đổi tên; cùng ba lỗi vừa và ba lỗi nhẹ. Đã sửa cả bảy ở `65e42ab`. Review lại bản đó (2026-12-28) thấy năm điểm, nặng nhất: câu trả lời dị ứng vẫn có thể ghi vào món đã bị nơi khác đổi tên. Đã sửa cả năm ở `ac02f8d`, có test. Lượt review sau cùng không thấy lỗi nặng; ba điểm nhỏ đã sửa, **chưa được review lại**.
+**Review độc lập của giao diện (AI, trên bản trước `dabf0aa`):** một lỗi chặn, chín lỗi quan trọng, năm lỗi nhỏ. Lỗi chặn: tải lại trang Kết quả làm mất khai báo dị ứng mà vẫn hiện kết quả. Đã sửa cả 15, trừ một phần của mục chuỗi cung ứng (thư viện Python chưa có hash). Review lại `dabf0aa` thấy thêm một lỗi nặng: câu trả lời dị ứng đã chọn có thể bám sang món vừa đổi tên; cùng ba lỗi vừa và ba lỗi nhẹ. Đã sửa cả bảy ở `65e42ab`. Review lại bản đó (2026-12-28) thấy năm điểm, nặng nhất: câu trả lời dị ứng vẫn có thể ghi vào món đã bị nơi khác đổi tên. Đã sửa cả năm ở `ac02f8d`, có test. Lượt review sau cùng không thấy lỗi nặng; ba điểm nhỏ đã sửa ở `fd13c52` và được review lại: không có lỗi chặn.
 
 **Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 
@@ -98,8 +98,8 @@ Cập nhật: 2026-12-28
 
 ## Việc tiếp theo
 
-1. PO review và merge theo thứ tự PR #14, #16, #18, #22, #24, #23, #26. Sau mỗi lần merge, đổi base của PR kế tiếp sang `main`.
-2. PO trả lời bốn đề xuất ở [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
+1. PO review và merge PR #26, base `main`.
+2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
 

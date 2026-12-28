@@ -574,7 +574,8 @@ def other_choices(data: Data, seen: Sellers) -> dict[str, Any]:
 
 
 def seller_spread(data: Data) -> dict[str, Any]:
-    """How far one shop is from the middle of the others: what no single price can get below."""
+    """How far one shop is from the middle of the others. Not a floor for the error of a price set:
+    the middle of several shops is usually off by less."""
     rows = [r for r in (*data.calibration, *data.verification) if data.reason(r) is None]
     gaps = {}
     for ingredient, sellers in sorted(by_seller(rows).items()):

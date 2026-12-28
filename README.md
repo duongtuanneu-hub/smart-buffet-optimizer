@@ -61,7 +61,7 @@ Không có một con số chung. Tóm tắt từ [báo cáo accuracy](docs/accur
 | :--- | :--- |
 | Tính đúng quy tắc | Khớp bộ giải vét cạn độc lập trên mọi ca đã thử |
 | Giá nguyên liệu mẫu | Lệch khoảng 21% so với các nơi bán khác, nghiêng về cao; mẫu còn nhỏ (13 món, 8 nơi bán) |
-| Nguy cơ khuyên nhầm | Có. Giá mẫu cao làm ứng dụng nghiêng về "đáng": [cả hai tình huống mẫu "nghiêng về đáng" đều thành lỗ](docs/accuracy/PRICE_V2_REPORT.md#app-có-thể-khuyên-nhầm-đáng-tiền-không) khi thay bằng giá quan sát ở nơi khác |
+| Nguy cơ khuyên nhầm | Có. Ứng dụng "nghiêng về đáng" ở 2 trong 18 tình huống mô phỏng; khi thay bằng giá quan sát ở nơi bán khác, [giá trị ước tính của cả hai xuống dưới giá vé](docs/accuracy/PRICE_V2_REPORT.md#app-có-thể-khuyên-nhầm-đáng-tiền-không). Chưa đo bữa ăn thực tế nào |
 | Khối lượng một phần | Giả định, chưa có nguồn |
 | Lời khuyên ngoài đời | Chưa đo được |
 
