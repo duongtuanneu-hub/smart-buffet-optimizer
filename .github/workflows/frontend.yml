@@ -40,7 +40,7 @@ jobs:
       - run: npm ci
       - name: The client speaks the contract the server has now
         run: |
-          python -c "import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=2))" > openapi.json
+          python -c "import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=2, sort_keys=True))" > openapi.json
           npm run api:types
           git diff --exit-code openapi.json src/api/schema.d.ts
       - run: npm run typecheck
@@ -63,6 +63,19 @@ jobs:
           print(len(shipped), "packages;", "not allowed:", wrong)
           raise SystemExit(bool(wrong))
           END
+
+      # Nobody on this project needs Node on their own computer: take a new lock file from here.
+      - if: failure()
+        run: npm install --package-lock-only
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: lock-and-types
+          retention-days: 1
+          path: |
+            frontend/package-lock.json
+            frontend/openapi.json
+            frontend/src/api/schema.d.ts
 
   browser:
     name: Real browser, server and database (${{ matrix.project }})
