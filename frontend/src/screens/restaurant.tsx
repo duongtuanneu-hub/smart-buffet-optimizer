@@ -136,7 +136,7 @@ function NewTier({ restaurant, reload, onClose }: RestaurantProps & { onClose: (
   }
 
   return (
-    <Dialog title="Thêm hạng vé" onClose={onClose}>
+    <Dialog title="Thêm hạng vé" onClose={onClose} busy={saving}>
       <form
         noValidate
         className="grid gap-5"

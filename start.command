@@ -20,8 +20,12 @@ fi
 digest() { find "$@" -type f -print0 | sort -z | xargs -0 shasum | shasum; }
 
 echo "1/3 Cài backend…"
+# The programs in .venv hold the path of this folder, so a moved or copied folder starts over.
+if [ -f "$VENV/.sbo-backend" ] && [[ "$(cat "$VENV/.sbo-backend")" != "$PWD "* ]]; then
+  python3 -m venv --clear "$VENV"
+fi
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-# The install remembers this folder and this Python: a moved or copied folder installs again.
+# The install remembers this folder and this Python.
 NEEDS="$PWD $("$VENV/bin/python" -V) $(digest backend/pyproject.toml backend/requirements.lock)"
 if [ "$NEEDS" != "$(cat "$VENV/.sbo-backend" 2>/dev/null)" ]; then
   (cd backend && "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \

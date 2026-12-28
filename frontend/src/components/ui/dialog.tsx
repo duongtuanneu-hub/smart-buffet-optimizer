@@ -6,14 +6,16 @@ interface Props {
   title: string;
   description?: string;
   onClose: () => void;
+  /** Something is being saved: closing now would hide how it ends. */
+  busy?: boolean;
   children: ReactNode;
 }
 
 /** Mounted while open. Radix keeps the focus inside; it goes back to what opened the dialog. */
-export function Dialog({ title, description, onClose, children }: Props) {
+export function Dialog({ title, description, onClose, busy = false, children }: Props) {
   const [opener] = useState(() => document.activeElement);
   return (
-    <Radix.Root open onOpenChange={(open) => !open && onClose()}>
+    <Radix.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-40 bg-[rgb(5_20_16/0.66)]" />
         <Radix.Content
@@ -33,7 +35,7 @@ export function Dialog({ title, description, onClose, children }: Props) {
                 </Radix.Description>
               )}
             </div>
-            <Radix.Close className="grid size-11 flex-none place-items-center" aria-label="Đóng">
+            <Radix.Close className="grid size-11 flex-none place-items-center" aria-label="Đóng" disabled={busy}>
               <X aria-hidden="true" />
             </Radix.Close>
           </div>

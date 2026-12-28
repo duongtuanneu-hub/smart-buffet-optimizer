@@ -65,6 +65,7 @@ export function AnswerDialog({
       title="Nhà hàng trả lời thế nào?"
       description="Câu trả lời được lưu vào thực đơn của nhà hàng, không ghi ai đã hỏi."
       onClose={() => (kept.current ? onSaved() : onClose())}
+      busy={saving}
     >
       <div className="grid gap-6">
         {open.map(({ key, dish, group }) => (

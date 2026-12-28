@@ -213,11 +213,21 @@ function Delete({
   onDone: () => void;
 }) {
   const [failure, setFailure] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
+  const remove = () => {
+    setDeleting(true);
+    setFailure(undefined);
+    api.deleteDish(restaurant, dish.id).then(onDone, (error: unknown) => {
+      setDeleting(false);
+      setFailure(explain(error));
+    });
+  };
   return (
     <Dialog
       title={`Xóa ${dish.name}?`}
       description="Món bị gỡ khỏi mọi hạng vé. Điều đã biết về dị ứng của món cũng mất, tạo lại thì phải hỏi lại từ đầu."
       onClose={onClose}
+      busy={deleting}
     >
       {failure && (
         <p role="alert" className="mb-4 text-below">
@@ -225,17 +235,10 @@ function Delete({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button
-          look="danger"
-          onClick={() =>
-            api
-              .deleteDish(restaurant, dish.id)
-              .then(onDone, (error: unknown) => setFailure(explain(error)))
-          }
-        >
+        <Button look="danger" onClick={remove} disabled={deleting}>
           Xóa món
         </Button>
-        <Button look="line" onClick={onClose}>
+        <Button look="line" onClick={onClose} disabled={deleting}>
           Giữ lại
         </Button>
       </div>
