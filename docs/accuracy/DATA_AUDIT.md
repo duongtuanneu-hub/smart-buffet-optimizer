@@ -5,7 +5,7 @@ Quan sát ngày 2026-12-28, do AI thu thập, PO chưa duyệt. Dữ liệu ở 
 **Kết luận chính**
 
 - Chỉ **2 trong 28** món có giá đạt mức VERIFIED: tôm sú và ba chỉ bò.
-- **6 món có giá mâu thuẫn** giữa các nơi bán: ghẹ, cua, ốc hương, mực, cá hồi, sườn heo.
+- **5 món có giá mâu thuẫn** giữa các nơi bán: ghẹ, cua, mực, cá hồi, sườn heo.
 - **Cả 28 giá trị `portion_g` là giả định của sản phẩm.** Không có nguồn nào cho biết khối lượng một phần buffet.
 - Không có `edible_ratio` nào đạt VERIFIED.
 
@@ -27,15 +27,15 @@ Dòng có ghi chú `KHÔNG TÍNH` không được đếm. Trung vị tính theo 
 
 | Món | Giá | `edible_ratio` | Lý do và quan sát |
 | :--- | :--- | :--- | :--- |
-| tom-su | VERIFIED | ESTIMATED | VERIFIED chỉ đúng khi không tính PH005 (680.000, cao hơn trung vị 22%). 550.000-650.000đ/kg ở 3 nơi mới (PH001-003), demo 598.000. Trung Nam bán 390.000 nhưng không ghi sống (PH006). Tỷ lệ 0,45 khớp khoảng 0,44-0,515 suy từ phế phẩm tôm (YC001, YH001) |
-| ghe | CONFLICTING | ESTIMATED | Cỡ 3-4 con/kg: 570.000-890.000 (PC008, PC009, PH009, PH011). Demo 769.000, trung vị nơi mới 665.000. Giá hấp sẵn từ một shop (PC010). Tỷ lệ: một nguồn, đúng loài (YC002) |
-| cua | CONFLICTING | CONFLICTING | 480.000-900.000 (PC011-013, PH019-024). Demo 698.000, trung vị nơi mới 615.000. Giá hấp sẵn từ một shop, hết hàng lúc xem (PC014). Tỷ lệ demo 0,30, food_reference 0,25 (YC003) |
+| tom-su | VERIFIED | ESTIMATED | VERIFIED chỉ đúng khi không tính PH005 (680.000, cao hơn trung vị 22%). 550.000-650.000đ/kg ở 3 nơi mới (PH001-003), demo 598.000. Tỷ lệ 0,45 khớp khoảng 0,44-0,515 suy từ phế phẩm tôm (YC001, YH001) |
+| ghe | CONFLICTING | ESTIMATED | Cỡ 3-4 con/kg: 599.000-890.000 (PC008, PC009, PH009). Demo 769.000, trung vị nơi mới 680.000. Giá hấp sẵn từ một shop (PC010). Tỷ lệ: một nguồn, đúng loài (YC002) |
+| cua | CONFLICTING | CONFLICTING | 550.000-900.000 (PC011-013, PH019, PH023-024). Demo 698.000, trung vị nơi mới 680.000. Giá hấp sẵn từ một shop, hết hàng lúc xem (PC014). Tỷ lệ demo 0,30, food_reference 0,25 (YC003) |
 | hau | ESTIMATED | ESTIMATED | 2 nơi, 89.000 và 96.255 (PC020-021). Ba nơi mới không ghi rõ đơn vị (PH033-035). Tỷ lệ từ MEXT, loài hàu của món chưa rõ (YC005) |
-| oc-huong | CONFLICTING | CONFLICTING | Cỡ 50-60 con/kg: 450.000-599.000 (PC023, PH037, PH038). Trung vị nơi mới 465.000 do nhiều hàng cỡ nhỏ. Tỷ lệ demo 0,45 từ loài thay thế, nghiên cứu đúng loài ghi 0,30-0,40 (YC006, YH002) |
+| oc-huong | ESTIMATED | CONFLICTING | Cỡ 50-60 con/kg: 549.000-599.000, chỉ 2 nơi (PC023, PH037). Trung vị nơi mới 480.000 do nhiều hàng cỡ nhỏ. Tỷ lệ demo 0,45 từ loài thay thế, nghiên cứu đúng loài ghi 0,30-0,40 (YC006, YH002) |
 | ngao | ESTIMATED | CONFLICTING | Demo dùng ngao sần loại đắt. 2 nơi: 269.000 và 329.000 (PC025, PH050). Tỷ lệ: xem nghêu |
 | ngheu | ESTIMATED | CONFLICTING | 2 nơi, 78.333 và 89.000 (PC026-027). Tỷ lệ demo 0,35, nghiên cứu cùng chi cho cận trên khoảng 0,26 (YC007-008, YH004) |
-| muc | CONFLICTING | ESTIMATED | 232.941-838.950, khác cỡ, dạng và cách bắt (PC015-019, PH044-049). Demo 498.000, trung vị nơi mới 350.000. Tỷ lệ từ loài thay thế (YC004) |
-| ca-hoi | CONFLICTING | ESTIMATED | Hàng cắt sẵn: 1.290.000-1.566.667 ở nơi cũ, 779.000-859.000 ở nơi mới (PC028-030, PH058-061). Demo 1.290.000. Tỷ lệ theo định nghĩa sản phẩm |
+| muc | CONFLICTING | ESTIMATED | 232.941-838.950, khác cỡ, dạng và cách bắt (PC015-019, PH044-045, PH047-049). Demo 498.000, trung vị nơi mới 374.500. Tỷ lệ từ loài thay thế (YC004) |
+| ca-hoi | CONFLICTING | ESTIMATED | Hàng cắt sẵn: 1.290.000-1.566.667 ở nơi cũ, 779.000-859.000 ở một nơi mới (PC028-030, PH060-061). Demo 1.290.000. Tỷ lệ theo định nghĩa sản phẩm |
 | ca-ngu | ESTIMATED | ASSUMED | Saku: 463.333 và 360.000 (PC036, PH066). Hàng khối ướp mát 529.000 là quy cách khác (PH067). Demo ghi tỷ lệ 1,0 nhưng food_reference để trống |
 | ba-chi-bo | VERIFIED | ESTIMATED | Cắt lát, 4 nhóm, 298.000-405.560 (PC037-039, PH068, PH070-071). Demo 365.400. Tỷ lệ MEXT (YC009) |
 | ba-chi-heo | ESTIMATED | ESTIMATED | 119.000-209.000 (PC040-043, PH072-073). Hai giá đọc qua báo tháng 5/2026. Tỷ lệ MEXT (YC010) |
@@ -54,18 +54,18 @@ Dòng có ghi chú `KHÔNG TÍNH` không được đếm. Trung vị tính theo 
 | dua-hau | ESTIMATED | ESTIMATED | 2 nhóm, 14.000-28.800 (PC065-068). MEXT (YC016) |
 | kem | ESTIMATED | ESTIMATED | Một chuỗi, 2 nhãn khác loại (PC069-070). Tỷ lệ theo định nghĩa sản phẩm |
 | chao-tom | MISSING | ASSUMED | Demo không có giá. Tỷ lệ 1,0 đáng ngờ vì lõi mía không ăn |
-| chao-tom-hum | MISSING | ASSUMED | Demo không có giá. Giá tôm hùm xanh đã có (PH028-030) nhưng không biết lượng tôm trong cháo |
+| chao-tom-hum | MISSING | ASSUMED | Demo không có giá. Giá tôm hùm xanh đã có (PH029-030) nhưng không biết lượng tôm trong cháo |
 
 ## Độ phủ
 
 | Đầu vào | VERIFIED | ESTIMATED | ASSUMED | MISSING | CONFLICTING |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Giá | 2 | 13 | 4 | 3 | 6 |
+| Giá | 2 | 14 | 4 | 3 | 5 |
 | Giá hàng hấp sẵn | 0 | 2 | 0 | 26 | 0 |
 | `portion_g` | 0 | 0 | 28 | 0 | 0 |
 | `edible_ratio` | 0 | 17 | 7 | 0 | 4 |
 
-- Giá: 147 dòng, gồm 70 calibration (7 nhóm) và 77 holdout (13 nhóm). Hai tập không có nhóm chung. 19 dòng holdout không được tính.
+- Giá: 128 dòng, gồm 70 calibration (7 nhóm) và 58 holdout (11 nhóm). Hai tập không có nhóm chung. 16 dòng holdout không được tính. Thêm 19 dòng của hai nơi bán có điều khoản hạn chế sao chép đã được gỡ; mã của chúng không dùng lại.
 - Tỷ lệ và khối lượng: 26 dòng, gồm 18 calibration và 8 holdout. 4 dòng holdout chỉ là snippet.
 - Buffet: 17 giá vé. 8 giá đọc trên trang chính thức của Sen Tây Hồ, 9 giá từ một trang du lịch.
 - `portion_g` có vài chỗ dựa để đoán: 38 g là một con tôm sú cỡ 24-28 con/kg, 125 g là nửa con ghẹ 250 g, 60 g là ba viên há cảo. Số con hoặc số viên trong một phần vẫn là giả định.
