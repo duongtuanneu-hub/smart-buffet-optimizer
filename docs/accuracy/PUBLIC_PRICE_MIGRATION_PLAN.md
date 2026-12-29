@@ -101,7 +101,7 @@ Không `restore` vào repo sau khi gỡ: file thô sẽ nằm trong thư mục l
 
 ## CI và dữ liệu giả lập
 
-`accuracy.synthetic` tạo dữ liệu lúc chạy test, không lưu trong repo. Nơi bán có tên miền `example.vn`. Đáp án tính bằng số học riêng, không lấy từ chương trình đang được thử. Giá lệch về một phía để trung bình khác trung vị, và có cỡ nằm đúng mép cho phép. Mỗi dòng sai phạm đúng một quy tắc và có giá gấp nhiều lần, nên chương trình bỏ sót quy tắc nào thì giá đổi và test hỏng. Kết quả trên dữ liệu này chỉ chứng minh cách tính đúng, **không phải accuracy**.
+`accuracy.synthetic` tạo dữ liệu lúc chạy test, không lưu trong repo. Nơi bán có tên miền `example.vn`. Đáp án tính bằng số học riêng, không lấy từ chương trình đang được thử. Giá lệch về một phía để trung bình khác trung vị, có cỡ nằm đúng mép cho phép, và dòng hợp lệ mang đủ các trạng thái, dạng hàng, cách đọc từng có ở dữ liệu gốc. Mỗi dòng sai phạm đúng một quy tắc và có giá gấp nhiều lần, nên chương trình bỏ sót quy tắc nào thì giá đổi và test hỏng. Kết quả trên dữ liệu này chỉ chứng minh cách tính đúng, **không phải accuracy**.
 
 Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, và job `synthetic` sau khi đã xóa file giá gốc khỏi bản checkout của nó.
 
@@ -111,6 +111,6 @@ Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, 
 - **Người ngoài không kiểm lại được số accuracy.** Đây là cái giá của phương án B; README phải nói rõ ở bước 5.
 - **Lịch sử Git và các bản đã bị sao chép** vẫn còn dữ liệu. Gỡ khỏi bản hiện hành không thu hồi được chúng.
 - **V1 trong app và prototype vẫn chứa giá gốc của vài nơi bán**, giữ theo D-85 tới khi có quyết định khác.
-- `audit` tìm theo tên và theo số. Nó không hiểu một câu văn hay một tổng gợi ra giá, và bỏ qua file chỉ có số tròn mà không nêu tên nơi bán. Vẫn cần người đọc.
+- `audit` tìm theo tên và theo số. Nó không hiểu một câu văn hay một tổng gợi ra giá, và chỉ liệt kê, không tính là lỗi, các file có số tròn mà không nêu tên nơi bán. Vẫn cần người đọc.
 
 Khi một nguồn đồng ý cho công khai, thêm lại dòng của nguồn đó, kèm căn cứ.

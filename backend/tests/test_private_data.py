@@ -111,6 +111,33 @@ class MadeUpData(unittest.TestCase):
             seen = {d["id"]: d["observed"] for d in input_data.measure_prices()["dishes"]}
             self.assertNotEqual(TRUTH.holdout_prices, {k: round(v) for k, v in seen.items()})
 
+    def test_every_harmless_value_occurs_in_rows_that_count(self):
+        """Whoever refuses one of these loses a row, and `check` or the ledger tests say so."""
+        data = price_set.load()
+        for rows in (data.calibration, data.verification):
+            counted = [row for row in rows if data.passes(row)]
+            for column, values in synthetic.FINE.items():
+                self.assertEqual({*values}, {row[column] for row in counted}, column)
+            forms = {row["form"] for row in counted}
+            self.assertEqual(set().union(*(s.forms for s in price_set.SPECS.values())), forms)
+        self.assertEqual(
+            price_set.READABLE, {*synthetic.FINE["status"]}, "a new status needs made-up rows"
+        )
+
+    def test_wrong_labels_are_not_accepted(self):
+        for name, value in (
+            ("EVIDENCE", {0: "NONE", 1: "WEAK", 2: "SINGLE"}),
+            ("STATES", {**price_set.STATES, "cut": "song"}),
+            ("KIND_UNKNOWN", frozenset()),
+            ("READABLE", price_set.READABLE - {"match"}),
+        ):
+            with (
+                self.subTest(name),
+                mock.patch.object(price_set, name, value),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(1, price_set.main(["check"]))
+
     def test_some_sizes_lie_exactly_on_an_edge(self):
         data = price_set.load()
         for rows in (data.calibration, data.verification):
@@ -439,6 +466,11 @@ class Audit(unittest.TestCase):
         thousands = next(p for p in sorted(private_data._prices(FOLDER)) if p % 1000 == 0)
         for text in (f"{thousands // 1000}k", f"{thousands // 1000} nghìn"):
             self.assertTrue(self.found(f"{self.shop} {text}")["a.md"].matters, text)
+        # The number before it is another one: 2 packs, or a size.
+        for text in (f"2 {dotted}", f"20 {self.price:,}", f"1 {spaced}", f"cỡ 20-30 {spaced}"):
+            self.assertTrue(self.found(f"{self.shop} {text}")["a.md"].matters, text)
+        for text in (spaced.replace(" ", "\u00a0"), spaced.replace(" ", "_")):
+            self.assertTrue(self.found(f"{self.shop} {text}")["a.md"].matters, text)
 
     def test_the_raw_files_themselves_are_found(self):
         """Their separator is a comma, which elsewhere belongs to the number."""
@@ -528,7 +560,8 @@ class Plan(unittest.TestCase):
         self.assertLessEqual(set(steps), pins.files.keys())
         self.assertLessEqual({*private_data.RAW, private_data.FIRST_PRICES}, set(pins.removed))
         self.assertEqual(294, pins.observations)
-        self.assertFalse(set(pins.stays) & set(steps))
+        # An edited document may be kept with amounts that only happen to be a price; data may not.
+        self.assertFalse(set(pins.stays) & {*pins.removed, *pins.summarised})
 
     def test_the_published_results_hold_no_price_of_one_shop(self):
         text = json.dumps(read_pins().results)

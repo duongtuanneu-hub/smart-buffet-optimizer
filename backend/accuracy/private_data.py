@@ -173,7 +173,7 @@ def verify(folder: Path, pins: Pins) -> list[Check]:
     sums = folder / SUMS
     same = sums.is_file() and sums.read_text("utf-8") == _sums(pins.files)
     checks.append(Check(f"{SUMS} đúng", () if same else (f"thiếu hoặc khác {SUMS}",)))
-    ledgers = [f"{LEDGER}/{path.name}" for path in (folder / LEDGER).glob("*.sqlite3")]
+    ledgers = [f"{LEDGER}/{path.name}" for path in (folder / LEDGER).glob("*")]
     linked = [name for name in (SUMS, LEDGER, *ledgers) if is_linked(folder, name)]
     checks.append(Check("Mọi thứ nằm thật trong thư mục, không phải liên kết", tuple(linked)))
     with tempfile.TemporaryDirectory() as work:
@@ -453,23 +453,26 @@ def _numbers(value: Any) -> Iterator[float]:
         yield value
 
 
-AMOUNT = re.compile(
-    r"(?<![\d.])(?<!\d,)\d{1,3}(?:[., ]\d{3})+(?!\d)"  # 450.000, 450,000, 450 000
-    r"|(?<![\d.])\d{5,7}(?!\d)"  # also right after the comma of a CSV file
-    r"|(?<![\d.,])(?P<thousands>\d{2,4}) ?(?:k|nghìn|ngàn)\b",
-    re.IGNORECASE,
+# Each is looked for on its own: of "2 450 000" nobody can tell whether it is one number or two.
+WHOLE = (
+    re.compile(r"(?<![\d.])(?<!\d,)\d{1,3}(?:[.,]\d{3})+(?!\d)"),  # 450.000, 450,000
+    re.compile(r"(?<![\d.])\d{5,7}(?!\d)"),  # also right after the comma of a CSV file
+    re.compile(r"(?<![\d.,])(?=(\d{1,3}(?:[ \u00a0\u202f_]\d{3})+)(?!\d))"),  # 450 000
 )
+THOUSANDS = re.compile(r"(?<![\d.,])(\d{2,4})\s?(?:k|nghìn|ngàn)\b", re.IGNORECASE)
+MILLIONS = re.compile(r"(?<![\d.,])(\d{1,2}(?:[.,]\d{1,3})?)\s?(?:tr|triệu)\b", re.IGNORECASE)
 
 
 def _amounts(line: str, table: bool) -> set[int]:
     if table:  # its commas are no thousands separators
         line = " | ".join(next(csv.reader([line]), []))
-    return {
-        int(found["thousands"]) * 1000
-        if found["thousands"]
-        else int(re.sub(r"[., ]", "", found[0]))
-        for found in AMOUNT.finditer(line)
+    texts = [found[found.re.groups] for pattern in WHOLE for found in pattern.finditer(line)]
+    whole = {int(re.sub(r"\D", "", text)) for text in texts}
+    thousands = {int(found[1]) * 1000 for found in THOUSANDS.finditer(line)}
+    millions = {
+        round(float(found[1].replace(",", ".")) * 1_000_000) for found in MILLIONS.finditer(line)
     }
+    return whole | thousands | millions
 
 
 @dataclass(frozen=True)
@@ -561,6 +564,10 @@ def audit(folder: Path, pins: Pins, root: Path = ROOT) -> tuple[list[str], dict[
         if name not in steps and name not in pins.stays and trace.matters:
             count["unknown"] += 1
             lines.append(f"  CHƯA CÓ TRONG KẾ HOẠCH: {name}, dòng {where(name)}")
+    weak = [n for n in found if n not in steps and n not in pins.stays and not found[n].matters]
+    if weak:
+        lines.append("  chỉ có số tròn, không nêu nơi bán, thường là trùng ngẫu nhiên:")
+        lines += [f"    {name}, dòng {where(name)}" for name in weak]
     for name, kept in pins.stays.items():
         if name in steps:
             continue

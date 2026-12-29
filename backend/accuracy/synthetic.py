@@ -38,7 +38,7 @@ from accuracy.price_set import (
 )
 from accuracy.price_set import REFERENCE as BUILT
 
-DAY = "2026-12-28"
+DAY, DAY_BEFORE = "2026-12-28", "2026-12-27"
 REFERENCE_COLUMNS = [
     "ingredient_id",
     "ingredient_name",
@@ -81,6 +81,25 @@ SPREAD: Mapping[int, tuple[float, ...]] = {
     4: (-0.2, -0.1, 0.1, 0.6),
     5: (-0.2, -0.1, 0, 0.1, 0.5),
 }
+# What says nothing against a row. The original rows that count held most of these values, so a
+# program that refuses one of them must be found out here as well.
+FINE = {
+    "status": ("read", "match", "price_changed", "contradictory", "different_product"),
+    "read_method": ("direct", "ai_reader", "ai_reader_twice"),
+    "in_stock": ("yes", "no", "unknown"),
+}
+# The labels of `price_reference_v2.csv`, written down here and not taken from the program.
+STATE_OF_FORM = {
+    "live": "song",
+    "chilled": "tuoi_mat",
+    "frozen": "dong_lanh",
+    "cut": "so_che",
+    "fillet": "so_che",
+    "cooked": "che_bien_san",
+    "unspecified": "UNKNOWN",
+}
+EVIDENCE_OF_SHOPS = {0: "NONE", 1: "SINGLE", 2: "WEAK"}  # from three on: SUPPORTED
+STEAMED, KIND_NOT_KNOWN = {"SEA04", "SEA06"}, {"SEA07L", "SEA07S", "SEA10", "SEA11"}
 PACKS = {"gói nhỏ": 0.9, "gói vừa": 1, "gói to": 1.6}  # of one shop; the middle one is its price
 # Number of shops by specification, in turn. The lengths differ, so all combinations occur.
 CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 0, 3), (3, 2, 1, 4, 0)
@@ -97,7 +116,8 @@ class Truth:
     sellers: dict[str, int] = field(default_factory=dict)
     low: dict[str, int] = field(default_factory=dict)
     high: dict[str, int] = field(default_factory=dict)
-    counted: dict[str, list[str]] = field(default_factory=dict)  # the rows behind each V2 price
+    # The rows behind each V2 price.
+    counted: dict[str, list[dict[str, str]]] = field(default_factory=dict)
     observed: dict[str, int] = field(default_factory=dict)  # by the verification shops
     holdout_prices: dict[str, int] = field(default_factory=dict)  # by dish
     holdout_shares: dict[str, float] = field(default_factory=dict)
@@ -213,21 +233,28 @@ def _observations(
         good, count = _good(ingredient, spec), shops[n % len(shops)]
         if count:
             middles[ingredient] = rounded if collection == "c" else middle
-        rows_of_price = []
+        first_row, forms = len(rows), sorted(spec.forms)
         for k, off in enumerate(SPREAD[count]):
             price = middle * (1 + off)
             row = good | _sizes(spec)[k % len(_sizes(spec))]
+            form = forms[(n + k + (collection == "v")) % len(forms)]
+            row |= {"form": form, "city": f"Thành phố mẫu {k % 2}"}
+            row |= {"read_date": DAY if k % 2 else DAY_BEFORE}
+            # Three numbers that do not go up together, so that all combinations come by.
+            turns = (n + k, n // 3 + k, n // 2 + 2 * k)
+            for (column, values), turn in zip(FINE.items(), turns, strict=True):
+                row[column] = values[turn % len(values)]
             if (n + k) % 3 == 0:  # sold by half a kilogram
-                rows_of_price.append(add(str(k), price / 2, row, quantity="500", unit="g"))
+                add(str(k), price / 2, row, quantity="500", unit="g")
             elif (n + k) % 3 == 1:  # one shop, several sizes of pack: it still counts once
                 for pack, times in PACKS.items():
                     changed = {"product_name": f"Gói mẫu {n}", "comment": pack}
-                    rows_of_price.append(add(str(k), price * times, row, **changed))
+                    add(str(k), price * times, row, **changed)
             else:
-                rows_of_price.append(add(str(k), price, row, promo="yes"))
+                add(str(k), price, row, promo="yes")
         if collection == "c":
             truth.sellers[ingredient] = count
-            truth.counted[ingredient] = rows_of_price
+            truth.counted[ingredient] = rows[first_row:]
             if count:
                 truth.low[ingredient] = round(middle * (1 + min(SPREAD[count])))
                 truth.high[ingredient] = round(middle * (1 + max(SPREAD[count])))
@@ -392,6 +419,29 @@ def _write(path: Path, columns: Sequence[str], rows: Iterable[Mapping[str, str]]
         writer.writerows(rows)
 
 
+def _expected(name: str, truth: Truth) -> dict[str, object]:
+    """What `price_set build` must say of one price. Only the names of the dish and of the
+    specification are left to it: else `price_set check` would compare the program with itself."""
+    rows, shops = truth.counted[name], truth.sellers[name]
+    days = sorted(row["read_date"] for row in rows)
+    return {
+        "price_per_kg": truth.v2.get(name, ""),
+        "low": truth.low.get(name, ""),
+        "high": truth.high.get(name, ""),
+        "sellers": shops,
+        "observations": len(rows),
+        "evidence": EVIDENCE_OF_SHOPS.get(shops, "SUPPORTED"),
+        "precooked": "yes" if name in STEAMED else "no",
+        "dish_kind_known": "no" if name in KIND_NOT_KNOWN else "yes",
+        "states": "|".join(sorted({STATE_OF_FORM[row["form"]] for row in rows})),
+        "cities": "|".join(sorted({row["city"] for row in rows})),
+        "read_from": days[0] if days else "",
+        "read_to": days[-1] if days else "",
+        "seller_groups": "|".join(sorted({row["seller_group"] for row in rows})),
+        "observation_ids": "|".join(row["observation_id"] for row in rows),
+    }
+
+
 def write(root: Path) -> Truth:
     """Fills an empty folder with the layout of the repository."""
     if root.exists() and any(root.iterdir()):
@@ -414,20 +464,7 @@ def write(root: Path) -> Truth:
     _write(root / REFERENCE, REFERENCE_COLUMNS, _reference())
     for name in LEDGER_FILES:
         shutil.copy(ROOT / DATA / "ledger" / name, data / "ledger" / name)
-    # The labels come from the program, the figures do not: else `price_set check` would compare
-    # the program with itself.
-    expected = [
-        row
-        | {
-            "price_per_kg": truth.v2.get(name := row["ingredient_id"], ""),
-            "low": truth.low.get(name, ""),
-            "high": truth.high.get(name, ""),
-            "sellers": truth.sellers[name],
-            "observations": len(truth.counted[name]),
-            "observation_ids": "|".join(truth.counted[name]),
-        }
-        for row in build(load(data / "v2"))
-    ]
+    expected = [row | _expected(row["ingredient_id"], truth) for row in build(load(data / "v2"))]
     (data / "v2" / BUILT).write_text(as_csv(expected), encoding="utf-8")
     (root / MADE_UP).write_text(
         "Mọi giá, nơi bán và tỷ lệ trong thư mục này là GIẢ LẬP, do accuracy.synthetic tạo ra.\n",

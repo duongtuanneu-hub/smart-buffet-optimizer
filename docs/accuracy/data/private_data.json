@@ -71,7 +71,7 @@
     },
     "docs/sprint/data/ai_menu_development.json": {
       "why": "thực đơn mẫu cho AI, không phải giá của nơi bán nguyên liệu",
-      "lines": 5
+      "lines": 6
     },
     "docs/research/01_MARKET_RESEARCH.md": {
       "why": "giá vé buffet, không phải giá của nơi bán nguyên liệu",
@@ -94,7 +94,7 @@
       "lines": 8
     },
     "docs/planning/05_TECHNICAL_FEASIBILITY.md": {
-      "why": "tổng tính từ giá V1 và giá vé, không phải giá của một nơi bán",
+      "why": "tổng tính từ giá V1 (để nguyên theo D-85) và giá vé",
       "lines": 5
     },
     "docs/sprint/data/ai_menu_holdout.json": {
