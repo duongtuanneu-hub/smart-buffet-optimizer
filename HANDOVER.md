@@ -6,7 +6,7 @@ Cập nhật: 2026-12-29, Claude Code
 
 ## Đang giữ việc
 
-Claude Code | Issue #29: sổ giá trong `backend/`, tài liệu trong `docs/accuracy/`, `DECISIONS.md` | 2026-12-29 | không chạy QA trình duyệt
+Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 

@@ -64,6 +64,10 @@ Cập nhật: 2026-12-29
 
 **CTO review PR #28 tại `0c3cc51`: BLOCKED.** Các vòng review trên đã bỏ sót một lỗi nặng: giá đọc ở trang bị cấm vẫn vào được bản phát hành nếu dòng đó khai một nơi bán đã được duyệt (trái D-75). Đã tái hiện bằng test (FAIL trên mã cũ) và sửa: quyền chỉ có hiệu lực trên đúng trang web của nguồn. Một reviewer AI mới tìm thêm ba lỗi nặng trong bản sửa đầu `9ca9dab` (duyệt cũ sống lại, cách viết tên miền lạ, văn bản đồng ý lan sang mã khác); đã sửa ở `47d6dac` và review lại: không còn lỗi nặng.
 
+**Chính sách phát hành giá (Issue #29):** 451 test backend PASS trên máy tại `eaa84e7` (159 của sổ giá), cùng lint và kiểu dữ liệu; kết quả CI ở PR. Ba trường hợp CTO báo được viết thành test trước: FAIL cả ba trên `8a68e86`, PASS sau khi sửa. Sổ và bản giá tạo bằng mã `8a68e86` nâng cấp, tính lại, sao lưu và khôi phục được. Benchmark 10.000 và 100.000 quan sát giả lập chạy ở `5aa9d26`; sau đó chỉ sửa phần nhận dạng mã số thuế và điều kiện hiệu lực. Lần chạy FAIL khi phát triển: 111 test của sổ giá khi đổi quy tắc (đã viết lại phần chuẩn bị theo quy tắc mới, không hạ ngưỡng), rồi 2 đến 4 test ở các lượt sau.
+
+**Review độc lập của chính sách phát hành (AI, không thay việc duyệt của PO):** hai reviewer trên `b80e626` tìm hai lỗi nặng: gộp chủ hoặc đính chính sau khi phát hành vẫn để giá sai có hiệu lực, và một công ty có thể được ghi thành nhiều chủ. Đã sửa ở `5aa9d26` cùng các lỗi vừa, và sửa các chỗ sai trong audit. Review lại không còn lỗi nặng; hai lỗi vừa mới tìm được đã sửa ở `eaa84e7`.
+
 **NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên máy khác. PO báo website đã chạy trên máy Mac của PO (2026-12-28).
 
 ## Checkpoint Phase 2B
