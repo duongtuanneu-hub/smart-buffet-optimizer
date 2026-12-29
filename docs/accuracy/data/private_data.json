@@ -23,7 +23,9 @@
     "docs/research/05_DATA_STRATEGY.md": "a9478530d7a104c3b6f4ca9e45c237f6d651544b9f131f925b273f92707f583e",
     "docs/sprint/04_FOOD_DATA_RESEARCH.md": "85583b3ab0edd137d1e85752b4846ef12aa441409c82e286e2aa1fee0610f3ec",
     "docs/sprint/data/demo_scenarios.json": "c8083379dee80087f18f469b61c7146b4685b57a7fd2872c04b55526cc496176",
-    "docs/sprint/data/food_reference_dictionary.md": "9bca076ec9015c03b8f6fa04c37a4cea9697d2952df904d24c3446685e396bf5"
+    "docs/sprint/data/food_reference_dictionary.md": "9bca076ec9015c03b8f6fa04c37a4cea9697d2952df904d24c3446685e396bf5",
+    "docs/sprint/05_ALGORITHM_VALIDATION.md": "21dc7bcfc47fbf377bf219b8f3a3021f49737c60b8b71d8f06233f1fbf8b77ad",
+    "docs/sprint/07_BUSINESS_RULES_DRAFT.md": "f1fe21a556dfc60fd321d5b0e2cf6e36f6653844ddbbd50b253f78f7572a09e4"
   },
   "removed": [
     "docs/accuracy/data/price_observations.csv",
@@ -42,21 +44,66 @@
     "docs/research/05_DATA_STRATEGY.md",
     "docs/sprint/04_FOOD_DATA_RESEARCH.md",
     "docs/sprint/data/demo_scenarios.json",
-    "docs/sprint/data/food_reference_dictionary.md"
+    "docs/sprint/data/food_reference_dictionary.md",
+    "docs/sprint/05_ALGORITHM_VALIDATION.md",
+    "docs/sprint/07_BUSINESS_RULES_DRAFT.md"
   ],
   "stays": {
-    "backend/src/smart_buffet/data/demo_catalog.json": "V1, để nguyên theo D-85",
-    "prototypes/shared/data.js": "prototype đã đóng băng, để nguyên theo D-85",
-    "docs/sprint/06_API_CANDIDATES_DRAFT.md": "ví dụ API chép giá V1; các số khác là giá vé",
-    "docs/accuracy/PRICE_V2_PROTOCOL.md": "giá hàu V2, trung vị của ba nơi bán",
-    "backend/tests/test_accuracy_benchmark.py": "giá bịa trong test, trang nguồn của V1",
-    "docs/sprint/data/ai_menu_development.json": "thực đơn mẫu cho AI, không phải giá của nơi bán nguyên liệu",
-    "docs/research/01_MARKET_RESEARCH.md": "giá vé buffet, không phải giá của nơi bán nguyên liệu",
-    "docs/design-research/01_DESIGN_SKILLS_AUDIT.md": "kích thước file và token, không phải giá của nơi bán nguyên liệu",
-    "prototypes/concept-b-duong-hoa-von/art.js": "tọa độ hình vẽ, không phải giá của nơi bán nguyên liệu",
-    "frontend/e2e/flow.spec.ts": "giá bịa trong test, không phải giá của nơi bán nguyên liệu"
+    "backend/src/smart_buffet/data/demo_catalog.json": {
+      "why": "V1, để nguyên theo D-85",
+      "lines": 0
+    },
+    "prototypes/shared/data.js": {
+      "why": "prototype đã đóng băng, để nguyên theo D-85",
+      "lines": 3
+    },
+    "docs/sprint/06_API_CANDIDATES_DRAFT.md": {
+      "why": "ví dụ API chép giá V1; các số khác là giá vé",
+      "lines": 6
+    },
+    "docs/accuracy/PRICE_V2_PROTOCOL.md": {
+      "why": "giá hàu V2, trung vị của ba nơi bán",
+      "lines": 1
+    },
+    "backend/tests/test_accuracy_benchmark.py": {
+      "why": "giá bịa trong test, trang nguồn của V1",
+      "lines": 7
+    },
+    "docs/sprint/data/ai_menu_development.json": {
+      "why": "thực đơn mẫu cho AI, không phải giá của nơi bán nguyên liệu",
+      "lines": 5
+    },
+    "docs/research/01_MARKET_RESEARCH.md": {
+      "why": "giá vé buffet, không phải giá của nơi bán nguyên liệu",
+      "lines": 3
+    },
+    "docs/design-research/01_DESIGN_SKILLS_AUDIT.md": {
+      "why": "kích thước file và token, không phải giá của nơi bán nguyên liệu",
+      "lines": 5
+    },
+    "prototypes/concept-b-duong-hoa-von/art.js": {
+      "why": "tọa độ hình vẽ, không phải giá của nơi bán nguyên liệu",
+      "lines": 11
+    },
+    "frontend/e2e/flow.spec.ts": {
+      "why": "giá bịa trong test, không phải giá của nơi bán nguyên liệu",
+      "lines": 7
+    },
+    "docs/accuracy/data/buffet_facts.csv": {
+      "why": "giá vé buffet, không phải giá của nơi bán nguyên liệu",
+      "lines": 8
+    },
+    "docs/planning/05_TECHNICAL_FEASIBILITY.md": {
+      "why": "tổng tính từ giá V1 và giá vé, không phải giá của một nơi bán",
+      "lines": 5
+    },
+    "docs/sprint/data/ai_menu_holdout.json": {
+      "why": "thực đơn mẫu cho AI, không phải giá của nơi bán nguyên liệu",
+      "lines": 4
+    }
   },
   "results": {
+    "ledger_gives_v2": true,
     "digest": "d6acff033709efe335af7dfa6090271f4c31cf741bf0c3c9570aa252f7533ca5",
     "v2_is_what_the_rows_give": true,
     "rows": {

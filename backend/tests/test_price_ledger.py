@@ -15,6 +15,7 @@ import unittest
 from contextlib import closing, redirect_stderr, redirect_stdout
 from dataclasses import replace
 from pathlib import Path
+from statistics import fmean
 from unittest import mock
 
 from accuracy import price_set
@@ -24,6 +25,7 @@ from smart_buffet.application.ledger_ports import Changes, LedgerState
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import ImportBatch, PriceImporter
 from smart_buffet.application.price_releases import PriceReleases
+from smart_buffet.domain import price_ledger
 from smart_buffet.domain.errors import (
     ConflictError,
     NotFoundError,
@@ -1801,6 +1803,17 @@ class PriceSetFilesTests(LedgerCase):
                 self.subTest(forgotten.name),
                 mock.patch.object(ledger_quality, "broken_rules", without),
             ):
+                found = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+                self.assertNotEqual(right, found)
+
+    def test_other_arithmetic_gives_other_prices(self) -> None:
+        def low_edge(row: Observation, unit: str) -> float | None:
+            return row.size_low if row.size_unit == unit else None
+
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+        for name, other in (("median", fmean), ("size_in", low_edge)):
+            with self.subTest(name), mock.patch.object(price_ledger, name, other):
                 found = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
                 self.assertNotEqual(right, found)
 

@@ -5,7 +5,7 @@
     python -m accuracy.private_data benchmark   works the published figures out again from the copy
     python -m accuracy.private_data audit       where the repository still shows a price of a shop
     python -m accuracy.private_data public      writes what may stay public, to look at
-    python -m accuracy.private_data restore     puts missing files back
+    python -m accuracy.private_data restore     puts the files a folder lacks into it
 
 The copy is a folder outside every repository, ~/.smart-buffet/accuracy-data unless --folder says
 otherwise. Nothing here deletes a file, overwrites one that differs or touches the ledger in use.
@@ -30,11 +30,21 @@ from pathlib import Path
 from typing import Any
 
 from accuracy import input_data, price_set
-from accuracy.data_files import DATA, REFERENCE, ROOT, Pins, differences, read_pins, sha256
+from accuracy.data_files import (
+    DATA,
+    REFERENCE,
+    ROOT,
+    Pins,
+    differences,
+    is_linked,
+    read_pins,
+    sha256,
+)
 from accuracy.observations import PRICES_FILE, UNITS_PER_KG, number, web_host
 from smart_buffet.application.price_import import PriceImporter
+from smart_buffet.application.price_releases import PriceReleases
 from smart_buffet.domain.errors import ConflictError, SmartBuffetError
-from smart_buffet.domain.price_ledger import Observation, Role
+from smart_buffet.domain.price_ledger import Observation, ReleaseRules, Role
 from smart_buffet.infrastructure import ledger_backup
 from smart_buffet.infrastructure.ledger_files import read_manifest
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
@@ -88,16 +98,8 @@ def copy_missing(source: Path, target: Path, files: Mapping[str, str]) -> list[s
         raise ConflictError("nơi chép tới có file khác bản gốc, không ghi đè: " + "; ".join(wrong))
     written = [name for name in files if name not in there]
     for name in written:
-        path = target / name
-        _private_folder(path.parent)
-        partial = path.with_name(f"{path.name}.partial")
-        _write_new(partial, (source / name).read_bytes())
-        try:
-            if sha256(partial) != files[name]:
-                raise ConflictError(f"chép không đúng: {name}")
-            os.link(partial, path)  # unlike a rename, never replaces a file that has just come
-        finally:
-            partial.unlink()
+        _private_folder((target / name).parent)
+        _write_new(target / name, (source / name).read_bytes(), files[name])
     return written
 
 
@@ -116,11 +118,21 @@ def put_back(folder: Path, target: Path, pins: Pins) -> tuple[list[str], list[st
     return copy_missing(folder, target, missing), changed
 
 
-def _write_new(path: Path, content: bytes) -> None:
-    with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as file:
-        file.write(content)
-        file.flush()
-        os.fsync(file.fileno())
+def _write_new(path: Path, content: bytes, digest: str = "") -> None:
+    """The file is there whole or not at all, also when the computer stops halfway. What is left
+    of such an attempt has another name each time, so the next one is not held up by it."""
+    handle, name = tempfile.mkstemp(".partial", f".{path.name}.", path.parent)  # mode 0600
+    partial = Path(name)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        if digest and sha256(partial) != digest:
+            raise ConflictError(f"chép không đúng: {path.name}")
+        os.link(partial, path)  # unlike a rename, never replaces a file that has just come
+    finally:
+        partial.unlink()
 
 
 def _sums(files: Mapping[str, str]) -> str:
@@ -161,6 +173,9 @@ def verify(folder: Path, pins: Pins) -> list[Check]:
     sums = folder / SUMS
     same = sums.is_file() and sums.read_text("utf-8") == _sums(pins.files)
     checks.append(Check(f"{SUMS} đúng", () if same else (f"thiếu hoặc khác {SUMS}",)))
+    ledgers = [f"{LEDGER}/{path.name}" for path in (folder / LEDGER).glob("*.sqlite3")]
+    linked = [name for name in (SUMS, LEDGER, *ledgers) if is_linked(folder, name)]
+    checks.append(Check("Mọi thứ nằm thật trong thư mục, không phải liên kết", tuple(linked)))
     with tempfile.TemporaryDirectory() as work:
         trial = Path(work)
         problems = missing or _attempt(lambda: copy_missing(folder, trial / "files", pins.files))
@@ -244,7 +259,9 @@ ANSWERS = {
 def compare_observations(folder: Path, stored: Mapping[str, Observation]) -> tuple[list[str], int]:
     """Every cell of the CSV files against the ledger, read here without the importer. Also the
     number of rows compared. A message names the cell, never the price."""
-    specs = {row["spec_id"] for row in rows_of(folder / DATA / "ledger/specs.csv")}
+    ledger = folder / DATA / "ledger"
+    specs = {row["spec_id"]: row["ingredient_id"] for row in rows_of(ledger / "specs.csv")}
+    others = {row["code"]: row["ingredient_id"] for row in rows_of(ledger / "codes.csv")}
     wrong, names = [], []
     for name, role in RAW.items():
         for row in rows_of(folder / name):
@@ -255,6 +272,7 @@ def compare_observations(folder: Path, stored: Mapping[str, Observation]) -> tup
                 continue
             code = row["ingredient_id"]
             expected: dict[str, object] = {"role": role, "spec_id": code if code in specs else None}
+            expected |= {"ingredient_id": specs.get(code) or others.get(code), "currency": "VND"}
             expected |= {there: row[here] for here, there in TEXTS.items()}
             expected |= {there: number(row[here]) for here, there in NUMBERS.items()}
             expected |= {there: row[here] == "yes" for here, there in ANSWERS.items()}
@@ -297,7 +315,28 @@ def benchmark(folder: Path) -> dict[str, Any]:
         return {key: found[key] for key in keys if key in found}
 
     main = compared["main"]
+    with tempfile.TemporaryDirectory() as work:
+        ledger = SqlitePriceLedger.open(make_ledger(folder, Path(work)))
+        # The rules of the V2 protocol, in the terms of the ledger: a simulation, not a release.
+        rules = ReleaseRules(
+            as_of=max(row.observed_date for row in ledger.observations()),
+            assumed_owners=True,
+            assumed_findings=("not_found", "silent"),
+            with_promo=True,
+        )
+        release = PriceReleases(ledger, lambda: rules.as_of).compute(rules)
+    from_ledger = {
+        price.spec_id: tuple(
+            str(value or "") for value in (price.price_per_kg, price.low, price.high)
+        )
+        for price in release.prices
+    }
+    published = {
+        row["ingredient_id"]: (row["price_per_kg"], row["low"], row["high"])
+        for row in rows_of(folder / BUILT)
+    }
     return {
+        "ledger_gives_v2": from_ledger == published,
         "digest": hashlib.sha256(text.encode()).hexdigest(),
         "v2_is_what_the_rows_give": built == (folder / BUILT).read_text("utf-8"),
         "rows": _rounded({k: compared["rows"][k] for k in ("verification", "counted")}),
@@ -414,7 +453,23 @@ def _numbers(value: Any) -> Iterator[float]:
         yield value
 
 
-AMOUNT = re.compile(r"(?<![\d.,])(?:\d{1,3}(?:[.,]\d{3})+|\d{5,7})(?!\d)")
+AMOUNT = re.compile(
+    r"(?<![\d.])(?<!\d,)\d{1,3}(?:[., ]\d{3})+(?!\d)"  # 450.000, 450,000, 450 000
+    r"|(?<![\d.])\d{5,7}(?!\d)"  # also right after the comma of a CSV file
+    r"|(?<![\d.,])(?P<thousands>\d{2,4}) ?(?:k|nghìn|ngàn)\b",
+    re.IGNORECASE,
+)
+
+
+def _amounts(line: str, table: bool) -> set[int]:
+    if table:  # its commas are no thousands separators
+        line = " | ".join(next(csv.reader([line]), []))
+    return {
+        int(found["thousands"]) * 1000
+        if found["thousands"]
+        else int(re.sub(r"[., ]", "", found[0]))
+        for found in AMOUNT.finditer(line)
+    }
 
 
 @dataclass(frozen=True)
@@ -433,7 +488,8 @@ class Trace:
 
 
 def traces(texts: Iterable[tuple[str, str]], folder: Path, catalogue: Any) -> dict[str, Trace]:
-    """`catalogue` is that of the app: it keeps its prices for now (D-79), so they do not count."""
+    """Every file with an amount that is also an observed price. `catalogue` is that of the app: it
+    keeps its prices for now (D-79), so they do not count."""
     names, hosts = _shops(folder)
     kept = {round(value) for value in _numbers(catalogue)}
     prices, found = _prices(folder) - kept, {}
@@ -442,12 +498,11 @@ def traces(texts: Iterable[tuple[str, str]], folder: Path, catalogue: Any) -> di
         shops = sum(name in lowered for name in names | hosts)
         lines, odd = [], set[int]()
         for line, content in enumerate(text.splitlines(), 1):
-            amounts = {int(re.sub(r"[.,]", "", m)) for m in AMOUNT.findall(content)} & prices
-            if amounts:
+            if amounts := _amounts(content, path.endswith(".csv")) & prices:
                 lines.append(line)
                 odd |= {amount for amount in amounts if amount % 10_000}
-        if (one := Trace(shops, len(odd), tuple(lines))).matters:
-            found[path] = one
+        if lines:
+            found[path] = Trace(shops, len(odd), tuple(lines))
     return found
 
 
@@ -462,15 +517,25 @@ def tracked_texts(root: Path) -> Iterator[tuple[str, str]]:
 
 
 def audit(folder: Path, pins: Pins, root: Path = ROOT) -> tuple[list[str], dict[str, int]]:
-    """Lines to print, and how many files are still to be cleaned, or are known to nobody."""
+    """Lines to print, and how many files are still to be cleaned, wait for a person to read them,
+    or are known to nobody. It finds amounts, not a sentence from which one can be worked out."""
     catalogue = json.loads((root / CATALOGUE).read_text("utf-8"))
     found = traces(tracked_texts(root), folder, catalogue)
+    public = public_files(folder)
     steps = {
         **dict.fromkeys(pins.removed, "GỠ"),
         **dict.fromkeys(pins.summarised, "THAY BẰNG BẢN TỔNG HỢP"),
         **dict.fromkeys(pins.edited, "BỎ GIÁ ĐƠN LẺ"),
     }
-    lines, count = [], Counter[str](to_clean=0, unknown=0)
+    lines, count = [], Counter[str](to_clean=0, to_check=0, unknown=0)
+
+    def where(name: str) -> str:
+        return ", ".join(map(str, found[name].lines[:20])) if name in found else ""
+
+    def read_by_a_person(name: str) -> bool:
+        allowed = pins.stays[name]["lines"] if name in pins.stays else 0
+        return name not in found or len(found[name].lines) <= allowed
+
     for name, step in steps.items():
         path = root / name
         if not path.is_file():
@@ -481,18 +546,29 @@ def audit(folder: Path, pins: Pins, root: Path = ROOT) -> tuple[list[str], dict[
         elif name in pins.removed:
             count["unknown"] += 1
             lines.append(f"  CÒN MỘT BẢN KHÁC BẢN GỐC: {name}")
-        elif name in found:
-            count["to_check"] += 1
-            where = ", ".join(map(str, found[name].lines[:20]))
-            lines.append(f"  đã sửa, người xem lại dòng {where}: {name}")
-        else:
+        elif name in pins.summarised:
+            if path.read_text("utf-8") == public.get(name):
+                lines.append(f"  đã thay bằng bản tổng hợp: {name}")
+            else:
+                count["to_check"] += 1
+                lines.append(f"  KHÁC CẢ BẢN GỐC LẪN BẢN CỦA LỆNH public: {name}")
+        elif read_by_a_person(name):
             lines.append(f"  đã sửa: {name}")
+        else:
+            count["to_check"] += 1
+            lines.append(f"  ĐÃ SỬA NHƯNG CÒN SỐ TRÙNG GIÁ, dòng {where(name)}: {name}")
     for name, trace in found.items():
-        if name not in steps and name not in pins.stays:
+        if name not in steps and name not in pins.stays and trace.matters:
             count["unknown"] += 1
-            where = ", ".join(map(str, trace.lines[:20]))
-            lines.append(f"  CHƯA CÓ TRONG KẾ HOẠCH: {name}, dòng {where}")
-    lines += [f"  giữ: {name} ({why})" for name, why in pins.stays.items()]
+            lines.append(f"  CHƯA CÓ TRONG KẾ HOẠCH: {name}, dòng {where(name)}")
+    for name, kept in pins.stays.items():
+        if name in steps:
+            continue
+        if read_by_a_person(name):
+            lines.append(f"  giữ: {name} ({kept['why']})")
+        else:
+            count["to_check"] += 1
+            lines.append(f"  NHIỀU DÒNG TRÙNG GIÁ HƠN LÚC ĐÃ XEM, dòng {where(name)}: {name}")
     return lines, dict(count)
 
 
@@ -520,7 +596,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         ("benchmark", "tính lại các số đã công bố từ bản đã chép"),
         ("audit", "repo còn để lộ giá của nơi bán ở đâu"),
         ("public", "viết bản được phép công khai ra một thư mục để xem"),
-        ("restore", "chép lại những file repo đang thiếu"),
+        ("restore", "chép lại những file một thư mục đang thiếu"),
     ):
         command = commands.add_parser(name, help=text, description=text)
         command.add_argument(
@@ -529,7 +605,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if name == "public":
             command.add_argument("--to", type=Path, required=True, help="thư mục mới, ngoài repo")
         if name == "restore":
-            command.add_argument("--to", type=Path, default=ROOT, help="mặc định là repo này")
+            # No default: into the repository they would be one `git add` away from being public.
+            command.add_argument("--to", type=Path, required=True, help="thư mục nhận file")
     options = parser.parse_args(arguments)
     folder, pins = options.folder.expanduser(), read_pins()
     try:
@@ -546,8 +623,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             lines, count = audit(folder, pins)
             print("\n".join(lines))
             print(f"\nCòn phải gỡ hoặc sửa: {count['to_clean']}.")
-            print(f"Chưa có kế hoạch: {count['unknown']}.")
-            return 1 if count["unknown"] else 0
+            print(f"Cần người xem lại: {count['to_check']}. Chưa có kế hoạch: {count['unknown']}.")
+            return 1 if count["to_check"] or count["unknown"] else 0
         if options.command == "public":
             ledger_backup.refuse_repository(options.to / "x")
             for name, text in public_files(folder).items():

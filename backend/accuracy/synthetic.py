@@ -4,9 +4,10 @@ Tests and CI read these, so that no price of a real shop has to be in the reposi
 shops, prices and weights are invented, by simple arithmetic and without looking at the real ones.
 They prove that the sums are right and say nothing about how accurate the product is.
 
-Every price that has to count lies symmetrically around a middle chosen beforehand. Beside them
-stand rows that break exactly one rule each, five times too dear: whoever forgets a rule gets
-another price than `Truth` says.
+Every price that has to count lies around a middle chosen beforehand, further above it than below,
+so that an average gives another answer. Some sizes lie exactly on the edge of what is allowed.
+Beside them stand rows that break exactly one rule each, five times too dear: whoever forgets a
+rule gets another price than `Truth` says.
 """
 
 from __future__ import annotations
@@ -76,10 +77,11 @@ SPREAD: Mapping[int, tuple[float, ...]] = {
     0: (),
     1: (0,),
     2: (-0.1, 0.1),
-    3: (-0.1, 0, 0.1),
-    4: (-0.2, -0.1, 0.1, 0.2),
-    5: (-0.2, -0.1, 0, 0.1, 0.2),
+    3: (-0.1, 0, 0.3),
+    4: (-0.2, -0.1, 0.1, 0.6),
+    5: (-0.2, -0.1, 0, 0.1, 0.5),
 }
+PACKS = {"gói nhỏ": 0.9, "gói vừa": 1, "gói to": 1.6}  # of one shop; the middle one is its price
 # Number of shops by specification, in turn. The lengths differ, so all combinations occur.
 CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 0, 3), (3, 2, 1, 4, 0)
 TOO_DEAR = 5
@@ -93,6 +95,9 @@ class Truth:
 
     v2: dict[str, int] = field(default_factory=dict)
     sellers: dict[str, int] = field(default_factory=dict)
+    low: dict[str, int] = field(default_factory=dict)
+    high: dict[str, int] = field(default_factory=dict)
+    counted: dict[str, list[str]] = field(default_factory=dict)  # the rows behind each V2 price
     observed: dict[str, int] = field(default_factory=dict)  # by the verification shops
     holdout_prices: dict[str, int] = field(default_factory=dict)  # by dish
     holdout_shares: dict[str, float] = field(default_factory=dict)
@@ -138,6 +143,17 @@ def _good(ingredient: str, spec: Spec) -> dict[str, str]:
     }
 
 
+def _sizes(spec: Spec) -> list[dict[str, str]]:
+    """Sizes that are allowed: the middle on the upper edge, on the lower one, and in between."""
+    if spec.low is None or spec.high is None:
+        return [{}]
+    step = spec.low / 4
+    return [
+        {"size_low": f"{edge - step:g}", "size_high": f"{edge + step:g}"}
+        for edge in (spec.high, spec.low)
+    ] + [{}]
+
+
 def _wrong(spec: Spec) -> list[dict[str, str]]:
     """Changes that each break one rule and nothing else."""
     found = [
@@ -155,6 +171,11 @@ def _wrong(spec: Spec) -> list[dict[str, str]]:
     if spec.low is not None and spec.high is not None:
         found.append({"size_low": "", "size_high": "", "size_unit": ""})
         found.append({"size_low": f"{spec.high * 2:g}", "size_high": f"{spec.high * 3:g}"})
+        # Partly inside, the middle just outside.
+        step = spec.low / 4
+        for edge, off in ((spec.high, 0.02), (spec.low, -0.02)):
+            middle = edge * (1 + off)
+            found.append({"size_low": f"{middle - step:g}", "size_high": f"{middle + step:g}"})
         # The same in the other unit: only a program that converts it sees that it is too small.
         other = "g_each" if spec.unit == "con_per_kg" else "con_per_kg"
         found.append(
@@ -187,21 +208,29 @@ def _observations(
         return name
 
     for n, (ingredient, spec) in enumerate(SPECS.items()):
-        middle = (100_000 + 40_000 * n) * factors[n % len(factors)] // 100
+        thousands = (100_000 + 40_000 * n) * factors[n % len(factors)] // 100
+        middle, rounded = (thousands + 380, thousands) if n % 2 else (thousands - 380, thousands)
         good, count = _good(ingredient, spec), shops[n % len(shops)]
         if count:
-            middles[ingredient] = middle
-        if collection == "c":
-            truth.sellers[ingredient] = count
+            middles[ingredient] = rounded if collection == "c" else middle
+        rows_of_price = []
         for k, off in enumerate(SPREAD[count]):
             price = middle * (1 + off)
+            row = good | _sizes(spec)[k % len(_sizes(spec))]
             if (n + k) % 3 == 0:  # sold by half a kilogram
-                add(str(k), price / 2, good, quantity="500", unit="g")
-            elif (n + k) % 3 == 1:  # one shop, two sizes of pack: it still counts once
-                add(str(k), price * 0.9, good, product_name=f"Gói mẫu {n}")
-                add(str(k), price * 1.1, good, product_name=f"Gói mẫu {n}", comment="gói khác")
+                rows_of_price.append(add(str(k), price / 2, row, quantity="500", unit="g"))
+            elif (n + k) % 3 == 1:  # one shop, several sizes of pack: it still counts once
+                for pack, times in PACKS.items():
+                    changed = {"product_name": f"Gói mẫu {n}", "comment": pack}
+                    rows_of_price.append(add(str(k), price * times, row, **changed))
             else:
-                add(str(k), price, good, promo="yes")
+                rows_of_price.append(add(str(k), price, row, promo="yes"))
+        if collection == "c":
+            truth.sellers[ingredient] = count
+            truth.counted[ingredient] = rows_of_price
+            if count:
+                truth.low[ingredient] = round(middle * (1 + min(SPREAD[count])))
+                truth.high[ingredient] = round(middle * (1 + max(SPREAD[count])))
         for wrong in _wrong(spec):
             add(ONLY_WRONG, middle * TOO_DEAR, {**good, **wrong})
     first, dear = _good("SEA01", SPECS["SEA01"]), 9_000_000
@@ -306,8 +335,8 @@ def _holdout(truth: Truth) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
             truth.holdout_prices[dish + (" (hấp sẵn)" if precooked else "")] = middle
         for k, off in enumerate(SPREAD[count]):
             shop = _shop("h", (n + k) % 5)
-            price(dish, code, form, shop, middle * (1 + off) * 0.9)
-            price(dish, code, form, shop, middle * (1 + off) * 1.1)
+            for times in PACKS.values():
+                price(dish, code, form, shop, middle * (1 + off) * times)
         bad = _shop("h", ONLY_WRONG)
         source = dishes[dish].precooked_price if precooked else dishes[dish].price
         used = source.source_url if source and source.source_url else f"https://{_host('bang')}/x"
@@ -385,7 +414,21 @@ def write(root: Path) -> Truth:
     _write(root / REFERENCE, REFERENCE_COLUMNS, _reference())
     for name in LEDGER_FILES:
         shutil.copy(ROOT / DATA / "ledger" / name, data / "ledger" / name)
-    (data / "v2" / BUILT).write_text(as_csv(build(load(data / "v2"))), encoding="utf-8")
+    # The labels come from the program, the figures do not: else `price_set check` would compare
+    # the program with itself.
+    expected = [
+        row
+        | {
+            "price_per_kg": truth.v2.get(name := row["ingredient_id"], ""),
+            "low": truth.low.get(name, ""),
+            "high": truth.high.get(name, ""),
+            "sellers": truth.sellers[name],
+            "observations": len(truth.counted[name]),
+            "observation_ids": "|".join(truth.counted[name]),
+        }
+        for row in build(load(data / "v2"))
+    ]
+    (data / "v2" / BUILT).write_text(as_csv(expected), encoding="utf-8")
     (root / MADE_UP).write_text(
         "Mọi giá, nơi bán và tỷ lệ trong thư mục này là GIẢ LẬP, do accuracy.synthetic tạo ra.\n",
         encoding="utf-8",

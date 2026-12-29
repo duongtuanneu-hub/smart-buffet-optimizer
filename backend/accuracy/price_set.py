@@ -690,6 +690,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             result = compare(options.folder)
             print(describe(result))
             if options.json:
+                result = {"origin": origin(options.folder), **result}
                 text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True)
                 options.json.write_text(text + "\n", encoding="utf-8")
             return 0

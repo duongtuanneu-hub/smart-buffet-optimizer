@@ -28,7 +28,8 @@ class Pins:
     """What the original files were, so that a copy can be checked once they are gone from here.
 
     `inputs` are read by the benchmark; `documents` only quote prices. Both map a path to a hash.
-    The next three say what happens to them; `stays` names other files with a price, and why.
+    The next three say what happens to them. `stays` names files a person has read and left as they
+    are: why, and on how many lines an amount equals an observed price. More lines are reported.
     """
 
     inputs: Mapping[str, str]
@@ -36,7 +37,7 @@ class Pins:
     removed: Sequence[str]
     summarised: Sequence[str]
     edited: Sequence[str]
-    stays: Mapping[str, str]
+    stays: Mapping[str, Mapping[str, Any]]
     observations: int
     results: Mapping[str, Any]
 
@@ -54,12 +55,21 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
+def is_linked(root: Path, name: str) -> bool:
+    """Whether the file or a folder on the way to it from `root` is a symbolic link."""
+    parts = Path(name).parts
+    return any((root / Path(*parts[:n])).is_symlink() for n in range(1, len(parts) + 1))
+
+
 def differences(root: Path, expected: Mapping[str, str]) -> list[str]:
-    """One line for each file that is not there or is not the original."""
+    """One line for each file that is not there or is not the original. A link is neither: what it
+    leads to can disappear without the folder changing."""
     found = []
     for name, digest in expected.items():
         path = root / name
-        if not path.is_file():
+        if is_linked(root, name):
+            found.append(f"chỉ là liên kết: {name}")
+        elif not path.is_file():
             found.append(f"thiếu {name}")
         elif sha256(path) != digest:
             found.append(f"khác bản gốc: {name}")
@@ -68,10 +78,11 @@ def differences(root: Path, expected: Mapping[str, str]) -> list[str]:
 
 def origin(folder: Path) -> str:
     """The first line of every report: figures from made-up prices must never pass for accuracy."""
-    if folder.resolve() not in (DATA_ROOT / DATA, DATA_ROOT / DATA / "v2"):
-        return "DỮ LIỆU: thư mục do người chạy chọn, không đối chiếu với bản gốc."
-    if (DATA_ROOT / MADE_UP).is_file():
+    folder = folder.resolve()
+    if any((above / MADE_UP).is_file() for above in (folder, *folder.parents)):
         return "DỮ LIỆU GIẢ LẬP: chỉ chứng minh cách tính đúng, KHÔNG phải accuracy."
+    if folder not in (DATA_ROOT / DATA, DATA_ROOT / DATA / "v2"):
+        return "DỮ LIỆU: thư mục do người chạy chọn, không đối chiếu với bản gốc."
     wrong = differences(DATA_ROOT, read_pins().inputs)
     if not wrong:
         return "DỮ LIỆU GỐC: khớp SHA-256 của mọi file đầu vào."

@@ -131,10 +131,15 @@ def demo_dishes() -> tuple[Dish, ...]:
 
 def _judgeable(table: Table, reference: Path) -> Table:
     """Without the research table nobody can tell which sites the catalogue itself came from, and
-    rows from those would count as independent. No figure is better than that one."""
+    rows from those would count as independent. No figure is better than that one. The public
+    summary of the table (D-84) names no sites, so it does not do either."""
     if reference.is_file():
-        return table
-    problem = Problem(reference.name, 0, "chưa có file, nên không biết nguồn nào độc lập")
+        with reference.open(encoding="utf-8", newline="") as file:
+            if "source_url" in next(csv.reader(file), []):
+                return table
+    problem = Problem(
+        reference.name, 0, "chưa có file hoặc không ghi trang nguồn, nên không biết nguồn độc lập"
+    )
     return Table(False, (), 0, (*table.problems, problem))
 
 

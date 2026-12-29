@@ -10,17 +10,18 @@ Chạy trong `backend/`, trên máy PO. Bản sao nằm ở `~/.smart-buffet/acc
 
 ```bash
 export PYTHONPATH=src
-.venv/bin/python -m accuracy.private_data backup      # chép 21 file, lập sổ riêng, sao lưu sổ, rồi tự kiểm tra
+.venv/bin/python -m accuracy.private_data backup      # chép 23 file, lập sổ riêng, sao lưu sổ, rồi tự kiểm tra
 .venv/bin/python -m accuracy.private_data verify      # kiểm tra lại bất cứ lúc nào, không đổi gì
 .venv/bin/python -m accuracy.private_data benchmark   # tính lại các số đã công bố từ bản sao
 .venv/bin/python -m accuracy.private_data audit       # repo còn để lộ giá của nơi bán ở file nào, dòng nào
 .venv/bin/python -m accuracy.private_data public --to ~/xem-truoc   # bản sẽ công khai, viết ra ngoài để xem
-.venv/bin/python -m accuracy.private_data restore     # chép lại file repo đang thiếu
+.venv/bin/python -m accuracy.private_data restore --to ~/thu-muc   # chép vào thư mục đó những file nó đang thiếu
 ```
 
 - **Không lệnh nào xóa hay ghi đè file.** File ở đích khác bản gốc thì lệnh dừng và báo tên. Sổ giá đang dùng (`price-ledger`) không bị đụng tới: `backup` lập một sổ riêng, tạm.
-- `backup` và `verify` kiểm tra SHA-256 từng file, khôi phục thử vào thư mục tạm, rồi so **từng ô** của 294 quan sát trong CSV với sổ đã khôi phục. Kiểm được cả khi không có chương trình này: `cd ~/.smart-buffet/accuracy-data && shasum -a 256 -c SHA256SUMS`.
-- Mã SHA-256, số quan sát và kết quả benchmark phải ra được ghim ở [data/private_data.json](data/private_data.json). Sửa một file có tên trong đó thì phải ghim lại.
+- `backup` và `verify` kiểm tra SHA-256 từng file, khôi phục thử vào thư mục tạm, rồi so **từng ô** của 294 quan sát trong CSV với sổ đã khôi phục. 128 dòng của `price_observations.csv` không có trong sổ nên chỉ được bảo vệ bằng SHA-256. Kiểm được cả khi không có chương trình này: `cd ~/.smart-buffet/accuracy-data && shasum -a 256 -c SHA256SUMS`.
+- Mã SHA-256, số quan sát và kết quả benchmark phải ra được ghim ở [data/private_data.json](data/private_data.json). **Trước khi gỡ**, sửa một file có mã ở đó thì phải ghim lại. **Từ lúc gỡ trở đi** không đổi các mã này: chúng là mã của bản gốc trên máy PO.
+- Lệnh dừng giữa chừng thì chạy lại được. Nếu `verify` báo hỏng `SHA256SUMS` hoặc bản sao lưu sổ, đổi tên phần hỏng rồi chạy lại `backup` (khi repo còn bản gốc), hoặc chép từ bản sao khác.
 
 **Sau khi gỡ**, chạy benchmark accuracy trên dữ liệu gốc bằng cách chỉ ra thư mục:
 
@@ -32,7 +33,7 @@ Dòng đầu của mỗi báo cáo ghi dữ liệu là GỐC, GIẢ LẬP hay KH
 
 ## Từng file
 
-Dò lại toàn repo theo tên nơi bán và theo từng con số: 13 file phải xử lý, không còn file nào ngoài danh sách.
+Dò lại toàn repo theo tên nơi bán và theo từng con số, rồi hai AI đọc lại: 15 file phải xử lý.
 
 | File | Xử lý ở bước gỡ |
 | :--- | :--- |
@@ -41,16 +42,20 @@ Dò lại toàn repo theo tên nơi bán và theo từng con số: 13 file phả
 | `docs/accuracy/data/v2/price_reference_v2.csv` | Thay bằng bản của lệnh `public` |
 | `docs/sprint/data/food_reference.csv` | Thay bằng bản của lệnh `public`: trung vị và số nơi bán |
 | `docs/accuracy/data/portion_evidence.csv` | Thay bằng bản của lệnh `public`: bỏ dòng đọc từ trang của nơi bán |
-| [DATA_AUDIT.md](DATA_AUDIT.md), [PRICE_V2_REPORT.md](PRICE_V2_REPORT.md), [ACCURACY_REPORT.md](ACCURACY_REPORT.md) | Bỏ giá đơn lẻ, và bỏ cột "V1 lệch bao nhiêu %" ở món chỉ có 1 hoặc 2 nơi bán |
+| [DATA_AUDIT.md](DATA_AUDIT.md), [PRICE_V2_REPORT.md](PRICE_V2_REPORT.md), [ACCURACY_REPORT.md](ACCURACY_REPORT.md) | Bỏ giá đơn lẻ, và bỏ mọi số theo từng món của tập kiểm chứng: "V1 lệch", "V2 lệch", "phần trong tổng sai số". Giữ số chung (MAE, WAPE, bias) |
+| `docs/sprint/05_ALGORITHM_VALIDATION.md` (dòng 122 đến 131), `docs/sprint/07_BUSINESS_RULES_DRAFT.md` (dòng 149) | Bỏ giá của riêng một cửa hàng và các tổng cho phép tính ngược ra chúng |
 | `docs/research/05_DATA_STRATEGY.md`, `docs/sprint/04_FOOD_DATA_RESEARCH.md`, `docs/sprint/data/demo_scenarios.json`, `docs/sprint/data/food_reference_dictionary.md` | Thay giá đơn lẻ bằng ghi chú "đã gỡ theo D-84" |
 
-File được giữ và lý do: mục `stays` của [data/private_data.json](data/private_data.json).
+File được giữ, lý do và số dòng trùng giá lúc đã đọc: mục `stays` của [data/private_data.json](data/private_data.json). `audit` báo khi số dòng tăng.
 
 **Audit lần này thấy thêm so với bản kế hoạch đầu:**
 
 - 12 trên 25 quy cách của V2 chỉ có 1 hoặc 2 nơi bán (8 và 4); theo D-85 chúng mất giá trong bản công khai. 4 quy cách khác vốn đã trống.
 - 6 quy cách có đúng 3 nơi bán: thấp nhất, trung vị và cao nhất chính là cả ba giá gốc. Vì vậy bản công khai bỏ khoảng giá của **mọi** quy cách, chỉ giữ trung vị và số nơi bán.
-- Phần trăm lệch của V1 ở món có 1 hoặc 2 nơi bán cũng để lộ giá: V1 công khai nên tính ngược ra được.
+- Phần trăm lệch và phần đóng góp vào tổng sai số của từng món cũng để lộ giá: V1 công khai nên tính ngược ra được.
+- Hai tài liệu cũ (`docs/sprint/05`, `07`) chứa giá của riêng một cửa hàng mà không ghi tên, nên tìm theo tên không thấy.
+
+**Cần PO quyết trước bước gỡ:** với số nơi bán lẻ, trung vị chính là giá của **một** nơi bán, dù không ai biết nơi nào. Trong các giá sẽ công khai có 7 trên 9 giá V2 (đã làm tròn 1.000đ) và 5 trên 7 giá ở `food_reference` (chưa làm tròn) như vậy. D-85 cho phép, vì chúng dựa trên 3 nơi bán trở lên. Đề xuất: vẫn giữ, nhưng làm tròn 1.000đ ở cả hai bảng. Muốn kín hơn thì không công khai giá nào từ dữ liệu này.
 
 ## Các bước
 
@@ -60,7 +65,7 @@ File được giữ và lý do: mục `stays` của [data/private_data.json](dat
 | 2 | **PO** | Chạy `backup`, rồi `benchmark` | Cả hai kết luận PASS |
 | 3 | **PO** | Chép cả thư mục sang ổ khác, chạy `verify --folder <ổ khác>` | PASS |
 | 4 | **CTO, PO** | Nghiệm thu checklist, cho phép gỡ | Có chỉ dẫn rõ ràng |
-| 5 | AI | PR gỡ dữ liệu: xử lý 13 file ở trên, xóa các bước CI có ghi chú D-84, sửa README và hướng dẫn trỏ tới file đã gỡ | `audit` báo còn 0 file, test và CI đạt |
+| 5 | AI | PR gỡ dữ liệu: xử lý 15 file ở trên, xóa các bước CI chỉ dùng dữ liệu gốc (có ghi chú trong `backend.yml`), sửa README và hướng dẫn trỏ tới file đã gỡ | `audit` báo cả ba số bằng 0, test và CI đạt |
 | 6 | AI, **PO** | Review độc lập, PO merge bằng merge commit | |
 
 Không làm bước 5 khi bước 2 hoặc 3 chưa đạt.
@@ -69,7 +74,7 @@ Không làm bước 5 khi bước 2 hoặc 3 chưa đạt.
 
 Trước khi gỡ:
 
-- [ ] `backup` trên máy PO: PASS, 21 file, 294/294 quan sát.
+- [ ] `backup` trên máy PO: PASS, 23 file, 294/294 quan sát.
 - [ ] `benchmark` trên máy PO: PASS, mọi kết quả trùng số đã công bố.
 - [ ] Bản chép ở ổ khác: `verify` PASS.
 - [ ] CI đạt, gồm job chạy **không có** file giá gốc.
@@ -77,7 +82,7 @@ Trước khi gỡ:
 
 Sau khi gỡ, trước khi merge:
 
-- [ ] `audit` báo còn phải xử lý 0 file, ngoài kế hoạch 0 file.
+- [ ] `audit` báo 0 ở cả ba mục: còn phải gỡ, cần người xem lại, chưa có kế hoạch. File đã sửa mà còn số trùng ngẫu nhiên thì người review đọc, rồi ghi vào `stays` kèm lý do.
 - [ ] Người review đọc lại các tài liệu đã sửa: không tính ngược ra được giá của một nơi bán.
 - [ ] `verify` và `benchmark` với thư mục ở máy PO vẫn PASS.
 - [ ] `demo_catalog.json` và `prototypes/` không đổi.
@@ -89,14 +94,14 @@ Sau khi gỡ, trước khi merge:
 | PR gỡ chưa merge | Đóng PR; `main` chưa đổi gì |
 | Đã merge, cần đưa dữ liệu trở lại | `git revert -m 1 <merge commit>` trên nhánh mới, rồi PR. Có lại cả file, tài liệu và CI. Việc này công khai dữ liệu lần nữa nên **PO quyết** |
 | Chỉ cần file trên máy để làm việc | Không đưa lại vào repo: dùng `SMART_BUFFET_ACCURACY_DATA` |
-| Mất file ở một bản sao | `restore --folder <bản còn tốt> --to <thư mục mới>`, rồi `verify` |
+| Mất file ở một bản sao | Chép **cả thư mục** từ bản còn tốt, rồi `verify --folder <bản mới>`. `restore` chỉ chép 23 file gốc, không chép `SHA256SUMS` và bản sao lưu sổ |
 | Mất mọi bản sao | Lấy từ lịch sử Git, vì lịch sử không bị viết lại (D-72); so với mã ở `private_data.json` |
 
-`restore` vào repo chỉ chép file đang thiếu. File đã thay bằng bản tổng hợp thì nó giữ nguyên và báo tên: muốn có lại phải dùng `git revert`.
+Không `restore` vào repo sau khi gỡ: file thô sẽ nằm trong thư mục làm việc, chỉ cách bản công khai một lệnh `git add`.
 
 ## CI và dữ liệu giả lập
 
-`accuracy.synthetic` tạo dữ liệu lúc chạy test, không lưu trong repo. Nơi bán có tên miền `example.vn`, và đáp án biết trước. Mỗi dòng sai phạm đúng một quy tắc và có giá gấp nhiều lần, nên chương trình bỏ sót quy tắc nào thì giá đổi và test hỏng. Kết quả trên dữ liệu này chỉ chứng minh cách tính đúng, **không phải accuracy**.
+`accuracy.synthetic` tạo dữ liệu lúc chạy test, không lưu trong repo. Nơi bán có tên miền `example.vn`. Đáp án tính bằng số học riêng, không lấy từ chương trình đang được thử. Giá lệch về một phía để trung bình khác trung vị, và có cỡ nằm đúng mép cho phép. Mỗi dòng sai phạm đúng một quy tắc và có giá gấp nhiều lần, nên chương trình bỏ sót quy tắc nào thì giá đổi và test hỏng. Kết quả trên dữ liệu này chỉ chứng minh cách tính đúng, **không phải accuracy**.
 
 Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, và job `synthetic` sau khi đã xóa file giá gốc khỏi bản checkout của nó.
 
@@ -106,6 +111,6 @@ Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, 
 - **Người ngoài không kiểm lại được số accuracy.** Đây là cái giá của phương án B; README phải nói rõ ở bước 5.
 - **Lịch sử Git và các bản đã bị sao chép** vẫn còn dữ liệu. Gỡ khỏi bản hiện hành không thu hồi được chúng.
 - **V1 trong app và prototype vẫn chứa giá gốc của vài nơi bán**, giữ theo D-85 tới khi có quyết định khác.
-- `audit` tìm theo tên và theo số. Nó không hiểu một câu văn gợi ra giá, nên vẫn cần người đọc.
+- `audit` tìm theo tên và theo số. Nó không hiểu một câu văn hay một tổng gợi ra giá, và bỏ qua file chỉ có số tròn mà không nêu tên nơi bán. Vẫn cần người đọc.
 
 Khi một nguồn đồng ý cho công khai, thêm lại dòng của nguồn đó, kèm căn cứ.

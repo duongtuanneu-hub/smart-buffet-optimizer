@@ -6,7 +6,7 @@ Cập nhật: 2026-12-29, Claude Code
 
 ## Đang giữ việc
 
-Claude Code | Issue #31: `backend/accuracy`, `backend/tests`, CI, tài liệu accuracy | 2026-12-29 | không chạy QA
+Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
