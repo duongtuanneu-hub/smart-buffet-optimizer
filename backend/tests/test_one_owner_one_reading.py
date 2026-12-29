@@ -217,17 +217,41 @@ class OneCompanyTests(PolicyCase):
         self.own("shop-c", "o3")
         self.assertEqual((None, 2), (self.price(STRICT), self.groups()))
 
-    def test_a_record_that_was_restored_counts_again(self) -> None:
+    def test_a_mistaken_join_is_undone_by_naming_the_owners(self) -> None:
+        for back in (("aa", "bb"), ("a2", "b2")):
+            with self.subTest(back):
+                self.setUp()
+                self.add(*(seen(s, s) for s in SHOPS))
+                for shop, group in zip(SHOPS, ("aa", "bb", "cc"), strict=True):
+                    self.own(shop, group, f"Company {group[0]}")
+                self.approve(*SHOPS)
+                self.releases.join_owner(SHOPS[:2], "m", "", "giấy phép", "PO")
+                self.assertEqual(2, self.groups())
+                self.own("shop-a", back[0], "Company a")
+                self.own("shop-b", back[1], "Company b")
+                self.assertEqual(3, self.groups())
+
+    def test_a_wrong_code_is_undone_though_another_shop_left_before(self) -> None:
+        self.add(seen("a"), shops=(*SHOPS, "shop-d"))
+        both = ["shop-a", "shop-d"]
+        self.releases.join_owner(both, "w", "Company X", CODE, "PO", basis=OwnerBasis.TAX_CODE)
+        self.own("shop-d", "dd", "Company D")
+        self.own("shop-a", "r", "Company X", "MST 0312345602")
+        self.own("shop-b", "yy", "Company Y", CODE)  # whose code it really is
+        self.assertEqual([], self.ledger.state().same_owner)
+
+    def test_a_record_written_again_is_not_used_any_more(self) -> None:
         self.three_shops_of_one_company()
-        for group, name, code in (
-            ("w", "Company X", CODE),
-            ("r", "Company X", "MST 0312345602"),
-            ("w", "", "giấy phép"),
-            ("dd", "Company D", "giấy phép"),
-        ):
-            with mock.patch.object(price_releases, "_same_owner", return_value=[]):
-                self.own("shop-d", group, name, code)
-        self.assertNotIn("w", self.ledger.state().outdated_owners)
+        with mock.patch.object(price_releases, "_same_owner", return_value=[]):
+            self.own("shop-d", "w", "Company X", CODE)
+            self.own("shop-d", "r", "Company X", "MST 0312345602")
+            with self.assertRaisesRegex(ConflictError, "ghi lại"):
+                self.own("shop-d", "w")
+            self.own("shop-d", "dd", "Company D")
+        state = self.ledger.state()
+        self.assertIn("w", state.outdated_owners)
+        past = replace(state, owners={**state.owners, "shop-d": ("w", "r", "w", "dd")})
+        self.assertNotIn("w", past.outdated_owners)  # said again, past the program
 
     def test_numbers_as_people_write_them(self) -> None:
         self.add(seen("a"))
@@ -248,6 +272,8 @@ class OneCompanyTests(PolicyCase):
         ):
             with self.subTest(number), self.assertRaisesRegex(ValidationError, "cá nhân"):
                 self.own("shop-a", "o", "", f"CCCD {number}")
+        for text in ("năm 2024, 2025, 2026", "300,000; 350,000"):
+            self.own("shop-a", text, "", text)
         for text in ("MST 0123 456 787 29/12/2026", "0123\u200b456787", "ngày 29.12, 0123.456.787"):
             with self.subTest(text):
                 self.assertEqual({"0123456787"}, set(tax_codes(text)))

@@ -372,6 +372,8 @@ class PriceReleases:
                 raise ConflictError("mã này là nhóm tạm của một nơi bán, hãy chọn mã khác")
             if existing and not existing.verified:
                 raise ConflictError("chủ này được ghi khi chưa cần căn cứ, hãy tạo mã mới")
+            if group_id in state.outdated_owners:
+                raise ConflictError("chủ này đã được ghi lại đúng hơn dưới mã khác, hãy dùng mã đó")
             roles = {state.owner_of(s).role for s in wanted}
             group = existing or OwnerGroup(
                 group_id,
@@ -749,9 +751,9 @@ def _published(state: LedgerState) -> list[str]:
 
 
 _BETWEEN = r"[\s._/()·•\-‐-―−]"
-_WIDE = r"[\s._/()·•\-‐-―−,:;]+"  # also what stands between two different numbers
+_WIDE = r"[\s._/()·•\-‐-―−,:]+"  # also what stands between two different numbers
 _PERSON = re.compile(
-    rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_WIDE}\d{{3}}){{3}}|\d{{4}}(?:{_WIDE}\d{{4}}){{2}})(?!\d)"
+    rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_WIDE}\d{{3}}){{3}}|\d{{4}}(?:{_BETWEEN}+\d{{4}}){{2}})(?!\d)"
     # However it is divided, when no other number stands beside it.
     rf"|(?<![\d+])(?<!\d{_BETWEEN})\d(?:{_BETWEEN}*\d){{11}}(?!{_BETWEEN}*\d)"
 )

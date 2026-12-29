@@ -74,8 +74,8 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 - **Khi ghi:** lệnh `owner` thử đúng quy tắc đọc ở dưới trên sổ như thể đã ghi, và từ chối nếu công ty đó sẽ có hai mã đang dùng.
 - **Khi đọc:** mỗi lần lập, duyệt, phát hành, khóa hay hỏi bản có hiệu lực, sổ gộp lại từ dữ liệu đang có. Nhờ vậy sổ đã ghi sai từ trước, bản khôi phục, hay dòng ghi không qua chương trình cũng không làm một công ty thành hai chủ; bản đã phát hành dựa trên đó hết hiệu lực. Khi xét rò rỉ giữa hai tập, các mã từng dùng cũng được so.
 
-- **Tách chủ:** nơi bán rời một chủ đã xác minh sang một mã không ghi tên pháp nhân hay mã số thuế thì vẫn được tính là chủ cũ, dù kéo theo nơi bán khác. Nếu không, tách một chủ làm ba là đủ số chủ. Lệnh `owner` từ chối ngay khi thấy trường hợp rõ ràng.
-- **Lỡ ghi sai tên hay mã số thuế:** ghi lại nơi bán vào mã mới có **cả tên và mã số thuế đúng**, và có ít nhất một thứ trùng với bản cũ. Khi mọi nơi bán từng mang bản cũ đều đã được ghi lại như vậy, bản cũ thôi nối các chủ với nhau. Bản ghi mới nói ít hơn thì không sửa được gì.
+- **Tách chủ:** nơi bán rời một chủ đã xác minh sang một mã không ghi tên pháp nhân hay mã số thuế thì vẫn được tính là chủ cũ, dù kéo theo nơi bán khác. Nếu không, tách một chủ làm ba là đủ số chủ. Lệnh `owner` từ chối ngay khi thấy trường hợp rõ ràng. Gộp nhầm thì ghi mỗi nơi bán vào mã có tên chủ thật của nó.
+- **Lỡ ghi sai tên hay mã số thuế:** ghi lại nơi bán vào mã mới có **cả tên và mã số thuế đúng**, và có ít nhất một thứ trùng với bản cũ. Khi đó, và khi không còn nơi bán nào mang bản cũ, bản cũ thôi nối các chủ với nhau và không dùng lại được. Bản ghi mới nói ít hơn thì không sửa được gì.
 
 Đây là phép chặn nhầm lẫn, không phải bằng chứng hai chủ khác nhau.
 
@@ -177,4 +177,6 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 17. **Sản phẩm được nhận ra bằng tên và địa chỉ trang.** Shop đổi tên, đổi địa chỉ, hoặc người đọc ghi khác khu vực, dạng hàng hay cỡ thì sổ coi là sản phẩm khác, và giá cũ còn được tính tới khi quá 14 ngày. `report` cảnh báo từng giá đang được tính mà trang của nó đã được đọc lại sau đó; khác trang thì không. Chiều ngược lại, một dòng không ghi tên làm mất giá của mọi sản phẩm cùng quy cách trên trang đó: sổ chọn thiếu giá thay vì dùng giá cũ.
 18. **Hai công ty thật sự trùng tên** bị coi là một chủ. Ghi tên đầy đủ của pháp nhân để tránh. Mã số thuế của công ty khác được nhắc tới trong căn cứ cũng gây gộp nhầm; số điện thoại 10 chữ số cũng vậy, khoảng một trên mười một số có dạng mã số thuế. Ghi nhầm mã số thuế cho một chủ **không có** mã thì chưa có cách gỡ gọn: chủ đó vẫn bị gộp với công ty có mã ấy, tức là thiếu chủ chứ không thừa. Vì vậy đừng ghi mã số thuế khi chưa chắc.
 19. **Tập kiểm chứng chưa mở vẫn để lộ một chút:** hai giá ẩn cùng ngày trái nhau thì không lần nào mở được, nên lần mở cho biết là chúng trái nhau, không cho biết giá.
-20. **Chặn số định danh cá nhân là phép đỡ:** chỉ soát tên và căn cứ của chủ, không soát số nằm trong URL hay trong các ghi chú khác. Vài số điện thoại hoặc ngày ghi liền nhau đủ 12 chữ số cũng bị từ chối; ghi tách ra là được.
+20. **Chặn số định danh cá nhân là phép đỡ:** chỉ soát tên và căn cứ của chủ, không soát số nằm trong URL hay trong các ghi chú khác. Số ghi lẫn với số khác theo cách lạ có thể lọt; vài số điện thoại hoặc ngày ghi liền nhau đủ 12 chữ số lại bị từ chối, ghi tách ra là được.
+21. **Tên chủ là lời khai của người ghi.** Sổ nhận ra vài cách ghi rỗng ("-", "N/A", "chưa rõ"), không nhận ra mọi cách, ví dụ "công ty".
+22. **Hàng nghìn dòng cùng tên trên một trang mà mỗi dòng ghi thiếu một chi tiết khác nhau** làm báo cáo chậm theo bình phương: khoảng 11 giây với 4.000 dòng như vậy.

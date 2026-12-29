@@ -102,14 +102,19 @@ class LedgerState:
 
         An owner that says neither its name nor its tax code is no other company than the one its
         shops came from: otherwise one company could be split into as many as a price needs."""
-        unnamed = [
-            pair
-            for owners in self.owners.values()
-            for pair in pairwise(owners)
-            if all(self.groups[name].verified for name in pair)
-            and not any(says_who(self.groups[pair[1]]))
-        ]
-        return self._used(clusters(self.groups, [*self._known.values(), *unnamed]))
+        unnamed = [self._unnamed(owners) for owners in self.owners.values()]
+        return self._used(clusters(self.groups, [*self._known.values(), *filter(None, unnamed)]))
+
+    def _unnamed(self, owners: tuple[str, ...]) -> list[str]:
+        """The owner a shop has now and those before it, back to the last one that says who it is.
+        What came before that no longer matters: naming its owner sets a shop free."""
+        found: list[str] = []
+        for owner in (self.groups[name] for name in reversed(owners)):
+            if owner.verified:
+                found.append(owner.id)
+                if any(says_who(owner)):
+                    break
+        return found
 
     @cached_property
     def _known(self) -> dict[str, list[str]]:
@@ -134,18 +139,14 @@ class LedgerState:
 
     @cached_property
     def outdated_owners(self) -> frozenset[str]:
-        """Records of a company that was written down again since, for every shop that ever had
-        one. Any other record keeps saying which name and tax code belong together, in use or
-        not."""
-        after: dict[str, set[str | None]] = defaultdict(set)  # None: a shop still has it
-        for owners in self.owners.values():
-            last = dict(zip(owners, (*owners[1:], None), strict=True))
-            for old, new in last.items():
-                after[old].add(new)
+        """Records no shop is left with, of a company that was written down again since. Any other
+        record keeps saying which name and tax code belong together, in use or not."""
+        used = {owners[-1] for owners in self.owners.values()}
         return frozenset(
             old
-            for old, new in after.items()
-            if all(name and written_again(self.groups[old], self.groups[name]) for name in new)
+            for owners in self.owners.values()
+            for old, new in dict(pairwise(owners)).items()  # where it went the last time
+            if old not in used and written_again(self.groups[old], self.groups[new])
         )
 
     def twins_of(self, owner: str) -> list[str]:
