@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import unittest
 from dataclasses import replace
+from random import Random
 from unittest import mock
 
 from smart_buffet.application import price_releases
@@ -204,6 +206,34 @@ class OneCompanyTests(PolicyCase):
                 self.assertEqual(["o1, o2, o3"], quality_report(self.ledger, STRICT).same_owner)
                 self.own("shop-b", "o4", "Company B")  # the way out
                 self.assertEqual(2, self.groups())
+
+    def test_nor_when_the_company_is_written_again(self) -> None:
+        self.three_shops_of_one_company()
+        self.releases.join_owner(["shop-b", "shop-d"], "u1", "", "giấy phép", "PO")
+        self.releases.join_owner(["shop-a", "shop-c"], "o2", "Company X", CODE, "PO")
+        self.releases.join_owner(["shop-c", "shop-e"], "u2", "", "giấy phép", "PO")
+        self.own("shop-a", "o3", "Company X", CODE)
+        self.assertEqual((None, 1), (self.price(STRICT), self.groups()))
+
+    def test_no_order_of_moves_splits_a_company_nobody_else_was_named_for(self) -> None:
+        """Every record is unnamed or company X, with the right code or another one."""
+        random = Random(29)
+        records = ("", "giấy phép"), ("Company X", CODE)
+        shops = (*SHOPS, "shop-d", "shop-e")
+        for case in range(60):
+            self.setUp()
+            self.three_shops_of_one_company()
+            moves = []
+            for step in range(8):
+                moved = random.sample(shops, random.randint(1, 2))
+                group = f"g{random.randint(max(0, step - 2), step)}"  # a new one, or a late one
+                name, evidence = random.choice(records)
+                moves.append((moved, group, name, evidence))
+                with contextlib.suppress(ConflictError):
+                    self.releases.join_owner(moved, group, name, evidence, "PO")
+            state = self.ledger.state()
+            with self.subTest(case=case, moves=moves):
+                self.assertEqual(1, len({state.company_of(shop).id for shop in SHOPS}))
 
     def test_a_name_that_says_nothing_is_no_name(self) -> None:
         self.three_shops_of_one_company()

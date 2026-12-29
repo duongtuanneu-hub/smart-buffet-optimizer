@@ -114,6 +114,8 @@ class LedgerState:
                 found.append(owner.id)
                 if any(says_who(owner)):
                     break
+        for name in found:  # grows: a record written again leads to what took its place
+            found += [new for new in self._rewritten.get(name, ()) if new not in found]
         return found
 
     @cached_property
@@ -141,13 +143,18 @@ class LedgerState:
     def outdated_owners(self) -> frozenset[str]:
         """Records no shop is left with, of a company that was written down again since. Any other
         record keeps saying which name and tax code belong together, in use or not."""
+        return frozenset(self._rewritten)
+
+    @cached_property
+    def _rewritten(self) -> dict[str, list[str]]:
+        """For each outdated owner, the records that took its place."""
         used = {owners[-1] for owners in self.owners.values()}
-        return frozenset(
-            old
-            for owners in self.owners.values()
-            for old, new in dict(pairwise(owners)).items()  # where it went the last time
-            if old not in used and written_again(self.groups[old], self.groups[new])
-        )
+        found: dict[str, list[str]] = defaultdict(list)
+        for owners in self.owners.values():
+            for old, new in dict(pairwise(owners)).items():  # where it went the last time
+                if old not in used and written_again(self.groups[old], self.groups[new]):
+                    found[old].append(new)
+        return dict(found)
 
     def twins_of(self, owner: str) -> list[str]:
         """Other identifiers in use with a name, tax code or site of this one."""
