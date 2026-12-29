@@ -124,12 +124,47 @@ class MadeUpData(unittest.TestCase):
             price_set.READABLE, {*synthetic.FINE["status"]}, "a new status needs made-up rows"
         )
 
+    def test_a_size_nobody_asked_for_is_harmless(self):
+        """In both sets, in both units: the original rows had many of these."""
+        data = price_set.load()
+        for rows in (data.calibration, data.verification):
+            units = {
+                row["size_unit"]
+                for row in filter(data.passes, rows)
+                if row["size_low"] and not price_set.SPECS[row["ingredient_id"]].low
+            }
+            self.assertEqual({"con_per_kg", "g_each"}, units)
+
+    def test_refusing_a_harmless_row_is_not_accepted(self):
+        rules = price_set.broken_rules
+        for name, refuses in (
+            ("size", lambda r: r["size_low"] and not price_set.SPECS[r["ingredient_id"]].low),
+            ("quantity", lambda r: r["quantity"] not in ("1", "500")),
+            ("fraction", lambda r: "." in r["quantity"]),
+        ):
+
+            def stricter(row, usable, refuses=refuses):
+                yield from rules(row, usable)
+                if row["ingredient_id"] in price_set.SPECS and refuses(row):
+                    yield "quá chặt"
+
+            with (
+                self.subTest(name),
+                mock.patch.object(price_set, "broken_rules", stricter),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(1, price_set.main(["check"]))
+
     def test_wrong_labels_are_not_accepted(self):
         for name, value in (
             ("EVIDENCE", {0: "NONE", 1: "WEAK", 2: "SINGLE"}),
             ("STATES", {**price_set.STATES, "cut": "song"}),
             ("KIND_UNKNOWN", frozenset()),
             ("READABLE", price_set.READABLE - {"match"}),
+            ("VERSION", "v9"),
+            ("SPECS", {n: replace(s, label="khác") for n, s in price_set.SPECS.items()}),
+            ("demo_dishes", lambda: [replace(d, name="khác") for d in input_data.demo_dishes()]),
+            ("DISH_OF", {**price_set.DISH_OF, "SEA01": ("ghe", False)}),
         ):
             with (
                 self.subTest(name),
@@ -338,6 +373,69 @@ class Copies(unittest.TestCase):
         (self.copy / DATA / ".yield_observations.csv.partial").write_text("dở", "utf-8")
         self.assertEqual([], self.failed(self.back_up()))
 
+    def restore(self, target):
+        """The command itself: its exit code and what it printed."""
+        with (
+            mock.patch.object(private_data, "read_pins", lambda: self.pins),
+            contextlib.redirect_stdout(io.StringIO()) as printed,
+        ):
+            code = private_data.main(["restore", "--folder", str(self.copy), "--to", str(target)])
+        return code, printed.getvalue()
+
+    def test_nothing_is_restored_into_a_repository(self):
+        """By none of the ways that lead there, and before the first file is written."""
+        self.back_up()
+        base = self.copy.parent
+        repository, worktree = base / "git", base / "worktree"
+        (repository / ".git").mkdir(parents=True)
+        (repository / "sub").mkdir()
+        worktree.mkdir()
+        (worktree / ".git").write_text("gitdir: ../git/.git/worktrees/x\n", "utf-8")
+        (base / "link").symlink_to(repository)
+        (base / "link-to-sub").symlink_to(repository / "sub")
+        for name in ("docs", "sprint"):  # outside, but a folder in it leads into the repository
+            (base / f"outside-{name}").mkdir()
+        (base / "outside-docs/docs").symlink_to(repository / "sub")
+        (base / "outside-sprint/docs").mkdir()
+        (base / "outside-sprint/docs/sprint").symlink_to(repository / "sub")
+        before = sorted(base.rglob("*"))
+        for target in (
+            repository,
+            repository / "sub",
+            repository / "not/yet/there",
+            repository / ".git",
+            worktree,
+            base / "link",
+            base / "link/not-yet",
+            base / "link-to-sub",
+            base / "outside-docs/../git",
+            base / "outside-docs",
+            base / "outside-sprint",
+        ):
+            with self.subTest(str(target.relative_to(base))):
+                with self.assertRaisesRegex(ConflictError, "Git"):
+                    private_data.put_back(self.copy, target, self.pins)
+                with self.assertRaisesRegex(ConflictError, "Git"):
+                    private_data.copy_missing(self.copy, target, self.pins.files)
+                code, printed = self.restore(target)
+                self.assertEqual(1, code)
+                self.assertIn("Git", printed)
+                self.assertEqual(before, sorted(base.rglob("*")))
+
+    def test_a_complete_folder_in_a_repository_is_refused_as_well(self):
+        self.back_up()
+        (self.root / ".git").mkdir()
+        self.assertEqual(1, self.restore(self.root)[0])
+
+    def test_outside_a_repository_restoring_works(self):
+        self.back_up()
+        target = self.copy.with_name("new") / "deep"
+        code, printed = self.restore(target)
+        self.assertEqual((0, len(self.pins.files)), (code, printed.count("Đã chép lại")))
+        self.assertEqual([], data_files.differences(target, self.pins.files))
+        code, printed = self.restore(target)
+        self.assertEqual((0, "Không thiếu file nào.\n"), (code, printed))
+
     def test_damage_to_the_copy_is_seen(self):
         self.back_up()
         (ledger,) = (self.copy / private_data.LEDGER).glob("*.sqlite3")
@@ -428,23 +526,30 @@ class Copies(unittest.TestCase):
 
 
 class PublicFiles(unittest.TestCase):
-    def test_a_price_needs_three_shops_and_comes_without_its_range(self):
-        rows = list(
-            csv.DictReader(io.StringIO(private_data.public_files(FOLDER)[private_data.BUILT]))
-        )
-        self.assertEqual(len(price_set.SPECS), len(rows))
-        for row in rows:
-            known = TRUTH.sellers[row["ingredient_id"]] >= 3
-            expected = str(TRUTH.v2[row["ingredient_id"]]) if known else ""
-            self.assertEqual(expected, row["price_per_kg"])
-        self.assertFalse({"low", "high", "seller_groups", "observation_ids"} & rows[0].keys())
+    """No source has given its permission, so not even a median of many shops is public (D-86)."""
 
-    def test_no_shop_is_named_and_uncounted_shops_give_no_price(self):
+    def test_no_price_is_in_them_however_many_shops_it_has(self):
+        self.assertGreaterEqual(max(TRUTH.sellers.values()), 5)
+        public = private_data.public_files(FOLDER)
+        secret = {*TRUTH.v2.values(), *TRUTH.low.values(), *TRUTH.high.values()}
+        for name, text in public.items():
+            header, *lines = csv.reader(io.StringIO(text))
+            self.assertFalse([c for c in header if "price" in c or c in ("low", "high")], name)
+            cells = {cell for line in lines for cell in line}
+            self.assertFalse({str(price) for price in secret} & cells, name)
+        self.assertEqual({}, private_data.traces(public.items(), FOLDER, {}))
+
+    def test_the_number_of_shops_and_the_description_stay(self):
+        text = private_data.public_files(FOLDER)[private_data.BUILT]
+        rows = {row["ingredient_id"]: row for row in csv.DictReader(io.StringIO(text))}
+        self.assertEqual(TRUTH.sellers, {name: int(row["sellers"]) for name, row in rows.items()})
+        for name, row in rows.items():
+            self.assertEqual(price_set.SPECS[name].label, row["specification"])
+        self.assertFalse({"seller_groups", "observation_ids"} & next(iter(rows.values())).keys())
+
+    def test_no_shop_is_named(self):
         for text in private_data.public_files(FOLDER).values():
             self.assertNotIn("mau-", text)
-        text = private_data.public_files(FOLDER)[REFERENCE]
-        rows = {row["ingredient_id"]: row for row in csv.DictReader(io.StringIO(text))}
-        self.assertEqual({""}, {row["price_per_kg"] for row in rows.values()})
 
 
 class Audit(unittest.TestCase):
@@ -471,6 +576,12 @@ class Audit(unittest.TestCase):
             self.assertTrue(self.found(f"{self.shop} {text}")["a.md"].matters, text)
         for text in (spaced.replace(" ", "\u00a0"), spaced.replace(" ", "_")):
             self.assertTrue(self.found(f"{self.shop} {text}")["a.md"].matters, text)
+
+    def test_a_median_of_many_shops_is_found_too(self):
+        for truth in (TRUTH.v2, TRUTH.observed, TRUTH.holdout_prices):
+            for name, price in truth.items():
+                with self.subTest(name):
+                    self.assertTrue(self.found(f"{self.shop} {price}"))
 
     def test_the_raw_files_themselves_are_found(self):
         """Their separator is a comma, which elsewhere belongs to the number."""

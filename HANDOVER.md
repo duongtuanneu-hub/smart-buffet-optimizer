@@ -12,7 +12,7 @@ Không có.
 
 ## Trạng thái
 
-`main` ở `dbcd50e`: sổ giá (PR #28) và chính sách phát hành giá D-80 đến D-84 (PR #30) đã merge. Chuẩn bị gỡ giá thô, D-85 (Issue #31), ở nhánh `feature/31-private-price-data`, PR vào `main`, chờ nghiệm thu. **Chưa gỡ dữ liệu nào.**
+`main` ở `dbcd50e`: sổ giá (PR #28) và chính sách phát hành giá D-80 đến D-84 (PR #30) đã merge. Chuẩn bị gỡ giá thô, D-85 và D-86 (Issue #31), ở nhánh `feature/31-private-price-data`, PR vào `main`, chờ nghiệm thu. **Chưa gỡ dữ liệu nào.**
 
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).

@@ -11,7 +11,7 @@
 | [PRICE_LEDGER.md](PRICE_LEDGER.md) | Hướng dẫn dùng sổ giá: nhập, kiểm tra, sao lưu, lập bản giá |
 | [PRICE_LEDGER_DESIGN.md](PRICE_LEDGER_DESIGN.md) | Mô hình dữ liệu, quy tắc, benchmark, giới hạn của sổ giá |
 | [PRICE_POLICY_AUDIT.md](PRICE_POLICY_AUDIT.md) | Dữ liệu giá còn dùng được bao nhiêu theo D-80 đến D-83, nguồn cần xác minh, dữ liệu đã công khai |
-| [PUBLIC_PRICE_MIGRATION_PLAN.md](PUBLIC_PRICE_MIGRATION_PLAN.md) | Đưa dòng giá thô ra khỏi repo công khai (D-84, D-85): lệnh sao lưu, checklist, rollback. Chưa gỡ gì |
+| [PUBLIC_PRICE_MIGRATION_PLAN.md](PUBLIC_PRICE_MIGRATION_PLAN.md) | Đưa dòng giá thô ra khỏi repo công khai (D-84 đến D-86): lệnh sao lưu, checklist, rollback. Chưa gỡ gì |
 | [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật, bằng hai file CSV |
 
 ```bash

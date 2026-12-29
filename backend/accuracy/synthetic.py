@@ -33,8 +33,6 @@ from accuracy.price_set import (
     VERIFICATION,
     Spec,
     as_csv,
-    build,
-    load,
 )
 from accuracy.price_set import REFERENCE as BUILT
 
@@ -99,8 +97,37 @@ STATE_OF_FORM = {
     "unspecified": "UNKNOWN",
 }
 EVIDENCE_OF_SHOPS = {0: "NONE", 1: "SINGLE", 2: "WEAK"}  # from three on: SUPPORTED
-STEAMED, KIND_NOT_KNOWN = {"SEA04", "SEA06"}, {"SEA07L", "SEA07S", "SEA10", "SEA11"}
-PACKS = {"gói nhỏ": 0.9, "gói vừa": 1, "gói to": 1.6}  # of one shop; the middle one is its price
+STEAMED = {"SEA04", "SEA06"}
+KIND_NOT_KNOWN = {  # the dish, which the ledger does not tie to these
+    "SEA07L": {"dish_id": "muc", "dish_name": "Mực nướng sa tế"},
+    "SEA07S": {"dish_id": "muc", "dish_name": "Mực nướng sa tế"},
+    "SEA10": {"dish_id": "ngao", "dish_name": "Ngao hấp Thái"},
+    "SEA11": {"dish_id": "ngheu", "dish_name": "Nghêu nướng phô mai"},
+}
+BUILT_COLUMNS = [
+    "version",
+    "ingredient_id",
+    "dish_id",
+    "dish_name",
+    "precooked",
+    "dish_kind_known",
+    "specification",
+    "states",
+    "price_per_kg",
+    "low",
+    "high",
+    "evidence",
+    "sellers",
+    "observations",
+    "cities",
+    "read_from",
+    "read_to",
+    "seller_groups",
+    "observation_ids",
+]
+# Of one shop: how dear for its weight, and the weight. The middle one is the price of the shop.
+PACKS = {"gói nhỏ": (0.9, 250, "g"), "gói vừa": (1, 2, "kg"), "gói to": (1.6, 1.5, "kg")}
+VERSION = "v2.1-2026-12-28"
 # Number of shops by specification, in turn. The lengths differ, so all combinations occur.
 CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 0, 3), (3, 2, 1, 4, 0)
 TOO_DEAR = 5
@@ -164,9 +191,14 @@ def _good(ingredient: str, spec: Spec) -> dict[str, str]:
 
 
 def _sizes(spec: Spec) -> list[dict[str, str]]:
-    """Sizes that are allowed: the middle on the upper edge, on the lower one, and in between."""
+    """Sizes that are allowed: the middle on the upper edge, on the lower one, and in between.
+    Where the specification asks for none, any size, and none."""
     if spec.low is None or spec.high is None:
-        return [{}]
+        return [
+            {"size_low": "5", "size_high": "8", "size_unit": "con_per_kg"},
+            {},
+            {"size_low": "200", "size_high": "900", "size_unit": "g_each"},
+        ]
     step = spec.low / 4
     return [
         {"size_low": f"{edge - step:g}", "size_high": f"{edge + step:g}"}
@@ -247,9 +279,11 @@ def _observations(
             if (n + k) % 3 == 0:  # sold by half a kilogram
                 add(str(k), price / 2, row, quantity="500", unit="g")
             elif (n + k) % 3 == 1:  # one shop, several sizes of pack: it still counts once
-                for pack, times in PACKS.items():
+                for pack, (times, amount, unit) in PACKS.items():
                     changed = {"product_name": f"Gói mẫu {n}", "comment": pack}
-                    add(str(k), price * times, row, **changed)
+                    changed |= {"quantity": f"{amount}", "unit": unit}
+                    weight = amount / 1000 if unit == "g" else amount
+                    add(str(k), price * times * weight, row, **changed)
             else:
                 add(str(k), price, row, promo="yes")
         if collection == "c":
@@ -362,7 +396,7 @@ def _holdout(truth: Truth) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
             truth.holdout_prices[dish + (" (hấp sẵn)" if precooked else "")] = middle
         for k, off in enumerate(SPREAD[count]):
             shop = _shop("h", (n + k) % 5)
-            for times in PACKS.values():
+            for times, _, _ in PACKS.values():
                 price(dish, code, form, shop, middle * (1 + off) * times)
         bad = _shop("h", ONLY_WRONG)
         source = dishes[dish].precooked_price if precooked else dishes[dish].price
@@ -419,9 +453,23 @@ def _write(path: Path, columns: Sequence[str], rows: Iterable[Mapping[str, str]]
         writer.writerows(rows)
 
 
+def _names(ledger: Path) -> dict[str, dict[str, object]]:
+    """The columns that describe each price, in the order of the table. From the public files of
+    the ledger, not from `price_set`: else `check` would compare the program with itself."""
+    with (ledger / "specs.csv").open(encoding="utf-8", newline="") as file:
+        labels = {row["spec_id"]: row["label"] for row in csv.DictReader(file)}
+    with (ledger / "dish_ingredients.csv").open(encoding="utf-8", newline="") as file:
+        dishes = {row["spec_id"]: row for row in csv.DictReader(file)} | KIND_NOT_KNOWN
+    return {
+        name: dict.fromkeys(BUILT_COLUMNS, "")
+        | {"version": VERSION, "ingredient_id": name, "specification": label}
+        | {key: dishes[name][key] for key in ("dish_id", "dish_name")}
+        for name, label in labels.items()
+    }
+
+
 def _expected(name: str, truth: Truth) -> dict[str, object]:
-    """What `price_set build` must say of one price. Only the names of the dish and of the
-    specification are left to it: else `price_set check` would compare the program with itself."""
+    """What `price_set build` must say of one price."""
     rows, shops = truth.counted[name], truth.sellers[name]
     days = sorted(row["read_date"] for row in rows)
     return {
@@ -464,7 +512,8 @@ def write(root: Path) -> Truth:
     _write(root / REFERENCE, REFERENCE_COLUMNS, _reference())
     for name in LEDGER_FILES:
         shutil.copy(ROOT / DATA / "ledger" / name, data / "ledger" / name)
-    expected = [row | _expected(row["ingredient_id"], truth) for row in build(load(data / "v2"))]
+    names = _names(data / "ledger")
+    expected = [{**names[name], **_expected(name, truth)} for name in names]
     (data / "v2" / BUILT).write_text(as_csv(expected), encoding="utf-8")
     (root / MADE_UP).write_text(
         "Mọi giá, nơi bán và tỷ lệ trong thư mục này là GIẢ LẬP, do accuracy.synthetic tạo ra.\n",

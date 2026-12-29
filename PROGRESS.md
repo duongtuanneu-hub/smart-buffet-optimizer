@@ -39,7 +39,7 @@ Cập nhật: 2026-12-29
 | Bộ giá V2 và tập kiểm chứng mới (D-65, D-69 đến D-72), Issue #25 | Ứng viên v2.1. WAPE 37,1% (V1) và 31,9% (V2) trên 12 giá, **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |
 | Sổ quan sát giá chỉ cho thêm, tách khỏi app (D-73 đến D-79), Issue #27 | Xong, có test: nhập, truy vết, quyền sử dụng, bản giá, khóa tập kiểm chứng, sao lưu. **0 trên 36 nguồn được duyệt nên chưa giá nào dùng được.** [Hướng dẫn](docs/accuracy/PRICE_LEDGER.md), [thiết kế và benchmark](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
 | Chính sách phát hành giá (D-80 đến D-83), Issue #29 | Xong, có test. **Thật: 0 trên 25 quy cách phát hành được**; giả định mọi nguồn đồng ý và đã xác minh thì 6 trên 25. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md) |
-| Chuẩn bị gỡ giá thô khỏi repo công khai (D-84, D-85), Issue #31 | Công cụ sao lưu, khôi phục thử, tái lập benchmark, audit và dữ liệu giả lập cho CI: xong, có test. **Chưa gỡ dữ liệu nào.** [Lệnh, checklist, rollback](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
+| Chuẩn bị gỡ giá thô khỏi repo công khai (D-84 đến D-86), Issue #31 | Công cụ sao lưu, khôi phục thử, tái lập benchmark, audit và dữ liệu giả lập cho CI: xong, có test. **Chưa gỡ dữ liệu nào.** [Lệnh, checklist, rollback](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
 | Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 17%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Nhật ký bữa ăn thật: hai biểu mẫu CSV, kiểm tra và tính số liệu | Xong, có test. **Chưa có dữ liệu thật nào** |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |

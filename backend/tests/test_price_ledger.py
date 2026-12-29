@@ -1806,6 +1806,32 @@ class PriceSetFilesTests(LedgerCase):
                 found = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
                 self.assertNotEqual(right, found)
 
+    def test_refusing_a_harmless_record_changes_what_counts(self) -> None:
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {e.observation_id for e in self.releases.compute(rules).evidence}
+        self.assertEqual({r["observation_id"] for c in TRUTH.counted.values() for r in c}, right)
+        specs = self.ledger.state().specs
+        for name, refuses in (
+            ("size", lambda r: r.size_low is not None and specs[r.spec_id].size_low is None),
+            ("quantity", lambda r: r.quantity not in (1, 500)),
+            ("stock", lambda r: r.in_stock != "yes"),
+            ("status", lambda r: r.status is not ReadStatus.READ),
+            ("form", lambda r: r.form == "unspecified"),
+        ):
+
+            def stricter(
+                row: Observation, spec: IngredientSpec | None, rules: ReleaseRules, refuses=refuses
+            ) -> list[Exclusion]:
+                found = broken_rules(row, spec, rules)
+                return [*found, Exclusion.UNREAD] if spec and refuses(row) else found
+
+            with (
+                self.subTest(name),
+                mock.patch.object(ledger_quality, "broken_rules", stricter),
+            ):
+                evidence = self.releases.compute(rules).evidence
+                self.assertNotEqual(right, {e.observation_id for e in evidence})
+
     def test_other_arithmetic_gives_other_prices(self) -> None:
         def low_edge(row: Observation, unit: str) -> float | None:
             return row.size_low if row.size_unit == unit else None

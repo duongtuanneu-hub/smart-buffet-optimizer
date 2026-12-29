@@ -27,6 +27,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from accuracy import input_data, price_set
@@ -58,9 +59,6 @@ RAW = {
 FIRST_PRICES, PORTIONS = f"{DATA}/{PRICES_FILE}", f"{DATA}/portion_evidence.csv"
 BUILT = f"{V2}/{price_set.REFERENCE}"
 CATALOGUE = "backend/src/smart_buffet/data/demo_catalog.json"
-# A median of two is an average of two shops, and with three the lowest, middle and highest are
-# all there is. So a public figure needs three shops, and never comes with its range.
-PUBLIC_SELLERS = 3
 DIGITS = 6  # sums of decimals differ in the last places between versions of Python
 
 Row = Mapping[str, str]
@@ -87,9 +85,17 @@ def rows_of(path: Path) -> list[Row]:
 # -- Copies ------------------------------------------------------------------------------------
 
 
+def refuse_git(folder: Path, names: Iterable[str]) -> None:
+    """Observed prices are one `git add` away from being public in a repository (D-74). Looks at
+    every single file: a folder on the way to it may be a link into one."""
+    for name in ("x", *names):
+        ledger_backup.refuse_repository(folder / name)
+
+
 def copy_missing(source: Path, target: Path, files: Mapping[str, str]) -> list[str]:
-    """Copies what `target` lacks. Refuses, before the first copy, when either side holds anything
-    but the originals. Returns the names of the files it wrote."""
+    """Copies what `target` lacks. Refuses, before the first copy, a target in a repository and
+    when either side holds anything but the originals. Returns the names of the files it wrote."""
+    refuse_git(target, files)
     wrong = differences(source, files)
     if wrong:
         raise ConflictError("nơi chép đi không còn đúng bản gốc: " + "; ".join(wrong))
@@ -112,6 +118,7 @@ def _private_folder(path: Path) -> None:
 
 def put_back(folder: Path, target: Path, pins: Pins) -> tuple[list[str], list[str]]:
     """The files written, and those `target` holds in another version, which are left alone."""
+    refuse_git(target, pins.files)
     there = {name: digest for name, digest in pins.files.items() if os.path.lexists(target / name)}
     changed = [name for name, digest in there.items() if differences(target, {name: digest})]
     missing = {name: digest for name, digest in pins.files.items() if name not in there}
@@ -155,7 +162,7 @@ def make_ledger(folder: Path, work: Path) -> Path:
 
 
 def back_up(folder: Path, pins: Pins, root: Path = ROOT) -> list[Check]:
-    ledger_backup.refuse_repository(folder / "x")
+    refuse_git(folder, (*pins.files, SUMS, f"{LEDGER}/x"))
     copy_missing(root, folder, pins.files)
     if not (folder / SUMS).exists():
         _write_new(folder / SUMS, _sums(pins.files).encode())
@@ -367,13 +374,9 @@ def check_benchmark(folder: Path, pins: Pins) -> tuple[list[Check], dict[str, An
 # -- What the repository shows -----------------------------------------------------------------
 
 
-def _public_price(row: Row, sellers: int) -> str:
-    return row["price_per_kg"] if sellers >= PUBLIC_SELLERS else ""
-
-
 def public_files(folder: Path) -> dict[str, str]:
-    """What stays of the files that mix prices of single shops with sums over many of them."""
-    built = []
+    """What stays of the files that mix prices with descriptions. No price at all, not even the
+    median of many shops: none of the sources has given its permission (D-86)."""
     kept = [
         "version",
         "ingredient_id",
@@ -389,22 +392,18 @@ def public_files(folder: Path) -> dict[str, str]:
         "read_from",
         "read_to",
     ]
-    for row in rows_of(folder / BUILT):
-        price = _public_price(row, int(row["sellers"]))
-        built.append({**{key: row[key] for key in kept}, "price_per_kg": price})
+    built = [{key: row[key] for key in kept} for row in rows_of(folder / BUILT)]
     shops: dict[str, set[str]] = defaultdict(set)
     for row in rows_of(folder / FIRST_PRICES):
         if row["collection"] == "calibration":  # what the table was made from
             shops[row["ingredient_id"]].add(row["seller_group"])
     table = []
     for row in rows_of(folder / REFERENCE):
-        # Nobody counted the shops of a row the first collection does not know: no price then.
         sellers = shops.get(row["ingredient_id"], set())
         table.append(
             {
                 **{key: row[key] for key in ("ingredient_id", "ingredient_name", "category")},
                 "sellers": str(len(sellers)) if sellers else "không rõ",
-                "price_per_kg": _public_price(row, len(sellers)),
                 **{key: row[key] for key in ("edible_ratio", "edible_ratio_source")},
             }
         )
@@ -429,8 +428,9 @@ def _shops(folder: Path) -> tuple[set[str], set[str]]:
 
 
 def _prices(folder: Path) -> set[int]:
-    """Every price of one shop, as printed and per kilogram."""
-    found = set[float]()
+    """Every price that must not be public: of one shop, as printed and per kilogram, and what was
+    worked out from several (D-86), as it is and to the thousand."""
+    found = _middles(folder)
     for name in (*RAW, FIRST_PRICES):
         for row in rows_of(folder / name):
             price, quantity = number(row["price_vnd"]), number(row["quantity"])
@@ -438,9 +438,23 @@ def _prices(folder: Path) -> set[int]:
             if price and quantity and (factor := UNITS_PER_KG.get(row["unit"])):
                 found.add(price / quantity * factor)
     for row in rows_of(folder / REFERENCE):
-        found |= {number(row[key]) or 0 for key in ("price_low", "price_high")}
+        keys = "price_low", "price_high", "reference_price", "price_per_kg"
+        found |= {number(row[key]) or 0 for key in keys}
         found |= {float(text) for text in re.findall(r"\b\d{5,7}\b", row["assumptions"])}
     return {round(price) for price in found if price >= 10_000}
+
+
+def _middles(folder: Path) -> set[float]:
+    found = set[float]()
+    for row in rows_of(folder / BUILT):
+        found |= {number(row[key]) or 0 for key in ("price_per_kg", "low", "high")}
+    data = price_set.load(folder / V2)
+    for rows in (data.calibration, data.verification):
+        for sellers in price_set.by_seller(filter(data.passes, rows)).values():
+            found |= {*sellers.values(), median(sellers.values())}
+    first = input_data.measure_prices(folder / DATA, folder / REFERENCE)
+    found |= {dish["observed"] for dish in first["dishes"]}
+    return found | {round(price, -3) for price in found}
 
 
 def _numbers(value: Any) -> Iterator[float]:
@@ -612,8 +626,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if name == "public":
             command.add_argument("--to", type=Path, required=True, help="thư mục mới, ngoài repo")
         if name == "restore":
-            # No default: into the repository they would be one `git add` away from being public.
-            command.add_argument("--to", type=Path, required=True, help="thư mục nhận file")
+            command.add_argument("--to", type=Path, required=True, help="thư mục nhận, ngoài repo")
     options = parser.parse_args(arguments)
     folder, pins = options.folder.expanduser(), read_pins()
     try:
@@ -633,17 +646,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(f"Cần người xem lại: {count['to_check']}. Chưa có kế hoạch: {count['unknown']}.")
             return 1 if count["to_check"] or count["unknown"] else 0
         if options.command == "public":
-            ledger_backup.refuse_repository(options.to / "x")
-            for name, text in public_files(folder).items():
-                path = options.to / name
+            public = public_files(folder)
+            refuse_git(options.to.expanduser(), public)
+            for name, text in public.items():
+                path = options.to.expanduser() / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 _write_new(path, text.encode())
                 print(f"Đã viết {path}")
             return 0
-        written, changed = put_back(folder, options.to, pins)
+        written, changed = put_back(folder, options.to.expanduser(), pins)
         print("\n".join(f"Đã chép lại {name}" for name in written) or "Không thiếu file nào.")
         for name in changed:
-            print(f"Khác bản gốc, giữ nguyên: {name}. Muốn lấy lại thì dùng git revert.")
+            print(f"Khác bản gốc, giữ nguyên: {name}.")
     except (SmartBuffetError, OSError, price_set.DataError) as error:
         print(f"LỖI: {error}")
         return 1
