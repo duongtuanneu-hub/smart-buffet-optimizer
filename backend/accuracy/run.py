@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from accuracy import algorithm, allergy, input_data, sensitivity, verdicts
+from accuracy.data_files import origin
 from accuracy.observations import DATA_DIR
 from smart_buffet import __version__
 from smart_buffet.engine.policy import DEFAULT_POLICY, EnginePolicy
@@ -66,6 +67,7 @@ def run(seed: int, thorough: bool, folder: Path = DATA_DIR) -> dict[str, Any]:
         "2_verdicts": verdicts.measure(seed, verdict_menus),
         "3_allergy_filter": allergy.measure(thorough),
         "4_input_data": {
+            "origin": origin(folder),
             "prices": input_data.measure_prices(folder),
             "edible_shares": input_data.measure_yields(folder),
         },
@@ -263,6 +265,7 @@ def describe(result: Mapping[str, Any]) -> str:
         *describe_verdicts(result["2_verdicts"]),
         *describe_allergy(result["3_allergy_filter"]),
         _heading("4. Dữ liệu đầu vào: so với quan sát để riêng (holdout)"),
+        f"  {data['origin']}",
         *describe_input("Giá mỗi kg", data["prices"], "đ/kg", 1),
         *describe_input("Tỷ lệ ăn được", data["edible_shares"], "điểm phần trăm", 100),
         _heading("5. Giá trị thật và lời khuyên ngoài đời"),

@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
+from accuracy.data_files import origin
 from accuracy.observations import DATA_DIR, dish_ids, is_counted, read_prices, read_yields
 from smart_buffet.infrastructure.json_catalog import load_demo_catalog
 
@@ -20,6 +21,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     known = {dish.id for place in load_demo_catalog().restaurants for dish in place.dishes}
     errors = 0
+    print(origin(folder))
     for name, table in (("Giá", read_prices(folder)), ("Tỷ lệ", read_yields(folder))):
         for problem in table.problems:
             print(problem)

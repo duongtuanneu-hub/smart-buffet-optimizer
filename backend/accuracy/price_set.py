@@ -24,6 +24,7 @@ from statistics import median
 from typing import Any
 
 from accuracy.algorithm import demo_cases
+from accuracy.data_files import origin
 from accuracy.input_data import (
     INGREDIENTS,
     PRECOOKED_INGREDIENTS,
@@ -683,6 +684,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--folder", type=Path, default=FOLDER)
     parser.add_argument("--json", type=Path)
     options = parser.parse_args(arguments)
+    print(origin(options.folder))
     try:
         if options.command == "compare":
             result = compare(options.folder)

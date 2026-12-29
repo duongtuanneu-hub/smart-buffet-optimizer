@@ -16,9 +16,11 @@ from pathlib import Path
 from statistics import fmean, median
 from typing import Any
 
+from accuracy.data_files import DATA_ROOT, REFERENCE
 from accuracy.observations import (
     DATA_DIR,
     FORMS,
+    Problem,
     Row,
     Table,
     dish_ids,
@@ -31,7 +33,7 @@ from smart_buffet.domain.models import Dish, PriceReference
 from smart_buffet.engine.policy import DEFAULT_POLICY, Scenario
 from smart_buffet.infrastructure.json_catalog import load_demo_catalog
 
-REFERENCE_CSV = Path(__file__).resolve().parents[2] / "docs/sprint/data/food_reference.csv"
+REFERENCE_CSV = DATA_ROOT / REFERENCE
 
 # Below these a figure would describe a few shops, not the prices. Chosen here, not by the owner.
 MIN_DISHES, MIN_SOURCES = 5, 3
@@ -109,7 +111,7 @@ class Match:
 def sites_by_ingredient(path: Path = REFERENCE_CSV) -> dict[str, frozenset[str]]:
     """Every site the research table read for an ingredient, for its price or its edible share."""
     if not path.is_file():
-        return {}
+        return {}  # nothing is measured then, see `_judgeable`
     with path.open(encoding="utf-8", newline="") as file:
         return {
             row["ingredient_id"]: frozenset(
@@ -127,8 +129,17 @@ def demo_dishes() -> tuple[Dish, ...]:
     return tuple(found.values())
 
 
-def price_targets(dishes: Iterable[Dish]) -> list[Target]:
-    sites, targets = sites_by_ingredient(), []
+def _judgeable(table: Table, reference: Path) -> Table:
+    """Without the research table nobody can tell which sites the catalogue itself came from, and
+    rows from those would count as independent. No figure is better than that one."""
+    if reference.is_file():
+        return table
+    problem = Problem(reference.name, 0, "chưa có file, nên không biết nguồn nào độc lập")
+    return Table(False, (), 0, (*table.problems, problem))
+
+
+def price_targets(dishes: Iterable[Dish], reference: Path = REFERENCE_CSV) -> list[Target]:
+    sites, targets = sites_by_ingredient(reference), []
 
     def add(
         dish: Dish, price: PriceReference, suffix: str, forms: frozenset[str], row: str | None
@@ -148,8 +159,8 @@ def price_targets(dishes: Iterable[Dish]) -> list[Target]:
     return targets
 
 
-def share_targets(dishes: Iterable[Dish]) -> list[Target]:
-    sites, targets = sites_by_ingredient(), []
+def share_targets(dishes: Iterable[Dish], reference: Path = REFERENCE_CSV) -> list[Target]:
+    sites, targets = sites_by_ingredient(reference), []
     for dish in dishes:
         if dish.is_valued:
             row = INGREDIENTS.get(dish.id)
@@ -295,9 +306,9 @@ def _rows(table: Table, usable: int) -> dict[str, int]:
     }
 
 
-def measure_prices(folder: Path = DATA_DIR) -> dict[str, Any]:
+def measure_prices(folder: Path = DATA_DIR, reference: Path = REFERENCE_CSV) -> dict[str, Any]:
     """Retail prices read on the seller's own page, against the price of the same ingredient."""
-    table, left_out = read_prices(folder), Counter[str]()
+    table, left_out = _judgeable(read_prices(folder), reference), Counter[str]()
     usable = []
     for row in table.rows:
         if row["collection"] != "holdout":
@@ -308,7 +319,7 @@ def measure_prices(folder: Path = DATA_DIR) -> dict[str, Any]:
             left_out["không phải giá bán lẻ đọc trên trang"] += 1
         else:
             usable.append((row, float(row["price_per_kg"]), row["seller_group"].casefold()))
-    targets = price_targets(demo_dishes())
+    targets = price_targets(demo_dishes(), reference)
     matches, dropped = match(targets, usable)
     low, high = (DEFAULT_POLICY.scenarios[s].price for s in (Scenario.LOW, Scenario.HIGH))
     return {
@@ -320,9 +331,9 @@ def measure_prices(folder: Path = DATA_DIR) -> dict[str, Any]:
     }
 
 
-def measure_yields(folder: Path = DATA_DIR) -> dict[str, Any]:
+def measure_yields(folder: Path = DATA_DIR, reference: Path = REFERENCE_CSV) -> dict[str, Any]:
     """Edible share of the weight as bought. Cooking losses are another quantity: left out."""
-    table, left_out = read_yields(folder), Counter[str]()
+    table, left_out = _judgeable(read_yields(folder), reference), Counter[str]()
     usable = []
     for row in table.rows:
         if row["collection"] != "holdout":
@@ -335,7 +346,7 @@ def measure_yields(folder: Path = DATA_DIR) -> dict[str, Any]:
             left_out[f"loài không trùng: {row['species_match']}"] += 1
         else:
             usable.append((row, float(row["value"]), web_host(row["source_url"]) or ""))
-    targets = share_targets(demo_dishes())
+    targets = share_targets(demo_dishes(), reference)
     matches, dropped = match(targets, usable)
     # The cautious scenario assumes a larger edible share: the stomach fills up sooner.
     high, low = (DEFAULT_POLICY.scenarios[s].edible_ratio for s in (Scenario.LOW, Scenario.HIGH))

@@ -1,0 +1,123 @@
+{
+  "observations": 294,
+  "inputs": {
+    "docs/accuracy/data/price_observations.csv": "fb5a1a351d22b63d01dd59800042d6f4e675df17dd465063863b8a99fe88ed56",
+    "docs/accuracy/data/yield_observations.csv": "6a2368074e903102c76645b416fbd8282ea4e168c984202c293400befa2020be",
+    "docs/accuracy/data/v2/price_evidence.csv": "f3230912fa279d27d539100256a40ca37464ea4628441fcb08e4dd4d57c71e50",
+    "docs/accuracy/data/v2/price_verification.csv": "3bad4a1d3e6a31828919bb30ffd20e2262ace074aec1545a6ac87d6232014d2a",
+    "docs/accuracy/data/v2/source_rights.csv": "fe48b2636f66ac326f277a0d843f8605e445197a58842686e710528e15996e83",
+    "docs/accuracy/data/v2/price_reference_v2.csv": "faa9f7278c0baf2d11929994dfdefe26e2d073098c423cf24871abaff81107ae",
+    "docs/accuracy/data/ledger/manifest.json": "ee0aa5fcb23c719ddd37f54a65e92a35ca71f71a5a9f8c802253cc80c61b4f3b",
+    "docs/accuracy/data/ledger/ingredients.csv": "602dc873bc5f615c450e19971ceb3d3347410abd81fa9e6971565d57ca856d28",
+    "docs/accuracy/data/ledger/specs.csv": "b42fdb7ae5dae17d970ef7fd7d9da9b66f422a7749b9cb4b3f13590f95d13483",
+    "docs/accuracy/data/ledger/codes.csv": "46b7332a55675d27c2549551fd584d2de1d53f3cad95c2fe3b0b310bb1ba478e",
+    "docs/accuracy/data/ledger/dish_ingredients.csv": "ffbf80ea2ed44bd38055d96c872edaa7f29a76c2e32c6a72cd3cedb0624bef5c",
+    "docs/accuracy/data/ledger/terms_findings.csv": "16d8b446816abd6e52d0cdac82687aeac1334a90d43bcdb83e68f9cf69116796",
+    "docs/sprint/data/food_reference.csv": "925f805c8338b03679d8fc06291e0d10648213d48fb750867bcfe14bb3b17af5"
+  },
+  "documents": {
+    "docs/accuracy/data/portion_evidence.csv": "ce5a06d3151f9de727a241d4963aa257a9467325d43b3a6b1569dc477dcc2e38",
+    "docs/accuracy/DATA_AUDIT.md": "ab439905ead5eab0bfeb361780269a709de6b3b987855aac8826dcf2851d102c",
+    "docs/accuracy/PRICE_V2_REPORT.md": "0a865b8eee2fb36be019590e3a690dc97e422df2bd08c16fa09225c7b222795e",
+    "docs/accuracy/ACCURACY_REPORT.md": "b8383082687cce23ada4ef3b6b9328a8f105498c9d3ed079c8ae3e0329cc9e8f",
+    "docs/research/05_DATA_STRATEGY.md": "a9478530d7a104c3b6f4ca9e45c237f6d651544b9f131f925b273f92707f583e",
+    "docs/sprint/04_FOOD_DATA_RESEARCH.md": "85583b3ab0edd137d1e85752b4846ef12aa441409c82e286e2aa1fee0610f3ec",
+    "docs/sprint/data/demo_scenarios.json": "c8083379dee80087f18f469b61c7146b4685b57a7fd2872c04b55526cc496176",
+    "docs/sprint/data/food_reference_dictionary.md": "9bca076ec9015c03b8f6fa04c37a4cea9697d2952df904d24c3446685e396bf5"
+  },
+  "removed": [
+    "docs/accuracy/data/price_observations.csv",
+    "docs/accuracy/data/v2/price_evidence.csv",
+    "docs/accuracy/data/v2/price_verification.csv"
+  ],
+  "summarised": [
+    "docs/accuracy/data/v2/price_reference_v2.csv",
+    "docs/sprint/data/food_reference.csv",
+    "docs/accuracy/data/portion_evidence.csv"
+  ],
+  "edited": [
+    "docs/accuracy/DATA_AUDIT.md",
+    "docs/accuracy/PRICE_V2_REPORT.md",
+    "docs/accuracy/ACCURACY_REPORT.md",
+    "docs/research/05_DATA_STRATEGY.md",
+    "docs/sprint/04_FOOD_DATA_RESEARCH.md",
+    "docs/sprint/data/demo_scenarios.json",
+    "docs/sprint/data/food_reference_dictionary.md"
+  ],
+  "stays": {
+    "backend/src/smart_buffet/data/demo_catalog.json": "V1, để nguyên theo D-85",
+    "prototypes/shared/data.js": "prototype đã đóng băng, để nguyên theo D-85",
+    "docs/sprint/06_API_CANDIDATES_DRAFT.md": "ví dụ API chép giá V1; các số khác là giá vé",
+    "docs/accuracy/PRICE_V2_PROTOCOL.md": "giá hàu V2, trung vị của ba nơi bán",
+    "backend/tests/test_accuracy_benchmark.py": "giá bịa trong test, trang nguồn của V1",
+    "docs/sprint/data/ai_menu_development.json": "thực đơn mẫu cho AI, không phải giá của nơi bán nguyên liệu",
+    "docs/research/01_MARKET_RESEARCH.md": "giá vé buffet, không phải giá của nơi bán nguyên liệu",
+    "docs/design-research/01_DESIGN_SKILLS_AUDIT.md": "kích thước file và token, không phải giá của nơi bán nguyên liệu",
+    "prototypes/concept-b-duong-hoa-von/art.js": "tọa độ hình vẽ, không phải giá của nơi bán nguyên liệu",
+    "frontend/e2e/flow.spec.ts": "giá bịa trong test, không phải giá của nơi bán nguyên liệu"
+  },
+  "results": {
+    "digest": "d6acff033709efe335af7dfa6090271f4c31cf741bf0c3c9570aa252f7533ca5",
+    "v2_is_what_the_rows_give": true,
+    "rows": {
+      "verification": 166,
+      "counted": 40
+    },
+    "v1": {
+      "status": "measured",
+      "mae": 95729.6,
+      "wape": 0.371305,
+      "bias": 0.284343,
+      "n_dishes": 12,
+      "n_independent_sources": 11
+    },
+    "v2": {
+      "status": "measured",
+      "mae": 82236.1,
+      "wape": 0.318968,
+      "bias": 0.270269,
+      "n_dishes": 12,
+      "n_independent_sources": 11
+    },
+    "ranges_95_all_sources": {
+      "v1_wape": [
+        0.160301,
+        0.570114
+      ],
+      "v1_bias": [
+        -0.131896,
+        0.534672
+      ],
+      "v2_wape": [
+        0.112475,
+        0.759761
+      ],
+      "v2_bias": [
+        -0.134757,
+        0.716774
+      ],
+      "v2_minus_v1_wape": [
+        -0.211691,
+        0.33645
+      ]
+    },
+    "verdicts_changed": {
+      "v2, giá thiếu giữ V1": "1/18",
+      "v2, giá thiếu để trống": "18/18",
+      "giá quan sát, giá thiếu giữ V1": "5/18"
+    },
+    "first_prices": {
+      "status": "measured",
+      "mae": 84950.2,
+      "wape": 0.211126,
+      "bias": 0.166469,
+      "n_dishes": 13,
+      "n_independent_sources": 8
+    },
+    "first_shares": {
+      "status": "NOT MEASURABLE",
+      "n_dishes": 1,
+      "n_independent_sources": 1
+    }
+  }
+}

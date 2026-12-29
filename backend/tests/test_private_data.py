@@ -1,0 +1,416 @@
+"""Moving the observed prices out of the repository, and the made-up ones that take their place."""
+
+import contextlib
+import csv
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from statistics import fmean, median
+from unittest import mock
+
+from accuracy import data_files, input_data, price_set, private_data, run, synthetic
+from accuracy.data_files import DATA, MADE_UP, REFERENCE, Pins, read_pins, sha256
+from smart_buffet.domain.errors import ConflictError
+from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from tests import MADE_UP as FOLDER
+from tests import TRUTH
+
+DOCUMENT = "docs/ghi-chu.md"
+CALIBRATION, VERIFICATION = private_data.RAW
+
+# Why the original rows were left out, on 2026-12-28. The made-up rows must know all of these.
+REASONS_OF_THE_ORIGINAL = {
+    "quyền dữ liệu",
+    "R1 không đọc được giá trên trang",
+    "R2 đơn vị không ghi rõ",
+    "R4 nhiều giá không rõ quy cách",
+    "R5 khác cỡ",
+    "R5 khác dạng hàng",
+    "R5 khác loài",
+    "R5 khác loại",
+    "R5 không ghi cỡ",
+    "R5 không ghi dạng hàng",
+    "R5 không rõ loài",
+    "R5 mực ống không rõ cỡ",
+    "R5 nguyên liệu ngoài phạm vi",
+}
+
+
+class MadeUpData(unittest.TestCase):
+    """It has a known answer, and whoever forgets a rule gets another one."""
+
+    def test_v2_is_the_known_answer(self):
+        built = {r["ingredient_id"]: r for r in price_set.build(price_set.load())}
+        self.assertEqual(TRUTH.v2, {i: r["price_per_kg"] for i, r in built.items() if r["sellers"]})
+        self.assertEqual(TRUTH.sellers, {i: r["sellers"] for i, r in built.items()})
+        self.assertEqual(
+            {"NONE", "SINGLE", "WEAK", "SUPPORTED"}, {r["evidence"] for r in built.values()}
+        )
+
+    def test_the_error_of_v2_is_the_known_one(self):
+        with mock.patch.object(price_set, "verdict_changes", lambda *_, **__: {}):
+            found = price_set.compare()["main"]["v2"]
+        both = TRUTH.v2.keys() & TRUTH.observed.keys()
+        errors = [TRUTH.v2[i] - TRUTH.observed[i] for i in both]
+        total = sum(TRUTH.observed[i] for i in both)
+        self.assertGreater(len(both), 10)
+        self.assertAlmostEqual(found["mae"], fmean(map(abs, errors)))
+        self.assertAlmostEqual(found["wape"], sum(map(abs, errors)) / total)
+        self.assertAlmostEqual(found["bias"], sum(errors) / total)
+        self.assertNotAlmostEqual(found["wape"], abs(found["bias"]))
+        self.assertTrue(TRUTH.observed.keys() - TRUTH.v2.keys())
+        self.assertTrue(TRUTH.v2.keys() - TRUTH.observed.keys())
+
+    def test_the_first_collection_gives_the_known_answers(self):
+        for result, truth in (
+            (input_data.measure_prices(), TRUTH.holdout_prices),
+            (input_data.measure_yields(), TRUTH.holdout_shares),
+        ):
+            seen = {dish["id"]: dish["observed"] for dish in result["dishes"]}
+            self.assertEqual(truth.keys(), seen.keys())
+            for name, value in truth.items():
+                self.assertAlmostEqual(value, seen[name], places=4)
+            self.assertEqual("measured", result["overall"]["status"])
+
+    def test_every_reason_of_the_original_rows_occurs_in_both_sets(self):
+        data = price_set.load()
+        for rows in (data.calibration, data.verification):
+            self.assertLessEqual(REASONS_OF_THE_ORIGINAL, {data.reason(row) for row in rows})
+
+    def test_forgetting_any_rule_changes_a_price(self):
+        data = price_set.load()
+        for rows, truth in (
+            (data.calibration, TRUTH.v2),
+            (data.verification, TRUTH.observed),
+        ):
+            reasons = {data.reason(row) for row in rows if row["ingredient_id"] in price_set.SPECS}
+            for reason in reasons - {None}:
+                with self.subTest(reason):
+                    sellers = price_set.by_seller(row for row in rows if data.passes(row, {reason}))
+                    prices = {i: median(s.values()) for i, s in sellers.items()}
+                    self.assertNotEqual(truth, prices)
+
+    def test_forgetting_any_rule_of_the_first_collection_changes_a_figure(self):
+        for patched, change, measure in (
+            (input_data, {"is_counted": lambda row: True}, input_data.measure_prices),
+            (input_data, {"is_counted": lambda row: True}, input_data.measure_yields),
+            (input_data, {"why_not": lambda target, row: None}, input_data.measure_prices),
+            (input_data, {"why_not": lambda target, row: None}, input_data.measure_yields),
+            (input_data, {"sites_by_ingredient": lambda path: {}}, input_data.measure_prices),
+            (input_data, {"sites_by_ingredient": lambda path: {}}, input_data.measure_yields),
+        ):
+            before = measure()["overall"]
+            with self.subTest([*change, measure.__name__]), mock.patch.multiple(patched, **change):
+                self.assertNotEqual(before, measure()["overall"])
+
+    def test_no_real_shop_is_named(self):
+        for name in (*private_data.RAW, private_data.FIRST_PRICES, REFERENCE):
+            for row in private_data.rows_of(FOLDER / name):
+                self.assertTrue(row["source_url"].startswith("https://"))
+                own = row["source_url"] in {
+                    p.source_url
+                    for dish in input_data.demo_dishes()
+                    for p in (dish.price, dish.precooked_price)
+                    if p
+                }  # the page the app names for its own sample price
+                self.assertTrue(own or ".example.vn/" in row["source_url"], row)
+
+    def test_only_an_empty_folder_is_filled(self):
+        with self.assertRaises(FileExistsError):
+            synthetic.write(FOLDER)
+
+
+class Origin(unittest.TestCase):
+    """Nobody may take figures from made-up or altered files for accuracy."""
+
+    def test_made_up_data_says_so(self):
+        self.assertIn("GIẢ LẬP", data_files.origin(FOLDER / DATA))
+        self.assertIn("GIẢ LẬP", data_files.origin(FOLDER / DATA / "v2"))
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(0, price_set.main(["check"]))
+        self.assertTrue(printed.getvalue().startswith("DỮ LIỆU GIẢ LẬP"))
+
+    def test_the_report_says_so_too(self):
+        parts = dict.fromkeys(("algorithm", "verdicts", "allergy", "sensitivity"), mock.DEFAULT)
+        with mock.patch.multiple(run, **parts):
+            result = run.run(1, False)
+        self.assertIn("GIẢ LẬP", result["4_input_data"]["origin"])
+
+    def test_original_altered_and_missing_files(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            shutil.copytree(FOLDER, root, dirs_exist_ok=True)
+            (root / MADE_UP).unlink()
+            pins = replace(read_pins(), inputs={REFERENCE: sha256(root / REFERENCE)})
+            with (
+                mock.patch.object(data_files, "DATA_ROOT", root),
+                mock.patch.object(data_files, "read_pins", lambda: pins),
+            ):
+                self.assertIn("DỮ LIỆU GỐC", data_files.origin(root / DATA))
+                self.assertIn("không đối chiếu", data_files.origin(root / "khac"))
+                (root / REFERENCE).write_text("x", "utf-8")
+                self.assertIn("khác bản gốc", data_files.origin(root / DATA))
+                (root / REFERENCE).unlink()
+                self.assertIn("thiếu", data_files.origin(root / DATA))
+
+    def test_without_the_research_table_nothing_is_called_independent(self):
+        for measure in (input_data.measure_prices, input_data.measure_yields):
+            result = measure(FOLDER / DATA, FOLDER / "none.csv")
+            self.assertEqual("NOT MEASURABLE", result["overall"]["status"])
+            self.assertFalse(result["file_present"])
+
+
+class Copies(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root, self.copy = Path(folder.name) / "repo", Path(folder.name) / "private"
+        shutil.copytree(FOLDER, self.root)
+        (self.root / DOCUMENT).write_text("một giá\n", "utf-8")
+        inputs = [p.relative_to(self.root) for p in (self.root / DATA).rglob("*") if p.is_file()]
+        names = [*map(str, inputs), REFERENCE]
+        self.pins = Pins(
+            inputs={name: sha256(self.root / name) for name in names},
+            documents={DOCUMENT: sha256(self.root / DOCUMENT)},
+            removed=[CALIBRATION, VERIFICATION, private_data.FIRST_PRICES],
+            summarised=[private_data.BUILT, REFERENCE],
+            edited=[DOCUMENT],
+            stays={},
+            observations=TRUTH.observations,
+            results={},
+        )
+
+    def back_up(self):
+        return private_data.back_up(self.copy, self.pins, self.root)
+
+    def failed(self, checks):
+        return [check.name for check in checks if check.problems]
+
+    def tree(self):
+        return {p: sha256(p) for p in self.copy.rglob("*") if p.is_file()}
+
+    def cells(self, name, change):
+        """Rewrites one file of the copy, and pins it, so that only the ledger can disagree."""
+        rows = private_data.rows_of(self.copy / name)
+        change(rows)
+        (self.copy / name).write_text(price_set.as_csv(rows), "utf-8")
+        inputs = {**self.pins.inputs, name: sha256(self.copy / name)}
+        self.pins = replace(self.pins, inputs=inputs)
+        (self.copy / private_data.SUMS).write_text(private_data._sums(self.pins.files), "utf-8")
+
+    def test_a_copy_holds_everything_and_a_second_run_changes_nothing(self):
+        checks = self.back_up()
+        self.assertEqual([], self.failed(checks))
+        self.assertIn(f"{TRUTH.observations}/{TRUTH.observations}", checks[-1].detail)
+        before = self.tree()
+        self.assertEqual([], self.failed(self.back_up()))
+        self.assertEqual(before, self.tree())
+        self.assertFalse([p for p in before if p.suffix == ".partial"])
+        for path in (self.copy, *self.copy.rglob("*")):
+            self.assertEqual(0, path.stat().st_mode & 0o077, path)
+
+    def test_nothing_is_copied_from_a_repository_that_has_changed(self):
+        for change in (lambda p: p.unlink(), lambda p: p.write_text("x", "utf-8")):
+            with self.subTest():
+                change(self.root / DOCUMENT)
+                with self.assertRaisesRegex(ConflictError, DOCUMENT):
+                    self.back_up()
+                self.assertFalse(self.copy.exists())
+
+    def test_a_file_that_differs_is_never_overwritten(self):
+        (self.copy / REFERENCE).parent.mkdir(parents=True)
+        (self.copy / REFERENCE).write_text("của PO", "utf-8")
+        with self.assertRaisesRegex(ConflictError, "không ghi đè"):
+            self.back_up()
+        self.assertEqual({self.copy / REFERENCE}, set(self.tree()))
+        self.assertEqual("của PO", (self.copy / REFERENCE).read_text("utf-8"))
+
+    def test_no_copy_inside_a_repository(self):
+        (self.root / ".git").mkdir()
+        self.copy = self.root / "private"
+        with self.assertRaisesRegex(ConflictError, "Git"):
+            self.back_up()
+        self.assertFalse(self.copy.exists())
+
+    def test_damage_to_the_copy_is_seen(self):
+        self.back_up()
+        (ledger,) = (self.copy / private_data.LEDGER).glob("*.sqlite3")
+        for path, damaged, expected in (
+            (self.copy / CALIBRATION, b"x", "File khớp SHA-256"),
+            (self.copy / DOCUMENT, None, "File khớp SHA-256"),
+            (self.copy / private_data.SUMS, b"x", "SHA256SUMS đúng"),
+            (ledger, ledger.read_bytes()[:9000], "Khôi phục thử sổ giá"),
+            (ledger, None, "Bản sao lưu sổ giá"),
+        ):
+            with self.subTest(path.name, gone=damaged is None):
+                original = path.read_bytes()
+                path.write_bytes(damaged) if damaged else path.unlink()
+                self.assertIn(expected, self.failed(private_data.verify(self.copy, self.pins)))
+                path.write_bytes(original)
+        self.assertEqual([], self.failed(private_data.verify(self.copy, self.pins)))
+
+    def test_a_sound_ledger_of_other_prices_is_not_accepted(self):
+        self.back_up()
+        last = "Sổ đã khôi phục khớp từng ô của CSV"
+        for change in (
+            lambda rows: rows.pop(),
+            lambda rows: rows.append({**rows[-1], "observation_id": "thêm"}),
+            lambda rows: rows[0].update(price_vnd="1"),
+            lambda rows: rows.append(rows[0]),
+        ):
+            with self.subTest():
+                kept = (self.copy / CALIBRATION).read_bytes()
+                self.cells(CALIBRATION, change)
+                self.assertEqual([last], self.failed(private_data.verify(self.copy, self.pins)))
+                (self.copy / CALIBRATION).write_bytes(kept)
+
+    def test_every_column_is_compared(self):
+        with tempfile.TemporaryDirectory() as work:
+            ledger = SqlitePriceLedger.open(private_data.make_ledger(self.root, Path(work)))
+            stored = {row.id: row for row in ledger.observations()}
+        self.assertEqual(
+            ([], TRUTH.observations), private_data.compare_observations(self.root, stored)
+        )
+        columns = {*private_data.TEXTS, *private_data.NUMBERS, *private_data.ANSWERS}
+        self.assertEqual({*price_set.COLUMNS} - {"observation_id", "ingredient_id"}, columns)
+        rows = private_data.rows_of(self.root / CALIBRATION)
+        for column in (*columns, "ingredient_id"):
+            value = "7" if column in private_data.NUMBERS else "khác"
+            if column in private_data.ANSWERS:
+                value = "no" if rows[0][column] == "yes" else "yes"
+            changed = [{**rows[0], column: value}, *rows[1:]]
+            (self.root / CALIBRATION).write_text(price_set.as_csv(changed), "utf-8")
+            with self.subTest(column):
+                wrong, _ = private_data.compare_observations(self.root, stored)
+                self.assertEqual(1, len(wrong), wrong)
+
+    def test_what_is_missing_comes_back_and_what_was_edited_stays(self):
+        self.back_up()
+        original = (self.root / CALIBRATION).read_bytes()
+        for name in self.pins.removed:
+            (self.root / name).unlink()
+        (self.root / DOCUMENT).write_text("đã gỡ theo D-84\n", "utf-8")
+        written, changed = private_data.put_back(self.copy, self.root, self.pins)
+        self.assertEqual((sorted(self.pins.removed), [DOCUMENT]), (sorted(written), changed))
+        self.assertEqual(original, (self.root / CALIBRATION).read_bytes())
+        self.assertEqual("đã gỡ theo D-84\n", (self.root / DOCUMENT).read_text("utf-8"))
+
+    def test_the_benchmark_is_the_same_or_the_difference_is_told(self):
+        self.back_up()
+        results = private_data.benchmark(self.root)
+        self.pins = replace(self.pins, results=results)
+        self.assertEqual([], self.failed(private_data.check_benchmark(self.copy, self.pins)[0]))
+
+        def cheaper(rows):
+            # A price that counts, in a set whose sums do not have to change by much.
+            row = next(r for r in rows if r["read_method"] == "direct" and r["type_ok"] == "yes")
+            row["price_vnd"] = str(int(row["price_vnd"]) - 1000)
+
+        self.cells(VERIFICATION, cheaper)
+        failed = self.failed(private_data.check_benchmark(self.copy, self.pins)[0])
+        self.assertIn("Kết quả digest", failed)
+        (self.copy / VERIFICATION).unlink()
+        checks, found = private_data.check_benchmark(self.copy, self.pins)
+        self.assertEqual((["Dữ liệu đầu vào là bản gốc"], {}), (self.failed(checks), found))
+
+
+class PublicFiles(unittest.TestCase):
+    def test_a_price_needs_three_shops_and_comes_without_its_range(self):
+        rows = list(
+            csv.DictReader(io.StringIO(private_data.public_files(FOLDER)[private_data.BUILT]))
+        )
+        self.assertEqual(len(price_set.SPECS), len(rows))
+        for row in rows:
+            known = TRUTH.sellers[row["ingredient_id"]] >= 3
+            expected = str(TRUTH.v2[row["ingredient_id"]]) if known else ""
+            self.assertEqual(expected, row["price_per_kg"])
+        self.assertFalse({"low", "high", "seller_groups", "observation_ids"} & rows[0].keys())
+
+    def test_no_shop_is_named_and_uncounted_shops_give_no_price(self):
+        for text in private_data.public_files(FOLDER).values():
+            self.assertNotIn("mau-", text)
+        text = private_data.public_files(FOLDER)[REFERENCE]
+        rows = {row["ingredient_id"]: row for row in csv.DictReader(io.StringIO(text))}
+        self.assertEqual({""}, {row["price_per_kg"] for row in rows.values()})
+
+
+class Audit(unittest.TestCase):
+    def setUp(self):
+        self.catalogue = {"dishes": [{"price": 555_555}]}
+        row = private_data.rows_of(FOLDER / CALIBRATION)[0]
+        self.price, self.shop = int(row["price_vnd"]), row["seller_group"]
+
+    def found(self, text):
+        return private_data.traces([("a.md", text)], FOLDER, self.catalogue)
+
+    def test_a_price_beside_a_shop_is_found_however_it_is_written(self):
+        dotted = f"{self.price:,}".replace(",", ".")
+        for text in (f"{self.price}", f"{self.price:,}", f"{dotted}đ"):
+            trace = self.found(f"dòng đầu\n{self.shop}: {text}")["a.md"]
+            self.assertEqual((2,), trace.lines)
+
+    def test_what_proves_nothing_is_not_reported(self):
+        for text in (
+            f"{self.price}",
+            self.shop,
+            f"{self.shop} 555.555",
+            f"{self.shop} 1{self.price}",
+        ):
+            self.assertEqual({}, self.found(text), text)
+
+    def test_unknown_places_and_other_versions_fail(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            for path, text in ((private_data.CATALOGUE, "{}"), ("goc.csv", "x"), ("sua.md", "x")):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, "utf-8")
+            pin = sha256(root / "goc.csv")
+            pins = replace(
+                read_pins(),
+                inputs={"goc.csv": pin},
+                documents={"sua.md": pin},
+                removed=["goc.csv"],
+                summarised=[],
+                edited=["sua.md"],
+                stays={},
+            )
+            texts = [("moi.md", f"{self.shop} {self.price}")]
+
+            def audit():
+                with mock.patch.object(private_data, "tracked_texts", lambda _: texts):
+                    return private_data.audit(FOLDER, pins, root)
+
+            lines, count = audit()
+            self.assertEqual({"to_clean": 2, "unknown": 1}, count)
+            self.assertNotIn(str(self.price), "\n".join(lines))
+            texts[0] = ("sua.md", texts[0][1])
+            (root / "goc.csv").write_text("bản khác", "utf-8")
+            (root / "sua.md").write_text(texts[0][1], "utf-8")
+            self.assertEqual({"to_clean": 0, "unknown": 1, "to_check": 1}, audit()[1])
+            (root / "goc.csv").unlink()
+            texts.clear()
+            self.assertEqual({"to_clean": 0, "unknown": 0}, audit()[1])
+
+
+class Plan(unittest.TestCase):
+    def test_every_file_of_the_plan_is_pinned_once(self):
+        pins = read_pins()
+        steps = [*pins.removed, *pins.summarised, *pins.edited]
+        self.assertEqual(len(steps), len(set(steps)))
+        self.assertLessEqual(set(steps), pins.files.keys())
+        self.assertLessEqual({*private_data.RAW, private_data.FIRST_PRICES}, set(pins.removed))
+        self.assertEqual(294, pins.observations)
+        self.assertFalse(set(pins.stays) & set(steps))
+
+    def test_the_published_results_hold_no_price_of_one_shop(self):
+        text = json.dumps(read_pins().results)
+        self.assertNotIn('dishes"', text.replace('n_dishes"', ""))
+        self.assertNotIn("SEA", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

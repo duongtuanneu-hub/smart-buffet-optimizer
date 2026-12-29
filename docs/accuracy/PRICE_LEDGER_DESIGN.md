@@ -161,7 +161,7 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 1. **Máy cá nhân không ngăn được người có quyền ghi file.** Họ có thể bỏ trigger, sửa rồi tính lại hash, hoặc mở file bằng công cụ khác để xem giá kiểm chứng. `validate` phát hiện sửa vụng về, không phát hiện người cố ý làm giả trọn vẹn. Muốn có bằng chứng mạnh hơn thì ghi mã khóa và mã nội dung ra nơi khác, ví dụ một Issue, trước khi thu thập.
 2. **Tên người duyệt là tự khai.** Không có đăng nhập; quy ước là chỉ PO chạy `rights`, `approve` và `publish`.
 3. **Chưa chủ sở hữu nào được xác minh.** Sổ kiểm tra có căn cứ và mã số thuế đúng dạng, không tra cứu mã đó với cơ quan nào: người ghi tự chịu trách nhiệm. Hai tên viết khác nhau của một công ty hoặc mã số thuế ghi theo cách lạ thì sổ không nhận ra. Khi thêm nơi bán vào một chủ đã có, bằng chứng mới chỉ nằm trong nhật ký. Đặt tên nơi bán khác đi thì vai trò do hash cũng khác.
-4. **Giá đã công khai.** Các dòng V2 từ 32 nguồn chưa rõ quyền vẫn nằm trong repo công khai và lịch sử Git. PO đã chọn cách xử lý (D-84), [kế hoạch](PUBLIC_PRICE_MIGRATION_PLAN.md) chưa thực hiện.
+4. **Giá đã công khai.** Các dòng V2 từ 32 nguồn chưa rõ quyền vẫn nằm trong repo công khai và lịch sử Git. PO đã chọn cách xử lý (D-84), công cụ đã sẵn sàng, [chưa gỡ gì](PUBLIC_PRICE_MIGRATION_PLAN.md).
 5. **Hai file V2 không còn dùng để kiểm chứng mới:** giá của chúng đã được xem.
 6. **Dữ liệu kém:** 282 trên 294 dòng đọc qua công cụ AI và chưa ai đối chiếu, 88 dòng có giá nhưng không có đơn vị, 98 dòng không rõ khu vực.
 7. **"Đọc trong ngày khóa" chỉ chính xác tới ngày.** Giá đọc buổi sáng rồi khóa buổi chiều vẫn được coi là mới. Ngày đọc cũng là tự khai.

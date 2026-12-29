@@ -99,4 +99,4 @@ Repo là công khai nên các dòng sau ai cũng đọc được. **Chưa xóa g
 | C. Như B, và viết lại lịch sử Git | Sạch hơn | Trái D-72 và quy tắc không rewrite history; bản đã bị sao chép thì không thu lại được |
 | D. Xin phép trước, nguồn nào từ chối hoặc im lặng thì làm như B | Giữ được phần được phép | Dữ liệu vẫn công khai trong lúc chờ |
 
-**PO đã chọn B (D-84).** Các bước và việc còn cần PO quyết: [PUBLIC_PRICE_MIGRATION_PLAN.md](PUBLIC_PRICE_MIGRATION_PLAN.md). Đây là đánh giá kỹ thuật, không phải tư vấn pháp lý.
+**PO đã chọn B (D-84).** Các bước, lệnh và checklist: [PUBLIC_PRICE_MIGRATION_PLAN.md](PUBLIC_PRICE_MIGRATION_PLAN.md). Đây là đánh giá kỹ thuật, không phải tư vấn pháp lý.

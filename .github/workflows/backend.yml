@@ -72,6 +72,47 @@ jobs:
       - run: PYTHONPATH=src python -m accuracy.run
       - run: PYTHONPATH=src python -m accuracy.price_set check
       - run: PYTHONPATH=src python -m accuracy.price_set compare
+      # On the original prices, so only until they leave the repository (D-84). Whoever removes
+      # them removes this step and the four above.
+      - name: Copy the original prices, get them back and work the published figures out again
+        run: |
+          export PYTHONPATH=src
+          python -m accuracy.private_data backup --folder "$RUNNER_TEMP/private"
+          python -m accuracy.private_data benchmark --folder "$RUNNER_TEMP/private"
+          python -m accuracy.private_data audit --folder "$RUNNER_TEMP/private"
+
+  synthetic:
+    name: Without the original prices, on made-up ones
+    # The figures printed here show that the programs still work. They are not the accuracy of
+    # anything: docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -c requirements.lock -e ".[api,dev]"
+      - name: Take the original prices out of this checkout
+        working-directory: .
+        run: |
+          rm -f docs/accuracy/data/price_observations.csv \
+            docs/accuracy/data/v2/price_evidence.csv \
+            docs/accuracy/data/v2/price_verification.csv \
+            docs/accuracy/data/v2/price_reference_v2.csv \
+            docs/accuracy/data/portion_evidence.csv \
+            docs/sprint/data/food_reference.csv
+      - run: python -W error::ResourceWarning -m unittest
+      - name: The accuracy programs, on made-up prices
+        run: |
+          python -m accuracy.synthetic "$RUNNER_TEMP/made-up"
+          export SMART_BUFFET_ACCURACY_DATA="$RUNNER_TEMP/made-up"
+          python -m accuracy.validate_data
+          python -m accuracy.run
+          python -m accuracy.price_set check
+          python -m accuracy.price_set compare
 
   quality:
     name: Lint, types and dependencies
