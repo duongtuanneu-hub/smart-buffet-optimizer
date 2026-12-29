@@ -334,7 +334,7 @@ class PriceReleases:
                 "cần mã số thuế đúng của tổ chức, 10 hoặc 13 chữ số; hộ kinh doanh dùng số"
                 " định danh cá nhân thì không ghi số đó, hãy dùng bằng chứng sở hữu khác",
             )
-        _refuse_personal(name, evidence)
+        _refuse_personal(group_id, name, evidence)
         made: list[OwnerGroup] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
@@ -423,7 +423,8 @@ class PriceReleases:
         """What stands between a release and its publication, apart from the owner's approval."""
         release = self._ledger.release(release_id)
         rows = self._behind(release)
-        return self._settled(release, rows) + _standing(release, rows, self._ledger.state())
+        state = self._ledger.state()
+        return self._settled(release, rows) + _standing(release, rows, state) + _leaking(state)
 
     def _settled(self, release: Release, rows: Sequence[Observation]) -> list[str]:
         """What nobody else's writing can change, so it is worked out without making them wait."""
@@ -431,8 +432,7 @@ class PriceReleases:
         found = POLICY.broken_by(release.rules)
         if not _priced(release):
             found.append("không có giá nào")
-        if release.rules.as_of > today:
-            found.append("ngày tính ở tương lai")
+        found += _early(release, today)
         found += _aged(release, rows, today)
         if release.rule_version == RULE_VERSION and not self.reproduces(release.id):
             found.append("lập lại không cho cùng nội dung")
@@ -450,7 +450,7 @@ class PriceReleases:
             if action is ReleaseAction.REVOKE:
                 if release_id not in _published(state):
                     raise ConflictError("bản giá này đang không được phát hành")
-            elif blocked := settled + _standing(release, rows, state):
+            elif blocked := settled + _standing(release, rows, state) + _leaking(state):
                 raise ConflictError("BLOCKED: " + "; ".join(blocked))
             decision = ReleaseDecision(release_id, action, release.content_hash, note)
             return Changes(release_decisions=(decision,))
@@ -458,9 +458,9 @@ class PriceReleases:
         return self._must(self._ledger.append(action.value, actor, note, change))
 
     def active(self) -> InForce:
-        """The latest published release that was not revoked, while it could still be published.
+        """The latest published release that was not revoked, while its prices still stand.
 
-        Anything that would stop it today puts it out of force: a price too old, a source without
+        Anything wrong with them puts it out of force: a price too old, a source without
         rights, shops that turned out to be one owner, a row corrected since. Its numbers no longer
         follow from what is known, and the way back is a new release.
         """
@@ -473,11 +473,14 @@ class PriceReleases:
         rows = self._behind(release)
         problems = (
             *POLICY.broken_by(release.rules),
+            *_early(release, today),
             *_standing(release, rows, state),
             *_aged(release, rows, today),
         )
         due = tuple(row.id for row in rows if age_days(row, today) >= POLICY.recheck_days)
-        return InForce(None if problems else name, name, problems, release.rules.scope, due)
+        # A leak spoils the verification, not a price: it is told, and stops the next release.
+        told = (*problems, *_leaking(state))
+        return InForce(None if problems else name, name, told, release.rules.scope, due)
 
     def _behind(self, release: Release) -> list[Observation]:
         """The rows its prices rest on. A specification with too few owners has rows on record but
@@ -510,7 +513,11 @@ class PriceReleases:
         )
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
-            return Changes() if name in state.locks else Changes(locks=(lock,))
+            if name in state.locks:
+                return Changes()
+            if late := _standing(release, self._behind(release), state) + _leaking(state):
+                raise ConflictError("BLOCKED, không khóa được: " + "; ".join(late))
+            return Changes(locks=(lock,))
 
         self._ledger.append("lock_verification", actor, release_id, change)
         return self._ledger.state().locks[name][1]
@@ -528,7 +535,7 @@ class PriceReleases:
         if broken := POLICY.broken_by(release.rules):
             raise ConflictError("BLOCKED: " + "; ".join(broken))
         unchanged = release.content_hash == lock.content_hash and self.reproduces(release.id)
-        used = {row.source_id for row in self._ledger.evidence_of(lock.release_id)}
+        used = {row.source_id for row in self._behind(release)}
         shown: list[Observation] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
@@ -632,9 +639,15 @@ def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -
         found.append(
             f"không còn đủ {POLICY.min_groups} chủ sở hữu đã xác minh cho: {', '.join(few[:5])}"
         )
-    if leaks(now):
-        found.append("có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng")
     return found
+
+
+def _leaking(now: LedgerState) -> list[str]:
+    return ["có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng"] if leaks(now) else []
+
+
+def _early(release: Release, today: str) -> list[str]:
+    return ["ngày tính ở tương lai"] if release.rules.as_of > today else []
 
 
 def _openable(
@@ -677,24 +690,24 @@ def _published(state: LedgerState) -> list[str]:
     return found
 
 
-_TAX_CODE = re.compile(r"(?<![\d-])(\d{10})(?:-?\d{3})?(?![\d-])")
+_GAP = r"[\s.\-–]+"  # what people put between the digits of one number
+_PERSON = re.compile(rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_GAP}\d{{3}}){{3}})(?!\d)")
+_ADDRESS = re.compile(r"https?://\S+")
 
 
 def tax_codes(text: str) -> frozenset[str]:
     """Of organisations. A branch has the code of its company with three more digits, so both are
-    one owner."""
-    found = {*_TAX_CODE.findall(text), *_TAX_CODE.findall(_together(text))}
-    return frozenset(code for code in found if _check_digit(code) == int(code[-1]))
-
-
-def _together(text: str) -> str:
-    """0123 456 787 as one number."""
-    return re.sub(r"(?<=\d)[ .](?=\d)", "", text)
+    one owner. A help against mistakes: a code written in some odd way can still be missed."""
+    plain = unicodedata.normalize("NFKC", text)
+    together = re.sub(rf"(?<=\d){_GAP}(?=\d)", "", plain)  # 0123 456 787
+    numbers = re.findall(r"\d+", f"{plain} {together}")
+    codes = {number[:10] for number in numbers if len(number) in (10, 13)}
+    return frozenset(code for code in codes if _check_digit(code) == int(code[-1]))
 
 
 def _refuse_personal(*texts: str) -> None:
     """Twelve digits identify a person. What is written here can never be taken out again."""
-    if any(re.search(r"(?<!\d)\d{12}(?!\d)", t) for text in texts for t in (text, _together(text))):
+    if any(_PERSON.search(_ADDRESS.sub("", unicodedata.normalize("NFKC", t))) for t in texts):
         raise ValidationError(
             "evidence",
             "có số 12 chữ số, giống số định danh cá nhân; sổ không xóa được nên bỏ số đó",
@@ -728,7 +741,7 @@ def _same_owner(
         if g != group_id
         and (owner := state.groups[g]).verified
         and (
-            _plain(owner.name) == _plain(name)
+            _plain(owner.name) == _plain(name or group_id)
             or codes & tax_codes(owner.evidence)
             or sites & theirs
         )

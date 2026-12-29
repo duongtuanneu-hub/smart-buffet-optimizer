@@ -37,6 +37,7 @@ from smart_buffet.domain.price_ledger import (
     TermsFinding,
     Verdict,
     broken_rules,
+    role_by_hash,
 )
 from smart_buffet.infrastructure import sqlite_ledger
 from smart_buffet.infrastructure.ledger_backup import back_up, restore, verify
@@ -136,6 +137,10 @@ class PolicyTests(unittest.TestCase):
         for text, wanted in {
             "MST 0123456787": {"0123456787"},
             "MST 0123 456 787.": {"0123456787"},
+            "MST-0123456787": {"0123456787"},
+            "0123-456-787": {"0123456787"},
+            "0123\u00a0456  787": {"0123456787"},
+            "MST 0123456787 29/12/2026": {"0123456787"},
             "0123456787-001": {"0123456787"},  # a branch belongs to its company
             "0123456787001": {"0123456787"},
             "0123456789": set(),  # a telephone or a typing error: the last digit does not fit
@@ -201,6 +206,12 @@ class LifeOfARelease(PolicyCase):
         self.today = "2026-12-27"
         self.assertIsNone(self.releases.active().release_id)
 
+    def test_a_clock_set_back_before_the_day_of_the_release(self) -> None:
+        self.three(300_000, 400_000, 600_000, observed_date="2026-12-20")
+        self.publish()
+        self.today = "2026-12-27"  # after the prices were seen, before they were released
+        self.assertIsNone(self.releases.active().release_id)
+
     def test_prices_are_due_from_the_seventh_day(self) -> None:
         self.three(300_000, 400_000, 600_000)
         name = self.publish()
@@ -254,6 +265,26 @@ class LifeOfARelease(PolicyCase):
             ["shop-d"], RightsStatus.RESTRICTED, RightsScope.NONE, "x", "PO"
         )
         self.assertEqual(name, self.releases.active().release_id)
+
+    def test_a_leak_among_others_is_told_and_stops_only_the_next_release(self) -> None:
+        self.three(300_000, 400_000, 600_000)
+        name = self.publish()
+        pair = [
+            next(n for n in map("n-{}".format, range(40)) if role_by_hash(n, 0.3) is role)
+            for role in Role
+        ]
+        new = {
+            "shops": (),
+            "sources": tuple(Source(n, n, "same.example") for n in pair),
+            "legacy_roles": False,
+            "verification_share": 0.3,
+        }
+        self.add(**new)
+        self.add(*(seen(n, n, source_url="https://same.example/1") for n in pair), **new)
+        found = self.releases.active()
+        self.assertEqual(name, found.release_id)
+        self.assertIn("cả hai tập", " ".join(found.problems))
+        self.assertIn("cả hai tập", " ".join(self.releases.blockers(name)))
 
     def test_only_what_could_be_published_is_locked(self) -> None:
         self.three(300_000, 400_000, 600_000)
@@ -384,11 +415,17 @@ class OwnerPolicyTests(PolicyCase):
             (OwnerBasis.TAX_CODE, "0123456789"),
             (OwnerBasis.TAX_CODE, "MST 0123456787, CCCD 012345678901"),
             (OwnerBasis.OWNERSHIP_PROOF, "CCCD 012 345 678 901"),
+            (OwnerBasis.OWNERSHIP_PROOF, "CCCD 012-345-678-901"),
+            (OwnerBasis.OWNERSHIP_PROOF, "CCCD 012\u00a0345\u00a0678\u00a0901"),
         ):
             with self.subTest(basis=basis, evidence=evidence), self.assertRaises(ValidationError):
                 self.own("shop-a", "o", basis, evidence)
         self.own("shop-a", "o", OwnerBasis.LEGAL_ENTITY, "trang liên hệ", "Công ty A")
         self.assertTrue(self.ledger.state().owner_of("shop-a").verified)
+        with self.assertRaisesRegex(ConflictError, "chủ o"):  # its name, given as an identifier
+            self.own("shop-b", "Công ty A", OwnerBasis.OWNERSHIP_PROOF, "giấy phép")
+        page = "MST 0123456787, 29/12/2026, https://x.example/202612291234"
+        self.own("shop-b", "o2", OwnerBasis.TAX_CODE, page)  # a day and an address are no person
 
     def test_one_company_is_not_two_owners(self) -> None:
         self.add(seen("a"))

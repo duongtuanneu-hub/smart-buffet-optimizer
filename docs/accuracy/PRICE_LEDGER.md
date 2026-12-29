@@ -60,7 +60,7 @@ sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --fil
 
 - Quyền chỉ có hiệu lực trên đúng trang web đã khai ở cột `host`. Giá đọc ở trang khác, ví dụ một bài báo, được lưu nhưng không tính; `report` và `trace` cho biết dòng nào. Nơi bán có hai trang web thì khai thành hai nguồn, gộp bằng `owner` **trước khi nhập giá**, rồi duyệt từng trang.
 - **Duyệt quyền cần căn cứ (D-82):** `--terms` khi lần kiểm tra gần nhất thấy điều khoản cho phép, `--consent` khi có văn bản đồng ý. Không tìm thấy điều khoản thì chỉ còn cách xin đồng ý.
-- **Xác minh chủ cần căn cứ (D-81):** `legal_entity`, `tax_code` hoặc `ownership_proof`. Nơi bán chưa xác minh không góp vào giá phát hành. Hộ kinh doanh có mã số thuế 12 số trùng số định danh cá nhân: dùng `ownership_proof` và không ghi con số, vì sổ không xóa được. Lệnh từ chối mọi căn cứ có số 12 chữ số, và mã số thuế gõ sai.
+- **Xác minh chủ cần căn cứ (D-81):** `legal_entity`, `tax_code` hoặc `ownership_proof`. Nơi bán chưa xác minh không góp vào giá phát hành. Hộ kinh doanh có mã số thuế 12 số trùng số định danh cá nhân: dùng `ownership_proof` và không ghi con số, vì sổ không xóa được. Lệnh từ chối căn cứ có số giống số định danh cá nhân, và `tax_code` không có mã nào đúng.
 - **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác thì lệnh từ chối. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ.
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
@@ -82,7 +82,7 @@ sogia revoke MA-BAN --note "Lý do"             # bản trước có hiệu lự
 
 `--min-owners` và `--max-age-days` đặt chặt hơn chính sách thì được; lỏng hơn thì bản đó chỉ để xem, không duyệt hay phát hành được. `--with-promo` tính cả giá khuyến mãi, cũng chỉ để mô phỏng. `report --recheck-days` đổi ngày nhắc đọc lại, mặc định 7.
 
-**Bản đang phát hành tự hết hiệu lực** khi không còn đủ điều kiện để phát hành hôm nay: có giá quá 14 ngày, nguồn mất quyền, một dòng tạo ra giá bị đính chính hay thấy không khớp, hoặc nơi bán đổi chủ. `releases` cho biết lý do; `report` liệt kê dòng cần đọc lại. Muốn có hiệu lực lại thì lập, duyệt và phát hành bản mới.
+**Bản đang phát hành tự hết hiệu lực** khi giá của nó không còn đứng vững: có giá quá 14 ngày, nguồn mất quyền, một dòng tạo ra giá bị đính chính hay thấy không khớp, hoặc nơi bán đổi chủ. `releases` cho biết lý do; `report` liệt kê dòng cần đọc lại. Muốn có hiệu lực lại thì lập, duyệt và phát hành bản mới.
 
 Lỏng hơn chính sách, nguồn chưa duyệt, bản mô phỏng, giá quá hạn, có dòng đã đính chính, nơi bán đổi chủ hay lập lại không ra cùng kết quả thì lệnh ghi `BLOCKED` và nêu lý do. "Phát hành" chỉ có nghĩa trong sổ, app không đổi.
 

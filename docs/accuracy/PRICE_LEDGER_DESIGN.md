@@ -65,13 +65,13 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 1. Loại dòng bị đính chính, chưa có quyền, đọc ở trang khác, thuộc tập kiểm chứng, sai loại, sai cỡ, thiếu đơn vị... Không quy tắc nào nhìn vào mức giá.
 2. Dòng trùng hệt nhau chỉ tính một lần.
 3. Mỗi **chủ sở hữu** góp một số là trung vị các dòng của họ. Giá là trung vị các chủ, nên nơi bán có nhiều dòng không nặng ký hơn.
-4. Chỉ chủ đã xác minh, có căn cứ, mới góp giá (D-81). Trùng tên, mã số thuế hay trang web thì không ghi thành hai chủ được. Dòng của nơi bán chưa xác minh và dòng khuyến mãi (D-80) bị loại **trước** khi tính, nên không đổi được con số.
+4. Chỉ chủ đã xác minh, có căn cứ, mới góp giá (D-81). Lệnh `owner` từ chối ghi hai chủ có cùng tên, mã số thuế hay trang web; đây là phép chặn nhầm lẫn, không phải bằng chứng hai chủ khác nhau. Dòng của nơi bán chưa xác minh và dòng khuyến mãi (D-80) bị loại **trước** khi tính, nên không đổi được con số.
 
 **Chính sách phát hành** nằm ở một chỗ, `POLICY` trong `domain/price_ledger.py`: đọc lại từ ngày 7, tối đa 14 ngày, 3 chủ, không khuyến mãi. Lệnh đặt được ngưỡng khác; lỏng hơn chính sách thì vẫn lập và lưu được để so sánh, nhưng không duyệt, phát hành hay khóa kiểm chứng được. Bản dựa trên giả định luôn mang tên `simulation-`. Giá đọc lại và giá cũ của cùng sản phẩm hiện đều được tính nếu còn hạn (P-44).
 
 **Bản giá** mang tên lấy từ hash của dữ liệu, quy tắc, giá và bằng chứng, nên cùng đầu vào cho cùng bản. Bản đã lập bị niêm phong. Dữ liệu thêm sau không đổi được bản cũ, vì bản cũ nhớ sự kiện cuối nó đã đọc. Độ tin cậy là số chủ và số quan sát, không phải xác suất.
 
-**Phát hành.** Mọi điều kiện được xét lại khi duyệt và khi phát hành: tuổi của giá tính đến ngày quyết định, dòng đã đính chính, nơi bán đã đổi chủ, quyền đã mất. Bản đang phát hành chỉ có hiệu lực khi hôm nay vẫn phát hành được: một nguồn mất quyền, một giá quá 14 ngày, một dòng bị đính chính hay thấy không khớp, hoặc một nơi bán đổi chủ là hết hiệu lực. Chỉ xét các dòng đã tạo ra giá; dòng của quy cách không đủ chủ thì không ảnh hưởng. **Cả bản** hết hiệu lực dù chỉ một giá hỏng, vì bản đã niêm phong không bớt đi một giá được. Đồng hồ máy bị lùi về trước ngày đọc giá cũng coi là không dùng được. Khi thu hồi, bản trước có hiệu lực lại theo cùng điều kiện.
+**Phát hành.** Mọi điều kiện được xét lại khi duyệt và khi phát hành: tuổi của giá tính đến ngày quyết định, dòng đã đính chính, nơi bán đã đổi chủ, quyền đã mất. Bản đang phát hành chỉ có hiệu lực khi giá của nó còn đứng vững: một nguồn mất quyền, một giá quá 14 ngày, một dòng bị đính chính hay thấy không khớp, hoặc một nơi bán đổi chủ là hết hiệu lực. Chỉ xét các dòng đã tạo ra giá; dòng của quy cách không đủ chủ thì không ảnh hưởng. **Cả bản** hết hiệu lực dù chỉ một giá hỏng, vì bản đã niêm phong không bớt đi một giá được. Đồng hồ máy bị lùi về trước ngày đọc giá cũng coi là không dùng được. Dấu hiệu rò rỉ giữa hai tập làm hỏng việc kiểm chứng chứ không làm sai giá, nên chỉ hiện cảnh báo và chặn bản phát hành kế tiếp. Khi thu hồi, bản trước có hiệu lực lại theo cùng điều kiện.
 
 **Kiểm chứng.** Nơi bán mới nhận vai trò từ hash của tên, trong một lần ghi trước khi có giá; database từ chối thứ tự ngược lại. Trước khi mở, không lệnh nào cho xem hay gợi ý các giá kiểm chứng.
 
@@ -135,7 +135,7 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 
 1. **Máy cá nhân không ngăn được người có quyền ghi file.** Họ có thể bỏ trigger, sửa rồi tính lại hash, hoặc mở file bằng công cụ khác để xem giá kiểm chứng. `validate` phát hiện sửa vụng về, không phát hiện người cố ý làm giả trọn vẹn. Muốn có bằng chứng mạnh hơn thì ghi mã khóa và mã nội dung ra nơi khác, ví dụ một Issue, trước khi thu thập.
 2. **Tên người duyệt là tự khai.** Không có đăng nhập; quy ước là chỉ PO chạy `rights`, `approve` và `publish`.
-3. **Chưa chủ sở hữu nào được xác minh.** Sổ kiểm tra có căn cứ và mã số thuế đúng dạng, không tra cứu mã đó với cơ quan nào: người ghi tự chịu trách nhiệm. Hai tên viết khác nhau của một công ty mà không có mã số thuế thì sổ không nhận ra. Khi thêm nơi bán vào một chủ đã có, bằng chứng mới chỉ nằm trong nhật ký. Đặt tên nơi bán khác đi thì vai trò do hash cũng khác.
+3. **Chưa chủ sở hữu nào được xác minh.** Sổ kiểm tra có căn cứ và mã số thuế đúng dạng, không tra cứu mã đó với cơ quan nào: người ghi tự chịu trách nhiệm. Hai tên viết khác nhau của một công ty hoặc mã số thuế ghi theo cách lạ thì sổ không nhận ra. Khi thêm nơi bán vào một chủ đã có, bằng chứng mới chỉ nằm trong nhật ký. Đặt tên nơi bán khác đi thì vai trò do hash cũng khác.
 4. **Giá đã công khai.** Các dòng V2 từ 32 nguồn chưa rõ quyền vẫn nằm trong repo công khai và lịch sử Git (P-45).
 5. **Hai file V2 không còn dùng để kiểm chứng mới:** giá của chúng đã được xem.
 6. **Dữ liệu kém:** 282 trên 294 dòng đọc qua công cụ AI và chưa ai đối chiếu, 88 dòng có giá nhưng không có đơn vị, 98 dòng không rõ khu vực.
