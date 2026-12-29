@@ -422,7 +422,8 @@ class ReleasePolicy:
         if rules.max_age_days is None or rules.max_age_days > self.max_age_days:
             found.append(f"chính sách không cho dùng giá quá {self.max_age_days} ngày")
         usual = ReleaseRules(rules.as_of)
-        if rules.rounding != usual.rounding or rules.widest_piece > usual.widest_piece:
+        # Asked this way round, a width that is not a number does not pass.
+        if rules.rounding != usual.rounding or not rules.widest_piece <= usual.widest_piece:
             found.append("mức làm tròn hoặc độ rộng khối lượng con khác quy tắc chung")
         return found
 

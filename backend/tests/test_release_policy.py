@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import unicodedata
 import unittest
 from contextlib import closing
 from dataclasses import replace
@@ -32,6 +33,7 @@ from smart_buffet.domain.price_ledger import (
     RightsStatus,
     Role,
     RoleBasis,
+    Source,
     TermsFinding,
     Verdict,
     broken_rules,
@@ -106,6 +108,7 @@ class PolicyTests(unittest.TestCase):
             {"assumed_owners": True},
             {"assumed_findings": ("silent",)},
             {"widest_piece": 2.0},
+            {"widest_piece": float("nan")},
             {"rounding": 1_000_000},
             {"version": OLDER_RULES},
         ):
@@ -131,10 +134,12 @@ class PolicyTests(unittest.TestCase):
 
     def test_tax_codes_are_those_of_organisations(self) -> None:
         for text, wanted in {
-            "MST 0123456789": {"0123456789"},
-            "0123456789-001": {"0123456789"},  # a branch belongs to its company
-            "0123456789001": {"0123456789"},
-            "012345678901": set(),  # the number of a person
+            "MST 0123456787": {"0123456787"},
+            "MST 0123 456 787.": {"0123456787"},
+            "0123456787-001": {"0123456787"},  # a branch belongs to its company
+            "0123456787001": {"0123456787"},
+            "0123456789": set(),  # a telephone or a typing error: the last digit does not fit
+            "012345678701": set(),  # the number of a person
             "điện thoại 01234567": set(),
         }.items():
             with self.subTest(text):
@@ -213,17 +218,49 @@ class LifeOfARelease(PolicyCase):
         self.assertIsNone(found.release_id)
         self.assertIn("không còn đủ 3 chủ", " ".join(found.problems))
 
-    def test_with_enough_owners_left_a_wrong_price_is_only_reported(self) -> None:
+    def test_enough_owners_left_do_not_save_a_number_that_no_longer_follows(self) -> None:
+        def mismatch() -> None:
+            self.releases.review("d", Verdict.MISMATCH, "khác giá", "PO")
+
+        def join() -> None:  # four owners were counted, and three are left
+            self.releases.join_owner(["shop-c"], "owner-shop-d", "", "cùng công ty", "PO")
+
+        for change, why in ((mismatch, "không khớp"), (join, "đổi chủ")):
+            with self.subTest(why):
+                self.setUp()
+                self.three(300_000, 400_000, 600_000)
+                self.releases.join_owner(["shop-d"], "owner-shop-d", "", "giấy phép", "PO")
+                self.add_fourth(1_000_000)
+                name = self.publish()
+                self.assertEqual(name, self.releases.active().release_id)
+                change()
+                found = self.releases.active()
+                self.assertEqual((None, name), (found.release_id, found.published))
+                self.assertIn(why, " ".join(found.problems))
+                self.assertIsNotNone(self.price(STRICT))  # a new release can be built
+                self.assertEqual(self.publish(), self.releases.active().release_id)
+
+    def test_what_gives_no_price_does_not_end_a_release(self) -> None:
         self.three(300_000, 400_000, 600_000)
+        crab = replace(SHRIMP, id="S2", label="khác")
+        old = seen("other", "shop-d", spec_id="S2", observed_date="2026-12-20")
+        self.add(old, shops=(*SHOPS, "shop-d"), specs=(SHRIMP, crab), checks=())
         self.releases.join_owner(["shop-d"], "owner-shop-d", "", "giấy phép", "PO")
-        self.add_fourth(500_000)
         name = self.publish()
-        self.releases.review("d", Verdict.MISMATCH, "khác giá", "PO")
+        self.today = "2027-01-04"  # 15 days after the price that was not enough
         found = self.releases.active()
-        self.assertEqual(name, found.release_id)
-        self.assertIn("không khớp", found.problems[0])
-        self.releases.review("shop-c", Verdict.MISMATCH, "khác giá", "PO")
-        self.assertIsNone(self.releases.active().release_id)
+        self.assertEqual((name, (), SHOPS), (found.release_id, found.problems, found.due))
+        self.releases.decide_rights(
+            ["shop-d"], RightsStatus.RESTRICTED, RightsScope.NONE, "x", "PO"
+        )
+        self.assertEqual(name, self.releases.active().release_id)
+
+    def test_only_what_could_be_published_is_locked(self) -> None:
+        self.three(300_000, 400_000, 600_000)
+        name = self.releases.build(STRICT, "PO").id
+        self.today = DAY_15
+        with self.assertRaisesRegex(ConflictError, "quá thời hạn"):
+            self.releases.lock(name, '{"WAPE": 1}', "PO")
 
     def test_many_sites_of_one_owner_are_one_price(self) -> None:
         self.three(300_000, 400_000, 600_000)
@@ -344,7 +381,9 @@ class OwnerPolicyTests(PolicyCase):
             (OwnerBasis.NONE, "nhìn giống"),
             (OwnerBasis.LEGAL_ENTITY, "trang liên hệ"),  # whose name?
             (OwnerBasis.TAX_CODE, "trang liên hệ"),
-            (OwnerBasis.TAX_CODE, "012345678901"),
+            (OwnerBasis.TAX_CODE, "0123456789"),
+            (OwnerBasis.TAX_CODE, "MST 0123456787, CCCD 012345678901"),
+            (OwnerBasis.OWNERSHIP_PROOF, "CCCD 012 345 678 901"),
         ):
             with self.subTest(basis=basis, evidence=evidence), self.assertRaises(ValidationError):
                 self.own("shop-a", "o", basis, evidence)
@@ -353,16 +392,50 @@ class OwnerPolicyTests(PolicyCase):
 
     def test_one_company_is_not_two_owners(self) -> None:
         self.add(seen("a"))
-        self.own("shop-a", "o1", OwnerBasis.TAX_CODE, "MST 0123456789", "Công ty A")
-        for evidence, name in (("MST 0123456789-002", "B"), ("giấy phép", " công ty  a ")):
+        self.own("shop-a", "o1", OwnerBasis.TAX_CODE, "MST 0123456787", "Công ty A")
+        for evidence, name in (
+            ("MST 0123456787-002", "B"),
+            ("MST 0123 456 787", "B"),
+            ("giấy phép", " công ty  a "),
+            ("giấy phép", unicodedata.normalize("NFD", "Công ty A")),
+        ):
             with self.subTest(name), self.assertRaisesRegex(ConflictError, "o1"):
                 self.own("shop-b", "o2", OwnerBasis.OWNERSHIP_PROOF, evidence, name)
-        self.own("shop-b", "o1", OwnerBasis.TAX_CODE, "MST 0123456789")
+        self.own("shop-b", "o1", OwnerBasis.TAX_CODE, "MST 0123456787")
         # An owner that no shop is left with does not stand in the way of a corrected one.
         self.releases.join_owner(
-            SHOPS[:2], "o3", "Công ty A", "MST 0123456789", "PO", basis=OwnerBasis.TAX_CODE
+            SHOPS[:2], "o3", "Công ty A", "MST 0123456787", "PO", basis=OwnerBasis.TAX_CODE
         )
         self.assertEqual("o3", self.ledger.state().owner_of("shop-a").id)
+
+    def test_what_an_owner_is_known_by_is_on_its_own_record(self) -> None:
+        """Else the code given for shop-b would be forgotten, and shop-c be a second owner."""
+        self.add(seen("a"))
+        self.own("shop-a", "o1", OwnerBasis.OWNERSHIP_PROOF, "giấy phép")
+        with self.assertRaisesRegex(ConflictError, "mã mới"):
+            self.own("shop-b", "o1", OwnerBasis.TAX_CODE, "MST 0123456787")
+        with self.assertRaisesRegex(ConflictError, "mã mới"):
+            self.own("shop-b", "o1", OwnerBasis.LEGAL_ENTITY, "trang liên hệ", "Công ty A")
+        self.releases.join_owner(
+            SHOPS[:2], "o2", "Công ty A", "MST 0123456787", "PO", basis=OwnerBasis.TAX_CODE
+        )
+        with self.assertRaisesRegex(ConflictError, "o2"):
+            self.own("shop-c", "o3", OwnerBasis.TAX_CODE, "MST 0123456787")
+
+    def test_one_site_is_not_two_owners(self) -> None:
+        twin = Source("twin", "twin", "www.shop-a.example")
+        self.add(seen("a"), sources=(*(Source(s, s, f"{s}.example") for s in SHOPS), twin))
+        self.own("shop-a", "o1", OwnerBasis.OWNERSHIP_PROOF, "giấy phép")
+        with self.assertRaisesRegex(ConflictError, "o1"):
+            self.own("twin", "o2", OwnerBasis.OWNERSHIP_PROOF, "giấy phép")
+        self.own("twin", "o1", OwnerBasis.OWNERSHIP_PROOF, "giấy phép")
+
+    def test_the_number_of_a_person_stays_out_of_a_decision_too(self) -> None:
+        self.add(seen("a"))
+        with self.assertRaisesRegex(ValidationError, "cá nhân"):
+            self.releases.decide_rights(
+                ["shop-a"], RightsStatus.RESTRICTED, RightsScope.NONE, "CCCD 012345678901", "PO"
+            )
 
 
 class OlderLedgerTests(PolicyCase):
@@ -457,6 +530,8 @@ class OlderLedgerTests(PolicyCase):
         self.assertEqual("price-rules-3", RULE_VERSION)
         with self.assertRaises(ValidationError):
             self.releases.compute(replace(STRICT, version="price-rules-1"))
+        with self.assertRaises(ValidationError):  # they would be lost when it is stored
+            self.releases.compute(replace(STRICT, version=OLDER_RULES, with_promo=True))
 
 
 if __name__ == "__main__":

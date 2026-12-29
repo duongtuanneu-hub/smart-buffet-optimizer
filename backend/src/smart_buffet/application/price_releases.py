@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -112,6 +113,8 @@ class PriceReleases:
             raise ValidationError("assumed_findings", "không giả định được khi điều khoản cấm")
         if rules.version not in (RULE_VERSION, OLDER_RULES):
             raise ValidationError("version", "không tính được theo phiên bản quy tắc này")
+        if rules.older and (rules.with_promo or rules.assumed_owners):
+            raise ValidationError("version", "quy tắc cũ chưa có các giả định này")
         state = self._ledger.state(as_of_event)
         if not state.event:
             raise ConflictError("sổ giá chưa có dữ liệu")
@@ -256,6 +259,7 @@ class PriceReleases:
         wanted = tuple(dict.fromkeys(source_ids))
         if not evidence.strip():
             raise ValidationError("evidence", "cần ghi căn cứ")
+        _refuse_personal(evidence)
         if status not in (RightsStatus.APPROVED, RightsStatus.RESTRICTED):
             raise ValidationError("status", "chỉ duyệt hoặc hạn chế")
         if (status is RightsStatus.APPROVED) == (scope is RightsScope.NONE):
@@ -327,9 +331,10 @@ class PriceReleases:
         if basis is OwnerBasis.TAX_CODE and not tax_codes(evidence):
             raise ValidationError(
                 "evidence",
-                "cần mã số thuế 10 hoặc 13 chữ số của tổ chức; số định danh của cá nhân thì không"
-                " ghi vào sổ, hãy dùng bằng chứng sở hữu khác",
+                "cần mã số thuế đúng của tổ chức, 10 hoặc 13 chữ số; hộ kinh doanh dùng số"
+                " định danh cá nhân thì không ghi số đó, hãy dùng bằng chứng sở hữu khác",
             )
+        _refuse_personal(name, evidence)
         made: list[OwnerGroup] = []
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
@@ -342,8 +347,18 @@ class PriceReleases:
             same = _same_owner(state, group_id, name, evidence, wanted)
             if same:
                 raise ConflictError(
-                    f"trùng tên pháp nhân hoặc mã số thuế với chủ {', '.join(same)}; "
+                    f"trùng tên pháp nhân, mã số thuế hoặc trang web với chủ {', '.join(same)}; "
                     "một chủ chỉ có một mã, hãy dùng mã đó"
+                )
+            if existing and (
+                tax_codes(evidence) - tax_codes(existing.evidence)
+                or (name.strip() and _plain(name) != _plain(existing.name))
+            ):
+                # The owner on record cannot be added to, and a note nobody compares would let the
+                # same company become a second owner later.
+                raise ConflictError(
+                    f"chủ {group_id} được ghi với tên hoặc mã số thuế khác; hãy tạo mã mới cho"
+                    " tất cả nơi bán của chủ này, với căn cứ ghi đủ"
                 )
             roles = {state.owner_of(s).role for s in wanted}
             if existing:
@@ -406,7 +421,8 @@ class PriceReleases:
 
     def blockers(self, release_id: str) -> list[str]:
         """What stands between a release and its publication, apart from the owner's approval."""
-        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        release = self._ledger.release(release_id)
+        rows = self._behind(release)
         return self._settled(release, rows) + _standing(release, rows, self._ledger.state())
 
     def _settled(self, release: Release, rows: Sequence[Observation]) -> list[str]:
@@ -426,7 +442,8 @@ class PriceReleases:
         """Approve, publish or revoke. The approval is for this exact content."""
         if not note.strip():
             raise ValidationError("note", "cần ghi lý do hoặc căn cứ")
-        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        release = self._ledger.release(release_id)
+        rows = self._behind(release)
         settled = [] if action is ReleaseAction.REVOKE else self._settled(release, rows)
 
         def change(state: LedgerState, known: KnownObservations) -> Changes:
@@ -441,36 +458,32 @@ class PriceReleases:
         return self._must(self._ledger.append(action.value, actor, note, change))
 
     def active(self) -> InForce:
-        """The latest published release that was not revoked, unless it may no longer be used.
+        """The latest published release that was not revoked, while it could still be published.
 
-        It is out of force as soon as it no longer meets the policy: a price too old, a source
-        without rights, a price with too few verified owners left. Other problems are reported and
-        left to the owner. One that comes back after a revocation must be free of all of them,
-        because nobody looked at it again.
+        Anything that would stop it today puts it out of force: a price too old, a source without
+        rights, shops that turned out to be one owner, a row corrected since. Its numbers no longer
+        follow from what is known, and the way back is a new release.
         """
         state, today = self._ledger.state(), self._today()
         published = _published(state)
         if not published:
             return InForce(None, None, ())
         name = published[-1]
-        release, rows = self._ledger.release(name), self._ledger.evidence_of(name)
-        broken, aged = POLICY.broken_by(release.rules), _aged(release, rows, today)
-        problems = (*broken, *_standing(release, rows, state), *aged)
-        last = next(
-            d.release_id
-            for _, d in reversed(state.release_decisions)
-            if d.action is ReleaseAction.PUBLISH
-        )
-        closed = (
-            broken
-            or aged
-            or _closed_sources(release, rows, state)
-            or _other_pages(rows, state)
-            or _few_owners(release, rows, state)
-            or (problems and last != name)
+        release = self._ledger.release(name)
+        rows = self._behind(release)
+        problems = (
+            *POLICY.broken_by(release.rules),
+            *_standing(release, rows, state),
+            *_aged(release, rows, today),
         )
         due = tuple(row.id for row in rows if age_days(row, today) >= POLICY.recheck_days)
-        return InForce(None if closed else name, name, problems, release.rules.scope, due)
+        return InForce(None if problems else name, name, problems, release.rules.scope, due)
+
+    def _behind(self, release: Release) -> list[Observation]:
+        """The rows its prices rest on. A specification with too few owners has rows on record but
+        no price, and what happens to those changes nothing."""
+        priced = set(_priced(release))
+        return [row for row in self._ledger.evidence_of(release.id) if row.spec_id in priced]
 
     # -- Verification --------------------------------------------------------------------------
 
@@ -484,12 +497,8 @@ class PriceReleases:
         if not isinstance(wanted, dict) or not wanted:
             raise ValidationError("metrics", "cần ít nhất một chỉ số và ngưỡng của nó")
         # A set can be opened once, so it may only judge a release that could be published.
-        if broken := POLICY.broken_by(release.rules):
-            raise ConflictError("BLOCKED, không khóa được: " + "; ".join(broken))
-        if not _priced(release):
-            raise ConflictError("bản giá không có giá nào nên không khóa được")
-        if not self.reproduces(release_id):
-            raise ConflictError("bản giá không lập lại được nên không khóa được")
+        if blocked := self.blockers(release_id):
+            raise ConflictError("BLOCKED, không khóa được: " + "; ".join(blocked))
         text = json.dumps(wanted, ensure_ascii=False, sort_keys=True)
         try:
             text.encode()
@@ -673,22 +682,56 @@ _TAX_CODE = re.compile(r"(?<![\d-])(\d{10})(?:-?\d{3})?(?![\d-])")
 
 def tax_codes(text: str) -> frozenset[str]:
     """Of organisations. A branch has the code of its company with three more digits, so both are
-    one owner. Twelve digits are the number of a person, which has no place in the ledger."""
-    return frozenset(_TAX_CODE.findall(text))
+    one owner."""
+    found = {*_TAX_CODE.findall(text), *_TAX_CODE.findall(_together(text))}
+    return frozenset(code for code in found if _check_digit(code) == int(code[-1]))
+
+
+def _together(text: str) -> str:
+    """0123 456 787 as one number."""
+    return re.sub(r"(?<=\d)[ .](?=\d)", "", text)
+
+
+def _refuse_personal(*texts: str) -> None:
+    """Twelve digits identify a person. What is written here can never be taken out again."""
+    if any(re.search(r"(?<!\d)\d{12}(?!\d)", t) for text in texts for t in (text, _together(text))):
+        raise ValidationError(
+            "evidence",
+            "có số 12 chữ số, giống số định danh cá nhân; sổ không xóa được nên bỏ số đó",
+        )
+
+
+def _check_digit(code: str) -> int:
+    """The last digit follows from the others, so a typing error or a telephone is told apart."""
+    weights = (31, 29, 23, 19, 17, 13, 7, 5, 3)
+    return 10 - sum(w * int(d) for w, d in zip(weights, code, strict=False)) % 11
+
+
+def _plain(name: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
 
 
 def _same_owner(
     state: LedgerState, group_id: str, name: str, evidence: str, wanted: Sequence[str]
 ) -> list[str]:
-    """Other verified owners with this name or tax code that still have a shop of their own."""
-    keeping = {state.owner_of(s).id for s in state.sources if s not in wanted} - {group_id}
-    plain = " ".join(name.casefold().split())
+    """Other verified owners with this name, tax code or site that still have a shop of their own.
+    Two sellers on one marketplace are taken for one too: that asks for the owner's decision."""
+    sites = {state.sites[s] for s in wanted} - {""}
+    keeping = defaultdict[str, set[str]](set)
+    for source in state.sources:
+        if source not in wanted:
+            keeping[state.owner_of(source).id].add(state.sites[source])
     codes = tax_codes(evidence)
     return sorted(
         g
-        for g in keeping
-        if (owner := state.groups[g]).verified
-        and (" ".join(owner.name.casefold().split()) == plain or codes & tax_codes(owner.evidence))
+        for g, theirs in keeping.items()
+        if g != group_id
+        and (owner := state.groups[g]).verified
+        and (
+            _plain(owner.name) == _plain(name)
+            or codes & tax_codes(owner.evidence)
+            or sites & theirs
+        )
     )
 
 

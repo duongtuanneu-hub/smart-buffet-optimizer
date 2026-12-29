@@ -19,6 +19,7 @@ from unittest import mock
 
 from accuracy import price_set
 from smart_buffet import ledger_cli
+from smart_buffet.application import price_releases
 from smart_buffet.application.ledger_ports import Changes, LedgerState
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import ImportBatch, PriceImporter
@@ -1459,7 +1460,11 @@ class VerificationTests(LedgerCase):
                 if page:
                     self.hosts = {judge: "shared.example", self.other: "www.shared.example"}
                 self.add_new()
-                self.settle(self.other, judge)
+                if page:  # one site is one owner; what follows holds even if that was missed
+                    with self.assertRaisesRegex(ConflictError, "trang web"):
+                        self.settle(self.other, judge)
+                with mock.patch.object(price_releases, "_same_owner", return_value=[]):
+                    self.settle(self.other, judge)
                 self.add_new(seen("c", self.other, **page))
                 lock = self.lock()  # built from the price of `other`
                 if link == "owner":
@@ -1915,7 +1920,7 @@ class CommandLineTests(unittest.TestCase):
                 self.run_cli(*wanted, *wrong)
         self.assertIn("không cho phép rõ ràng", self.run_cli(*wanted, "--terms")[1])
         self.ok("rights", "kingfoodmart", "--consent", "--evidence", "thư đồng ý")
-        company = ("--verified-by", "tax_code", "--evidence", "MST 0123456789, trang liên hệ")
+        company = ("--verified-by", "tax_code", "--evidence", "MST 0123456787, trang liên hệ")
         self.ok("owner", "kfm", "kingfoodmart", *company)
         self.assertIn("một chủ chỉ có một mã", self.run_cli("owner", "c", "camudo", *company)[1])
         self.assertIn("xác minh bằng tax_code", self.ok("sources"))
