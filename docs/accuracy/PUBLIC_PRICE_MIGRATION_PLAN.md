@@ -114,5 +114,6 @@ Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, 
 - **SHA-256 đã ghim cho phép dò lại giá** của một file chỉ sửa vài số: thử từng giá tới khi mã khớp. Lịch sử Git vốn đã cho thấy các giá này, nên rủi ro không tăng thêm.
 - **Một trung vị V2 trùng với giá thịt bò ở dòng mẫu nhập menu** (README của backend, giao diện, test). Số đó là giá V1 làm tròn tới nghìn đồng, nên giữ cùng V1.
 - `restore` và các lệnh ghi khác nhận ra repo thường, worktree, submodule và repo bare. Chúng không nhận ra thư mục được một repo ở nơi khác trỏ tới bằng `--work-tree`, vì trong thư mục không có dấu hiệu nào.
+- `price_set compare --json` và `accuracy.run --json` ghi báo cáo ra nơi người dùng chỉ định, không kiểm tra Git. Báo cáo của `compare` có trung vị từng món, nên không ghi vào repo.
 
 Khi một nguồn đồng ý cho công khai (D-82), thêm lại dòng của nguồn đó, kèm căn cứ. Giá tổng hợp chỉ công khai lại khi **mọi** nguồn tạo ra nó đã đồng ý.

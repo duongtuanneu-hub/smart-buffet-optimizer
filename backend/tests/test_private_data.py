@@ -167,6 +167,44 @@ class MadeUpData(unittest.TestCase):
             ):
                 self.assertEqual({True, False}, {bool(has(r)) for r in counted}, property_)
 
+    def test_every_price_has_all_of_it(self):
+        """Not only the files as a whole: a mistake may concern a single specification."""
+        data = price_set.load()
+        for rows in (data.calibration, data.verification):
+            counted = defaultdict(list)
+            for row in filter(data.passes, rows):
+                counted[row["ingredient_id"]].append(row)
+            for name, own in counted.items():
+                spec = price_set.SPECS[name]
+                expected = {**synthetic.FINE, "promo": ("yes", "no"), "form": spec.forms}
+                expected["species"] = [spec.species] if spec.species else ["", *synthetic.KINDS]
+                with self.subTest(name):
+                    for column, values in expected.items():
+                        self.assertEqual({*values}, {row[column] for row in own}, column)
+                    weights = {(row["quantity"], row["unit"]) for row in own}
+                    self.assertLessEqual({*synthetic.WEIGHTS}, weights)
+                    sizes = {price_set.size_in(row, spec.unit) for row in own}
+                    if spec.low:
+                        self.assertLessEqual({spec.low, spec.high}, sizes)
+                        inside = [
+                            r
+                            for r in own
+                            if spec.low < float(r["size_low"]) < float(r["size_high"])
+                        ]
+                        self.assertTrue([r for r in inside if float(r["size_high"]) < spec.high])
+                    else:
+                        units = {row["size_unit"] for row in own}
+                        self.assertEqual({"", "con_per_kg", "g_each"}, units)
+                    for has in (
+                        lambda r: r["source_date"],
+                        lambda r: r["piece_g_low"],
+                        lambda r: r["comment"],
+                        lambda r: r["price_quote"].isdigit(),
+                        lambda r: len(r["product_name"]) > 40,
+                        lambda r: "," in r["product_name"] and "(" in r["product_name"],
+                    ):
+                        self.assertEqual({True, False}, {bool(has(row)) for row in own})
+
     def test_two_middle_prices_of_a_shop_are_averaged(self):
         for other in (median_low, median_high, fmean):
 
@@ -201,6 +239,11 @@ class MadeUpData(unittest.TestCase):
             ("large squid", lambda r: r["ingredient_id"] == "SEA07L" and r["form"] == "frozen"),
             ("cut fish", lambda r: r["ingredient_id"] == "FIS03"),
             ("wings", lambda r: r["ingredient_id"] == "MEA06" and r["form"] == "unspecified"),
+            ("cut fish match", lambda r: r["ingredient_id"] == "FIS03" and r["status"] == "match"),
+            ("crab promo", lambda r: r["ingredient_id"] == "SEA05" and r["promo"] == "yes"),
+            ("clam 1 kg", lambda r: r["ingredient_id"] == "SEA11" and r["quantity"] == "1"),
+            ("long name", lambda r: len(r["product_name"]) > 40),
+            ("punctuation", lambda r: set(r["product_name"]) & set(',()"')),
         ):
 
             def stricter(row, usable, refuses=refuses):

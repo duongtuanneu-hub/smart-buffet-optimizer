@@ -148,12 +148,16 @@ WEIGHTS = (
     ("100", "g"),
     ("150", "g"),
     ("200", "g"),
+    ("250", "g"),
     ("300", "g"),
     ("300.0", "g"),
     ("350.0", "g"),
     ("400", "g"),
     ("571.4", "g"),
+    ("750", "g"),
     ("900", "g"),
+    ("500", "g"),
+    ("1", "kg"),
     ("2.5", "kg"),
     ("3.75", "kg"),
 )
@@ -234,19 +238,18 @@ def _good(ingredient: str, spec: Spec) -> dict[str, str]:
 
 
 def _sizes(spec: Spec) -> list[dict[str, str]]:
-    """Sizes that are allowed: the middle on the upper edge, on the lower one, and in between.
-    Where the specification asks for none, any size, and none."""
+    """Sizes that are allowed: the middle on the upper edge, on the lower one, the whole range, and
+    a part of it. Where the specification asks for none, any size, and none."""
     if spec.low is None or spec.high is None:
         return [
             {"size_low": "5", "size_high": "8", "size_unit": "con_per_kg"},
-            {},
+            {"size_low": "", "size_high": "", "size_unit": ""},
             {"size_low": "200", "size_high": "900", "size_unit": "g_each"},
         ]
-    step = spec.low / 4
-    return [
-        {"size_low": f"{edge - step:g}", "size_high": f"{edge + step:g}"}
-        for edge in (spec.high, spec.low)
-    ] + [{}]
+    step, part = spec.low / 4, (spec.high - spec.low) / 4
+    ranges = [(edge - step, edge + step) for edge in (spec.high, spec.low)]
+    ranges += [(spec.low, spec.high), (spec.low + part, spec.high - part)]
+    return [{"size_low": f"{low:g}", "size_high": f"{high:g}"} for low, high in ranges]
 
 
 def _harmless(spec: Spec, price: float) -> Iterator[tuple[float, dict[str, str]]]:
@@ -258,9 +261,15 @@ def _harmless(spec: Spec, price: float) -> Iterator[tuple[float, dict[str, str]]
         amount = round(price * (1.7 if n % 2 else 0.5) * kilograms)
         quote = QUOTES[n % len(QUOTES)].format(amount).replace(",", "." if n % 3 else ",")
         row = {"quantity": quantity, "unit": unit, "price_quote": quote, **sizes[n % len(sizes)]}
-        row["form"] = forms[n % len(forms)]
+        row |= {"form": forms[n % len(forms)], "promo": "yes" if n % 4 > 1 else "no"}
+        for (column, values), turn in zip(FINE.items(), (n, n, n // 3), strict=True):
+            row[column] = values[turn % len(values)]
+        if n % 5 == 1:
+            row["product_name"] = f'Hàng mẫu "loại {n}", tươi (khay) - giao trong ngày, có chọn'
         if n % 4 < 2:
             row["source_date"] = "2026-12-20"
+        if n % 3 == 1:
+            row["comment"] = "Trang ghi thêm: giá đã gồm thuế"
         if n % 3 == 0:  # the widest range that is still clear, and one that is narrower
             row |= {"piece_g_low": "200", "piece_g_high": "250" if n % 2 else "300"}
         if not spec.species and n < len(KINDS):

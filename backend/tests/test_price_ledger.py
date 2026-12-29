@@ -1691,6 +1691,10 @@ class BackupTests(LedgerCase):
         for path in (bare / "x", bare / "deep/x"):
             with self.assertRaises(ConflictError):
                 refuse_repository(path)
+        (bare / "HEAD").unlink()  # an old layout: a link to a branch without a commit
+        (bare / "HEAD").symlink_to("refs/heads/main")
+        with self.assertRaises(ConflictError):
+            refuse_repository(bare / "x")
 
     def test_copying_while_others_write(self) -> None:
         stop, failures = threading.Event(), []
@@ -1839,6 +1843,18 @@ class PriceSetFilesTests(LedgerCase):
             ("chilled squid", lambda r: r.spec_id == "SEA07L" and r.form == "chilled"),
             ("cut fish", lambda r: r.spec_id == "FIS03"),
             ("wings", lambda r: r.spec_id == "MEA06" and r.form == "unspecified"),
+            ("wings match", lambda r: r.spec_id == "MEA06" and r.status is ReadStatus.MATCH),
+            ("beef promo", lambda r: r.spec_id == "MEA03" and r.promo),
+            ("clam 1 kg", lambda r: r.spec_id == "SEA11" and r.quantity == 1),
+            ("steamed stock", lambda r: r.spec_id == "SEA06" and r.in_stock == "no"),
+            ("fish by AI", lambda r: r.spec_id == "FIS01" and r.read_method == "ai_reader"),
+            ("fish size", lambda r: r.spec_id == "FIS01" and r.size_low is None),
+            (
+                "crab size",
+                lambda r: r.spec_id == "SEA05" and r.size_low > 300 and r.size_high < 700,
+            ),
+            ("long name", lambda r: len(r.product_name) > 40),
+            ("punctuation", lambda r: set(r.product_name) & set(',()"')),
         ):
 
             def stricter(
