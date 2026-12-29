@@ -14,7 +14,7 @@ from math import log
 from statistics import median
 
 from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
-from smart_buffet.domain.identity import Readings, clusters, owner_marks, silence
+from smart_buffet.domain.identity import Readings, clusters, owner_marks, precedence
 from smart_buffet.domain.price_ledger import (
     FORMS,
     POLICY,
@@ -326,7 +326,7 @@ def once(rows: Iterable[Observation], readings: Readings | None) -> set[str]:
     """Which of these count when a price seen twice on one day counts once. Those that say more
     about their product come first, so that the choice does not hang on their identifiers."""
     if readings:
-        rows = sorted(rows, key=lambda row: (silence(row), row.id))
+        rows = sorted(rows, key=precedence)
     chosen, keys, seen = set[str](), set[str](), set[object]()
     for row in rows:
         day = row.observed_date

@@ -69,25 +69,28 @@ Mười ba bảng ngoài bảy bảng tối thiểu có lý do riêng:
 
 **Chính sách phát hành** nằm ở một chỗ, `POLICY` trong `domain/price_ledger.py`: đọc lại từ ngày 7, tối đa 14 ngày, 3 chủ, không khuyến mãi. Lệnh đặt được ngưỡng khác; lỏng hơn chính sách thì vẫn lập và lưu được để so sánh, nhưng không duyệt, phát hành hay khóa kiểm chứng được. Bản dựa trên giả định luôn mang tên `simulation-`.
 
-**Một pháp nhân là một chủ.** Hai mã chủ có cùng tên, mã số thuế hoặc trang web là một chủ, kể cả khi nối qua mã thứ ba. Quy tắc này được áp hai lần:
+**Một pháp nhân là một chủ.** Hai mã chủ có cùng tên, mã số thuế hoặc trang web là một chủ, kể cả khi nối qua mã thứ ba, dù mã đó không còn nơi bán nào. Quy tắc này được áp hai lần:
 
-- **Khi ghi:** lệnh `owner` so **mọi thứ đã ghi** của mã được dùng, không chỉ những gì vừa nhập, với các chủ đang có nơi bán.
+- **Khi ghi:** lệnh `owner` thử đúng quy tắc đọc ở dưới trên sổ như thể đã ghi, và từ chối nếu công ty đó sẽ có hai mã đang dùng.
 - **Khi đọc:** mỗi lần lập, duyệt, phát hành, khóa hay hỏi bản có hiệu lực, sổ gộp lại từ dữ liệu đang có. Nhờ vậy sổ đã ghi sai từ trước, bản khôi phục, hay dòng ghi không qua chương trình cũng không làm một công ty thành hai chủ; bản đã phát hành dựa trên đó hết hiệu lực. Khi xét rò rỉ giữa hai tập, các mã từng dùng cũng được so.
+
+- **Tách chủ:** nơi bán rời một chủ đã xác minh sang một mã không ghi tên pháp nhân hay mã số thuế thì vẫn được tính là chủ cũ, dù kéo theo nơi bán khác. Nếu không, tách một chủ làm ba là đủ số chủ. Lệnh `owner` từ chối ngay khi thấy trường hợp rõ ràng.
+- **Lỡ ghi sai tên hay mã số thuế:** ghi lại nơi bán vào mã mới có **cả tên và mã số thuế đúng**, và có ít nhất một thứ trùng với bản cũ. Khi mọi nơi bán từng mang bản cũ đều đã được ghi lại như vậy, bản cũ thôi nối các chủ với nhau. Bản ghi mới nói ít hơn thì không sửa được gì.
 
 Đây là phép chặn nhầm lẫn, không phải bằng chứng hai chủ khác nhau.
 
-**Lần đọc mới nhất.** Hai dòng là của cùng một sản phẩm khi cùng nơi bán, nguyên liệu, địa chỉ trang và tên, và không có chi tiết nào trái nhau trong: quy cách, cỡ, khối lượng gói, khối lượng con, dạng hàng, loài, cấp, khu vực. Chi tiết chỉ một bên ghi thì không coi là khác. Địa chỉ được so sau khi bỏ `www`, dấu `/` cuối và mã theo dõi quảng cáo; tên được so không phân biệt chữ hoa và khoảng trắng.
+**Lần đọc mới nhất.** Hai dòng là của cùng một sản phẩm khi cùng nơi bán, nguyên liệu, địa chỉ trang và tên, và không có chi tiết nào trái nhau trong: quy cách, cỡ, khối lượng gói, khối lượng con, dạng hàng, loài, cấp, khu vực. Chi tiết chỉ một bên ghi thì không coi là khác. Địa chỉ được so sau khi bỏ `www`, dấu `/` cuối và mã theo dõi (`utm_*`, `gclid`, `fbclid`, `srsltid`, `_pos`... trong `domain/identity`); tên được so không phân biệt chữ hoa và khoảng trắng.
 
 | Trường hợp | Kết quả |
 | :--- | :--- |
 | Có lần đọc ở ngày sau, hợp lệ hay không, kể cả đã rút hoặc thấy không khớp | Lần cũ không được tính |
-| Cùng ngày, cùng giá mỗi kg | Tính một lần |
+| Cùng ngày, cùng giá mỗi kg | Tính một lần, chọn dòng ghi nhiều chi tiết nhất, không phụ thuộc mã quan sát |
 | Cùng ngày, khác giá, hoặc một bên là khuyến mãi hay giá sỉ | Không lần nào được tính, cho tới khi lần sai bị rút hoặc thấy không khớp |
 | Cùng ngày, một lần không thấy giá | Lần có giá được tính |
 | Không ghi tên sản phẩm | Không được tính, và được coi là lần đọc của mọi sản phẩm trên trang đó |
 | Quy cách UNKNOWN | Được coi là lần đọc của mọi quy cách có cùng tên và trang |
 | Đã đính chính, có bản thay thế | Bản thay thế nói thay cho nó |
-| Có lần đọc mới sau khi lập bản giá | Bản đó không duyệt được; nếu đã phát hành thì hết hiệu lực |
+| Có lần đọc mới sau khi lập bản giá, hoặc lần từng bị coi là không khớp nay được xác nhận đúng | Bản đó không duyệt được; nếu đã phát hành thì hết hiệu lực |
 
 Tập kiểm chứng theo cùng quy tắc khi mở. Quy tắc cũ `price-rules-2` không có phần này nên vẫn tính lại được như trước.
 
@@ -171,5 +174,7 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 14. **Sàn thương mại:** hai người bán khác nhau trên cùng một tên miền bị coi là một chủ, và là rò rỉ nếu ở hai tập. Sổ chọn chặn nhầm thay vì bỏ sót; cách xử lý sàn cần PO quyết khi có nguồn như vậy.
 15. **Ghi nhầm có giá của nó.** Gộp nhầm chủ hoặc ghi nhầm trang web mà gây rò rỉ thì phải rút giá của một bên. Nếu đã khóa mà rút bên hiệu chỉnh thì còn phải khóa lại một bản giá không dùng nơi bán đó; khóa mới không mở được giá kiểm chứng đã thu trước nó, phải đọc giá mới. Ghi nhầm trang của một nơi bán hiệu chỉnh vào dòng kiểm chứng thì nơi bán ấy không nhập được giá đọc từ ngày đó trở về trước, kể cả khi đã rút dòng nhầm. Rút nhầm một dòng thì không nhập lại đúng dòng đó được; lần đọc ở ngày khác thì được.
 16. **Sổ chỉ nhận ra liên hệ đã được ghi.** Một nơi bán khai báo lại bằng mã khác và trang web khác thì được coi là mới. Tên miền con, ví dụ `m.shop.vn` và `shop.vn`, được coi là hai trang. Sổ so địa chỉ được ghi, không mở trang: địa chỉ khai sai hoặc trang chuyển hướng thì chỉ người đối chiếu mới thấy. Giá hiệu chỉnh đã xem rồi rút vẫn có thể được ghi lại thành giá kiểm chứng của một mã mới, nếu bản giá bị khóa không dùng nơi bán cũ.
-17. **Sản phẩm được nhận ra bằng tên và địa chỉ trang.** Shop đổi tên, đổi địa chỉ, hoặc người đọc ghi khác khu vực, dạng hàng hay cỡ thì sổ coi là sản phẩm khác, và giá cũ còn được tính tới khi quá 14 ngày. `report` cảnh báo khi các dòng đó cùng trang; khác trang thì không. Chiều ngược lại, một dòng không ghi tên làm mất giá của mọi sản phẩm cùng quy cách trên trang đó: sổ chọn thiếu giá thay vì dùng giá cũ.
-18. **Hai công ty thật sự trùng tên** bị coi là một chủ. Ghi tên đầy đủ của pháp nhân để tránh. Mã số thuế của công ty khác được nhắc tới trong căn cứ cũng gây gộp nhầm.
+17. **Sản phẩm được nhận ra bằng tên và địa chỉ trang.** Shop đổi tên, đổi địa chỉ, hoặc người đọc ghi khác khu vực, dạng hàng hay cỡ thì sổ coi là sản phẩm khác, và giá cũ còn được tính tới khi quá 14 ngày. `report` cảnh báo từng giá đang được tính mà trang của nó đã được đọc lại sau đó; khác trang thì không. Chiều ngược lại, một dòng không ghi tên làm mất giá của mọi sản phẩm cùng quy cách trên trang đó: sổ chọn thiếu giá thay vì dùng giá cũ.
+18. **Hai công ty thật sự trùng tên** bị coi là một chủ. Ghi tên đầy đủ của pháp nhân để tránh. Mã số thuế của công ty khác được nhắc tới trong căn cứ cũng gây gộp nhầm; số điện thoại 10 chữ số cũng vậy, khoảng một trên mười một số có dạng mã số thuế. Ghi nhầm mã số thuế cho một chủ **không có** mã thì chưa có cách gỡ gọn: chủ đó vẫn bị gộp với công ty có mã ấy, tức là thiếu chủ chứ không thừa. Vì vậy đừng ghi mã số thuế khi chưa chắc.
+19. **Tập kiểm chứng chưa mở vẫn để lộ một chút:** hai giá ẩn cùng ngày trái nhau thì không lần nào mở được, nên lần mở cho biết là chúng trái nhau, không cho biết giá.
+20. **Chặn số định danh cá nhân là phép đỡ:** chỉ soát tên và căn cứ của chủ, không soát số nằm trong URL hay trong các ghi chú khác. Vài số điện thoại hoặc ngày ghi liền nhau đủ 12 chữ số cũng bị từ chối; ghi tách ra là được.

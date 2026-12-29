@@ -180,9 +180,65 @@ class OneCompanyTests(PolicyCase):
         self.own("shop-b", "o2", "Company B")
         self.assertEqual(2, self.groups())
 
+    def three_shops_of_one_company(self) -> None:
+        prices = zip(SHOPS, (300_000, 400_000, 700_000), strict=True)
+        self.add(*(seen(s, s, p) for s, p in prices), shops=(*SHOPS, "shop-d", "shop-e"))
+        self.approve(*SHOPS)
+        self.releases.join_owner(SHOPS, "o1", "Company X", CODE, "PO", basis=OwnerBasis.TAX_CODE)
+
+    def test_nor_by_taking_another_shop_along(self) -> None:
+        def together(first: str, second: str, group: str) -> None:
+            self.releases.join_owner([first, second], group, "", "giấy phép", "PO")
+
+        def one_by_one(first: str, second: str, group: str) -> None:
+            self.own(second, group)
+            self.own(first, group)
+
+        for move in (together, one_by_one):
+            with self.subTest(move.__name__):
+                self.setUp()
+                self.three_shops_of_one_company()
+                move("shop-b", "shop-d", "o2")
+                move("shop-c", "shop-e", "o3")
+                self.assertEqual((None, 1), (self.price(STRICT), self.groups()))
+                self.assertEqual(["o1, o2, o3"], quality_report(self.ledger, STRICT).same_owner)
+                self.own("shop-b", "o4", "Company B")  # the way out
+                self.assertEqual(2, self.groups())
+
+    def test_a_name_that_says_nothing_is_no_name(self) -> None:
+        self.three_shops_of_one_company()
+        for name in ("-", ".", "???", "N/A", "chưa biết", "Không rõ!", " o2 "):
+            with self.subTest(name), self.assertRaisesRegex(ConflictError, "tên pháp nhân"):
+                self.own("shop-b", "o2", name)
+
+    def test_a_twin_does_not_leave_its_company_without_a_name(self) -> None:
+        self.reported()
+        self.past_the_program()  # b and c are Company X under two identifiers
+        self.own("shop-c", "o3")
+        self.assertEqual((None, 2), (self.price(STRICT), self.groups()))
+
+    def test_a_record_that_was_restored_counts_again(self) -> None:
+        self.three_shops_of_one_company()
+        for group, name, code in (
+            ("w", "Company X", CODE),
+            ("r", "Company X", "MST 0312345602"),
+            ("w", "", "giấy phép"),
+            ("dd", "Company D", "giấy phép"),
+        ):
+            with mock.patch.object(price_releases, "_same_owner", return_value=[]):
+                self.own("shop-d", group, name, code)
+        self.assertNotIn("w", self.ledger.state().outdated_owners)
+
     def test_numbers_as_people_write_them(self) -> None:
         self.add(seen("a"))
         for number in (
+            "012,345,678,901",
+            "012—345—678—901",
+            "012\u2010345\u2010678\u2010901",
+            "012·345·678·901",
+            "012:345:678:901",
+            "(012)345678901",
+            "0123 4567 8901 2021",
             "0123 4567 8901",
             "012345 678901",
             "012 345678901",
@@ -462,6 +518,30 @@ class NewestReadingTests(PolicyCase):
                     self.read(name, 300_000, DAY_1, area=area)
                 self.assertEqual({names[0], names[2]}, self.counted())
                 self.assertEqual(4, quality_report(self.ledger, STRICT).passing)
+
+    def test_nor_does_the_price_hang_on_them_when_all_say_as_much(self) -> None:
+        said = (
+            {"area": "Hà Nội", "grade": ""},
+            {"area": "", "grade": "loại 1"},
+            {"area": "TP.HCM", "grade": ""},
+        )
+        found = set()
+        for names in (("a1", "a2", "a3"), ("a2", "a1", "a3"), ("a3", "a2", "a1")):
+            self.setUp()
+            for name, changes in zip(names, said, strict=True):
+                self.read(name, 450_000, DAY_1, **changes)
+            self.read("other", 550_000, DAY_1, product_name="Tôm khác")
+            ids = self.counted() - {"other"}
+            found.add(frozenset(names.index(name) for name in ids))
+        self.assertEqual(1, len(found))
+
+    def test_thousands_of_products_under_one_name(self) -> None:
+        same = {"product_name": "Tôm", "source_url": "https://shop-a.example/x"}
+        rows = [seen(f"r{n}", area=f"khu {n}", **same) for n in range(1500)]
+        with mock.patch.object(identity, "_may_be_one", wraps=identity._may_be_one) as compared:
+            readings = Readings(rows, {}, lambda name: False)
+            self.assertEqual({None}, {readings.against(row) for row in rows})
+        self.assertLess(compared.call_count, 5000)
 
     def test_a_page_read_again_is_told_when_an_old_price_still_counts(self) -> None:
         for changes in (

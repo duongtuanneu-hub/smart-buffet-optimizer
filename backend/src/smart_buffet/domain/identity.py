@@ -25,6 +25,7 @@ from smart_buffet.domain.price_ledger import (
 
 DIGIT_GAP = r"[\s.\-–]+"  # what people put between the digits of one number
 _NOT_SAID = frozenset({"", UNKNOWN.casefold(), "không rõ", "unspecified"})
+_NO_NAME = _NOT_SAID | {"n a", "na", "không biết", "không có", "chưa rõ", "chưa biết", "chưa có"}
 _TRACKING = re.compile(
     r"utm_\w+|fbclid|gclid|gbraid|wbraid|gad_source|msclkid|srsltid|_gl|_pos|_sid|_ss", re.I
 )
@@ -65,9 +66,13 @@ def _check_digit(code: str) -> int:
     return 10 - sum(w * int(d) for w, d in zip(weights, code, strict=False)) % 11
 
 
+def _words_of(name: str) -> str:
+    return " ".join(re.sub(r"[\W_]+", " ", plain(name)).split())
+
+
 def marks(name: str, *texts: str) -> frozenset[str]:
     """What a company is known by: its name, whatever the punctuation, and its tax codes."""
-    words = " ".join(re.sub(r"[\W_]+", " ", plain(name)).split())
+    words = _words_of(name)
     codes = frozenset[str]().union(*map(tax_codes, (name, *texts)))
     return frozenset({f"tên {words}"} if words else ()) | {f"mst {code}" for code in codes}
 
@@ -78,7 +83,8 @@ def owner_marks(group: OwnerGroup) -> frozenset[str]:
 
 def says_who(group: OwnerGroup) -> tuple[bool, bool]:
     """Whether its record has a name, not just the identifier, and a tax code."""
-    named = plain(group.name) not in _NOT_SAID | {plain(group.id)}
+    name = _words_of(group.name)
+    named = name not in _NO_NAME and name != _words_of(group.id)
     return named, bool(tax_codes(group.evidence) | tax_codes(group.name) | tax_codes(group.id))
 
 
@@ -148,10 +154,9 @@ def _details(row: Observation) -> tuple[object, ...]:
     return size, pack, piece, *map(said, (row.form, row.species, row.grade, row.area))
 
 
-def _may_be_one(one: Observation, other: Observation) -> bool:
+def _may_be_one(one: _Said, other: _Said) -> bool:
     """On one page and under one name. What only one of them says does not set them apart."""
-    pairs = zip((one.spec_id, *_details(one)), (other.spec_id, *_details(other)), strict=True)
-    return all(a is None or b is None or a == b for a, b in pairs)
+    return all(a is None or b is None or a == b for a, b in zip(one, other, strict=True))
 
 
 def _disagree(one: Observation, other: Observation) -> bool:
@@ -166,7 +171,8 @@ def _disagree(one: Observation, other: Observation) -> bool:
 
 
 _Place = tuple[str, str, str]  # source, ingredient, page
-_Key = tuple[_Place, str, tuple[object, ...]]  # with the name and what the reading says
+_Said = tuple[object, ...]  # the specification and the details
+_Key = tuple[_Place, str, _Said]  # with the name in between
 
 
 def _key(row: Observation) -> _Key:
@@ -174,9 +180,11 @@ def _key(row: Observation) -> _Key:
     return place, product_name(row), (row.spec_id, *_details(row))
 
 
-def silence(row: Observation) -> int:
-    """How much this reading leaves unsaid."""
-    return sum(said is None for said in _key(row)[2])
+def precedence(row: Observation) -> tuple[int, str, str]:
+    """Which of several readings speaks first: the one that leaves least unsaid. Their words
+    decide between equals; the identifier only between readings that say the same."""
+    key = _key(row)
+    return sum(said is None for said in key[2]), repr(key), row.id
 
 
 def _words(row: Observation) -> Observation:
@@ -194,7 +202,6 @@ def _told(row: Observation) -> tuple[object, ...]:
 class _Kind:
     """Readings that say the same about the product. Thousands of them are compared as one."""
 
-    sample: Observation
     last: str = ""
     told: dict[tuple[str, Role], dict[tuple[object, ...], Observation]] = field(
         default_factory=lambda: defaultdict(dict)
@@ -221,13 +228,14 @@ class Readings:
         self._pages = defaultdict[_Place, dict[str, list[_Key]]](lambda: defaultdict(list))
         self._last = dict[_Place, str]()
         self._near = dict[_Key, list[_Key]]()
+        self._sorted = dict[tuple[_Place, str], dict[tuple[int, object], list[_Key]]]()
         for row in rows:
             if row.id in skipped:
                 continue
             key = _key(row)
             place, name, _ = key
             if key not in self._kinds:
-                self._kinds[key] = _Kind(row)
+                self._kinds[key] = _Kind()
                 self._pages[place][name].append(key)
             kind = self._kinds[key]
             kind.last = max(kind.last, row.observed_date)
@@ -244,15 +252,37 @@ class Readings:
         name it could be any product of the page, and is held against all of them."""
         key = _key(row)
         if key not in self._near:
-            place, name, _ = key
-            page = self._pages.get(place, {})
+            place, name, said = key
             self._near[key] = [
                 other
-                for near in ({name, ""} if name else page.keys())
-                for other in page.get(near, ())
-                if other == key or _may_be_one(row, self._kinds[other].sample)
+                for near in ({name, ""} if name else self._pages.get(place, {}).keys())
+                for other in self._candidates(place, near, said)
+                if _may_be_one(said, other[2])
             ]
         return self._near[key]
+
+    def _candidates(self, place: _Place, name: str, said: _Said) -> list[_Key]:
+        """All of this name, or fewer when one detail alone rules the others out. A page can hold
+        thousands, and then comparing each with each would take minutes."""
+        keys = self._pages.get(place, {}).get(name, [])
+        if len(keys) < 10:
+            return keys
+        if (place, name) not in self._sorted:
+            found = self._sorted[place, name] = defaultdict(list)
+            for key in keys:
+                for number, detail in enumerate(key[2]):
+                    found[number, detail].append(key)
+        by = self._sorted[place, name]
+        few = min(
+            (
+                (by.get((number, detail), []), by.get((number, None), []))
+                for number, detail in enumerate(said)
+                if detail is not None
+            ),
+            key=lambda pair: len(pair[0]) + len(pair[1]),
+            default=(keys, []),
+        )
+        return few[0] + few[1]
 
     def against(self, row: Observation) -> Exclusion | None:
         """Why this reading gives no price, whatever it says itself."""

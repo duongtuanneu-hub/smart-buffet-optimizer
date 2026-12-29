@@ -748,9 +748,10 @@ def _published(state: LedgerState) -> list[str]:
     return found
 
 
-_BETWEEN = r"[\s._/\-–]"
+_BETWEEN = r"[\s._/()·•\-‐-―−]"
+_WIDE = r"[\s._/()·•\-‐-―−,:;]+"  # also what stands between two different numbers
 _PERSON = re.compile(
-    rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_BETWEEN}+\d{{3}}){{3}})(?!\d)"
+    rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_WIDE}\d{{3}}){{3}}|\d{{4}}(?:{_WIDE}\d{{4}}){{2}})(?!\d)"
     # However it is divided, when no other number stands beside it.
     rf"|(?<![\d+])(?<!\d{_BETWEEN})\d(?:{_BETWEEN}*\d){{11}}(?!{_BETWEEN}*\d)"
 )
@@ -775,18 +776,13 @@ def _same_owner(state: LedgerState, group: OwnerGroup, wanted: Sequence[str]) ->
     after = replace(
         state, groups={**state.groups, group.id: group}, owners={**state.owners, **moved}
     )
-    return [
-        name
-        for names in after.same_owner
-        if group.id in names
-        for name in names
-        if name != group.id
-    ]
+    return after.twins_of(group.id)
 
 
 def _splits(state: LedgerState, group_id: str, wanted: Sequence[str]) -> list[str]:
     """These shops, when they would make one owner more: each leaves a verified owner that keeps
-    other shops, and nobody is at the new one yet. Otherwise as many owners go as come."""
+    other shops, and nobody is at the new one yet. Only to tell it early: such an owner is counted
+    as the one its shops came from, however it was written."""
     staying = {state.owner_of(source).id for source in state.sources if source not in wanted}
     before = [state.owner_of(source) for source in wanted]
     more = all(owner.verified and owner.id in staying for owner in before)

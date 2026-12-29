@@ -9,7 +9,7 @@ from functools import cached_property
 from itertools import pairwise
 from typing import Protocol
 
-from smart_buffet.domain.identity import clusters, owner_marks, written_again
+from smart_buffet.domain.identity import clusters, owner_marks, says_who, written_again
 from smart_buffet.domain.price_ledger import (
     Correction,
     DishIngredient,
@@ -98,33 +98,62 @@ class LedgerState:
     def _companies(self) -> dict[str, str]:
         """For each owner in use. Worked out from what is on record, so it also holds for what was
         written before the program refused such twins, for a restored copy, and for rows written
-        past the program."""
+        past the program.
+
+        An owner that says neither its name nor its tax code is no other company than the one its
+        shops came from: otherwise one company could be split into as many as a price needs."""
+        unnamed = [
+            pair
+            for owners in self.owners.values()
+            for pair in pairwise(owners)
+            if all(self.groups[name].verified for name in pair)
+            and not any(says_who(self.groups[pair[1]]))
+        ]
+        return self._used(clusters(self.groups, [*self._known.values(), *unnamed]))
+
+    @cached_property
+    def _known(self) -> dict[str, list[str]]:
+        """The verified owners by name, tax code and site."""
         known: dict[str, list[str]] = defaultdict(list)
         for owner in self.groups.values():
             if owner.verified and owner.id not in self.outdated_owners:
                 for mark in owner_marks(owner):
                     known[mark].append(owner.id)
-        used = {source: self.owner_of(source) for source in self.sources}
-        for source, owner in used.items():
-            if owner.verified and self.sites[source]:
+        for source in self.sources:
+            if (owner := self.owner_of(source)).verified and self.sites[source]:
                 known[f"trang {self.sites[source]}"].append(owner.id)
-        company = clusters(self.groups, known.values())
-        first: dict[str, str] = {}  # of the owners in use, whatever record links them
-        for name in sorted({owner.id for owner in used.values()}):
+        return known
+
+    def _used(self, company: Mapping[str, str]) -> dict[str, str]:
+        """Each owner in use, with the first in use of its company, whatever record links them."""
+        used = sorted({self.owners[source][-1] for source in self.sources})
+        first: dict[str, str] = {}
+        for name in used:
             first.setdefault(company[name], name)
-        return {owner.id: first[company[owner.id]] for owner in used.values()}
+        return {name: first[company[name]] for name in used}
 
     @cached_property
     def outdated_owners(self) -> frozenset[str]:
-        """Records no shop is left with, of a company that was written down again since. Any other
-        record keeps saying which name and tax code belong together, in use or not."""
-        used = {owners[-1] for owners in self.owners.values()}
+        """Records of a company that was written down again since, for every shop that ever had
+        one. Any other record keeps saying which name and tax code belong together, in use or
+        not."""
+        after: dict[str, set[str | None]] = defaultdict(set)  # None: a shop still has it
+        for owners in self.owners.values():
+            last = dict(zip(owners, (*owners[1:], None), strict=True))
+            for old, new in last.items():
+                after[old].add(new)
         return frozenset(
             old
-            for owners in self.owners.values()
-            for old, new in pairwise(owners)
-            if old not in used and written_again(self.groups[old], self.groups[new])
+            for old, new in after.items()
+            if all(name and written_again(self.groups[old], self.groups[name]) for name in new)
         )
+
+    def twins_of(self, owner: str) -> list[str]:
+        """Other identifiers in use with a name, tax code or site of this one."""
+        company = self._used(clusters(self.groups, self._known.values()))
+        return [
+            name for name, found in company.items() if found == company[owner] and name != owner
+        ]
 
     @property
     def same_owner(self) -> list[list[str]]:

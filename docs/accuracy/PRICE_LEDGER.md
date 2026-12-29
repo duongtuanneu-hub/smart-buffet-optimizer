@@ -61,7 +61,8 @@ sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --fil
 - Quyền chỉ có hiệu lực trên đúng trang web đã khai ở cột `host`. Giá đọc ở trang khác, ví dụ một bài báo, được lưu nhưng không tính; `report` và `trace` cho biết dòng nào. Nơi bán có hai trang web thì khai thành hai nguồn, gộp bằng `owner` **trước khi nhập giá**, rồi duyệt từng trang.
 - **Duyệt quyền cần căn cứ (D-82):** `--terms` khi lần kiểm tra gần nhất thấy điều khoản cho phép, `--consent` khi có văn bản đồng ý. Không tìm thấy điều khoản thì chỉ còn cách xin đồng ý.
 - **Xác minh chủ cần căn cứ (D-81):** `legal_entity`, `tax_code` hoặc `ownership_proof`. Nơi bán chưa xác minh không góp vào giá phát hành. Hộ kinh doanh có mã số thuế 12 số trùng số định danh cá nhân: dùng `ownership_proof` và không ghi con số, vì sổ không xóa được. Lệnh từ chối căn cứ có số giống số định danh cá nhân, và `tax_code` không có mã nào đúng.
-- **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác đang dùng thì lệnh từ chối, kể cả khi dùng lại mã cũ không còn nơi bán nào. Nếu sổ đã có hai mã như vậy, chúng chỉ được tính là một chủ, và `report` nêu tên các mã để gộp. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ.
+- **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác đang dùng thì lệnh từ chối, kể cả khi dùng lại mã cũ không còn nơi bán nào. Nếu sổ đã có hai mã như vậy, chúng chỉ được tính là một chủ, và `report` nêu tên các mã để gộp. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ. Lỡ ghi sai tên hay mã số thuế cũng sửa như vậy, và mã mới phải có cả tên lẫn mã số thuế. Chưa chắc mã số thuế thì đừng ghi: chủ không có mã mà bị ghi nhầm thì khó gỡ.
+- **Tách một nơi bán khỏi chủ đang có** thì cần tên pháp nhân hoặc mã số thuế của chủ mới; thiếu cả hai thì nơi bán đó vẫn được tính vào chủ cũ.
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
 - Trang ghi rõ là cấm thì lệnh `rights` từ chối duyệt. Có văn bản đồng ý riêng thì thêm `--despite-terms`.
@@ -94,7 +95,7 @@ Chỉ lần đọc mới nhất của mỗi sản phẩm được tính (D-83); 
 - **Lần mới hỏng thì không có giá**, dù lần cũ tốt: khuyến mãi, thiếu đơn vị, trang mất, đã rút hay thấy không khớp đều vậy. Cách có giá lại là đọc lần nữa.
 - **Hai lần đọc cùng ngày mà khác giá** thì không lần nào được tính. Rút hoặc đánh dấu `mismatch` lần sai.
 - **Ghi nhầm ngày, tên hay trang** thì đính chính bằng `correct --file`, đừng chỉ rút: bản thay thế nói đúng điều đã đọc, còn dòng chỉ bị rút vẫn được coi là lần đọc mới nhất.
-- `report` cảnh báo `same_page` khi một trang có các lần đọc khác ngày mà khác tên hoặc quy cách bán. Sổ coi chúng là các sản phẩm khác nhau; nếu thật ra là một thì rút lần cũ.
+- `report` cảnh báo `same_page` khi một giá đang được tính mà trang của nó đã được đọc lại sau đó dưới tên hoặc chi tiết khác. Sổ coi đó là hai sản phẩm; nếu thật ra là một thì rút giá cũ.
 
 ## Kiểm chứng độc lập
 
