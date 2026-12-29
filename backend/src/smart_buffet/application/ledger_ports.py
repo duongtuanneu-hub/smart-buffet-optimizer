@@ -6,8 +6,10 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
+from itertools import pairwise
 from typing import Protocol
 
+from smart_buffet.domain.identity import clusters, owner_marks, says_who, written_again
 from smart_buffet.domain.price_ledger import (
     Correction,
     DishIngredient,
@@ -86,6 +88,106 @@ class LedgerState:
 
     def owner_of(self, source_id: str) -> OwnerGroup:
         return self.groups[self.owners[source_id][-1]]
+
+    def company_of(self, source_id: str) -> OwnerGroup:
+        """The owner this shop is counted under. Verified owners with one name, tax code or site
+        are one company, whatever identifiers they were given (D-81)."""
+        return self.groups[self._companies[self.owners[source_id][-1]]]
+
+    @cached_property
+    def _companies(self) -> dict[str, str]:
+        """For each owner in use. Worked out from what is on record, so it also holds for what was
+        written before the program refused such twins, for a restored copy, and for rows written
+        past the program.
+
+        An owner that says neither its name nor its tax code is no other company than the one its
+        shops came from: otherwise one company could be split into as many as a price needs."""
+        unnamed = [self._unnamed(owners) for owners in self.owners.values()]
+        return self._used(clusters(self.groups, [*self._known.values(), *filter(None, unnamed)]))
+
+    def _unnamed(self, owners: tuple[str, ...]) -> list[str]:
+        """The owner a shop has now and those before it, back to the last one that says who it is.
+        What came before that no longer matters: naming its owner sets a shop free."""
+        found: list[str] = []
+        for owner in (self.groups[name] for name in reversed(owners)):
+            if owner.verified:
+                found.append(owner.id)
+                if any(says_who(owner)):
+                    break
+        for name in found:  # grows: a record written again leads to what took its place
+            found += [new for new in self._rewritten.get(name, ()) if new not in found]
+        return found
+
+    @cached_property
+    def _known(self) -> dict[str, list[str]]:
+        """The verified owners by name, tax code and site."""
+        known: dict[str, list[str]] = defaultdict(list)
+        for owner in self.groups.values():
+            if owner.verified and owner.id not in self.outdated_owners:
+                for mark in owner_marks(owner):
+                    known[mark].append(owner.id)
+        for source in self.sources:
+            if (owner := self.owner_of(source)).verified and self.sites[source]:
+                known[f"trang {self.sites[source]}"].append(owner.id)
+        return known
+
+    def _used(self, company: Mapping[str, str]) -> dict[str, str]:
+        """Each owner in use, with the first in use of its company, whatever record links them."""
+        used = sorted({self.owners[source][-1] for source in self.sources})
+        first: dict[str, str] = {}
+        for name in used:
+            first.setdefault(company[name], name)
+        return {name: first[company[name]] for name in used}
+
+    @cached_property
+    def outdated_owners(self) -> frozenset[str]:
+        """Records no shop is left with, of a company that was written down again since. Any other
+        record keeps saying which name and tax code belong together, in use or not."""
+        return frozenset(self._rewritten)
+
+    @cached_property
+    def _rewritten(self) -> dict[str, list[str]]:
+        """For each outdated owner, the records that took its place."""
+        used = {owners[-1] for owners in self.owners.values()}
+        found: dict[str, list[str]] = defaultdict(list)
+        for owners in self.owners.values():
+            for old, new in dict(pairwise(owners)).items():  # where it went the last time
+                if old not in used and written_again(self.groups[old], self.groups[new]):
+                    found[old].append(new)
+        return dict(found)
+
+    @property
+    def once_one(self) -> list[list[str]]:
+        """Companies counted apart that would be one if outdated records still counted. Whether
+        such a record was wrong, or the one in its place left something out, only the owner can
+        say."""
+        links: dict[str, list[str]] = defaultdict(list)
+        for owner in self.groups.values():
+            if owner.verified:
+                for mark in owner_marks(owner):
+                    links[mark].append(owner.id)
+        rewritten = ([old, *new] for old, new in self._rewritten.items())
+        unnamed = filter(None, map(self._unnamed, self.owners.values()))
+        ever = clusters(self.groups, [*links.values(), *rewritten, *unnamed])
+        found: dict[str, set[str]] = defaultdict(set)
+        for name, company in self._companies.items():
+            found[ever[name]].add(company)
+        return sorted(sorted(names) for names in found.values() if len(names) > 1)
+
+    def twins_of(self, owner: str) -> list[str]:
+        """Other identifiers in use with a name, tax code or site of this one."""
+        company = self._used(clusters(self.groups, self._known.values()))
+        return [
+            name for name, found in company.items() if found == company[owner] and name != owner
+        ]
+
+    @property
+    def same_owner(self) -> list[list[str]]:
+        """Identifiers in use that stand for one company."""
+        found: dict[str, list[str]] = defaultdict(list)
+        for owner, company in sorted(self._companies.items()):
+            found[company].append(owner)
+        return [owners for owners in found.values() if len(owners) > 1]
 
     def latest_check(self, source_id: str) -> RightsCheck | None:
         return self.checks[source_id][-1][1] if self.checks.get(source_id) else None
@@ -202,9 +304,16 @@ class PriceLedgerRepository(Protocol):
     def state(self, as_of: int | None = None) -> LedgerState: ...
 
     def observations(
-        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+        self,
+        as_of: int | None = None,
+        *,
+        spec_id: str | None = None,
+        after: int = 0,
+        or_seen_after: str = "",
     ) -> Iterator[Observation]:
-        """In the order of specification and identifier; `after` skips older events."""
+        """In the order of specification and identifier, those of no known specification first;
+        an empty `spec_id` asks for these alone. `after` skips older events, except for prices
+        seen after the day `or_seen_after`."""
 
     def observation(self, observation_id: str) -> Observation:
         """Raises NotFoundError."""

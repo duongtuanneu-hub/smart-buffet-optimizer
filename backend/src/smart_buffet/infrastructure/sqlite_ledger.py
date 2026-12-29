@@ -13,7 +13,6 @@ import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
-from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
@@ -28,6 +27,7 @@ from smart_buffet.application.ledger_ports import (
 from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
 from smart_buffet.domain.price_ledger import (
     LARGEST,
+    OLDER_RULES,
     RULE_VERSION,
     SMALLEST,
     Correction,
@@ -36,6 +36,7 @@ from smart_buffet.domain.price_ledger import (
     IngredientSpec,
     MenuDish,
     Observation,
+    OwnerBasis,
     OwnerGroup,
     OwnerStatus,
     ReadMethod,
@@ -48,6 +49,7 @@ from smart_buffet.domain.price_ledger import (
     ReleasePrice,
     ReleaseRules,
     Review,
+    RightsBasis,
     RightsCheck,
     RightsDecision,
     RightsScope,
@@ -162,15 +164,29 @@ class SqlitePriceLedger:
             return _state(connection, NEWEST if as_of is None else as_of)
 
     def observations(
-        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+        self,
+        as_of: int | None = None,
+        *,
+        spec_id: str | None = None,
+        after: int = 0,
+        or_seen_after: str = "",
     ) -> Iterator[Observation]:
-        chosen = "" if spec_id is None else " AND spec_id = ?"
-        values = [NEWEST if as_of is None else as_of, after]
+        clauses = ["event_id <= ?"]
+        values: list[int | str | None] = [NEWEST if as_of is None else as_of]
+        if or_seen_after:
+            clauses.append("(event_id > ? OR observed_date > ?)")
+            values += [after, or_seen_after]
+        else:
+            clauses.append("event_id > ?")
+            values.append(after)
+        if spec_id is not None:
+            clauses.append("spec_id IS ?")
+            values.append(spec_id or None)
         with self._transaction("DEFERRED") as connection:
             rows = connection.execute(
-                "SELECT * FROM price_observations WHERE event_id <= ? AND event_id > ?"
-                f"{chosen} ORDER BY spec_id, id",
-                values if spec_id is None else [*values, spec_id],
+                f"SELECT * FROM price_observations WHERE {' AND '.join(clauses)}"
+                " ORDER BY spec_id, id",
+                values,
             )
             for row in rows:
                 yield _observation(row)
@@ -389,7 +405,7 @@ def _save_release(connection: sqlite3.Connection, event: int, release: Release) 
         "id": release.id,
         "kind": release.kind,
         "rule_version": release.rule_version,
-        "rules": json.dumps(asdict(release.rules), ensure_ascii=False, sort_keys=True),
+        "rules": json.dumps(release.rules.stated(), ensure_ascii=False, sort_keys=True),
         "ledger_event": release.ledger_event,
         "dataset_hash": release.dataset_hash,
         "content_hash": release.content_hash,
@@ -471,7 +487,7 @@ def _release(
         row["id"],
         ReleaseKind(row["kind"]),
         row["rule_version"],
-        ReleaseRules(**rules),
+        ReleaseRules(**rules, version=row["rule_version"]),
         row["ledger_event"],
         row["dataset_hash"],
         row["content_hash"],
@@ -597,7 +613,13 @@ def _group(row: sqlite3.Row) -> OwnerGroup:
         Role(row["role"]),
         RoleBasis(row["role_basis"]),
         row["evidence"],
+        OwnerBasis(_basis(row)),
     )
+
+
+def _basis(row: sqlite3.Row) -> str:
+    """A copy made by version 1 is checked as it is, without the column that came later."""
+    return str(row["basis"]) if "basis" in row.keys() else ""  # noqa: SIM118
 
 
 def _check(row: sqlite3.Row) -> RightsCheck:
@@ -614,7 +636,11 @@ def _check(row: sqlite3.Row) -> RightsCheck:
 
 def _decision(row: sqlite3.Row) -> RightsDecision:
     return RightsDecision(
-        row["source_id"], RightsStatus(row["status"]), RightsScope(row["scope"]), row["evidence"]
+        row["source_id"],
+        RightsStatus(row["status"]),
+        RightsScope(row["scope"]),
+        row["evidence"],
+        RightsBasis(_basis(row)),
     )
 
 
@@ -729,7 +755,7 @@ def _row_damage(connection: sqlite3.Connection) -> list[str]:
                 intact
                 and stored is not None
                 and (
-                    stored.rule_version != RULE_VERSION
+                    stored.rule_version not in (RULE_VERSION, OLDER_RULES)
                     or stored
                     == release_of(
                         stored.rules,

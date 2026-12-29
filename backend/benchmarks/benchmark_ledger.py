@@ -21,6 +21,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import closing
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -33,9 +34,12 @@ from smart_buffet.domain.price_ledger import (
     IngredientSpec,
     MenuDish,
     Observation,
+    OwnerBasis,
     ReadMethod,
     ReadStatus,
+    ReleaseAction,
     ReleaseRules,
+    RightsBasis,
     RightsCheck,
     RightsScope,
     RightsStatus,
@@ -48,7 +52,7 @@ from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
 
 DISHES, RESTAURANTS, INGREDIENTS, SPECS, SHOPS = 1000, 100, 200, 300, 80
 TODAY = "2026-12-28"
-RULES = ReleaseRules(as_of=TODAY)
+RULES = ReleaseRules(as_of=TODAY, min_groups=3, max_age_days=14)
 FORMS = ("live", "chilled", "frozen")
 
 
@@ -88,7 +92,8 @@ def reference_batch(seed: int) -> ImportBatch:
 
 
 def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ...]:
-    """Prices spread around a middle for each specification; one in ten breaks a rule."""
+    """Prices spread around a middle for each specification. One in ten breaks a rule, and one in
+    five reads a product again, sometimes without telling its specification."""
     dice = random.Random(seed)
     middles = [dice.randint(40, 900) * 1000 for _ in range(SPECS)]
     today = date.fromisoformat(TODAY)
@@ -96,6 +101,14 @@ def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ..
     for n in range(first, first + count):
         spec, shop = dice.randrange(SPECS), f"shop-{dice.randrange(SHOPS):02}"
         readable = dice.random() > 0.1
+        seen_on = (today - timedelta(days=dice.randrange(14))).isoformat()
+        if rows and dice.random() < 0.2:
+            again = dice.choice(rows)
+            place = again.spec_id if dice.random() > 0.05 else None
+            rows.append(
+                replace(again, id=f"syn-{n:07}", spec_id=place, observed_date=seen_on, comment="x")
+            )
+            continue
         rows.append(
             Observation(
                 id=f"syn-{n:07}",
@@ -127,7 +140,7 @@ def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ..
                 price_type="retail",
                 source_url=f"https://{shop}.example/{n}",
                 posted_date="",
-                observed_date=(today - timedelta(days=dice.randrange(365))).isoformat(),
+                observed_date=seen_on,
                 read_method=ReadMethod.AI,
             )
         )
@@ -158,8 +171,16 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
     assert not report.errors, report.errors[:3]
     shops = [f"shop-{n:02}" for n in range(SHOPS)]
     releases.decide_rights(
-        shops, RightsStatus.APPROVED, RightsScope.LOCAL, "synthetic", "benchmark"
+        shops,
+        RightsStatus.APPROVED,
+        RightsScope.LOCAL,
+        "synthetic",
+        "benchmark",
+        basis=RightsBasis.TERMS,
     )
+    for shop in shops:
+        proof = OwnerBasis.OWNERSHIP_PROOF
+        releases.join_owner([shop], f"o-{shop}", "", "synthetic", "benchmark", basis=proof)
     batch = ImportBatch("synthetic prices", observations=observations(count, seed))
 
     dry = timed(lambda: importer.run(batch, "benchmark", dry_run=True))
@@ -177,6 +198,10 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
         "Tính lại bản nháp để đối chiếu",
         f"{timed(lambda: releases.reproduces(release.id)):.2f} s",
     )
+    yield "Xét điều kiện phát hành", f"{timed(lambda: releases.blockers(release.id)):.2f} s"
+    for action in (ReleaseAction.APPROVE, ReleaseAction.PUBLISH):
+        releases.decide(release.id, action, "synthetic", "benchmark")
+    yield "Hỏi bản đang có hiệu lực, p50 / p95", percentiles(lambda n: releases.active(), 20)
 
     def trace(n: int) -> None:
         releases.trace(f"spec-{n % SPECS:03}", RULES, release.id)

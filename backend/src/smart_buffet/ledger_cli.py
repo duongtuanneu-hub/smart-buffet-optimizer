@@ -22,9 +22,13 @@ from smart_buffet.domain.errors import (
     ValidationError,
 )
 from smart_buffet.domain.price_ledger import (
+    POLICY,
+    OwnerBasis,
+    OwnerGroup,
     Release,
     ReleaseAction,
     ReleaseRules,
+    RightsBasis,
     RightsScope,
     RightsStatus,
     TermsFinding,
@@ -44,6 +48,7 @@ RIGHTS = {
     "unclear": "chưa rõ",
     "unchecked": "chưa kiểm tra",
 }
+SCOPES = {RightsScope.LOCAL.value: "chỉ dùng trên máy này", RightsScope.PUBLIC.value: "công khai"}
 SHOWN = 10
 
 
@@ -92,6 +97,8 @@ class _Commands:
             max_age_days=o.max_age_days,
             assumed_findings=tuple(sorted(set(getattr(o, "simulate", None) or ()))),
             scope=RightsScope.PUBLIC.value if getattr(o, "public", False) else RightsScope.LOCAL,
+            with_promo=getattr(o, "with_promo", False),
+            assumed_owners=getattr(o, "assume_owners", False),
         )
 
     # -- Data ----------------------------------------------------------------------------------
@@ -153,28 +160,37 @@ class _Commands:
         return 1 if problems else 0
 
     def report(self) -> int:
-        found = quality_report(self._ledger(), self._rules())
+        rules, recheck = self._rules(), self._options.recheck_days
+        found = quality_report(self._ledger(), rules, recheck)
         _say(f"Quan sát: {found.observations} ({_counts(found.by_role)})")
         _say(f"Ngày đọc: {found.oldest or '-'} đến {found.newest or '-'}")
         _say(f"Đã đính chính: {found.corrected}. Đã có người đối chiếu: {found.reviewed}.")
         rights = Counter({RIGHTS[k]: n for k, n in found.rights.items()})
         _say(f"Nơi bán: {found.sources}; quyền sử dụng: {_counts(rights)}")
-        _say(f"Chủ sở hữu đã xác nhận: {found.owners_confirmed}/{found.owners}")
+        settled = "GIẢ ĐỊNH mọi nguồn được duyệt và mỗi nơi bán là một chủ đã xác minh"
+        _say(f"Chủ sở hữu đã xác minh: {found.owners_verified}/{found.owners}")
+        for names in found.same_owner:
+            _say(f"  Cùng một chủ, chỉ tính là một; hãy gộp nơi bán vào một mã mới: {names}")
         _say(f"Quan sát hiệu chỉnh dùng được: {found.passing}")
-        _say(f"  nếu mọi nguồn đều được duyệt: {found.passing_without_rights}")
-        _say(f"Quy cách có giá: {found.specs_priced}/{found.specs}")
-        _say(f"  nếu mọi nguồn đều được duyệt: {found.specs_priced_without_rights}/{found.specs}")
+        _say(f"  {settled}: {found.passing_if_settled}")
+        _say(f"Quy cách có giá, từ {rules.min_groups} chủ: {found.specs_priced}/{found.specs}")
+        _say(f"  {settled}: {found.specs_if_settled}/{found.specs}")
         _say(
             f"Món: {found.dishes}; {found.dishes_without_ingredient} chưa gắn nguyên liệu, "
             f"{found.dish_links_unknown}/{found.dish_links} liên kết có quy cách UNKNOWN"
         )
-        age = self._options.max_age_days
-        _say(f"Thời hạn giá: {'chưa cấu hình' if age is None else f'{age} ngày'}")
+        _say(f"Thời hạn giá: {rules.max_age_days} ngày; đọc lại từ ngày thứ {recheck}")
+        due = ", ".join(f"{name} ({age} ngày)" for name, age in found.due[:SHOWN])
+        _say(f"Cần đọc lại: {len(found.due)}{': ' + due if due else ''}")
+        short = sorted((n, name) for name, n in found.owners_if_settled.items())
+        few = [f"{name} {n}" for n, name in short if n < (rules.min_groups or 1)]
+        _say(f"Số nơi bán có giá đạt, các quy cách còn thiếu: {', '.join(few) or 'không có'}")
         _print_counts(
-            "\nVì sao không được tính (mỗi dòng một lý do, quyền sau cùng):", found.reasons
+            "\nVì sao không được tính (mỗi dòng một lý do, quyền và chủ sau cùng):", found.reasons
         )
         _print_counts("\nĐiểm yếu của dữ liệu:", found.issues)
-        for code in ("other_host", "site_unknown", "conflict", "outlier", "duplicate"):
+        about_prices = "conflict", "same_page", "outlier", "duplicate"
+        for code in ("once_one_owner", "other_host", "site_unknown", *about_prices):
             for issue in found.examples.get(code, []):
                 _say(f"  {issue.where}: {issue.message}")
         for leak in found.leaks:
@@ -191,7 +207,7 @@ class _Commands:
         if found.price:
             p = found.price
             _say(f"Giá: {_money(p.price_per_kg)} VND/kg. {p.note}".rstrip())
-            _say(f"Từ {p.observations} quan sát, {p.groups} chủ ({p.confirmed_groups} đã xác nhận)")
+            _say(f"Từ {p.observations} quan sát, {p.groups} chủ ({p.confirmed_groups} đã xác minh)")
         for line in found.lines:
             row = line.observation
             shown = row.conversion if line.price_visible else "giá kiểm chứng, chưa mở"
@@ -202,7 +218,7 @@ class _Commands:
                 _say(f"  Trang ghi: {row.price_quote}{posted}")
             basis = f" ({line.rights_evidence})" if line.rights_evidence else ""
             _say(f"  {row.source_url} | quyền: {RIGHTS[line.rights]}{basis}")
-            _say(f"  Chủ: {line.owner.id} ({line.owner.status}, {line.owner.role})")
+            _say(f"  Chủ: {line.owner.id} ({_verified(line.owner)}, {line.owner.role})")
             if line.reasons:
                 _say(f"  Lý do: {'; '.join(line.reasons)}")
             if line.replaced_by:
@@ -222,7 +238,8 @@ class _Commands:
             check, owner = state.latest_check(name), state.owner_of(name)
             rights = RIGHTS[state.rights_of(name)[0]]
             finding = check.finding if check else "-"
-            _say(f"{name:<22} {rights:<14} {finding:<11} {owner.id} ({owner.status}, {owner.role})")
+            who = f"{owner.id} ({_verified(owner)}, {owner.role})"
+            _say(f"{name:<22} {rights:<14} {finding:<11} {who}")
         return 0
 
     def rights(self) -> int:
@@ -234,14 +251,22 @@ class _Commands:
         elif o.public:
             scope = RightsScope.PUBLIC
         self._releases().decide_rights(
-            o.source, status, scope, o.evidence, o.actor, despite_terms=o.despite_terms
+            o.source,
+            status,
+            scope,
+            o.evidence,
+            o.actor,
+            basis=RightsBasis(o.basis or ""),
+            despite_terms=o.despite_terms,
         )
         _say(f"Đã ghi: {len(set(o.source))} nơi bán, {RIGHTS[status]}.")
         return 0
 
     def owner(self) -> int:
         o = self._options
-        group = self._releases().join_owner(o.source, o.id, o.name, o.evidence, o.actor)
+        group = self._releases().join_owner(
+            o.source, o.id, o.name, o.evidence, o.actor, basis=OwnerBasis(o.verified_by)
+        )
         _say(f"Đã ghi chủ sở hữu {group.id}, thuộc tập {group.role}.")
         return 0
 
@@ -291,7 +316,10 @@ class _Commands:
     @staticmethod
     def _print_in_force(service: PriceReleases) -> None:
         found = service.active()
-        _say(f"Bản đang có hiệu lực: {found.release_id or 'không có'}")
+        scope = f" ({SCOPES[found.scope]})" if found.release_id else ""
+        _say(f"Bản đang có hiệu lực: {found.release_id or 'không có'}{scope}")
+        if found.release_id and found.due:
+            _say(f"Cần đọc lại {len(found.due)} giá rồi lập bản mới trước khi bản này hết hạn.")
         if found.published and not found.release_id:
             _say(f"{found.published} đã phát hành nhưng KHÔNG dùng được nữa:")
         elif found.problems:
@@ -370,7 +398,16 @@ class _Commands:
             damaged = ".damaged-" in kept.name
             _say(f"Sổ cũ {'bị hỏng, đã dời sang' if damaged else 'đã được sao lưu'}: {kept}")
         _say(f"Đã khôi phục: {self._path}")
+        _say(
+            "Những gì ghi sau ngày sao lưu không còn ở đây, kể cả lần thu hồi, hạn chế nguồn và"
+            " đính chính. Hãy xem history của sổ cũ và ghi lại."
+        )
+        self._print_in_force(self._releases())
         return 0
+
+
+def _verified(owner: OwnerGroup) -> str:
+    return f"xác minh bằng {owner.basis}" if owner.verified else "chưa xác minh"
 
 
 def _counts(counter: Counter[str]) -> str:
@@ -420,7 +457,7 @@ def _print_release(release: Release) -> None:
     _say(release.id)
     _say(f"Nội dung {release.content_hash[:10]}, dữ liệu {release.dataset_hash[:10]}")
     for p in release.prices:
-        size = f"{p.groups} chủ, {p.confirmed_groups} xác nhận, {p.observations} quan sát"
+        size = f"{p.groups} chủ, {p.confirmed_groups} xác minh, {p.observations} quan sát"
         _say(f"  {p.spec_id:<8} {_money(p.price_per_kg):>10}  {size}  {p.note}".rstrip())
 
 
@@ -449,8 +486,31 @@ def _parser() -> argparse.ArgumentParser:
 
     def rules(command: argparse.ArgumentParser) -> None:
         command.add_argument("--as-of", type=_day, default=_today(), help="ngày tính, 2026-12-31")
-        command.add_argument("--min-owners", type=_positive, help="số chủ đã xác nhận tối thiểu")
-        command.add_argument("--max-age-days", type=_positive, help="thời hạn của giá")
+        weaker = "yếu hơn thì chỉ để xem, không phát hành được"
+        command.add_argument(
+            "--min-owners",
+            type=_positive,
+            default=POLICY.min_groups,
+            help=f"số chủ đã xác minh tối thiểu, chính sách {POLICY.min_groups}; {weaker}",
+        )
+        command.add_argument(
+            "--max-age-days",
+            type=_positive,
+            default=POLICY.max_age_days,
+            help=f"thời hạn của giá, chính sách {POLICY.max_age_days}; {weaker}",
+        )
+
+    def assumptions(command: argparse.ArgumentParser) -> None:
+        text = "mô phỏng, không phát hành được: "
+        command.add_argument(
+            "--simulate", nargs="+", choices=findings, help=f"{text}coi như đã được duyệt"
+        )
+        command.add_argument(
+            "--assume-owners", action="store_true", help=f"{text}tính cả chủ chưa xác minh"
+        )
+        command.add_argument(
+            "--with-promo", action="store_true", help=f"{text}tính cả giá khuyến mãi"
+        )
 
     findings = [f.value for f in TermsFinding if f is not TermsFinding.FORBIDS]
 
@@ -459,11 +519,15 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("manifest", type=Path)
     c.add_argument("--dry-run", action="store_true", help="chỉ kiểm tra, không lưu")
     add("validate", _Commands.check, "kiểm tra sổ giá có nguyên vẹn không")
-    rules(add("report", _Commands.report, "báo cáo chất lượng dữ liệu"))
+    c = add("report", _Commands.report, "báo cáo chất lượng dữ liệu")
+    c.add_argument(
+        "--recheck-days", type=_positive, default=POLICY.recheck_days, help="tuổi cần đọc lại"
+    )
+    rules(c)
     c = add("trace", _Commands.trace, "xem một giá được lập từ những quan sát nào")
     c.add_argument("spec")
     c.add_argument("--release", help="theo một bản giá đã lập")
-    c.add_argument("--simulate", nargs="+", choices=findings)
+    assumptions(c)
     rules(c)
     add("history", _Commands.history, "lịch sử mọi lần ghi")
 
@@ -471,8 +535,27 @@ def _parser() -> argparse.ArgumentParser:
     c = add("rights", _Commands.rights, "PO duyệt hoặc hạn chế một lô nguồn")
     c.add_argument("source", nargs="+")
     c.add_argument("--evidence", required=True, help="căn cứ")
-    c.add_argument("--restrict", action="store_true")
-    c.add_argument("--public", action="store_true", help="cả giá tổng hợp công khai")
+    how = c.add_mutually_exclusive_group(required=True)
+    how.add_argument(
+        "--terms",
+        dest="basis",
+        action="store_const",
+        const=RightsBasis.TERMS.value,
+        help="duyệt: điều khoản cho phép, trích ở --evidence",
+    )
+    how.add_argument(
+        "--consent",
+        dest="basis",
+        action="store_const",
+        const=RightsBasis.CONSENT.value,
+        help="duyệt: nơi bán đồng ý bằng văn bản, ghi ở --evidence",
+    )
+    how.add_argument("--restrict", action="store_true", help="không cho dùng")
+    c.add_argument(
+        "--public",
+        action="store_true",
+        help="cả quyền công khai giá tổng hợp trong sản phẩm thương mại; căn cứ phải nói rõ",
+    )
     c.add_argument(
         "--despite-terms",
         action="store_true",
@@ -481,8 +564,14 @@ def _parser() -> argparse.ArgumentParser:
     c = add("owner", _Commands.owner, "ghi chủ sở hữu đã xác nhận của một hoặc nhiều nơi bán")
     c.add_argument("id")
     c.add_argument("source", nargs="+")
-    c.add_argument("--name", default="")
-    c.add_argument("--evidence", required=True)
+    c.add_argument("--name", default="", help="tên pháp nhân")
+    c.add_argument(
+        "--verified-by",
+        required=True,
+        choices=[b.value for b in OwnerBasis if b],
+        help="pháp nhân, mã số thuế, hoặc bằng chứng sở hữu khác",
+    )
+    c.add_argument("--evidence", required=True, help="nội dung và nơi tìm thấy căn cứ")
     c = add("sample", _Commands.sample, "chọn ngẫu nhiên một số dòng để PO đối chiếu")
     c.add_argument("--size", type=_positive, default=10)
     c.add_argument("--seed", type=int, required=True)
@@ -496,7 +585,7 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--reason", required=True)
 
     c = add("draft", _Commands.draft, "lập bản giá nháp")
-    c.add_argument("--simulate", nargs="+", choices=findings, help="mô phỏng, không phát hành được")
+    assumptions(c)
     c.add_argument("--public", action="store_true", help="để công khai, không chỉ dùng trên máy")
     rules(c)
     c = add("releases", _Commands.releases, "danh sách bản giá, hoặc chi tiết một bản")
