@@ -1871,6 +1871,43 @@ class PriceSetFilesTests(LedgerCase):
                 evidence = self.releases.compute(rules).evidence
                 self.assertNotEqual(right, {e.observation_id for e in evidence})
 
+    def test_skipping_the_rules_for_some_records_changes_what_counts(self) -> None:
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {e.observation_id for e in self.releases.compute(rules).evidence}
+        about_the_goods = (
+            {Exclusion.PIECE},
+            {Exclusion.SEVERAL},
+            {Exclusion.OTHER_KIND},
+            {Exclusion.SPECIES_UNKNOWN, Exclusion.OTHER_SPECIES},
+            {Exclusion.FORM_UNKNOWN, Exclusion.OTHER_FORM},
+            {Exclusion.SIZE_UNKNOWN, Exclusion.OTHER_SIZE},
+        )
+        for name, skipped in (
+            ("status", lambda r: r.status is ReadStatus.MATCH),
+            ("stock", lambda r: r.in_stock == "unknown"),
+            ("promo", lambda r: r.promo),
+            ("method", lambda r: r.read_method == "ai_reader"),
+            ("unit", lambda r: r.unit == "g"),
+        ):
+            for forgotten in about_the_goods:
+
+                def laxer(
+                    row: Observation,
+                    spec: IngredientSpec | None,
+                    rules: ReleaseRules,
+                    skipped=skipped,
+                    forgotten=forgotten,
+                ) -> list[Exclusion]:
+                    found = broken_rules(row, spec, rules)
+                    return [r for r in found if r not in forgotten] if skipped(row) else found
+
+                with (
+                    self.subTest(name, rule=min(forgotten)),
+                    mock.patch.object(ledger_quality, "broken_rules", laxer),
+                ):
+                    evidence = self.releases.compute(rules).evidence
+                    self.assertNotEqual(right, {e.observation_id for e in evidence})
+
     def test_other_arithmetic_gives_other_prices(self) -> None:
         def low_edge(row: Observation, unit: str) -> float | None:
             return row.size_low if row.size_unit == unit else None

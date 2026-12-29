@@ -205,6 +205,44 @@ class MadeUpData(unittest.TestCase):
                     ):
                         self.assertEqual({True, False}, {bool(has(row)) for row in own})
 
+    def test_every_reason_occurs_in_rows_of_every_kind(self):
+        """So that a rule may not be skipped for some rows, such as those read before."""
+        data = price_set.load()
+        for rows in (data.calibration, data.verification):
+            seen = defaultdict(set)
+            for row in rows:
+                reasons = [*price_set.broken_rules(row, data.usable.__contains__)]
+                if len(reasons) == 1 and row["ingredient_id"] in price_set.SPECS:
+                    for column in (*synthetic.FINE, "promo", "unit"):
+                        seen[row["ingredient_id"], reasons[0], column].add(row[column])
+            expected = {**synthetic.FINE, "promo": ("yes", "no"), "unit": ("g", "kg")}
+            self.assertGreater(len(seen), 1000)
+            for (name, reason, column), values in seen.items():
+                self.assertLessEqual({*expected[column]}, values, (name, reason, column))
+
+    def test_skipping_the_rules_for_some_rows_is_not_accepted(self):
+        rules = price_set.broken_rules
+        for column, value in (
+            ("status", "match"),
+            ("in_stock", "unknown"),
+            ("promo", "yes"),
+            ("read_method", "ai_reader"),
+            ("unit", "g"),
+        ):
+            for start in ("R3", "R4", "R5 khác loại", "R5 khác loài", "R5 khác dạng", "R5 khác cỡ"):
+
+                def laxer(row, usable, column=column, value=value, start=start):
+                    for reason in rules(row, usable):
+                        if row[column] != value or not reason.startswith(start):
+                            yield reason
+
+                with (
+                    self.subTest(f"{column}={value}: {start}"),
+                    mock.patch.object(price_set, "broken_rules", laxer),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    self.assertEqual(1, price_set.main(["check"]))
+
     def test_two_middle_prices_of_a_shop_are_averaged(self):
         for other in (median_low, median_high, fmean):
 

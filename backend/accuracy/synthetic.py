@@ -6,8 +6,8 @@ They prove that the sums are right and say nothing about how accurate the produc
 
 Every price that has to count lies around a middle chosen beforehand, further above it than below,
 so that an average gives another answer. Some sizes lie exactly on the edge of what is allowed.
-Beside them stand rows that break exactly one rule each, five times too dear: whoever forgets a
-rule gets another price than `Truth` says.
+Beside them stand rows of every kind that break exactly one rule each and are far too dear: whoever
+forgets a rule, or skips it for some rows, gets another price than `Truth` says.
 """
 
 from __future__ import annotations
@@ -177,7 +177,10 @@ QUOTES = ("{:,}₫", "Giá: {:,}đ/kg", "Khay - {:,} đ", "{:,} VND/Gói", "{}")
 # original rows gave these no price either; those with other forms or shops must have one.
 CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 1, 3), (3, 2, 1, 4, 5, 2)
 NOT_CALIBRATED, NOT_VERIFIED = {"VEG02", "DES02"}, {"SEA04", "SEA11", "STA02"}
-TOO_DEAR = 5
+TOO_DEAR = 5  # and then half of that or more, see `_harmless`
+# Which of the harmless rows each wrong one is made from. Together they have every value of `FINE`,
+# goods on promotion and not, and both units: no rule may be skipped for one kind of row.
+WRONG_TURNS = (0, 3, 7, 11, 14)
 NOT_ALLOWED, ONLY_WRONG = "cam", "sai"  # shops: terms that forbid, and nothing but bad rows
 NEWSPAPER, NO_SITE = "bao", "khong-trang"  # read elsewhere, and a shop without a site
 
@@ -378,8 +381,14 @@ def _observations(
             if count:
                 truth.low[ingredient] = round(middle * (1 + min(SPREAD[count])))
                 truth.high[ingredient] = round(middle * (1 + max(SPREAD[count])))
-        for wrong in _wrong(spec):
-            add(ONLY_WRONG, middle * TOO_DEAR, {**good, **wrong})
+        varied = list(_harmless(spec, middle * TOO_DEAR))
+        for number, wrong in enumerate(_wrong(spec)):
+            for turn in WRONG_TURNS:
+                amount, changed = varied[turn]
+                row = {**good, **changed, **wrong}
+                if "product_name" in changed:  # two rows of one product would hide each other
+                    row["product_name"] += f", kiểu {number}"
+                add(ONLY_WRONG, amount, row)
     first, dear = _good("SEA01", SPECS["SEA01"]), 9_000_000
     add(ONLY_WRONG, dear, first, ingredient_id="SEA02")
     squid = _good(SQUID, SPECS["SEA07L"])
