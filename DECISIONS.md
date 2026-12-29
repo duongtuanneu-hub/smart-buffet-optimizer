@@ -61,10 +61,13 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-73 | 2026-12-28 | **Sổ quan sát giá** trong SQLite, chỉ cho thêm, tách khỏi database của app | [Thiết kế](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
 | D-74 | 2026-12-28 | **Dữ liệu giá thô mới chỉ lưu trên máy**, có sao lưu, không đưa lên repo | Áp dụng cho dữ liệu thu từ nay về sau |
 | D-75 | 2026-12-28 | **Nguồn chưa rõ quyền sử dụng phải cách ly**, không vào bản giá phát hành | Không tìm thấy điều khoản không có nghĩa là được phép |
-| D-76 | 2026-12-28 | **Thời hạn của giá cấu hình được**; chưa chốt số ngày mặc định khi chưa có evidence | Con số chờ P-41 |
+| D-76 | 2026-12-28 | **Thời hạn của giá cấu hình được**; chưa chốt số ngày mặc định khi chưa có evidence | Con số thử nghiệm ở D-80 |
 | D-77 | 2026-12-28 | **PO duyệt** nguồn theo lô, mẫu đối chiếu ngẫu nhiên, ngoại lệ và từng bản phát hành | |
 | D-78 | 2026-12-28 | **Phải benchmark 1.000 món, 100 nhà hàng** trước khi tuyên bố đạt khả năng mở rộng | [Số đo](docs/accuracy/PRICE_LEDGER_DESIGN.md#benchmark) |
 | D-79 | 2026-12-28 | **Chưa đưa bộ giá mới vào app.** Giữ V1 demo và engine hiện tại | Bổ sung D-68, D-69 |
+| D-80 | 2026-12-29 | **Thời hạn giá (P-41):** kiểm tra lại sau 7 ngày, tối đa 14 ngày kể từ ngày quan sát, loại giá khuyến mãi. Ngưỡng cấu hình được, áp dụng **thử nghiệm** cho tới khi hiệu chỉnh bằng evidence thực tế | Bổ sung D-76. Cấu hình lỏng hơn chỉ dùng để mô phỏng |
+| D-81 | 2026-12-29 | **Chủ sở hữu (P-42):** mỗi giá phát hành cần ít nhất 3 chủ độc lập đã xác minh bằng pháp nhân, mã số thuế hoặc bằng chứng sở hữu đáng tin cậy. Nhiều website cùng chủ góp một giá. Nguồn chưa xác minh không ảnh hưởng tới giá phát hành | |
+| D-82 | 2026-12-29 | **Quyền sử dụng (P-43):** chỉ duyệt nguồn có điều khoản cho phép hoặc văn bản đồng ý rõ ràng; tách quyền nội bộ và quyền công khai thương mại; cách ly nguồn chưa rõ quyền | Bổ sung D-75. Dữ liệu đã công khai: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), chờ P-45 |
 
 ## 3. Quyết định trước đó
 
@@ -118,9 +121,8 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
-| P-41 | Giá cũ bao nhiêu ngày thì hết hạn (D-76) | Phát hành bản giá đầu tiên |
-| P-42 | Mỗi giá cần ít nhất bao nhiêu chủ sở hữu độc lập, và bằng chứng nào đủ để xác nhận một chủ | Phát hành bản giá đầu tiên |
-| P-43 | Bằng chứng nào đủ để duyệt quyền dùng một nguồn; xử lý thế nào với các dòng giá đã công khai trong repo từ nguồn chưa rõ quyền | Duyệt lô nguồn đầu tiên |
+| P-44 | Đọc lại cùng một sản phẩm trong 14 ngày: lần đọc cũ còn được tính cùng lần mới, hay chỉ tính lần mới nhất. Hiện tính cả hai | Phát hành bản giá đầu tiên |
+| P-45 | Xử lý các dòng giá đã công khai từ 32 nguồn chưa rõ quyền: [bốn phương án](docs/accuracy/PRICE_POLICY_AUDIT.md#5-dữ-liệu-đã-công-khai-từ-32-nguồn-chưa-rõ-quyền), đề xuất B | Mở cho người dùng thật |
 
 ### Requires technical validation
 

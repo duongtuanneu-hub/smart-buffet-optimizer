@@ -10,6 +10,7 @@
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Ý nghĩa từng cột của [data/](data/) |
 | [PRICE_LEDGER.md](PRICE_LEDGER.md) | Hướng dẫn dùng sổ giá: nhập, kiểm tra, sao lưu, lập bản giá |
 | [PRICE_LEDGER_DESIGN.md](PRICE_LEDGER_DESIGN.md) | Mô hình dữ liệu, quy tắc, benchmark, giới hạn của sổ giá |
+| [PRICE_POLICY_AUDIT.md](PRICE_POLICY_AUDIT.md) | Dữ liệu giá còn dùng được bao nhiêu theo D-80 đến D-82, nguồn cần xác minh, dữ liệu đã công khai |
 | [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật, bằng hai file CSV |
 
 ```bash

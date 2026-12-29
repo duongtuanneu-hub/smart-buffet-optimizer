@@ -1,9 +1,9 @@
 # PROGRESS
 
-Cập nhật: 2026-12-28
+Cập nhật: 2026-12-29
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá ([Issue #27](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/27)) ở nhánh `feature/27-price-ledger`, chờ PO; app chưa dùng nó (D-79). Prototype đã đóng băng (D-47).
+**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28), `8a68e86`). Chính sách phát hành giá (D-80 đến D-82, [Issue #29](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/29)) ở nhánh `feature/29-price-release-policy`, chờ PO; app chưa dùng sổ giá (D-79). Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -17,7 +17,7 @@ Cập nhật: 2026-12-28
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá (Issue #27) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+| 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (Issue #29) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
 
 ## Checkpoint Phase 3
 
@@ -38,6 +38,7 @@ Cập nhật: 2026-12-28
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
 | Bộ giá V2 và tập kiểm chứng mới (D-65, D-69 đến D-72), Issue #25 | Ứng viên v2.1. WAPE 37,1% (V1) và 31,9% (V2) trên 12 giá, **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |
 | Sổ quan sát giá chỉ cho thêm, tách khỏi app (D-73 đến D-79), Issue #27 | Xong, có test: nhập, truy vết, quyền sử dụng, bản giá, khóa tập kiểm chứng, sao lưu. **0 trên 36 nguồn được duyệt nên chưa giá nào dùng được.** [Hướng dẫn](docs/accuracy/PRICE_LEDGER.md), [thiết kế và benchmark](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
+| Chính sách phát hành giá (D-80 đến D-82), Issue #29 | Xong, có test. **Thật: 0 trên 25 quy cách phát hành được**; giả định mọi nguồn đồng ý và đã xác minh thì 6 trên 25. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md) |
 | Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 17%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Nhật ký bữa ăn thật: hai biểu mẫu CSV, kiểm tra và tính số liệu | Xong, có test. **Chưa có dữ liệu thật nào** |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
@@ -105,7 +106,7 @@ Cập nhật: 2026-12-28
 
 ## Việc tiếp theo
 
-1. PO review và merge PR của sổ giá, base `main`. Sau đó chốt P-41, P-42, P-43 và duyệt lô nguồn đầu tiên.
+1. PO review và merge PR của Issue #29, base `main`. Sau đó chốt P-44, P-45 và xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
 2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
