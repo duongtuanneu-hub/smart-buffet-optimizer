@@ -1,4 +1,4 @@
-# Dữ liệu giá theo chính sách D-80, D-81, D-82
+# Dữ liệu giá theo chính sách D-80 đến D-83
 
 Ngày kiểm tra: 2026-12-29. Không thu thêm giá, không duyệt nguồn, không mở tập kiểm chứng. Cách dùng sổ: [PRICE_LEDGER.md](PRICE_LEDGER.md).
 
@@ -15,6 +15,7 @@ Cột phải là mức trần của dữ liệu đang có, không phải dự b�
 
 - **Không nguồn nào có điều khoản cho phép.** 20 nguồn không tìm thấy điều khoản, 11 nguồn có trang nhưng không nhắc tới sao chép, 1 nguồn không đọc được, 4 nguồn cấm. Vì vậy hôm nay chỉ có thể duyệt nguồn bằng văn bản đồng ý.
 - **Loại giá khuyến mãi** làm số dòng ở cột phải giảm từ 54 xuống 42.
+- **Chỉ tính lần đọc mới nhất (D-83)** không đổi con số nào ở đây: mỗi sản phẩm mới được đọc trong một ngày. Hai cặp cùng tên, cùng trang nhưng khác khối lượng gói hoặc khác cỡ (`PH060`/`PH061`, `PV079`/`PV080`) vẫn được coi là hai sản phẩm.
 - **Mọi giá đọc ngày 2026-12-28:** cần đọc lại từ 2027-01-04, và không phát hành được từ 2027-01-12.
 - Giá kiểm chứng (166 dòng) không góp vào bảng này.
 
@@ -98,4 +99,4 @@ Repo là công khai nên các dòng sau ai cũng đọc được. **Chưa xóa g
 | C. Như B, và viết lại lịch sử Git | Sạch hơn | Trái D-72 và quy tắc không rewrite history; bản đã bị sao chép thì không thu lại được |
 | D. Xin phép trước, nguồn nào từ chối hoặc im lặng thì làm như B | Giữ được phần được phép | Dữ liệu vẫn công khai trong lúc chờ |
 
-**Đề xuất: B**, thêm lại từng nguồn khi có đồng ý công khai. Làm trong một Issue riêng, sau khi PO nhập và sao lưu các file này vào sổ trên máy. Giá V1 trong app để PO quyết riêng, vì D-79 giữ V1. Đây là đánh giá kỹ thuật, không phải tư vấn pháp lý.
+**PO đã chọn B (D-84).** Các bước và việc còn cần PO quyết: [PUBLIC_PRICE_MIGRATION_PLAN.md](PUBLIC_PRICE_MIGRATION_PLAN.md). Đây là đánh giá kỹ thuật, không phải tư vấn pháp lý.

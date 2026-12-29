@@ -61,7 +61,7 @@ sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --fil
 - Quyền chỉ có hiệu lực trên đúng trang web đã khai ở cột `host`. Giá đọc ở trang khác, ví dụ một bài báo, được lưu nhưng không tính; `report` và `trace` cho biết dòng nào. Nơi bán có hai trang web thì khai thành hai nguồn, gộp bằng `owner` **trước khi nhập giá**, rồi duyệt từng trang.
 - **Duyệt quyền cần căn cứ (D-82):** `--terms` khi lần kiểm tra gần nhất thấy điều khoản cho phép, `--consent` khi có văn bản đồng ý. Không tìm thấy điều khoản thì chỉ còn cách xin đồng ý.
 - **Xác minh chủ cần căn cứ (D-81):** `legal_entity`, `tax_code` hoặc `ownership_proof`. Nơi bán chưa xác minh không góp vào giá phát hành. Hộ kinh doanh có mã số thuế 12 số trùng số định danh cá nhân: dùng `ownership_proof` và không ghi con số, vì sổ không xóa được. Lệnh từ chối căn cứ có số giống số định danh cá nhân, và `tax_code` không có mã nào đúng.
-- **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác thì lệnh từ chối. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ.
+- **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác đang dùng thì lệnh từ chối, kể cả khi dùng lại mã cũ không còn nơi bán nào. Nếu sổ đã có hai mã như vậy, chúng chỉ được tính là một chủ, và `report` nêu tên các mã để gộp. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ.
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
 - Trang ghi rõ là cấm thì lệnh `rights` từ chối duyệt. Có văn bản đồng ý riêng thì thêm `--despite-terms`.
@@ -82,9 +82,19 @@ sogia revoke MA-BAN --note "Lý do"             # bản trước có hiệu lự
 
 `--min-owners` và `--max-age-days` đặt chặt hơn chính sách thì được; lỏng hơn thì bản đó chỉ để xem, không duyệt hay phát hành được. `--with-promo` tính cả giá khuyến mãi, cũng chỉ để mô phỏng. `report --recheck-days` đổi ngày nhắc đọc lại, mặc định 7.
 
-**Bản đang phát hành tự hết hiệu lực** khi giá của nó không còn đứng vững: có giá quá 14 ngày, nguồn mất quyền, một dòng tạo ra giá bị đính chính hay thấy không khớp, hoặc nơi bán đổi chủ. `releases` cho biết lý do; `report` liệt kê dòng cần đọc lại. Muốn có hiệu lực lại thì lập, duyệt và phát hành bản mới.
+**Bản đang phát hành tự hết hiệu lực** khi giá của nó không còn đứng vững: có giá quá 14 ngày, nguồn mất quyền, một dòng tạo ra giá bị đính chính hay thấy không khớp, nơi bán đổi chủ, hoặc **có lần đọc mới của sản phẩm đã tạo ra giá**, kể cả khi giá không đổi. Vì vậy hãy đọc lại, lập, duyệt và phát hành trong cùng một buổi. `releases` cho biết lý do; `report` liệt kê dòng cần đọc lại. Muốn có hiệu lực lại thì lập, duyệt và phát hành bản mới.
 
 Lỏng hơn chính sách, nguồn chưa duyệt, bản mô phỏng, giá quá hạn, có dòng đã đính chính, nơi bán đổi chủ hay lập lại không ra cùng kết quả thì lệnh ghi `BLOCKED` và nêu lý do. "Phát hành" chỉ có nghĩa trong sổ, app không đổi.
+
+### Đọc lại giá
+
+Chỉ lần đọc mới nhất của mỗi sản phẩm được tính (D-83); các lần cũ vẫn nằm trong sổ và hiện ở `trace`.
+
+- **Ghi tên sản phẩm y như trang và đúng địa chỉ trang đã đọc.** Đó là cách sổ biết hai lần đọc là của cùng một sản phẩm. Không có tên thì giá không được tính, và các giá cũ đọc ở cùng trang cũng không được tính.
+- **Lần mới hỏng thì không có giá**, dù lần cũ tốt: khuyến mãi, thiếu đơn vị, trang mất, đã rút hay thấy không khớp đều vậy. Cách có giá lại là đọc lần nữa.
+- **Hai lần đọc cùng ngày mà khác giá** thì không lần nào được tính. Rút hoặc đánh dấu `mismatch` lần sai.
+- **Ghi nhầm ngày, tên hay trang** thì đính chính bằng `correct --file`, đừng chỉ rút: bản thay thế nói đúng điều đã đọc, còn dòng chỉ bị rút vẫn được coi là lần đọc mới nhất.
+- `report` cảnh báo `same_page` khi một trang có các lần đọc khác ngày mà khác tên hoặc quy cách bán. Sổ coi chúng là các sản phẩm khác nhau; nếu thật ra là một thì rút lần cũ.
 
 ## Kiểm chứng độc lập
 
