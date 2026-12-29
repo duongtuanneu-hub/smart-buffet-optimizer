@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-29
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28), `8a68e86`). Chính sách phát hành giá (D-80 đến D-82, [Issue #29](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/29)) ở nhánh `feature/29-price-release-policy`, chờ PO; app chưa dùng sổ giá (D-79). Prototype đã đóng băng (D-47).
+**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28), `8a68e86`). Chính sách phát hành giá (D-80 đến D-84, [Issue #29](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/29)) ở nhánh `feature/29-price-release-policy`, chờ PO; app chưa dùng sổ giá (D-79). Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -38,7 +38,7 @@ Cập nhật: 2026-12-29
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
 | Bộ giá V2 và tập kiểm chứng mới (D-65, D-69 đến D-72), Issue #25 | Ứng viên v2.1. WAPE 37,1% (V1) và 31,9% (V2) trên 12 giá, **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |
 | Sổ quan sát giá chỉ cho thêm, tách khỏi app (D-73 đến D-79), Issue #27 | Xong, có test: nhập, truy vết, quyền sử dụng, bản giá, khóa tập kiểm chứng, sao lưu. **0 trên 36 nguồn được duyệt nên chưa giá nào dùng được.** [Hướng dẫn](docs/accuracy/PRICE_LEDGER.md), [thiết kế và benchmark](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
-| Chính sách phát hành giá (D-80 đến D-82), Issue #29 | Xong, có test. **Thật: 0 trên 25 quy cách phát hành được**; giả định mọi nguồn đồng ý và đã xác minh thì 6 trên 25. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md) |
+| Chính sách phát hành giá (D-80 đến D-83), Issue #29 | Xong, có test. Kế hoạch gỡ giá thô khỏi repo công khai (D-84) đã viết, [chưa thực hiện](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md). **Thật: 0 trên 25 quy cách phát hành được**; giả định mọi nguồn đồng ý và đã xác minh thì 6 trên 25. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md) |
 | Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 17%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Nhật ký bữa ăn thật: hai biểu mẫu CSV, kiểm tra và tính số liệu | Xong, có test. **Chưa có dữ liệu thật nào** |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
@@ -67,6 +67,10 @@ Cập nhật: 2026-12-29
 **Chính sách phát hành giá (Issue #29):** 451 test backend PASS trên máy tại `eaa84e7` (159 của sổ giá), cùng lint và kiểu dữ liệu; kết quả CI ở PR. Ba trường hợp CTO báo được viết thành test trước: FAIL cả ba trên `8a68e86`, PASS sau khi sửa. Sổ và bản giá tạo bằng mã `8a68e86` nâng cấp, tính lại, sao lưu và khôi phục được. Benchmark 10.000 và 100.000 quan sát giả lập chạy ở `5aa9d26`; sau đó chỉ sửa phần nhận dạng mã số thuế và điều kiện hiệu lực. Lần chạy FAIL khi phát triển: 111 test của sổ giá khi đổi quy tắc (đã viết lại phần chuẩn bị theo quy tắc mới, không hạ ngưỡng), rồi 2 đến 4 test ở các lượt sau.
 
 **Review độc lập của chính sách phát hành (AI, không thay việc duyệt của PO):** hai reviewer trên `b80e626` tìm hai lỗi nặng: gộp chủ hoặc đính chính sau khi phát hành vẫn để giá sai có hiệu lực, và một công ty có thể được ghi thành nhiều chủ. Đã sửa ở `5aa9d26` cùng các lỗi vừa, và sửa các chỗ sai trong audit. Review lại không còn lỗi nặng; hai lỗi vừa mới tìm được đã sửa ở `eaa84e7`.
+
+**CTO review PR #30 tại `6804a01`: BLOCKED.** Dùng lại mã chủ cũ khiến một công ty được đếm thành hai chủ và phát hành được giá 400.000đ. Đã viết test trước: FAIL trên `6804a01`, nay chỉ đếm 2 chủ và không có giá. Quy tắc một chủ được áp cả khi đọc, nên đúng với sổ đã ghi sai và bản khôi phục. Thêm D-83: mỗi sản phẩm chỉ tính lần đọc mới nhất. 496 test backend PASS trên máy (204 của sổ giá), cùng lint và kiểu dữ liệu; benchmark 10.000 và 100.000 quan sát chạy trên đúng mã này; kết quả CI ở PR.
+
+**Review độc lập của bản sửa này (AI, không thay việc duyệt của PO):** ba reviewer, nhiều lượt. Tìm ra năm lỗi nặng, đều nằm trong các bản sửa trung gian chưa push, đều đã sửa và có test: mã chủ không còn dùng vẫn là mắt xích nối hai chủ; đảo kết quả đối chiếu không làm bản giá hết hiệu lực; tách công ty bằng cách kéo theo nơi bán khác; gộp nhầm rồi không gỡ được; ghi lại công ty làm mất liên kết của nơi bán chưa nêu tên. Các giới hạn còn lại ghi ở mục Giới hạn của [thiết kế](docs/accuracy/PRICE_LEDGER_DESIGN.md), đáng chú ý là điểm 18 và 21.
 
 **NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên máy khác. PO báo website đã chạy trên máy Mac của PO (2026-12-28).
 
@@ -110,7 +114,7 @@ Cập nhật: 2026-12-29
 
 ## Việc tiếp theo
 
-1. PO review và merge PR của Issue #29, base `main`. Sau đó chốt P-44, P-45 và xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
+1. PO review và merge PR của Issue #29, base `main`. Sau đó duyệt [kế hoạch D-84](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) và xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
 2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.

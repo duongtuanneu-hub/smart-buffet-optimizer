@@ -127,28 +127,28 @@ Dữ liệu giả lập, seed 27: 1.000 món của 100 nhà hàng, dùng chung 2
 
 | Việc | 10.000 quan sát | 100.000 quan sát |
 | :--- | ---: | ---: |
-| Nhập thử (dry-run) | 1,04 s | 12,71 s |
-| Nhập | 1,02 s, 9.767 dòng/s | 13,53 s, 7.391 dòng/s |
-| Nhập lại cùng dữ liệu | 0,29 s | 3,07 s |
-| Kiểm tra toàn vẹn | 0,44 s | 4,61 s |
-| Báo cáo chất lượng | 0,47 s | 4,96 s |
-| Lập bản nháp | 0,77 s | 5,06 s |
-| Mỗi bản nháp thêm vào file | 0,9 MB | 9,5 MB |
-| Tính lại bản nháp để đối chiếu | 0,85 s | 4,43 s |
-| Xét điều kiện phát hành | 0,91 s | 6,46 s |
-| Hỏi bản đang có hiệu lực, p50 / p95 | 204,5 / 211,6 ms | 2116,2 / 2198,8 ms |
-| Truy một giá về mọi quan sát, p50 / p95 | 33,6 / 39,9 ms | 158,8 / 201,9 ms |
-| Giá cho thực đơn một nhà hàng, p50 / p95 | 1,1 / 1,4 ms | 0,9 / 1,1 ms |
-| Đọc một quan sát, p50 / p95 | 1,0 / 1,3 ms | 0,9 / 1,2 ms |
-| 4 luồng đọc trong lúc 1 luồng ghi | 0 lỗi; đọc p95 13,3 ms; ghi 100 dòng p50 106 ms | 0 lỗi; đọc p95 12,4 ms; ghi 100 dòng p50 313 ms |
-| Người ghi thứ hai chờ trong lúc nhập cả tập | ghi được sau 1,3 s | ghi được sau 15,4 s |
-| Dung lượng file | 8,6 MB | 70,7 MB |
-| Sao lưu, gồm kiểm tra | 0,61 s | 5,08 s |
-| Kiểm tra bản sao lưu | 0,58 s | 5,09 s |
-| Khôi phục, gồm kiểm tra | 1,32 s | 11,46 s |
-| Bộ nhớ cao nhất của tiến trình | 123 MB | 845 MB |
+| Nhập thử (dry-run) | 1,06 s | 12,94 s |
+| Nhập | 1,04 s, 9.570 dòng/s | 13,56 s, 7.374 dòng/s |
+| Nhập lại cùng dữ liệu | 0,29 s | 2,88 s |
+| Kiểm tra toàn vẹn | 0,43 s | 4,47 s |
+| Báo cáo chất lượng | 0,72 s | 8,09 s |
+| Lập bản nháp | 0,87 s | 6,62 s |
+| Mỗi bản nháp thêm vào file | 0,8 MB | 7,5 MB |
+| Tính lại bản nháp để đối chiếu | 0,90 s | 6,14 s |
+| Xét điều kiện phát hành | 1,09 s | 8,30 s |
+| Hỏi bản đang có hiệu lực, p50 / p95 | 182,0 / 187,1 ms | 2015,6 / 2192,3 ms |
+| Truy một giá về mọi quan sát, p50 / p95 | 37,4 / 42,6 ms | 176,3 / 221,3 ms |
+| Giá cho thực đơn một nhà hàng, p50 / p95 | 0,9 / 1,2 ms | 1,2 / 1,8 ms |
+| Đọc một quan sát, p50 / p95 | 0,9 / 1,4 ms | 1,2 / 1,8 ms |
+| 4 luồng đọc trong lúc 1 luồng ghi | 0 lỗi; đọc p95 12,7 ms; ghi 100 dòng p50 102 ms | 0 lỗi; đọc p95 13,0 ms; ghi 100 dòng p50 339 ms |
+| Người ghi thứ hai chờ trong lúc nhập cả tập | ghi được sau 1,2 s | ghi được sau 16,9 s |
+| Dung lượng file | 8,5 MB | 68,7 MB |
+| Sao lưu, gồm kiểm tra | 0,56 s | 5,20 s |
+| Kiểm tra bản sao lưu | 0,55 s | 5,13 s |
+| Khôi phục, gồm kiểm tra | 1,25 s | 11,68 s |
+| Bộ nhớ cao nhất của tiến trình | 123 MB | 844 MB |
 
-- **Đo thực tế:** các số trên (Issue #29), một lần chạy trên một máy. Thời gian nhập không gồm đọc file CSV. Dòng "thực đơn" đo một câu SQL trên bản giá đã lập, chưa có lệnh nào dùng nó.
+- **Đo thực tế:** các số trên (Issue #29), một lần chạy trên một máy, sau khi thêm quy tắc lần đọc mới nhất. Một phần năm dữ liệu giả lập là lần đọc lại. Quy tắc này làm báo cáo chất lượng ở cỡ 100.000 chậm từ 5,0 lên 8,1 giây, lập bản nháp từ 5,1 lên 6,6 giây; hỏi bản đang có hiệu lực không đổi đáng kể. Thời gian nhập không gồm đọc file CSV. Dòng "thực đơn" đo một câu SQL trên bản giá đã lập, chưa có lệnh nào dùng nó.
 - **Ghi cùng lúc:** mỗi lúc chỉ một người ghi. Người thứ hai chờ tối đa 60 giây rồi báo bận; người đọc không phải chờ.
 - **Hỏi bản đang có hiệu lực** kiểm tra lại từng nguồn trên cả sổ nên chậm dần theo số quan sát. App chưa gọi việc này; trước khi nối vào app thì cần chỉ đọc các dòng của bản đang phát hành.
 - **Ước tính:** các việc quét cả sổ tăng gần như tuyến tính, nên một triệu quan sát có thể mất khoảng mười lần. Bộ nhớ cũng tăng theo số dòng nhập trong một lần, nên lô rất lớn cần chia nhỏ. Chưa đo.
@@ -175,8 +175,8 @@ Mọi truy vấn theo quy cách, theo dòng trùng, theo thực đơn và theo b
 15. **Ghi nhầm có giá của nó.** Gộp nhầm chủ hoặc ghi nhầm trang web mà gây rò rỉ thì phải rút giá của một bên. Nếu đã khóa mà rút bên hiệu chỉnh thì còn phải khóa lại một bản giá không dùng nơi bán đó; khóa mới không mở được giá kiểm chứng đã thu trước nó, phải đọc giá mới. Ghi nhầm trang của một nơi bán hiệu chỉnh vào dòng kiểm chứng thì nơi bán ấy không nhập được giá đọc từ ngày đó trở về trước, kể cả khi đã rút dòng nhầm. Rút nhầm một dòng thì không nhập lại đúng dòng đó được; lần đọc ở ngày khác thì được.
 16. **Sổ chỉ nhận ra liên hệ đã được ghi.** Một nơi bán khai báo lại bằng mã khác và trang web khác thì được coi là mới. Tên miền con, ví dụ `m.shop.vn` và `shop.vn`, được coi là hai trang. Sổ so địa chỉ được ghi, không mở trang: địa chỉ khai sai hoặc trang chuyển hướng thì chỉ người đối chiếu mới thấy. Giá hiệu chỉnh đã xem rồi rút vẫn có thể được ghi lại thành giá kiểm chứng của một mã mới, nếu bản giá bị khóa không dùng nơi bán cũ.
 17. **Sản phẩm được nhận ra bằng tên và địa chỉ trang.** Shop đổi tên, đổi địa chỉ, hoặc người đọc ghi khác khu vực, dạng hàng hay cỡ thì sổ coi là sản phẩm khác, và giá cũ còn được tính tới khi quá 14 ngày. `report` cảnh báo từng giá đang được tính mà trang của nó đã được đọc lại sau đó; khác trang thì không. Chiều ngược lại, một dòng không ghi tên làm mất giá của mọi sản phẩm cùng quy cách trên trang đó: sổ chọn thiếu giá thay vì dùng giá cũ.
-18. **Hai công ty thật sự trùng tên** bị coi là một chủ. Ghi tên đầy đủ của pháp nhân để tránh. Mã số thuế của công ty khác được nhắc tới trong căn cứ cũng gây gộp nhầm; số điện thoại 10 chữ số cũng vậy, khoảng một trên mười một số có dạng mã số thuế. Ghi nhầm mã số thuế cho một chủ **không có** mã thì chưa có cách gỡ gọn: chủ đó vẫn bị gộp với công ty có mã ấy, tức là thiếu chủ chứ không thừa. Tương tự khi nơi bán mang bản ghi sai đã chuyển sang một chủ khác tên: bản sai vẫn nối tên và mã nó ghi. Muốn gỡ thì đưa một nơi bán của công ty có mã đó vào bản sai, rồi ghi lại nó vào mã mới với đủ tên và mã số thuế. Vì vậy đừng ghi mã số thuế khi chưa chắc.
+18. **Hai công ty thật sự trùng tên** bị coi là một chủ. Ghi tên đầy đủ của pháp nhân để tránh. Mã số thuế của công ty khác được nhắc tới trong căn cứ cũng gây gộp nhầm; số điện thoại 10 chữ số cũng vậy, khoảng một trên mười một số có dạng mã số thuế. Ghi nhầm mã số thuế cho một chủ **không có** mã thì chưa có cách gỡ gọn: chủ đó vẫn bị gộp với công ty có mã ấy, tức là thiếu chủ chứ không thừa. Tương tự khi nơi bán mang bản ghi sai đã chuyển sang một chủ khác tên: bản sai vẫn nối tên và mã nó ghi. Muốn gỡ thì đưa một nơi bán của công ty **có tên** trong bản sai vào bản đó, rồi ghi lại nó vào mã mới với đủ tên và mã số thuế. Vì vậy đừng ghi mã số thuế khi chưa chắc.
 19. **Tập kiểm chứng chưa mở vẫn để lộ một chút:** hai giá ẩn cùng ngày trái nhau thì không lần nào mở được, nên lần mở cho biết là chúng trái nhau, không cho biết giá.
 20. **Chặn số định danh cá nhân là phép đỡ:** chỉ soát tên và căn cứ của chủ, không soát số nằm trong URL hay trong các ghi chú khác. Số ghi lẫn với số khác theo cách lạ có thể lọt; vài số điện thoại hoặc ngày ghi liền nhau đủ 12 chữ số lại bị từ chối, ghi tách ra là được.
-21. **Tên chủ là lời khai của người ghi.** Sổ nhận ra vài cách ghi rỗng ("-", "N/A", "chưa rõ"), không nhận ra mọi cách, ví dụ "công ty".
+21. **Tên chủ là lời khai của người ghi.** Sổ nhận ra vài cách ghi rỗng ("-", "N/A", "chưa rõ"), không nhận ra mọi cách, ví dụ "công ty". Ghi lại một công ty mà bỏ sót tên hay mã số thuế cũ, rồi ghi một nơi bán khác của nó dưới đúng thứ bị bỏ sót, thì công ty đó thành hai chủ: sổ không phân biệt được với một lần sửa sai thật. `report` cảnh báo `once_one_owner`; hãy xem cảnh báo này trước khi duyệt bản giá.
 22. **Hàng nghìn dòng cùng tên trên một trang mà mỗi dòng ghi thiếu một chi tiết khác nhau** làm báo cáo chậm theo bình phương: khoảng 11 giây với 4.000 dòng như vậy.

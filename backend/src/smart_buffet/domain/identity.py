@@ -180,13 +180,6 @@ def _key(row: Observation) -> _Key:
     return place, product_name(row), (row.spec_id, *_details(row))
 
 
-def precedence(row: Observation) -> tuple[int, str, str]:
-    """Which of several readings speaks first: the one that leaves least unsaid. Their words
-    decide between equals; the identifier only between readings that say the same."""
-    key = _key(row)
-    return sum(said is None for said in key[2]), repr(key), row.id
-
-
 def _words(row: Observation) -> Observation:
     """The same for one record under two identifiers."""
     return replace(row, id="", role=Role.CALIBRATION, comment="")
@@ -224,6 +217,8 @@ class Readings:
         gone = [row for row in rows if row.id in corrections]
         replaced = {_words(row) for row in gone if corrections[row.id].replacement_id}
         skipped = {row.id for row in gone if _words(row) in replaced}
+        self._keys: dict[str, _Key] = {}  # by row, for reading an address takes a while
+        self._first: dict[_Key, tuple[int, str]] = {}
         self._kinds: dict[_Key, _Kind] = {}
         self._pages = defaultdict[_Place, dict[str, list[_Key]]](lambda: defaultdict(list))
         self._last = dict[_Place, str]()
@@ -232,7 +227,7 @@ class Readings:
         for row in rows:
             if row.id in skipped:
                 continue
-            key = _key(row)
+            key = self.kind(row)
             place, name, _ = key
             if key not in self._kinds:
                 self._kinds[key] = _Kind()
@@ -243,14 +238,23 @@ class Readings:
             if row.price is not None and not rejected(row.id):
                 kind.told[row.observed_date, row.role][_told(row)] = row
 
-    @staticmethod
-    def kind(row: Observation) -> _Key:
-        return _key(row)
+    def kind(self, row: Observation) -> _Key:
+        if row.id not in self._keys:
+            self._keys[row.id] = _key(row)
+        return self._keys[row.id]
+
+    def precedence(self, row: Observation) -> tuple[int, str, str]:
+        """Which of several readings speaks first: the one that leaves least unsaid. Their words
+        decide between equals; the identifier only between readings that say the same."""
+        key = self.kind(row)
+        if key not in self._first:
+            self._first[key] = sum(said is None for said in key[2]), repr(key)
+        return *self._first[key], row.id
 
     def near(self, row: Observation) -> list[_Key]:
         """The kinds of reading that can be of the same product, its own among them. Without a
         name it could be any product of the page, and is held against all of them."""
-        key = _key(row)
+        key = self.kind(row)
         if key not in self._near:
             place, name, said = key
             self._near[key] = [
@@ -286,7 +290,7 @@ class Readings:
 
     def against(self, row: Observation) -> Exclusion | None:
         """Why this reading gives no price, whatever it says itself."""
-        if not product_name(row):
+        if not self.kind(row)[1]:
             return Exclusion.UNNAMED
         kinds = [self._kinds[key] for key in self.near(row)]
         if any(kind.last > row.observed_date for kind in kinds):
@@ -297,4 +301,4 @@ class Readings:
 
     def page_read_on(self, row: Observation) -> str:
         """The last day anything was read on the page of this row."""
-        return self._last.get(_key(row)[0], "")
+        return self._last.get(self.kind(row)[0], "")

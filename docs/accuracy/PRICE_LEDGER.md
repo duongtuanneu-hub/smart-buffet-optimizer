@@ -63,6 +63,7 @@ sogia correct PC003 --reason "Trang đã sai" --file ban-moi.csv    # bỏ --fil
 - **Xác minh chủ cần căn cứ (D-81):** `legal_entity`, `tax_code` hoặc `ownership_proof`. Nơi bán chưa xác minh không góp vào giá phát hành. Hộ kinh doanh có mã số thuế 12 số trùng số định danh cá nhân: dùng `ownership_proof` và không ghi con số, vì sổ không xóa được. Lệnh từ chối căn cứ có số giống số định danh cá nhân, và `tax_code` không có mã nào đúng.
 - **Một chủ chỉ có một mã.** Trùng tên, mã số thuế hoặc trang web với chủ khác đang dùng thì lệnh từ chối, kể cả khi dùng lại mã cũ không còn nơi bán nào. Nếu sổ đã có hai mã như vậy, chúng chỉ được tính là một chủ, và `report` nêu tên các mã để gộp. Muốn thêm tên hay mã số thuế cho một chủ đã ghi thì tạo mã mới cho **tất cả** nơi bán của chủ đó, với căn cứ ghi đủ. Lỡ ghi sai tên hay mã số thuế cũng sửa như vậy, và mã mới phải có cả tên lẫn mã số thuế. Chưa chắc mã số thuế thì đừng ghi: chủ không có mã mà bị ghi nhầm thì khó gỡ.
 - **Tách một nơi bán khỏi chủ đang có** thì cần tên pháp nhân hoặc mã số thuế của chủ mới; thiếu cả hai thì nơi bán đó vẫn được tính vào chủ cũ.
+- `report` cảnh báo `once_one_owner` khi hai chủ đang tính riêng từng được một bản ghi cũ coi là một. **Xem cảnh báo này trước khi duyệt bản giá.**
 - Duyệt để **dùng trên máy** không cho phép công khai giá tổng hợp; muốn thế thì thêm `--public`.
 - Kiểm tra lại điều khoản sau khi duyệt sẽ hủy lần duyệt cũ, vì điều khoản có thể đã đổi.
 - Trang ghi rõ là cấm thì lệnh `rights` từ chối duyệt. Có văn bản đồng ý riêng thì thêm `--despite-terms`.

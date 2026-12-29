@@ -14,7 +14,7 @@ from math import log
 from statistics import median
 
 from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
-from smart_buffet.domain.identity import Readings, clusters, owner_marks, precedence
+from smart_buffet.domain.identity import Readings, clusters, owner_marks
 from smart_buffet.domain.price_ledger import (
     FORMS,
     POLICY,
@@ -284,6 +284,12 @@ def quality_report(
                     note(Issue(Level.WARNING, "same_page", row.id, message))
     for issue in set_issues(kept, state):
         note(issue)
+    for old, names in state.once_one.items():
+        message = (
+            f"{', '.join(names)} đang được tính là các chủ khác nhau, nhưng bản ghi cũ {old} coi"
+            " tên và mã số thuế của họ là một; nếu đúng là một chủ thì gộp lại"
+        )
+        note(Issue(Level.WARNING, "once_one_owner", old, message))
     enough = rules.min_groups or 1
     report.specs_priced = sum(len(found) >= enough for found in priced.values())
     report.specs_if_settled = sum(len(found) >= enough for found in possible.values())
@@ -326,7 +332,7 @@ def once(rows: Iterable[Observation], readings: Readings | None) -> set[str]:
     """Which of these count when a price seen twice on one day counts once. Those that say more
     about their product come first, so that the choice does not hang on their identifiers."""
     if readings:
-        rows = sorted(rows, key=precedence)
+        rows = sorted(rows, key=readings.precedence)
     chosen, keys, seen = set[str](), set[str](), set[object]()
     for row in rows:
         day = row.observed_date

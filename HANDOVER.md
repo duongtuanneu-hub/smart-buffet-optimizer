@@ -12,7 +12,7 @@ Không có.
 
 ## Trạng thái
 
-Sổ giá đã merge (PR #28, `main` ở `8a68e86`). Chính sách phát hành giá D-80 đến D-82 (Issue #29) ở nhánh `feature/29-price-release-policy`, PR vào `main`, chờ PO.
+Sổ giá đã merge (PR #28, `main` ở `8a68e86`). Chính sách phát hành giá D-80 đến D-84 (Issue #29) ở nhánh `feature/29-price-release-policy`, PR vào `main`, chờ PO.
 
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).
@@ -22,7 +22,7 @@ Sổ giá đã merge (PR #28, `main` ở `8a68e86`). Chính sách phát hành gi
 ## Việc tiếp theo
 
 1. PO nghiệm thu và merge PR của Issue #29, dùng **merge commit**, khi CI xanh.
-2. PO chốt P-44 (đọc lại cùng sản phẩm) và P-45 (dữ liệu đã công khai).
+2. PO duyệt [kế hoạch đưa giá thô ra khỏi repo](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) (D-84) và ba câu hỏi ở cuối kế hoạch. Chưa xóa hay di chuyển gì.
 3. Xin phép và xác minh chủ của bốn nguồn đợt 1: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4. Chỉ đọc giá mới sau khi có đồng ý.
 4. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
 5. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md).

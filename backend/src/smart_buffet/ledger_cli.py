@@ -189,7 +189,8 @@ class _Commands:
             "\nVì sao không được tính (mỗi dòng một lý do, quyền và chủ sau cùng):", found.reasons
         )
         _print_counts("\nĐiểm yếu của dữ liệu:", found.issues)
-        for code in ("other_host", "site_unknown", "conflict", "same_page", "outlier", "duplicate"):
+        about_prices = "conflict", "same_page", "outlier", "duplicate"
+        for code in ("once_one_owner", "other_host", "site_unknown", *about_prices):
             for issue in found.examples.get(code, []):
                 _say(f"  {issue.where}: {issue.message}")
         for leak in found.leaks:

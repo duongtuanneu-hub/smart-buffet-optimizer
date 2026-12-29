@@ -156,6 +156,22 @@ class LedgerState:
                     found[old].append(new)
         return dict(found)
 
+    @property
+    def once_one(self) -> dict[str, list[str]]:
+        """Companies counted apart that an outdated record held for one, by that record. Whether
+        it was wrong, or the record in its place left something out, only the owner can say."""
+        found = {}
+        for old in sorted(self.outdated_owners):
+            said = owner_marks(self.groups[old])
+            alike = {
+                company
+                for name, company in self._companies.items()
+                if self.groups[name].verified and said & owner_marks(self.groups[name])
+            }
+            if len(alike) > 1:
+                found[old] = sorted(alike)
+        return found
+
     def twins_of(self, owner: str) -> list[str]:
         """Other identifiers in use with a name, tax code or site of this one."""
         company = self._used(clusters(self.groups, self._known.values()))
