@@ -233,6 +233,15 @@ class OneCompanyTests(PolicyCase):
                 self.assertIn(last, found.examples["once_one_owner"][0].message)
                 self.assertNotIn("0123456787", str(found))
 
+    def test_nor_is_it_missed_when_the_new_record_is_left_too(self) -> None:
+        self.three_shops_of_one_company()
+        self.own("shop-c", "cc", "Company C")
+        self.releases.join_owner(["shop-b", "shop-d"], "u", "", "giấy phép", "PO")
+        self.own("shop-a", "x1", "CTY X", CODE)
+        self.own("shop-a", "u")
+        self.own("shop-b", "x2", "Company X")
+        self.assertEqual(1, quality_report(self.ledger, STRICT).issues["once_one_owner"])
+
     def test_no_order_of_moves_splits_a_company_nobody_else_was_named_for(self) -> None:
         """Every record is unnamed or company X, with the right code or another one."""
         random = Random(29)

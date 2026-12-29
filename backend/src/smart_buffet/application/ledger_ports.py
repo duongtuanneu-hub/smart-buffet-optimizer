@@ -167,7 +167,8 @@ class LedgerState:
                 for mark in owner_marks(owner):
                     links[mark].append(owner.id)
         rewritten = ([old, *new] for old, new in self._rewritten.items())
-        ever = clusters(self.groups, [*links.values(), *rewritten])
+        unnamed = filter(None, map(self._unnamed, self.owners.values()))
+        ever = clusters(self.groups, [*links.values(), *rewritten, *unnamed])
         found: dict[str, set[str]] = defaultdict(set)
         for name, company in self._companies.items():
             found[ever[name]].add(company)
