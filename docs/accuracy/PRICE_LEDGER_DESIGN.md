@@ -1,6 +1,6 @@
 # Sổ giá: thiết kế, benchmark và giới hạn
 
-Quyết định: D-73 đến D-82. Cách dùng: [PRICE_LEDGER.md](PRICE_LEDGER.md).
+Quyết định: D-73 đến D-83. Cách dùng: [PRICE_LEDGER.md](PRICE_LEDGER.md).
 
 ## Mô hình dữ liệu
 

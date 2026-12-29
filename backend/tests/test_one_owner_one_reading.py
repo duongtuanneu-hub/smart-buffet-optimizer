@@ -217,15 +217,21 @@ class OneCompanyTests(PolicyCase):
 
     def test_a_link_lost_by_writing_again_is_told(self) -> None:
         """Company X loses its name in the new record, and then stands under that name as well."""
-        self.three_shops_of_one_company()
-        self.own("shop-c", "cc", "Company C")
-        self.releases.join_owner(["shop-b", "shop-d"], "u", "", "giấy phép", "PO")
-        self.own("shop-a", "x1", "CTY X", CODE)
-        self.assertNotIn("once_one_owner", quality_report(self.ledger, STRICT).issues)
-        self.own("shop-b", "x2", "Company X")
-        found = quality_report(self.ledger, STRICT)
-        self.assertIn("x1, x2", found.examples["once_one_owner"][0].message)
-        self.assertNotIn("0123456787", str(found))
+        for codes in ((CODE,), (CODE, "MST 0312345602")):  # once, and twice
+            with self.subTest(codes):
+                self.setUp()
+                self.three_shops_of_one_company()
+                self.own("shop-c", "cc", "Company C")
+                self.releases.join_owner(["shop-b", "shop-d"], "u", "", "giấy phép", "PO")
+                for number, code in enumerate(codes):
+                    self.own("shop-a", f"x{number}", "CTY X", code)
+                self.assertNotIn("once_one_owner", quality_report(self.ledger, STRICT).issues)
+                self.own("shop-b", "y", "Company X")
+                found = quality_report(self.ledger, STRICT)
+                self.assertEqual(1, found.issues["once_one_owner"])
+                last = f"x{len(codes) - 1}, y"
+                self.assertIn(last, found.examples["once_one_owner"][0].message)
+                self.assertNotIn("0123456787", str(found))
 
     def test_no_order_of_moves_splits_a_company_nobody_else_was_named_for(self) -> None:
         """Every record is unnamed or company X, with the right code or another one."""

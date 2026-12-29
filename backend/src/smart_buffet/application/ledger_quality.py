@@ -284,12 +284,12 @@ def quality_report(
                     note(Issue(Level.WARNING, "same_page", row.id, message))
     for issue in set_issues(kept, state):
         note(issue)
-    for old, names in state.once_one.items():
+    for names in state.once_one:
         message = (
-            f"{', '.join(names)} đang được tính là các chủ khác nhau, nhưng bản ghi cũ {old} coi"
+            f"{', '.join(names)} đang được tính là các chủ khác nhau, nhưng bản ghi cũ từng coi"
             " tên và mã số thuế của họ là một; nếu đúng là một chủ thì gộp lại"
         )
-        note(Issue(Level.WARNING, "once_one_owner", old, message))
+        note(Issue(Level.WARNING, "once_one_owner", names[0], message))
     enough = rules.min_groups or 1
     report.specs_priced = sum(len(found) >= enough for found in priced.values())
     report.specs_if_settled = sum(len(found) >= enough for found in possible.values())
