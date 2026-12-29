@@ -150,6 +150,7 @@ def _sums(files: Mapping[str, str]) -> str:
 def make_ledger(folder: Path, work: Path) -> Path:
     """A new ledger with every observation, apart from the one in use."""
     path = work / "ledger.sqlite3"
+    refuse_git(work, [path.name])  # the folder for temporary files may be anywhere
     manifest = read_manifest(folder / DATA / "ledger/manifest.json")
     day = max((check.checked_date for check in manifest.checks), default="")
     today = max(day, *(row.observed_date for row in manifest.observations))

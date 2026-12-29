@@ -111,5 +111,8 @@ Cho tới khi gỡ, CI chạy cả hai: job `accuracy` trên dữ liệu gốc, 
 - **Lịch sử Git và các bản đã bị sao chép** vẫn còn dữ liệu. Gỡ khỏi bản hiện hành không thu hồi được chúng.
 - **V1 trong app và prototype vẫn chứa giá gốc của vài nơi bán**, giữ theo D-85 tới khi có quyết định khác.
 - `audit` tìm theo tên và theo số. Nó không hiểu một câu văn hay một tổng gợi ra giá, và chỉ liệt kê, không tính là lỗi, các file có số tròn mà không nêu tên nơi bán. Vẫn cần người đọc.
+- **SHA-256 đã ghim cho phép dò lại giá** của một file chỉ sửa vài số: thử từng giá tới khi mã khớp. Lịch sử Git vốn đã cho thấy các giá này, nên rủi ro không tăng thêm.
+- **Một trung vị V2 trùng với giá thịt bò ở dòng mẫu nhập menu** (README của backend, giao diện, test). Số đó là giá V1 làm tròn tới nghìn đồng, nên giữ cùng V1.
+- `restore` và các lệnh ghi khác nhận ra repo thường, worktree, submodule và repo bare. Chúng không nhận ra thư mục được một repo ở nơi khác trỏ tới bằng `--work-tree`, vì trong thư mục không có dấu hiệu nào.
 
 Khi một nguồn đồng ý cho công khai (D-82), thêm lại dòng của nguồn đó, kèm căn cứ. Giá tổng hợp chỉ công khai lại khi **mọi** nguồn tạo ra nó đã đồng ý.

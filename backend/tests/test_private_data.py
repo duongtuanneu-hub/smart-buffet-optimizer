@@ -7,9 +7,10 @@ import json
 import shutil
 import tempfile
 import unittest
+from collections import Counter, defaultdict
 from dataclasses import replace
 from pathlib import Path
-from statistics import fmean, median
+from statistics import fmean, median, median_high, median_low
 from unittest import mock
 
 from accuracy import data_files, input_data, price_set, private_data, run, synthetic
@@ -135,12 +136,71 @@ class MadeUpData(unittest.TestCase):
             }
             self.assertEqual({"con_per_kg", "g_each"}, units)
 
+    def test_the_rows_that_count_have_all_the_original_ones_had(self):
+        """Read off the original rows on 2026-12-29, without a price or a shop. A program that
+        refuses one of these was found out by the original rows, so it must be by these."""
+        data = price_set.load()
+        for name, rows, no_prices in (
+            # Among those without a price are none that the original rows gave one.
+            ("calibration", data.calibration, {"VEG02", "DES02"}),
+            ("verification", data.verification, {"SEA04", "SEA11", "STA02"}),
+        ):
+            counted = [row for row in rows if data.passes(row)]
+            specs = price_set.SPECS
+            allowed = {(i, form) for i in specs.keys() - no_prices for form in specs[i].forms}
+            self.assertEqual(allowed, {(r["ingredient_id"], r["form"]) for r in counted}, name)
+            kinds = {r["species"] for r in counted if not specs[r["ingredient_id"]].species}
+            self.assertLessEqual({"", *synthetic.KINDS}, kinds)
+            weights = {(r["quantity"], r["unit"]) for r in counted}
+            self.assertLessEqual({*synthetic.WEIGHTS, ("1", "kg"), ("500", "g")}, weights)
+            shops = Counter((r["ingredient_id"], r["seller_group"]) for r in counted)
+            self.assertLessEqual({1, 2, 3, 4}, {*shops.values()})
+            goods = Counter(shop for _, shop in shops)
+            self.assertLess(min(goods.values()), 2)
+            self.assertEqual({1, 2, 3, 4, 5}, {*Counter(i for i, _ in shops).values()})
+            for property_, has in (
+                ("a posted date", lambda r: r["source_date"]),
+                ("the weight of a piece", lambda r: r["piece_g_low"]),
+                ("a price in words", lambda r: not r["price_quote"].isdigit()),
+                ("cheap goods", lambda r: price_set.price_per_kg(r) < 50_000),
+                ("a small amount", lambda r: float(r["price_vnd"]) < 10_000),
+            ):
+                self.assertEqual({True, False}, {bool(has(r)) for r in counted}, property_)
+
+    def test_two_middle_prices_of_a_shop_are_averaged(self):
+        for other in (median_low, median_high, fmean):
+
+            def by_seller(rows, other=other):
+                found = defaultdict(lambda: defaultdict(list))
+                for row in rows:
+                    price = price_set.price_per_kg(row)
+                    found[row["ingredient_id"]][row["seller_group"]].append(price)
+                return {i: {s: other(p) for s, p in shops.items()} for i, shops in found.items()}
+
+            with (
+                self.subTest(other.__name__),
+                mock.patch.object(price_set, "by_seller", by_seller),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(1, price_set.main(["check"]))
+
     def test_refusing_a_harmless_row_is_not_accepted(self):
         rules = price_set.broken_rules
         for name, refuses in (
             ("size", lambda r: r["size_low"] and not price_set.SPECS[r["ingredient_id"]].low),
             ("quantity", lambda r: r["quantity"] not in ("1", "500")),
             ("fraction", lambda r: "." in r["quantity"]),
+            ("light pack", lambda r: r["unit"] == "g" and float(r["quantity"] or 0) < 250),
+            ("odd pack", lambda r: r["unit"] == "g" and r["quantity"] not in ("250", "500")),
+            ("kind", lambda r: r["species"] == "UNKNOWN"),
+            ("cheap", lambda r: (price_set.price_per_kg(r) or 50_000) < 50_000),
+            ("small amount", lambda r: float(r["price_vnd"] or 10_000) < 10_000),
+            ("posted date", lambda r: r["source_date"]),
+            ("piece", lambda r: r["piece_g_low"]),
+            ("words", lambda r: not r["price_quote"].isdigit()),
+            ("large squid", lambda r: r["ingredient_id"] == "SEA07L" and r["form"] == "frozen"),
+            ("cut fish", lambda r: r["ingredient_id"] == "FIS03"),
+            ("wings", lambda r: r["ingredient_id"] == "MEA06" and r["form"] == "unspecified"),
         ):
 
             def stricter(row, usable, refuses=refuses):
@@ -398,6 +458,9 @@ class Copies(unittest.TestCase):
         (base / "outside-docs/docs").symlink_to(repository / "sub")
         (base / "outside-sprint/docs").mkdir()
         (base / "outside-sprint/docs/sprint").symlink_to(repository / "sub")
+        for name in ("objects", "refs"):
+            (base / "bare.git" / name).mkdir(parents=True)
+        (base / "bare.git/HEAD").write_text("ref: refs/heads/main\n", "utf-8")
         before = sorted(base.rglob("*"))
         for target in (
             repository,
@@ -411,6 +474,8 @@ class Copies(unittest.TestCase):
             base / "outside-docs/../git",
             base / "outside-docs",
             base / "outside-sprint",
+            base / "bare.git",
+            base / "bare.git/sub",
         ):
             with self.subTest(str(target.relative_to(base))):
                 with self.assertRaisesRegex(ConflictError, "Git"):
@@ -426,6 +491,14 @@ class Copies(unittest.TestCase):
         self.back_up()
         (self.root / ".git").mkdir()
         self.assertEqual(1, self.restore(self.root)[0])
+
+    def test_not_even_a_temporary_ledger_is_made_in_a_repository(self):
+        work = self.copy.with_name("git") / "tmp"
+        work.mkdir(parents=True)
+        (work.parent / ".git").mkdir()
+        with self.assertRaisesRegex(ConflictError, "Git"):
+            private_data.make_ledger(self.root, work)
+        self.assertEqual([], [*work.iterdir()])
 
     def test_outside_a_repository_restoring_works(self):
         self.back_up()
@@ -537,7 +610,15 @@ class PublicFiles(unittest.TestCase):
             self.assertFalse([c for c in header if "price" in c or c in ("low", "high")], name)
             cells = {cell for line in lines for cell in line}
             self.assertFalse({str(price) for price in secret} & cells, name)
+            for row in private_data.rows_of(FOLDER / REFERENCE):
+                self.assertNotIn(row["reference_price"], text)
         self.assertEqual({}, private_data.traces(public.items(), FOLDER, {}))
+
+    def test_a_portion_read_at_a_shop_with_prices_is_left_out(self):
+        text = private_data.public_files(FOLDER)[private_data.PORTIONS]
+        before = private_data.rows_of(FOLDER / private_data.PORTIONS)
+        after = list(csv.DictReader(io.StringIO(text)))
+        self.assertEqual((2, [before[1]]), (len(before), after))
 
     def test_the_number_of_shops_and_the_description_stay(self):
         text = private_data.public_files(FOLDER)[private_data.BUILT]
@@ -589,8 +670,9 @@ class Audit(unittest.TestCase):
             text = (FOLDER / name).read_text("utf-8")
             trace = private_data.traces([("moi.csv", text)], FOLDER, self.catalogue)["moi.csv"]
             self.assertTrue(trace.matters)
-            priced = [row for row in private_data.rows_of(FOLDER / name) if row["price_vnd"]]
-            self.assertEqual(len(priced), len(trace.lines))
+            amounts = [int(row["price_vnd"] or 0) for row in private_data.rows_of(FOLDER / name)]
+            # Below that an amount is too often something else.
+            self.assertEqual(sum(amount >= 10_000 for amount in amounts), len(trace.lines))
 
     def test_what_proves_nothing_is_not_reported(self):
         for text in (

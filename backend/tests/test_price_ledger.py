@@ -1682,6 +1682,16 @@ class BackupTests(LedgerCase):
         with self.assertRaises(ConflictError):
             back_up(self.path, self.folder / "repo")
 
+    def test_nor_inside_a_bare_repository(self) -> None:
+        bare = self.folder / "bare"
+        for name in ("objects", "refs"):
+            refuse_repository(bare / "x")  # not yet one
+            (bare / name).mkdir(parents=True)
+        (bare / "HEAD").write_text("ref: refs/heads/main\n", "utf-8")
+        for path in (bare / "x", bare / "deep/x"):
+            with self.assertRaises(ConflictError):
+                refuse_repository(path)
+
     def test_copying_while_others_write(self) -> None:
         stop, failures = threading.Event(), []
 
@@ -1817,13 +1827,26 @@ class PriceSetFilesTests(LedgerCase):
             ("stock", lambda r: r.in_stock != "yes"),
             ("status", lambda r: r.status is not ReadStatus.READ),
             ("form", lambda r: r.form == "unspecified"),
+            ("light pack", lambda r: r.unit == "g" and r.quantity < 250),
+            ("odd pack", lambda r: r.unit == "g" and r.quantity not in (250, 500)),
+            ("kind", lambda r: r.species == "UNKNOWN" and not specs[r.spec_id].species),
+            ("cheap", lambda r: (r.price or 0) * {"g": 1000}.get(r.unit, 1) < 50_000 * r.quantity),
+            ("small amount", lambda r: r.price < 10_000),
+            ("posted date", lambda r: r.posted_date),
+            ("piece", lambda r: r.piece_g_low),
+            ("words", lambda r: not r.price_quote.isdigit()),
+            ("large squid", lambda r: r.spec_id == "SEA07L" and r.form == "frozen"),
+            ("chilled squid", lambda r: r.spec_id == "SEA07L" and r.form == "chilled"),
+            ("cut fish", lambda r: r.spec_id == "FIS03"),
+            ("wings", lambda r: r.spec_id == "MEA06" and r.form == "unspecified"),
         ):
 
             def stricter(
                 row: Observation, spec: IngredientSpec | None, rules: ReleaseRules, refuses=refuses
             ) -> list[Exclusion]:
                 found = broken_rules(row, spec, rules)
-                return [*found, Exclusion.UNREAD] if spec and refuses(row) else found
+                # Only a row that would count: the others may lack a price or a weight.
+                return found or ([Exclusion.UNREAD] if spec and refuses(row) else [])
 
             with (
                 self.subTest(name),

@@ -16,7 +16,7 @@ import argparse
 import csv
 import shutil
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -62,7 +62,20 @@ REFERENCE_COLUMNS = [
     "assumptions",
     "missing_fields",
 ]
-# The public files of the ledger. They hold no price, so the real ones are used.
+PORTION_COLUMNS = [
+    "id",
+    "dish_or_type",
+    "value_low",
+    "value_high",
+    "unit",
+    "what_is_measured",
+    "source_name",
+    "source_url",
+    "observed_date",
+    "quote",
+    "note",
+]
+# The public files of the ledger.They hold no price, so the real ones are used.
 LEDGER_FILES = (
     "manifest.json",
     "ingredients.csv",
@@ -128,8 +141,38 @@ BUILT_COLUMNS = [
 # Of one shop: how dear for its weight, and the weight. The middle one is the price of the shop.
 PACKS = {"gói nhỏ": (0.9, 250, "g"), "gói vừa": (1, 2, "kg"), "gói to": (1.6, 1.5, "kg")}
 VERSION = "v2.1-2026-12-28"
-# Number of shops by specification, in turn. The lengths differ, so all combinations occur.
-CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 0, 3), (3, 2, 1, 4, 0)
+# Also harmless: every price has rows with each of these weights, kinds (where the specification
+# asks for none) and ways to print a price. The original rows had them too.
+WEIGHTS = (
+    ("83.3", "g"),
+    ("100", "g"),
+    ("150", "g"),
+    ("200", "g"),
+    ("300", "g"),
+    ("300.0", "g"),
+    ("350.0", "g"),
+    ("400", "g"),
+    ("571.4", "g"),
+    ("900", "g"),
+    ("2.5", "kg"),
+    ("3.75", "kg"),
+)
+KINDS = (
+    "UNKNOWN",
+    "ca_hoi",
+    "ca_ngu",
+    "cua_bien",
+    "ghe_xanh",
+    "hau",
+    "muc_ong",
+    "oc_huong",
+    "tom_su",
+)
+QUOTES = ("{:,}₫", "Giá: {:,}đ/kg", "Khay - {:,} đ", "{:,} VND/Gói", "{}")
+# Number of shops by specification, in turn. The lengths differ, so all combinations occur. The
+# original rows gave these no price either; those with other forms or shops must have one.
+CALIBRATION_SHOPS, VERIFICATION_SHOPS = (3, 5, 4, 2, 1, 1, 3), (3, 2, 1, 4, 5, 2)
+NOT_CALIBRATED, NOT_VERIFIED = {"VEG02", "DES02"}, {"SEA04", "SEA11", "STA02"}
 TOO_DEAR = 5
 NOT_ALLOWED, ONLY_WRONG = "cam", "sai"  # shops: terms that forbid, and nothing but bad rows
 NEWSPAPER, NO_SITE = "bao", "khong-trang"  # read elsewhere, and a shop without a site
@@ -206,6 +249,25 @@ def _sizes(spec: Spec) -> list[dict[str, str]]:
     ] + [{}]
 
 
+def _harmless(spec: Spec, price: float) -> Iterator[tuple[float, dict[str, str]]]:
+    """More rows of a shop that count, with the amount to pay. Half are far below its price per
+    kilogram and half far above, so that the price stays and nothing is hidden by rounding."""
+    forms, sizes = sorted(spec.forms), _sizes(spec)
+    for n, (quantity, unit) in enumerate(WEIGHTS):
+        kilograms = float(quantity) / (1000 if unit == "g" else 1)
+        amount = round(price * (1.7 if n % 2 else 0.5) * kilograms)
+        quote = QUOTES[n % len(QUOTES)].format(amount).replace(",", "." if n % 3 else ",")
+        row = {"quantity": quantity, "unit": unit, "price_quote": quote, **sizes[n % len(sizes)]}
+        row["form"] = forms[n % len(forms)]
+        if n % 4 < 2:
+            row["source_date"] = "2026-12-20"
+        if n % 3 == 0:  # the widest range that is still clear, and one that is narrower
+            row |= {"piece_g_low": "200", "piece_g_high": "250" if n % 2 else "300"}
+        if not spec.species and n < len(KINDS):
+            row["species"] = KINDS[n]
+        yield amount, row
+
+
 def _wrong(spec: Spec) -> list[dict[str, str]]:
     """Changes that each break one rule and nothing else."""
     found = [
@@ -240,9 +302,13 @@ def _wrong(spec: Spec) -> list[dict[str, str]]:
 
 
 def _observations(
-    collection: str, shops: Sequence[int], factors: Sequence[int], truth: Truth
+    collection: str,
+    shops: Sequence[int],
+    without: Collection[str],
+    factors: Sequence[int],
+    truth: Truth,
 ) -> list[dict[str, str]]:
-    """`factors` are per cent of the first price of each specification."""
+    """`without` have no price; `factors` are per cent of the first price of each specification."""
     rows: list[dict[str, str]] = []
     middles = truth.v2 if collection == "c" else truth.observed
 
@@ -260,9 +326,10 @@ def _observations(
         return name
 
     for n, (ingredient, spec) in enumerate(SPECS.items()):
-        thousands = (100_000 + 40_000 * n) * factors[n % len(factors)] // 100
+        thousands = (40_000 + 40_000 * n) * factors[n % len(factors)] // 100
         middle, rounded = (thousands + 380, thousands) if n % 2 else (thousands - 380, thousands)
-        good, count = _good(ingredient, spec), shops[n % len(shops)]
+        good = _good(ingredient, spec)
+        count = 0 if ingredient in without else shops[n % len(shops)]
         if count:
             middles[ingredient] = rounded if collection == "c" else middle
         first_row, forms = len(rows), sorted(spec.forms)
@@ -276,16 +343,26 @@ def _observations(
             turns = (n + k, n // 3 + k, n // 2 + 2 * k)
             for (column, values), turn in zip(FINE.items(), turns, strict=True):
                 row[column] = values[turn % len(values)]
-            if (n + k) % 3 == 0:  # sold by half a kilogram
-                add(str(k), price / 2, row, quantity="500", unit="g")
-            elif (n + k) % 3 == 1:  # one shop, several sizes of pack: it still counts once
+            # Most shops sell many things, some only one.
+            shop = f"rieng-{n}" if k == 0 and n % 5 == 2 else str(k)
+            way = (n + k) % 5
+            if way == 0:  # sold by half a kilogram
+                add(shop, price / 2, row, quantity="500", unit="g")
+            elif way == 1:  # one shop, several sizes of pack: it still counts once
                 for pack, (times, amount, unit) in PACKS.items():
                     changed = {"product_name": f"Gói mẫu {n}", "comment": pack}
                     changed |= {"quantity": f"{amount}", "unit": unit}
                     weight = amount / 1000 if unit == "g" else amount
-                    add(str(k), price * times * weight, row, **changed)
-            else:
-                add(str(k), price, row, promo="yes")
+                    add(shop, price * times * weight, row, **changed)
+            elif way == 2:
+                add(shop, price, row, promo="yes")
+            else:  # an even number of prices: the shop has the mean of the two in the middle
+                step = int(price) // 20
+                for steps in (-1, 1) if way == 3 else (-2, -1, 1, 5):
+                    add(shop, price + steps * step, row)
+            if k == n % count:
+                for amount, changed in _harmless(spec, price):
+                    add(shop, amount, row, **changed)
         if collection == "c":
             truth.sellers[ingredient] = count
             truth.counted[ingredient] = rows[first_row:]
@@ -435,10 +512,20 @@ def _holdout(truth: Truth) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
 
 def _reference() -> list[dict[str, str]]:
     codes = sorted({*INGREDIENTS.values(), *PRECOOKED_INGREDIENTS.values()})
+    prices = {"reference_price": "87650", "price_low": "76540", "price_high": "98760"}
     return [
-        {"ingredient_id": code, "ingredient_name": f"Hàng mẫu {code}", "reference_price": "1000"}
-        | {"price_low": "1000", "price_high": "1000", "source_url": f"https://{_host('bang')}/gia"}
+        {"ingredient_id": code, "ingredient_name": f"Hàng mẫu {code}", **prices}
+        | {"source_url": f"https://{_host('bang')}/gia"}
         for code in codes
+    ]
+
+
+def _portions() -> list[dict[str, str]]:
+    """One read at a shop that also gave prices, one read elsewhere."""
+    return [
+        {"id": f"GB{n}", "dish_or_type": "Món mẫu", "value_low": "100", "value_high": "150"}
+        | {"unit": "g/người", "source_url": f"https://{host}/khau-phan", "observed_date": DAY}
+        for n, host in enumerate((_host(_shop("c", 0)), "khau-phan.example.vn"), 1)
     ]
 
 
@@ -495,9 +582,10 @@ def write(root: Path) -> Truth:
     if root.exists() and any(root.iterdir()):
         raise FileExistsError(f"{root}: thư mục phải trống")
     truth, data = Truth(), root / DATA
-    calibration = _observations("c", CALIBRATION_SHOPS, (100,), truth)
+    calibration = _observations("c", CALIBRATION_SHOPS, NOT_CALIBRATED, (100,), truth)
     # The other shops are cheaper or dearer, so that V2 has an error known beforehand.
-    verification = _observations("v", VERIFICATION_SHOPS, (80, 120, 50, 80, 100, 90), truth)
+    factors = (80, 120, 50, 80, 100, 90)
+    verification = _observations("v", VERIFICATION_SHOPS, NOT_VERIFIED, factors, truth)
     rights, findings = _rights([*calibration, *verification])
     prices, shares = _holdout(truth)
     for name, columns, rows in (
@@ -507,6 +595,7 @@ def write(root: Path) -> Truth:
         ("ledger/terms_findings.csv", ["seller_group", "finding", "note"], findings),
         (PRICES_FILE, PRICE_COLUMNS, prices),
         (YIELDS_FILE, YIELD_COLUMNS, shares),
+        ("portion_evidence.csv", PORTION_COLUMNS, _portions()),
     ):
         _write(data / name, columns, rows)
     _write(root / REFERENCE, REFERENCE_COLUMNS, _reference())
