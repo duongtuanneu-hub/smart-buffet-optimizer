@@ -17,7 +17,10 @@ from statistics import median
 from typing import Any
 from urllib.parse import urlsplit
 
-RULE_VERSION = "price-rules-2"  # 2: a price counts only when read on the site of its shop
+# 2: a price counts only when read on the site of its shop.
+# 3: no promotions, only verified owners, only rights with a basis (D-80, D-81, D-82).
+RULE_VERSION = "price-rules-3"
+OLDER_RULES = "price-rules-2"  # still worked out, so that what it gave can be checked
 UNKNOWN = "UNKNOWN"
 GRAMS = {"kg": 1000.0, "g": 1.0}
 SMALLEST, LARGEST = 0.001, 1e12  # beyond these a number is a typing error, and sums may overflow
@@ -39,6 +42,23 @@ class RoleBasis(StrEnum):
 class OwnerStatus(StrEnum):
     ASSUMED = "assumed"  # one shop, taken as its own owner until somebody checks
     CONFIRMED = "confirmed"
+
+
+class OwnerBasis(StrEnum):
+    """What an owner was verified by (D-81)."""
+
+    NONE = ""  # assumed, or confirmed before a basis was asked for: not verified
+    LEGAL_ENTITY = "legal_entity"
+    TAX_CODE = "tax_code"
+    OWNERSHIP_PROOF = "ownership_proof"
+
+
+class RightsBasis(StrEnum):
+    """What the right to use a source rests on (D-82). Silence is no basis."""
+
+    NONE = ""
+    TERMS = "terms"  # the terms were read and permit it
+    CONSENT = "consent"  # the shop agreed in writing
 
 
 class TermsFinding(StrEnum):
@@ -110,11 +130,13 @@ class Exclusion(StrEnum):
     SUPERSEDED = "đã được đính chính hoặc rút lại"
     RIGHTS = "quyền sử dụng chưa được duyệt"
     OTHER_PAGE = "trang đọc giá không phải trang đã khai của nơi bán"
+    OWNER = "chủ sở hữu chưa được xác minh"
     ROLE = "không thuộc tập hiệu chỉnh"
     LEAKED = "vai trò lúc ghi khác vai trò của chủ sở hữu hiện nay"
     REVIEW = "người kiểm tra thấy không khớp trang nguồn"
     UNREAD = "không đọc được giá trên trang"
     NOT_RETAIL = "không phải giá bán lẻ"
+    PROMO = "giá khuyến mãi"
     UNIT = "đơn vị không ghi rõ"
     CURRENCY = "tiền tệ chưa quy đổi được"
     PIECE = "khối lượng một con không rõ"
@@ -184,6 +206,11 @@ class OwnerGroup:
     role: Role
     role_basis: RoleBasis
     evidence: str
+    basis: OwnerBasis = OwnerBasis.NONE
+
+    @property
+    def verified(self) -> bool:
+        return self.status is OwnerStatus.CONFIRMED and self.basis is not OwnerBasis.NONE
 
 
 @dataclass(frozen=True)
@@ -218,8 +245,9 @@ class RightsCheck:
 class RightsDecision:
     source_id: str
     status: RightsStatus  # approved or restricted
-    scope: RightsScope
+    scope: RightsScope  # use on this machine is one right, showing prices to the public another
     evidence: str
+    basis: RightsBasis = RightsBasis.NONE
 
 
 @dataclass(frozen=True)
@@ -347,10 +375,59 @@ class ReleaseRules:
     widest_piece: float = 1.5
     assumed_findings: tuple[str, ...] = ()  # simulation only: findings treated as approved
     scope: str = RightsScope.LOCAL
+    with_promo: bool = False  # simulation only: promotions count
+    assumed_owners: bool = False  # simulation only: a shop nobody verified is its own owner
+    version: str = RULE_VERSION
+
+    @property
+    def older(self) -> bool:
+        """Before the policy, promotions, unverified owners and rights without a basis counted."""
+        return self.version == OLDER_RULES
 
     @property
     def kind(self) -> ReleaseKind:
-        return ReleaseKind.SIMULATION if self.assumed_findings else ReleaseKind.DRAFT
+        assumed = self.assumed_findings or self.with_promo or self.assumed_owners
+        return ReleaseKind.SIMULATION if assumed else ReleaseKind.DRAFT
+
+    def stated(self) -> dict[str, Any]:
+        """As stored and hashed. The version stands beside it, and older rules say what they
+        said then."""
+        values = asdict(self)
+        del values["version"]
+        if self.older:
+            del values["with_promo"], values["assumed_owners"]
+        return values
+
+
+@dataclass(frozen=True)
+class ReleasePolicy:
+    """What the owner asks of a published price (D-80, D-81): the one place for these numbers.
+
+    On trial until real prices show better ones. A release may be stricter, never weaker.
+    """
+
+    recheck_days: int = 7  # from this age a price is due to be read again
+    max_age_days: int = 14  # beyond this age it may not be used
+    min_groups: int = 3  # verified, independent owners behind each price
+
+    def broken_by(self, rules: ReleaseRules) -> list[str]:
+        """Why nothing built by these rules may be published, or stay in force."""
+        found = []
+        if rules.version != RULE_VERSION:
+            found.append("được tính bằng phiên bản quy tắc khác, hãy lập bản mới")
+        if rules.kind is ReleaseKind.SIMULATION:
+            found.append("đây là bản mô phỏng, dựa trên giả định")
+        if rules.min_groups is None or rules.min_groups < self.min_groups:
+            found.append(f"chính sách cần ít nhất {self.min_groups} chủ sở hữu đã xác minh mỗi giá")
+        if rules.max_age_days is None or rules.max_age_days > self.max_age_days:
+            found.append(f"chính sách không cho dùng giá quá {self.max_age_days} ngày")
+        usual = ReleaseRules(rules.as_of)
+        if rules.rounding != usual.rounding or rules.widest_piece > usual.widest_piece:
+            found.append("mức làm tròn hoặc độ rộng khối lượng con khác quy tắc chung")
+        return found
+
+
+POLICY = ReleasePolicy()
 
 
 @dataclass(frozen=True)
@@ -455,8 +532,9 @@ def fingerprint(value: Any) -> str:
 
 
 def content_hash(record: Any) -> str:
-    """Of a flat record: nothing in it may be another record."""
-    return fingerprint(vars(record))
+    """Of a flat record: nothing in it may be another record. A basis came later than the first
+    records, so an empty one is left out and theirs stay what they were."""
+    return fingerprint({k: v for k, v in vars(record).items() if k != "basis" or v})
 
 
 def _as_floats(record: Any, *names: str) -> None:
@@ -516,6 +594,8 @@ def broken_rules(
         found.append(Exclusion.UNREAD)
     if seen.price_type != "retail":
         found.append(Exclusion.NOT_RETAIL)
+    if seen.promo and not (rules.with_promo or rules.older):
+        found.append(Exclusion.PROMO)
     if not seen.unit_explicit or seen.unit not in GRAMS or not seen.quantity:
         found.append(Exclusion.UNIT)
     if seen.currency != "VND":
@@ -559,7 +639,11 @@ def _wrong_kind(seen: Observation, spec: IngredientSpec | None) -> list[Exclusio
 
 def age_days(observation: Observation, as_of: str) -> int:
     """Counted from the day it was seen: the page rarely says when the price was set."""
-    return (date.fromisoformat(as_of) - date.fromisoformat(observation.observed_date)).days
+    return days_between(observation.observed_date, as_of)
+
+
+def days_between(first: str, last: str) -> int:
+    return (date.fromisoformat(last) - date.fromisoformat(first)).days
 
 
 def price_of(
@@ -576,7 +660,13 @@ def price_of(
             raise ValueError("an observation without a price per kilogram cannot be counted")
         by_owner.setdefault(group.id, []).append(amount)
         evidence.append(ReleaseEvidence(spec_id, observation.id, group.id, round(amount, 2)))
-    confirmed = len({g.id for _, g in counted if g.status is OwnerStatus.CONFIRMED})
+    confirmed = len(
+        {
+            group.id
+            for _, group in counted
+            if group.verified or (rules.older and group.status is OwnerStatus.CONFIRMED)
+        }
+    )
     middles = sorted(median(amounts) for amounts in by_owner.values())
     result = ReleasePrice(
         spec_id, None, None, None, len(middles), confirmed, len(counted), "không có quan sát đạt"
@@ -590,8 +680,9 @@ def price_of(
             high=round(middles[-1]),
             note="" if rounded else "giá nhỏ hơn mức làm tròn",
         )
-    if middles and rules.min_groups is not None and confirmed < rules.min_groups:
-        note = f"mới có {confirmed}/{rules.min_groups} chủ sở hữu đã xác nhận"
+    enough = len(middles) if rules.assumed_owners else confirmed
+    if middles and rules.min_groups is not None and enough < rules.min_groups:
+        note = f"mới có {enough}/{rules.min_groups} chủ sở hữu đã xác nhận"
         result = replace(result, price_per_kg=None, low=None, high=None, note=note)
     return result, tuple(evidence)
 
@@ -607,8 +698,8 @@ def release_of(
     rows, proof = tuple(prices), tuple(evidence)
     digest = fingerprint(
         {
-            "rule_version": RULE_VERSION,
-            "rules": asdict(rules),
+            "rule_version": rules.version,
+            "rules": rules.stated(),
             "dataset_hash": dataset_hash,
             "prices": [asdict(row) for row in rows],
             "evidence": [asdict(row) for row in proof],
@@ -616,7 +707,7 @@ def release_of(
     )
     name = f"{rules.kind.value}-{rules.as_of}-{digest[:10]}"
     return Release(
-        name, rules.kind, RULE_VERSION, rules, ledger_event, dataset_hash, digest, rows, proof
+        name, rules.kind, rules.version, rules, ledger_event, dataset_hash, digest, rows, proof
     )
 
 

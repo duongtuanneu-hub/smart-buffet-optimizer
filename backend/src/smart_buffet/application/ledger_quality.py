@@ -15,6 +15,7 @@ from statistics import median
 from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
 from smart_buffet.domain.price_ledger import (
     FORMS,
+    POLICY,
     READABLE,
     UNKNOWN,
     Exclusion,
@@ -23,16 +24,20 @@ from smart_buffet.domain.price_ledger import (
     OwnerStatus,
     ReadMethod,
     ReleaseRules,
+    RightsBasis,
     RightsStatus,
     Role,
     RoleBasis,
     Verdict,
     broken_rules,
+    days_between,
     is_day,
 )
 
 OUTLIER_FACTOR = 2.5  # times the middle price of the specification, only ever a warning
 OUTLIER_MIN = 4
+# What the owner of the product settles, not the record. Told last: they would hide the rest.
+TO_SETTLE = frozenset({Exclusion.RIGHTS, Exclusion.OWNER})
 
 
 class Level(StrEnum):
@@ -161,18 +166,21 @@ class QualityReport:
     by_role: Counter[str] = field(default_factory=Counter)
     sources: int = 0
     rights: Counter[str] = field(default_factory=Counter)
-    owners_confirmed: int = 0
+    owners_verified: int = 0
     owners: int = 0
     issues: Counter[str] = field(default_factory=Counter)
     examples: dict[str, list[Issue]] = field(default_factory=dict)
     corrected: int = 0
     reviewed: int = 0
     passing: int = 0  # calibration rows that may be used today
-    passing_without_rights: int = 0  # as if every source had been approved
+    # As if every source had been approved and every shop verified as an owner of its own.
+    passing_if_settled: int = 0
     reasons: Counter[str] = field(default_factory=Counter)  # first reason of each row
     specs: int = 0
-    specs_priced: int = 0
-    specs_priced_without_rights: int = 0
+    specs_priced: int = 0  # with as many owners as the rules ask for
+    specs_if_settled: int = 0
+    owners_if_settled: dict[str, int] = field(default_factory=dict)  # by specification
+    due: list[tuple[str, int]] = field(default_factory=list)  # rows to read again, with their age
     dish_links: int = 0
     dish_links_unknown: int = 0
     dishes: int = 0
@@ -183,7 +191,9 @@ class QualityReport:
     past_leaks: list[str] = field(default_factory=list)  # settled: the old rows no longer count
 
 
-def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> QualityReport:
+def quality_report(
+    ledger: PriceLedgerRepository, rules: ReleaseRules, recheck_days: int = POLICY.recheck_days
+) -> QualityReport:
     state = ledger.state()
     report = QualityReport(
         state.event,
@@ -203,9 +213,11 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
     report.rights.update(state.rights_of(s)[0].value for s in state.sources)
     owners = {state.owner_of(s).id: state.owner_of(s) for s in state.sources}
     report.owners = len(owners)
-    report.owners_confirmed = sum(g.status is OwnerStatus.CONFIRMED for g in owners.values())
-    priced, possible, kept, seen = set(), set(), [], dict[str, str]()
-    counted, countable = set[str](), set[str]()  # duplicate keys, with and without rights
+    report.owners_verified = sum(owner.verified for owner in owners.values())
+    priced, possible = defaultdict[str, set[str]](set), defaultdict[str, set[str]](set)
+    kept, seen = [], dict[str, str]()
+    counted, countable = set[str](), set[str]()  # duplicate keys, as it is and if settled
+    newest = dict[tuple[str, str, str], tuple[str, str]]()  # of a page: day and row
     today = rules.as_of
 
     def note(issue: Issue) -> None:
@@ -230,8 +242,8 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
         if visible(row, state) and (twin := seen.setdefault(key, row.id)) != row.id:
             note(Issue(Level.WARNING, "duplicate", row.id, f"trùng với {twin}, chỉ tính một lần"))
         reasons = exclusions(row, state, rules)
-        # Rights come last here: they would hide what is wrong with the record itself.
-        own = [reason for reason in reasons if reason is not Exclusion.RIGHTS]
+        own = [reason for reason in reasons if reason not in TO_SETTLE]
+        spec_id, owner = row.spec_id or "", state.owner_of(row.source_id).id
         if not own and key in countable:
             own = [Exclusion.DUPLICATE]
         if not reasons and key in counted:
@@ -241,15 +253,25 @@ def quality_report(ledger: PriceLedgerRepository, rules: ReleaseRules) -> Qualit
         else:
             counted.add(key)
             report.passing += 1
-            priced.add(row.spec_id)
+            priced[spec_id].add(owner)
         if not own:
             countable.add(key)
-            report.passing_without_rights += 1
-            possible.add(row.spec_id)
+            report.passing_if_settled += 1
+            possible[spec_id].add(owner)
+        if own in ([], [Exclusion.EXPIRED]):
+            place = (row.source_id, spec_id, f"{row.source_url} {row.product_name}")
+            newest[place] = max(newest.get(place, ("", "")), (row.observed_date, row.id))
     for issue in set_issues(kept, state):
         note(issue)
-    report.specs_priced = len(priced)
-    report.specs_priced_without_rights = len(possible)
+    enough = rules.min_groups or 1
+    report.specs_priced = sum(len(found) >= enough for found in priced.values())
+    report.specs_if_settled = sum(len(found) >= enough for found in possible.values())
+    report.owners_if_settled = {name: len(possible.get(name, ())) for name in state.specs}
+    ages = ((name, days_between(day, today)) for day, name in newest.values())
+    report.due = sorted(
+        ((name, age) for name, age in ages if age >= recheck_days),
+        key=lambda pair: (-pair[1], pair[0]),
+    )
     return report
 
 
@@ -262,7 +284,10 @@ def exclusions(row: Observation, state: LedgerState, rules: ReleaseRules) -> lis
         found.append(Exclusion.RIGHTS)
     if not state.own_page(row):  # whose page it is decides whether the price may be used
         found.append(Exclusion.OTHER_PAGE)
-    if state.owner_of(row.source_id).role is not row.role:
+    owner = state.owner_of(row.source_id)
+    if not (owner.verified or rules.assumed_owners or rules.older):
+        found.append(Exclusion.OWNER)
+    if owner.role is not row.role:
         found.append(Exclusion.LEAKED)
     if row.role is not Role.CALIBRATION:
         found.append(Exclusion.ROLE)
@@ -290,7 +315,8 @@ def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> boo
     """Closed unless approved for this scope. A simulation may assume more and says so."""
     status, scope = state.rights_of(source_id)
     if status is RightsStatus.APPROVED:
-        return scope == rules.scope or scope == "public_aggregate"
+        based = rules.older or state.decisions[source_id][-1][1].basis is not RightsBasis.NONE
+        return based and (scope == rules.scope or scope == "public_aggregate")
     check = state.latest_check(source_id)
     return (
         status is RightsStatus.UNCLEAR

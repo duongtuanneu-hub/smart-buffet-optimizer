@@ -33,9 +33,12 @@ from smart_buffet.domain.price_ledger import (
     IngredientSpec,
     MenuDish,
     Observation,
+    OwnerBasis,
     ReadMethod,
     ReadStatus,
+    ReleaseAction,
     ReleaseRules,
+    RightsBasis,
     RightsCheck,
     RightsScope,
     RightsStatus,
@@ -48,7 +51,7 @@ from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
 
 DISHES, RESTAURANTS, INGREDIENTS, SPECS, SHOPS = 1000, 100, 200, 300, 80
 TODAY = "2026-12-28"
-RULES = ReleaseRules(as_of=TODAY)
+RULES = ReleaseRules(as_of=TODAY, min_groups=3, max_age_days=14)
 FORMS = ("live", "chilled", "frozen")
 
 
@@ -127,7 +130,7 @@ def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ..
                 price_type="retail",
                 source_url=f"https://{shop}.example/{n}",
                 posted_date="",
-                observed_date=(today - timedelta(days=dice.randrange(365))).isoformat(),
+                observed_date=(today - timedelta(days=dice.randrange(14))).isoformat(),
                 read_method=ReadMethod.AI,
             )
         )
@@ -158,8 +161,16 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
     assert not report.errors, report.errors[:3]
     shops = [f"shop-{n:02}" for n in range(SHOPS)]
     releases.decide_rights(
-        shops, RightsStatus.APPROVED, RightsScope.LOCAL, "synthetic", "benchmark"
+        shops,
+        RightsStatus.APPROVED,
+        RightsScope.LOCAL,
+        "synthetic",
+        "benchmark",
+        basis=RightsBasis.TERMS,
     )
+    for shop in shops:
+        proof = OwnerBasis.OWNERSHIP_PROOF
+        releases.join_owner([shop], f"o-{shop}", "", "synthetic", "benchmark", basis=proof)
     batch = ImportBatch("synthetic prices", observations=observations(count, seed))
 
     dry = timed(lambda: importer.run(batch, "benchmark", dry_run=True))
@@ -177,6 +188,10 @@ def measure(count: int, seed: int, folder: Path) -> Iterator[tuple[str, str]]:
         "Tính lại bản nháp để đối chiếu",
         f"{timed(lambda: releases.reproduces(release.id)):.2f} s",
     )
+    yield "Xét điều kiện phát hành", f"{timed(lambda: releases.blockers(release.id)):.2f} s"
+    for action in (ReleaseAction.APPROVE, ReleaseAction.PUBLISH):
+        releases.decide(release.id, action, "synthetic", "benchmark")
+    yield "Hỏi bản đang có hiệu lực, p50 / p95", percentiles(lambda n: releases.active(), 20)
 
     def trace(n: int) -> None:
         releases.trace(f"spec-{n % SPECS:03}", RULES, release.id)

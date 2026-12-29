@@ -31,17 +31,20 @@ from smart_buffet.domain.errors import (
     ValidationError,
 )
 from smart_buffet.domain.price_ledger import (
+    OLDER_RULES,
     DishIngredient,
     Exclusion,
     Ingredient,
     IngredientSpec,
     MenuDish,
     Observation,
+    OwnerBasis,
     OwnerStatus,
     ReadMethod,
     ReadStatus,
     ReleaseAction,
     ReleaseRules,
+    RightsBasis,
     RightsCheck,
     RightsScope,
     RightsStatus,
@@ -67,8 +70,9 @@ from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
 DATA = Path(__file__).resolve().parents[2] / "docs/accuracy/data"
 MANIFEST = DATA / "ledger/manifest.json"
 TODAY = "2026-12-28"
-RULES = ReleaseRules(as_of=TODAY)
-READY = ReleaseRules(as_of=TODAY, min_groups=1, max_age_days=30)
+RULES = ReleaseRules(as_of=TODAY, assumed_owners=True)  # to look at one part at a time
+READY = ReleaseRules(as_of=TODAY, min_groups=3, max_age_days=14)  # the policy itself
+SUPPORT = ("shop-x", "shop-y")  # with one more shop there are as many owners as the policy asks
 SHRIMP = IngredientSpec("S1", "shrimp", "sống, 20-35 con/kg", ("live",), 20, 35, "con_per_kg")
 
 
@@ -123,7 +127,23 @@ def batch(*rows: Observation, shops=("shop-a", "shop-b", "shop-c"), **changes) -
         "observations": rows,
         "legacy_roles": True,
     }
-    return ImportBatch(**{**values, **changes})
+    values = {**values, **changes}
+    values["sources"] += tuple(Source(s, s, f"{s}.example") for s in SUPPORT)
+    values["checks"] += tuple(check(s) for s in SUPPORT)
+    return ImportBatch(**values)
+
+
+class Desk(PriceReleases):
+    """The owner with a consent and a proof of ownership at hand, unless a test says otherwise."""
+
+    def decide_rights(self, sources, status, *rest, **more):
+        if status is RightsStatus.APPROVED:
+            more.setdefault("basis", RightsBasis.CONSENT)
+        return super().decide_rights(sources, status, *rest, **more)
+
+    def join_owner(self, *rest, **more):
+        more.setdefault("basis", OwnerBasis.OWNERSHIP_PROOF)
+        return super().join_owner(*rest, **more)
 
 
 class LedgerCase(unittest.TestCase):
@@ -135,7 +155,16 @@ class LedgerCase(unittest.TestCase):
         self.ledger = SqlitePriceLedger.create(self.path)
         self.importer = PriceImporter(self.ledger, lambda: TODAY)
         self.today = TODAY
-        self.releases = PriceReleases(self.ledger, lambda: self.today)
+        self.releases = Desk(self.ledger, lambda: self.today)
+
+    def support(self, price: float = 500_000, day: str = TODAY, name: str = "") -> None:
+        """Two more verified owners with a price that may be used."""
+        importer = PriceImporter(self.ledger, lambda: max(day, TODAY))
+        rows = [seen(f"{name}{s}", s, price, observed_date=day) for s in SUPPORT]
+        self.assertEqual([], importer.run(batch(*rows, shops=()), "test").errors)
+        for shop in SUPPORT:
+            self.releases.join_owner([shop], f"owner-{shop}", "", "giấy phép", "PO")
+        self.approve(*SUPPORT)
 
     def add(self, *rows: Observation, **changes):
         report = self.importer.run(batch(*rows, **changes), "test")
@@ -176,7 +205,7 @@ class SchemaTests(LedgerCase):
         self.releases.join_owner(["shop-c"], "owner-c", "", "giấy phép", "PO")
         self.importer.correct("o1", seen("o1b"), "gõ sai", "PO")
         self.releases.review("o2", Verdict.MATCH, "", "PO")
-        release = self.releases.build(READY, "PO")
+        release = self.releases.build(RULES, "PO")
         self.sql_state_rows(release.id)
         tables = [
             name for (name,) in self.sql("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -290,7 +319,7 @@ class SchemaTests(LedgerCase):
             self.assertRaises(sqlite3.Error),
         ):
             migrate(connection, steps, sqlite_ledger.APPLICATION_ID)
-        self.assertEqual([(1,)], self.sql("PRAGMA user_version"))
+        self.assertEqual([(len(steps) - 1,)], self.sql("PRAGMA user_version"))
         self.assertEqual([], self.sql("SELECT 1 FROM sqlite_master WHERE name = 'extra'"))
         self.assertEqual([], SqlitePriceLedger.open(self.path).damage())
 
@@ -426,7 +455,7 @@ class ImportTests(LedgerCase):
         self.add(seen("o1", species="", matches_spec=False, **same), seen("o2", **same))
         self.approve("shop-a")
         found = quality_report(self.ledger, RULES)
-        self.assertEqual((1, 1), (found.passing, found.passing_without_rights))
+        self.assertEqual((1, 1), (found.passing, found.passing_if_settled))
         self.assertEqual(1, self.releases.compute(RULES).prices[0].observations)
 
     def test_conflicts_and_outliers_only_warn(self) -> None:
@@ -707,7 +736,7 @@ class ReleaseTests(LedgerCase):
     def test_only_confirmed_owners_meet_the_minimum(self) -> None:
         self.add(seen("a"), seen("b", "shop-b"))
         self.approve("shop-a", "shop-b")
-        two = replace(RULES, min_groups=2)
+        two = ReleaseRules(as_of=TODAY, min_groups=2)
         self.assertIsNone(self.price(two))
         self.releases.join_owner(["shop-a"], "owner-a", "", "x", "PO")
         self.assertIn("1/2", self.releases.compute(two).prices[0].note)
@@ -726,7 +755,7 @@ class ReleaseTests(LedgerCase):
         importer = PriceImporter(other, lambda: TODAY)
         importer.run(batch(seen("b", "shop-b")), "x")
         importer.run(batch(seen("a")), "x")
-        elsewhere = PriceReleases(other, lambda: TODAY)
+        elsewhere = Desk(other, lambda: TODAY)
         for shop in ("shop-b", "shop-a"):
             elsewhere.decide_rights([shop], RightsStatus.APPROVED, RightsScope.LOCAL, "y", "PO")
         self.assertEqual(first.content_hash, elsewhere.compute(RULES).content_hash)
@@ -752,9 +781,8 @@ class ReleaseTests(LedgerCase):
 
     def test_publishing_needs_every_threshold_and_the_owner(self) -> None:
         self.add(seen("a"))
-        self.releases.join_owner(["shop-a"], "owner", "", "giấy phép", "PO")
-        self.approve("shop-a")
-        undecided = self.releases.build(RULES, "PO")
+        self.one_owner("shop-a")
+        undecided = self.releases.build(ReleaseRules(as_of=TODAY), "PO")
         self.assertEqual(2, len(self.releases.blockers(undecided.id)))
         with self.assertRaisesRegex(ConflictError, "BLOCKED"):
             self.releases.decide(undecided.id, ReleaseAction.APPROVE, "x", "PO")
@@ -773,6 +801,7 @@ class ReleaseTests(LedgerCase):
     def one_owner(self, *shops: str) -> None:
         self.releases.join_owner(shops, "owner", "", "giấy phép", "PO")
         self.approve(*shops)
+        self.support()
 
     def test_a_release_without_rights_is_out_of_force_at_once(self) -> None:
         self.add(seen("a"))
@@ -789,8 +818,8 @@ class ReleaseTests(LedgerCase):
         self.one_owner("shop-a")
         first = self.publish()
         self.importer.correct("a", seen("a2", price=300_000), "gõ sai", "PO")
-        # In force with a warning: the owner decides when to revoke it.
-        self.assertEqual(first, self.releases.active().release_id)
+        # Without that price only two owners are left behind it (D-81).
+        self.assertIsNone(self.releases.active().release_id)
         self.assertTrue(self.releases.active().problems)
         second = self.publish()
         self.assertEqual(
@@ -801,17 +830,18 @@ class ReleaseTests(LedgerCase):
             (None, first), (self.releases.active().release_id, self.releases.active().published)
         )
 
-    def test_an_expired_release_is_reported_and_does_not_come_back(self) -> None:
+    def test_an_expired_release_is_out_of_force_and_does_not_come_back(self) -> None:
         self.add(seen("a"))
         self.one_owner("shop-a")
         first = self.publish()
         self.today = "2027-03-01"
-        found = self.releases.active()  # still in force: only the owner takes it back
-        self.assertEqual(first, found.release_id)
+        found = self.releases.active()  # nobody has to revoke it (D-80)
+        self.assertEqual((None, first), (found.release_id, found.published))
         self.assertIn("quá thời hạn", found.problems[0])
         PriceImporter(self.ledger, lambda: self.today).run(
             batch(seen("b", observed_date=self.today)), "test"
         )
+        self.support(day=self.today, name="new-")
         second = self.publish(replace(READY, as_of=self.today))
         found = self.releases.active()
         self.assertEqual((second, ()), (found.release_id, found.problems))
@@ -824,8 +854,8 @@ class ReleaseTests(LedgerCase):
         self.approve("shop-a", "shop-b")
         for shop in ("shop-a", "shop-b"):
             self.releases.join_owner([shop], f"owner-{shop}", "", "giấy phép", "PO")
-        rules = replace(READY, min_groups=2)
-        release = self.releases.build(rules, "PO")
+        self.support()
+        release = self.releases.build(READY, "PO")
         self.assertEqual([], self.releases.blockers(release.id))
         self.releases.join_owner(["shop-b"], "owner-shop-a", "", "cùng công ty", "PO")
         self.assertIn("shop-b", " ".join(self.releases.blockers(release.id)))
@@ -834,12 +864,16 @@ class ReleaseTests(LedgerCase):
 
     def test_an_early_date_does_not_make_old_prices_fresh(self) -> None:
         self.add(seen("a", observed_date="2026-11-01"))
-        self.one_owner("shop-a")
+        self.support(day="2026-11-01")
+        self.releases.join_owner(["shop-a"], "owner", "", "giấy phép", "PO")
+        self.approve("shop-a")
         release = self.releases.build(replace(READY, as_of="2026-11-02"), "PO")
         self.assertEqual(500_000, release.prices[0].price_per_kg)
         self.assertEqual(1, len(self.releases.blockers(release.id)))
         self.assertIn("quá thời hạn", self.releases.blockers(release.id)[0])
-        later = self.releases.build(replace(READY, as_of="2027-01-05", max_age_days=100), "PO")
+        self.add(seen("a2"))
+        self.support(name="new-")
+        later = self.releases.build(replace(READY, as_of="2027-01-05"), "PO")
         self.assertEqual(["ngày tính ở tương lai"], self.releases.blockers(later.id))
 
     def test_the_database_itself_refuses_to_publish_a_simulation(self) -> None:
@@ -859,6 +893,7 @@ class ReleaseTests(LedgerCase):
         self.add(seen("a"))
         self.releases.join_owner(["shop-a", "shop-b"], "owner", "", "giấy phép", "PO")
         self.approve("shop-a", "shop-b")
+        self.support()
         names = []
         for row in (None, seen("b", "shop-b", 700_000)):
             if row:
@@ -875,15 +910,16 @@ class ReleaseTests(LedgerCase):
 
     def test_later_findings_block_an_older_draft(self) -> None:
         self.add(seen("a"), seen("b"))
-        self.releases.join_owner(["shop-a"], "owner", "", "giấy phép", "PO")
-        self.approve("shop-a")
+        self.one_owner("shop-a")
         release = self.releases.build(READY, "PO")
+        self.assertEqual([], self.releases.blockers(release.id))
         self.releases.review("b", Verdict.MISMATCH, "khác giá", "PO")
         self.importer.correct("a", None, "sai", "PO")
         self.releases.decide_rights(
             ["shop-a"], RightsStatus.RESTRICTED, RightsScope.NONE, "x", "PO"
         )
-        self.assertEqual(3, len(self.releases.blockers(release.id)))
+        # The correction, the mismatch, the rights, and too few owners without those rows.
+        self.assertEqual(4, len(self.releases.blockers(release.id)))
 
     def test_trace_shows_every_row_and_why(self) -> None:
         self.add(seen("a"), seen("b", size_low=50, size_high=60), seen("c", "shop-b"))
@@ -905,6 +941,7 @@ class PageTests(LedgerCase):
         self.approve(*shops)
 
     def publish(self) -> str:
+        self.support()
         name = self.releases.build(READY, "PO").id
         for action in (ReleaseAction.APPROVE, ReleaseAction.PUBLISH):
             self.releases.decide(name, action, "ổn", "PO")
@@ -930,7 +967,7 @@ class PageTests(LedgerCase):
                 self.assertEqual((Exclusion.OTHER_PAGE.value,), line.reasons)
                 self.assertEqual((RightsStatus.UNCLEAR, ""), (line.rights, line.rights_evidence))
                 found = quality_report(self.ledger, READY)
-                self.assertEqual((0, 0), (found.passing, found.passing_without_rights))
+                self.assertEqual((0, 0), (found.passing, found.passing_if_settled))
                 self.assertEqual({Exclusion.OTHER_PAGE.value: 1}, dict(found.reasons))
                 simulated = self.releases.compute(replace(READY, assumed_findings=("silent",)))
                 self.assertEqual((), simulated.evidence)
@@ -970,6 +1007,7 @@ class PageTests(LedgerCase):
                         checks=(check("shop-a"),),
                     )
                     self.confirm("shop-a")
+                    self.support()  # so that this shop decides whether there are enough owners
                     self.assertEqual(price, self.price(READY))
 
     def test_a_shop_without_a_site_is_told_so(self) -> None:
@@ -994,6 +1032,7 @@ class PageTests(LedgerCase):
         self.add(row, sources=sources, checks=(check("shop-a"), check("a-2")))
         self.releases.join_owner(["shop-a", "a-2"], "owner", "", "giấy phép", "PO")
         self.approve("shop-a")
+        self.support()
         self.assertIsNone(self.price(READY))  # one owner, but nobody approved this site
         self.approve("a-2")
         name = self.publish()
@@ -1079,9 +1118,10 @@ class PageTests(LedgerCase):
     def test_a_draft_of_older_rules_says_so(self) -> None:
         self.add(seen("a"))
         self.confirm("shop-a")
-        with mock.patch("smart_buffet.domain.price_ledger.RULE_VERSION", "price-rules-1"):
-            old = self.releases.build(READY, "PO")
-        self.assertEqual("price-rules-1", old.rule_version)
+        self.support()
+        old = self.releases.build(replace(READY, version=OLDER_RULES), "PO")
+        self.assertEqual(OLDER_RULES, old.rule_version)
+        self.assertEqual(500_000, old.prices[0].price_per_kg)
         self.assertIn("phiên bản quy tắc khác", " ".join(self.releases.blockers(old.id)))
         with self.assertRaisesRegex(ConflictError, "BLOCKED"):
             self.releases.decide(old.id, ReleaseAction.APPROVE, "x", "PO")
@@ -1121,7 +1161,8 @@ class VerificationTests(LedgerCase):
     def setUp(self) -> None:
         super().setUp()
         self.add(seen("a"))
-        self.approve("shop-a")
+        self.settle("shop-a")
+        self.support()
         names = [f"new-{i}" for i in range(40)]
         self.judge = next(n for n in names if role_by_hash(n, 0.3) is Role.VERIFICATION)
         self.other = next(n for n in names if role_by_hash(n, 0.3) is Role.CALIBRATION)
@@ -1136,8 +1177,14 @@ class VerificationTests(LedgerCase):
         }
         return self.importer.run(batch(*rows, shops=self.new, **changes), "test")
 
+    def settle(self, *shops: str) -> None:
+        """Each its own owner, verified, and approved for use."""
+        for shop in shops:
+            self.releases.join_owner([shop], f"own-{shop}", "", "giấy phép", "PO")
+        self.approve(*shops)
+
     def lock(self):
-        release = self.releases.build(RULES, "PO")
+        release = self.releases.build(READY, "PO")
         return self.releases.lock(release.id, '{"WAPE": "< 10%"}', "PO")
 
     def test_the_role_must_come_before_the_prices(self) -> None:
@@ -1173,6 +1220,9 @@ class VerificationTests(LedgerCase):
         with self.assertRaisesRegex(ConflictError, "nguồn đã được duyệt"):  # D-75
             self.releases.open_verification(lock.id, "đánh giá", "PO")
         self.approve(self.judge)
+        with self.assertRaisesRegex(ConflictError, "đã xác minh chủ"):  # D-81
+            self.releases.open_verification(lock.id, "đánh giá", "PO")
+        self.settle(self.judge)
         shown = self.releases.open_verification(lock.id, "đánh giá", "PO")
         self.assertEqual(["late"], [row.id for row in shown])
         self.assertEqual("open_verification", self.ledger.events()[-1].kind)
@@ -1187,7 +1237,7 @@ class VerificationTests(LedgerCase):
         first = self.lock()
         second = self.releases.lock(first.release_id, '{"MAE": "< 5%"}', "PO")
         self.add_new(seen("v", self.judge))
-        self.approve(self.judge)
+        self.settle(self.judge)
         self.releases.open_verification(first.id, "x", "PO")
         with self.assertRaises(ConflictError):
             self.releases.open_verification(second.id, "x", "PO")
@@ -1196,10 +1246,14 @@ class VerificationTests(LedgerCase):
         lock = self.lock()
         rows = seen("old", "shop-b", role=Role.VERIFICATION)
         other = SqlitePriceLedger.create(self.folder / "legacy.sqlite3")
-        PriceImporter(other, lambda: TODAY).run(batch(seen("a"), rows), "x")
+        known = (seen("a"), seen("c", "shop-c"), seen("x", "shop-x"))
+        PriceImporter(other, lambda: TODAY).run(batch(*known, rows), "x")
         self.assertIs(RoleBasis.LEGACY, other.state().owner_of("shop-b").role_basis)
-        releases = PriceReleases(other, lambda: TODAY)
-        release = releases.build(RULES, "PO")
+        releases = Desk(other, lambda: TODAY)
+        for shop in ("shop-a", "shop-b", "shop-c", "shop-x"):
+            releases.join_owner([shop], f"own-{shop}", "", "giấy phép", "PO")
+            releases.decide_rights([shop], RightsStatus.APPROVED, RightsScope.LOCAL, "x", "PO")
+        release = releases.build(READY, "PO")
         old_lock = releases.lock(release.id, '{"WAPE": 1}', "PO")
         later = replace(rows, id="later", product_name="x")
         refused = PriceImporter(other, lambda: TODAY).run(batch(later), "x")
@@ -1233,7 +1287,7 @@ class VerificationTests(LedgerCase):
             self.importer.correct("v", seen("v2", self.judge), "x", "PO")
         self.importer.correct("v", None, "x", "PO")
         # A settled leak does not stop releases for ever.
-        ready = self.releases.build(replace(READY, min_groups=1), "PO")
+        ready = self.releases.build(READY, "PO")
         self.assertEqual([], self.releases.blockers(ready.id))
 
     def test_a_confirmed_owner_split_over_both_sets_is_a_leak(self) -> None:
@@ -1324,15 +1378,17 @@ class VerificationTests(LedgerCase):
             seen("wrong", self.judge),
             seen("good", self.judge),
             seen("elsewhere", self.judge, source_url="https://news.example/1"),
+            seen("promo", self.judge, promo=True),  # D-80
         )
         self.importer.correct("wrong", None, "x", "PO")
-        self.approve(self.judge)
+        self.settle(self.judge)
         shown = self.releases.open_verification(lock.id, "x", "PO")
         self.assertEqual(["good"], [row.id for row in shown])
         lines = {line.observation.id: line for line in self.releases.trace("S1", RULES).lines}
+        hidden = ("before", "wrong", "elsewhere", "promo")
         self.assertEqual(
-            {"before": False, "wrong": False, "good": True, "elsewhere": False},
-            {n: lines[n].price_visible for n in ("before", "wrong", "good", "elsewhere")},
+            {"good": True, **dict.fromkeys(hidden, False)},
+            {n: lines[n].price_visible for n in ("good", *hidden)},
         )
 
     def test_a_page_shared_by_both_sets_is_a_leak_until_it_is_settled(self) -> None:
@@ -1403,7 +1459,7 @@ class VerificationTests(LedgerCase):
                 if page:
                     self.hosts = {judge: "shared.example", self.other: "www.shared.example"}
                 self.add_new()
-                self.approve(self.other, judge)
+                self.settle(self.other, judge)
                 self.add_new(seen("c", self.other, **page))
                 lock = self.lock()  # built from the price of `other`
                 if link == "owner":
@@ -1425,7 +1481,7 @@ class VerificationTests(LedgerCase):
     def test_a_page_once_used_by_a_shop_of_the_release_still_links_the_set(self) -> None:
         """Also when no declared site says so, and the price from that page was withdrawn."""
         self.add_new()
-        self.approve(*self.new)
+        self.settle(*self.new)
         strange = seen("c2", self.other, source_url=f"https://{self.judge}.example/9")
         self.add_new(seen("c", self.other), strange)
         self.importer.correct("c2", None, "không phải trang của nơi bán", "PO")
@@ -1446,7 +1502,7 @@ class VerificationTests(LedgerCase):
         self.assertEqual([], self.add_new(seen("d", self.other)).errors)  # from another page
 
     def test_a_lock_needs_measures(self) -> None:
-        release = self.releases.build(RULES, "PO")
+        release = self.releases.build(READY, "PO")
         for metrics in ("", "{}", "[1]", "WAPE", '{"a": "\\ud800"}'):
             with self.assertRaises(ValidationError):
                 self.releases.lock(release.id, metrics, "PO")
@@ -1677,7 +1733,7 @@ class ExistingDataTests(LedgerCase):
             self.assertIn(Exclusion.OTHER_PAGE.value, lines[name].reasons)
 
     def test_the_same_rows_and_prices_as_price_set_v2(self) -> None:
-        rules = replace(RULES, assumed_findings=("not_found", "silent"))
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
         release = self.releases.compute(rules)
         with (price_set.FOLDER / price_set.REFERENCE).open(encoding="utf-8", newline="") as file:
             expected = {row["ingredient_id"]: row for row in csv.DictReader(file)}
@@ -1843,16 +1899,26 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("chưa lưu", self.ok("import", str(MANIFEST), "--dry-run"))
         self.assertIn("294 quan sát", self.ok("import", str(MANIFEST)))
         self.assertIn("PASS", self.ok("validate"))
-        self.assertIn("0/25", self.ok("report"))
-        text = self.ok("draft", "--simulate", "silent", "not_found", "--as-of", TODAY)
-        self.assertIn("BLOCKED", text)
+        self.assertIn("từ 3 chủ: 0/25", self.ok("report", "--as-of", TODAY))
+        self.assertIn("không có giá nào", self.ok("draft", "--as-of", TODAY))
+        as_v2 = ("--simulate", "silent", "not_found", "--assume-owners", "--with-promo")
+        text = self.ok("draft", *as_v2, "--as-of", TODAY)
         self.assertIn("550.000", text)
+        self.assertIn("mô phỏng", text.split("BLOCKED")[1])
         name = text.splitlines()[0]
         self.assertIn("[TÍNH] PC003", self.ok("trace", "SEA01", "--release", name))
         self.assertIn(name, self.ok("releases"))
         self.assertIn("kingfoodmart", self.ok("sources"))
-        self.ok("rights", "kingfoodmart", "--evidence", "thư đồng ý")
-        self.ok("owner", "kfm", "kingfoodmart", "--evidence", "giấy phép")
+        wanted = ("rights", "kingfoodmart", "--evidence", "x")
+        for wrong in ((), ("--terms", "--consent")):  # one basis, and it has to be named
+            with self.assertRaises(SystemExit):
+                self.run_cli(*wanted, *wrong)
+        self.assertIn("không cho phép rõ ràng", self.run_cli(*wanted, "--terms")[1])
+        self.ok("rights", "kingfoodmart", "--consent", "--evidence", "thư đồng ý")
+        company = ("--verified-by", "tax_code", "--evidence", "MST 0123456789, trang liên hệ")
+        self.ok("owner", "kfm", "kingfoodmart", *company)
+        self.assertIn("một chủ chỉ có một mã", self.run_cli("owner", "c", "camudo", *company)[1])
+        self.assertIn("xác minh bằng tax_code", self.ok("sources"))
         self.assertIn("http", self.ok("sample", "--size", "2", "--seed", "1"))
         self.ok("review", "PC001", "match")
         self.ok("correct", "PC001", "--reason", "thử")
@@ -1862,7 +1928,7 @@ class CommandLineTests(unittest.TestCase):
         copy = self.ok("backup").split(": ", 1)[1].strip()
         self.assertIn("PASS", self.ok("verify-backup", copy))
         self.assertEqual(2, self.run_cli("restore", copy)[0])
-        self.ok("restore", copy, "--replace")
+        self.assertIn("Bản đang có hiệu lực: không có", self.ok("restore", copy, "--replace"))
         self.assertIn("PASS", self.ok("validate"))
 
     def test_nothing_steers_the_terminal(self) -> None:
