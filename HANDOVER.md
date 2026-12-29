@@ -12,29 +12,25 @@ Không có.
 
 ## Trạng thái
 
-6 trên 7 PR đã merge vào `main` (`f20457b`, CI PASS): #14, #16, #18, #22, #24, #23. Còn PR [#26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26), nhánh `feature/25-price-reference-v2`, base `main`, chờ PO.
+7 trên 7 PR của đợt trước đã merge; `main` ở `c223b69`. Sổ quan sát giá (Issue #27) ở nhánh `feature/27-price-ledger`, PR vào `main`, chờ PO.
 
-- Dữ liệu: app dùng V1 (demo, D-68). V2.1 là ứng viên, chưa đạt mục tiêu (D-69); merge #26 không đổi giá trong app. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md).
+- Sổ giá tách khỏi app: app vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
+- Chưa nguồn nào được PO duyệt nên chưa giá nào dùng được. Chưa phát hành bản giá, chưa mở tập kiểm chứng.
+- `0001_ledger.sql` chỉ được sửa cho tới khi PR này merge; sau đó đổi cấu trúc bằng file `0002_...`. Sổ tạo từ commit cũ của nhánh thì phải tạo lại.
 - `SBO_VISUAL_REVIEW.zip` là file của PO: không commit, không xóa.
-
-## Merge PR #26
-
-1. Chỉ merge khi head đúng SHA đã nghiệm thu, CI xanh, GitHub báo không xung đột. Dùng **merge commit**.
-2. Sau đó `git fetch origin && git diff --stat origin/main origin/feature/25-price-reference-v2` không được in gì.
-3. `git grep -c -E "haisantrungnam|gofood" origin/main -- '*.csv'` chỉ được in `source_rights.csv` (bảng quyền, không có giá).
-4. Đợi CI trên `main` xanh.
 
 ## Việc tiếp theo
 
-1. PO nghiệm thu và merge #26.
-2. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
-3. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối báo cáo V2. V3 cần tập kiểm chứng mới.
-4. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses` (tra phiên bản bằng pip bị quy tắc chặn); hash cho thư viện Python; phép thử cho khóa `_OPENING` khi nhiều luồng cùng tạo file.
+1. PO nghiệm thu và merge PR của sổ giá, dùng **merge commit**, khi CI xanh.
+2. PO chốt P-41 (thời hạn giá), P-42 (số chủ tối thiểu), P-43 (bằng chứng duyệt nguồn, và các dòng giá đã công khai từ nguồn chưa rõ quyền).
+3. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
+4. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md).
+5. Nhỏ, chưa làm: ghim `nodejs-wheel`, `pip-audit`, `pip-licenses` (tra phiên bản bằng pip bị quy tắc chặn); hash cho thư viện Python; phép thử cho khóa `_OPENING`.
 
 ## Blocker
 
 - Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện chỉ được kiểm thử tự động trên GitHub Actions (B-04).
-- Lệnh shell có tên file `.py` hay bị chặn: đọc và sửa bằng công cụ file; bị chặn thì ghi BLOCKED, không đi đường khác.
+- Lệnh shell có tên file `.py`, kể cả dạng wildcard, bị chặn: đọc và sửa bằng công cụ file; bị chặn thì ghi BLOCKED, không đi đường khác.
 - Ảnh cho 18 món còn thiếu. Đọc văn bản, URL và AI local: chờ P-11, P-12.
 
 ## Đối chiếu khi tiếp quản

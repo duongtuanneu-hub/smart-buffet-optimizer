@@ -58,6 +58,13 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-70 | 2026-12-28 | **Tách ngao trắng và ngao sần.** Chưa xác định được loại thì ghi `UNKNOWN`, không suy đoán | Áp dụng trong V2 |
 | D-71 | 2026-12-28 | **Tách mực ống theo kích cỡ**, dựa trên quy cách thương mại có evidence | Áp dụng trong V2; ranh giới cỡ ở [quy trình V2](docs/accuracy/PRICE_V2_PROTOCOL.md), mục 7 |
 | D-72 | 2026-12-28 | **Gỡ dữ liệu giá của `haisantrungnam` và `gofood`** khỏi bản hiện hành của repo công khai. Không rewrite Git history | Lịch sử Git vẫn còn các dòng cũ |
+| D-73 | 2026-12-28 | **Sổ quan sát giá** trong SQLite, chỉ cho thêm, tách khỏi database của app | [Thiết kế](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
+| D-74 | 2026-12-28 | **Dữ liệu giá thô mới chỉ lưu trên máy**, có sao lưu, không đưa lên repo | Áp dụng cho dữ liệu thu từ nay về sau |
+| D-75 | 2026-12-28 | **Nguồn chưa rõ quyền sử dụng phải cách ly**, không vào bản giá phát hành | Không tìm thấy điều khoản không có nghĩa là được phép |
+| D-76 | 2026-12-28 | **Thời hạn của giá cấu hình được**; chưa chốt số ngày mặc định khi chưa có evidence | Con số chờ P-41 |
+| D-77 | 2026-12-28 | **PO duyệt** nguồn theo lô, mẫu đối chiếu ngẫu nhiên, ngoại lệ và từng bản phát hành | |
+| D-78 | 2026-12-28 | **Phải benchmark 1.000 món, 100 nhà hàng** trước khi tuyên bố đạt khả năng mở rộng | [Số đo](docs/accuracy/PRICE_LEDGER_DESIGN.md#benchmark) |
+| D-79 | 2026-12-28 | **Chưa đưa bộ giá mới vào app.** Giữ V1 demo và engine hiện tại | Bổ sung D-68, D-69 |
 
 ## 3. Quyết định trước đó
 
@@ -111,6 +118,9 @@ Các mục "Still pending" và "Requires technical validation" **chưa được 
 | P-35 | Chi tiết của D-34: hiển thị gì khi cả hai hạng đều không đáng; món khai trong hồ sơ chỉ có ở một hạng | Chốt API Spec |
 | P-36 | License cho repository public. Hiện chưa có license, nên chưa cấp quyền sử dụng lại | Nhận đóng góp hoặc cho phép người khác dùng lại |
 | P-39 | Mức dùng ảnh món ăn trong MVP; landing page có thuộc MVP không. Phần nguồn ảnh đã chốt ở D-45 | Thiết kế UX |
+| P-41 | Giá cũ bao nhiêu ngày thì hết hạn (D-76) | Phát hành bản giá đầu tiên |
+| P-42 | Mỗi giá cần ít nhất bao nhiêu chủ sở hữu độc lập, và bằng chứng nào đủ để xác nhận một chủ | Phát hành bản giá đầu tiên |
+| P-43 | Bằng chứng nào đủ để duyệt quyền dùng một nguồn; xử lý thế nào với các dòng giá đã công khai trong repo từ nguồn chưa rõ quyền | Duyệt lô nguồn đầu tiên |
 
 ### Requires technical validation
 

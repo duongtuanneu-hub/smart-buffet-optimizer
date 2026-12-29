@@ -1,0 +1,14 @@
+{
+  "name": "V2.1, 2026-12-28",
+  "ingredients": "ingredients.csv",
+  "specs": "specs.csv",
+  "codes": "codes.csv",
+  "dishes": "dish_ingredients.csv",
+  "rights": "../v2/source_rights.csv",
+  "terms_findings": "terms_findings.csv",
+  "roles": "legacy",
+  "observations": [
+    {"file": "../v2/price_evidence.csv", "role": "calibration"},
+    {"file": "../v2/price_verification.csv", "role": "verification"}
+  ]
+}

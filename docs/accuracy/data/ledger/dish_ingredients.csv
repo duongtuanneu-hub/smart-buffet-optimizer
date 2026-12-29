@@ -1,0 +1,31 @@
+restaurant_id,restaurant_name,dish_id,dish_name,ingredient_id,spec_id,state
+demo,Nhà hàng mẫu,tom-su,Tôm sú nướng muối ớt,tom-su,SEA01,raw
+demo,Nhà hàng mẫu,ghe,Ghẹ hấp sả,ghe,SEA03,raw
+demo,Nhà hàng mẫu,ghe,Ghẹ hấp sả,ghe,SEA04,precooked
+demo,Nhà hàng mẫu,cua,Cua hấp bia,cua,SEA05,raw
+demo,Nhà hàng mẫu,cua,Cua hấp bia,cua,SEA06,precooked
+demo,Nhà hàng mẫu,hau,Hàu nướng mỡ hành,hau,SEA08,raw
+demo,Nhà hàng mẫu,oc-huong,Ốc hương sốt trứng muối,oc-huong,SEA09,raw
+demo,Nhà hàng mẫu,ngao,Ngao hấp Thái,ngao,,raw
+demo,Nhà hàng mẫu,muc,Mực nướng sa tế,muc-ong,,raw
+demo,Nhà hàng mẫu,ca-hoi,Sashimi cá hồi,ca-hoi,FIS01,raw
+demo,Nhà hàng mẫu,suon-heo,Sườn heo nướng mật ong,suon-heo,MEA04,raw
+demo,Nhà hàng mẫu,rau-muong,Rau muống xào tỏi,rau-muong,VEG03,raw
+demo,Nhà hàng mẫu,rau-cu,Rau củ luộc,,,
+demo,Nhà hàng mẫu,ba-chi-bo,Ba chỉ bò nướng,ba-chi-bo,MEA01,raw
+demo,Nhà hàng mẫu,ba-chi-heo,Ba chỉ heo quay,ba-chi-heo,MEA03,raw
+demo,Nhà hàng mẫu,canh-ga,Cánh gà chiên mắm,canh-ga,MEA06,raw
+demo,Nhà hàng mẫu,uc-ga,Gà xiên nướng,uc-ga,MEA05,raw
+demo,Nhà hàng mẫu,ngheu,Nghêu nướng phô mai,ngao,,raw
+demo,Nhà hàng mẫu,ca-ngu,Cá ngừ áp chảo,ca-ngu,FIS03,raw
+demo,Nhà hàng mẫu,nam-kim-cham,Nấm kim châm nướng,nam-kim-cham,VEG01,raw
+demo,Nhà hàng mẫu,cai-thao,Cải thảo nhúng lẩu,cai-thao,VEG02,raw
+demo,Nhà hàng mẫu,com-rang,Cơm rang trứng,,,
+demo,Nhà hàng mẫu,mi-xao,Mì xào rau,,,
+demo,Nhà hàng mẫu,ha-cao,Há cảo tôm,ha-cao,STA02,raw
+demo,Nhà hàng mẫu,banh-bao,Bánh bao kim sa,,,
+demo,Nhà hàng mẫu,banh-flan,Bánh flan,banh-flan,DES01,raw
+demo,Nhà hàng mẫu,dua-hau,Dưa hấu,dua-hau,DES02,raw
+demo,Nhà hàng mẫu,kem,Kem dừa,kem,DES03,raw
+demo,Nhà hàng mẫu,chao-tom,Chạo tôm bọc mía,,,
+demo,Nhà hàng mẫu,chao-tom-hum,Cháo tôm hùm,,,

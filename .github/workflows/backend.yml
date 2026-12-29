@@ -92,6 +92,16 @@ jobs:
         if: always()
       - run: mypy
         if: always()
+      - name: Install as a package, away from the source, and make a ledger
+        # The database schemas are data files: only a real installation shows that they come along.
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheel" .
+          python -m venv "$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/installed/bin/pip" install --no-deps "$RUNNER_TEMP"/wheel/*.whl
+          cd "$RUNNER_TEMP"
+          installed/bin/price-ledger --ledger "$RUNNER_TEMP/ledger/l.sqlite3" init
+          installed/bin/price-ledger --ledger "$RUNNER_TEMP/ledger/l.sqlite3" validate
+        if: always()
       - run: pip-audit --skip-editable
         if: always()
       - run: pip-licenses --packages fastapi starlette pydantic pydantic_core uvicorn python-multipart httpx anyio

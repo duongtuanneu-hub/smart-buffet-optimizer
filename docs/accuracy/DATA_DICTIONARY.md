@@ -81,3 +81,16 @@ Hai file giá dùng chung cột. Các cột khác với `price_observations.csv`
 Trong `price_reference_v2.csv`, `states` cho biết giá lập từ hàng ở dạng nào: `song`, `tuoi_mat`, `dong_lanh`, `so_che`, `che_bien_san`, `UNKNOWN`. `dish_kind_known` = `no` khi thực đơn không cho biết loại hoặc cỡ; món đó **không** nhận giá V2. `price_per_kg` trống nghĩa là thiếu giá, không phải 0 đồng.
 
 `portion_evidence.csv` (mã `BP###`): khối lượng một con, một người hoặc một phần; `what_is_measured` cho biết là đại lượng nào.
+
+## ledger/
+
+Mô tả dữ liệu cho [sổ giá](PRICE_LEDGER.md). Không file nào ở đây chứa giá.
+
+| File | Nội dung |
+| :--- | :--- |
+| `manifest.json` | Danh sách file để nhập, gồm cả hai file giá ở `v2/` |
+| `ingredients.csv` | Nguyên liệu |
+| `specs.csv` | Quy cách của từng giá: dạng hàng, khoảng cỡ, loài, cấp cỡ. Test giữ cho khớp với quy cách V2 |
+| `codes.csv` | Mã trong file giá chưa có quy cách nào; vào sổ với quy cách `UNKNOWN` |
+| `dish_ingredients.csv` | Món của nhà hàng mẫu dùng nguyên liệu và quy cách nào; `spec_id` trống là thực đơn không cho biết |
+| `terms_findings.csv` | Đọc được gì về điều khoản: `permits`, `silent` (đã đọc, không nói gì về sao chép), `not_found`, `unreadable`, `forbids`. Đây là điều quan sát được, không phải sự cho phép |

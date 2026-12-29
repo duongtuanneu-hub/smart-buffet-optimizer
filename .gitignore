@@ -45,6 +45,7 @@ course-materials/
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
+*.sqlite3.*
 *.dump
 **/data/private/
 **/data/raw/

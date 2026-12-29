@@ -118,6 +118,8 @@ Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo 
 - **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/application/ports.py).
 - **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.
 
+**Sổ giá** ([hướng dẫn](../docs/accuracy/PRICE_LEDGER.md)) là một phần riêng, có file SQLite và lệnh `price-ledger` riêng. App không đọc nó (D-79).
+
 ## Giới hạn
 
 - Chưa có tài khoản, nên chưa được mở ra mạng LAN hay internet. Câu trả lời dị ứng ghi vào nhà hàng dùng chung cho mọi người dùng database đó.

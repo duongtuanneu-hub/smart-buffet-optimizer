@@ -1,0 +1,572 @@
+"""Price releases: built from observations, checked, approved by the owner, published, revoked.
+
+A release is a snapshot. Rebuilding it from the ledger as it was then must give the same content.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
+
+from smart_buffet.application.ledger_ports import (
+    Changes,
+    KnownObservations,
+    LedgerState,
+    PriceLedgerRepository,
+)
+from smart_buffet.application.ledger_quality import (
+    judged,
+    leaks,
+    linked_shops,
+    rights_allow,
+    visible,
+)
+from smart_buffet.application.price_import import Settled, twins_of
+from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
+from smart_buffet.domain.price_ledger import (
+    RULE_VERSION,
+    Observation,
+    OwnerGroup,
+    OwnerStatus,
+    Release,
+    ReleaseAction,
+    ReleaseDecision,
+    ReleaseEvidence,
+    ReleaseKind,
+    ReleasePrice,
+    ReleaseRules,
+    Review,
+    RightsDecision,
+    RightsScope,
+    RightsStatus,
+    Role,
+    RoleBasis,
+    TermsFinding,
+    Verdict,
+    VerificationLock,
+    VerificationOpening,
+    age_days,
+    content_hash,
+    dataset_fingerprint,
+    fingerprint,
+    price_of,
+    refuses,
+    release_of,
+)
+
+
+@dataclass(frozen=True)
+class TraceLine:
+    observation: Observation
+    seller: str
+    owner: OwnerGroup
+    rights: RightsStatus
+    counted: bool
+    reasons: tuple[str, ...]
+    replaced_by: str | None
+    price_visible: bool
+    rights_evidence: str  # of the owner's latest decision, empty when there is none
+
+
+@dataclass(frozen=True)
+class Trace:
+    spec_id: str
+    label: str
+    price: ReleasePrice | None
+    lines: tuple[TraceLine, ...]
+    dishes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class InForce:
+    release_id: str | None  # what may be used now
+    published: str | None  # the latest published and not revoked, in force or not
+    problems: tuple[str, ...]
+
+
+class PriceReleases:
+    def __init__(self, ledger: PriceLedgerRepository, today: Callable[[], str]) -> None:
+        self._ledger = ledger
+        self._today = today
+
+    # -- Building ------------------------------------------------------------------------------
+
+    def compute(self, rules: ReleaseRules, as_of_event: int | None = None) -> Release:
+        """Reads only. Whatever is added later does not change what an event gives."""
+        if rules.min_groups is not None and rules.min_groups < 1:
+            raise ValidationError("min_groups", "phải từ 1 trở lên")
+        if rules.max_age_days is not None and rules.max_age_days < 0:
+            raise ValidationError("max_age_days", "không được âm")
+        if set(rules.assumed_findings) - {f.value for f in TermsFinding}:
+            raise ValidationError("assumed_findings", "không có kết quả kiểm tra điều khoản này")
+        if TermsFinding.FORBIDS in rules.assumed_findings:
+            raise ValidationError("assumed_findings", "không giả định được khi điều khoản cấm")
+        state = self._ledger.state(as_of_event)
+        if not state.event:
+            raise ConflictError("sổ giá chưa có dữ liệu")
+        prices, evidence = [], list[ReleaseEvidence]()
+        for spec_id in state.specs:
+            rows = self._ledger.observations(state.event, spec_id=spec_id)
+            counted = [
+                (row, state.owner_of(row.source_id))
+                for row, why in judged(rows, state, rules)
+                if not why
+            ]
+            price, proof = price_of(spec_id, counted, rules)
+            prices.append(price)
+            evidence += proof
+        return release_of(rules, state.event, self._dataset(state), prices, evidence)
+
+    def _dataset(self, state: LedgerState) -> str:
+        """The version of the data: every record that can change a price, as of one event."""
+        return dataset_fingerprint(
+            {
+                "observation": self._ledger.observation_hashes(state.event),
+                "correction": sorted(content_hash(c) for c in state.corrections.values()),
+                "review": sorted(
+                    f"{i}:{fingerprint([content_hash(r) for r in rows])}"
+                    for i, rows in state.reviews.items()
+                ),
+                "spec": sorted(content_hash(s) for s in state.specs.values()),
+                "source": (
+                    fingerprint(
+                        [
+                            source,
+                            state.sites[source],
+                            [content_hash(state.groups[g]) for g in state.owners[source]],
+                            list(state.rights_of(source)),
+                            check.finding if (check := state.latest_check(source)) else "",
+                        ]
+                    )
+                    for source in sorted(state.sources)
+                ),
+            }
+        )
+
+    def build(self, rules: ReleaseRules, actor: str, note: str = "") -> Release:
+        """Stores a draft, or a simulation. The same data and rules give the stored one again."""
+        release = self.compute(rules)
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            return Changes() if release.id in state.releases else Changes(releases=(release,))
+
+        self._ledger.append("build_release", actor, note or release.id, change)
+        return self._ledger.release(release.id)
+
+    def reproduces(self, release_id: str) -> bool:
+        stored = self._ledger.release(release_id)
+        if stored.rule_version != RULE_VERSION:
+            raise ConflictError("bản giá được tính bằng phiên bản quy tắc khác")
+        # Its own rows are compared too: they could have been changed behind the ledger's back.
+        again = release_of(
+            stored.rules, stored.ledger_event, stored.dataset_hash, stored.prices, stored.evidence
+        )
+        return again == stored and self.compute(stored.rules, stored.ledger_event) == stored
+
+    # -- Tracing -------------------------------------------------------------------------------
+
+    def trace(self, spec_id: str, rules: ReleaseRules, release_id: str | None = None) -> Trace:
+        """Every observation of a specification, counted or not and why."""
+        release = self._ledger.release(release_id) if release_id else None
+        if release:
+            rules = release.rules
+        state = self._ledger.state(release.ledger_event if release else None)
+        if spec_id not in state.specs:
+            raise NotFoundError("specification not found")
+        rows = self._ledger.observations(state.event, spec_id=spec_id)
+        reasons = list(judged(rows, state, rules))
+        # What may be shown depends on today, not on when the release was built.
+        opened = self._opened(self._ledger.state())
+        if release:
+            price = next(p for p in release.prices if p.spec_id == spec_id)
+        else:
+            counted = [(row, state.owner_of(row.source_id)) for row, why in reasons if not why]
+            price = price_of(spec_id, counted, rules)[0]
+        return Trace(
+            spec_id,
+            state.specs[spec_id].label,
+            price,
+            tuple(
+                TraceLine(
+                    row,
+                    state.sources[row.source_id].name,
+                    state.owner_of(row.source_id),
+                    # The rights of the shop say nothing about a page that is not its own.
+                    state.rights_of(row.source_id)[0]
+                    if state.own_page(row)
+                    else RightsStatus.UNCLEAR,
+                    not why,
+                    tuple(reason.value for reason in why),
+                    c.replacement_id if (c := state.corrections.get(row.id)) else None,
+                    visible(row, state) or row.id in opened,
+                    decisions[-1][1].evidence
+                    if (decisions := state.decisions.get(row.source_id)) and state.own_page(row)
+                    else "",
+                )
+                for row, why in reasons
+            ),
+            tuple(
+                f"{state.dishes[link.dish_id].name} ({link.state})"
+                for link in state.dish_ingredients
+                if link.spec_id == spec_id
+            ),
+        )
+
+    def _opened(self, state: LedgerState) -> frozenset[str]:
+        """Observations shown by an earlier opening."""
+        shown = set[str]()
+        previous = 0
+        for event, opening in state.openings:
+            locked, lock = state.locks[opening.lock_id]
+            rows = self._ledger.observations(event, after=max(previous, locked))
+            shown |= {row.id for row in _openable(rows, self._ledger.state(event), lock)}
+            previous = event
+        return frozenset(shown)
+
+    # -- The owner's decisions -----------------------------------------------------------------
+
+    def decide_rights(
+        self,
+        source_ids: Iterable[str],
+        status: RightsStatus,
+        scope: RightsScope,
+        evidence: str,
+        actor: str,
+        *,
+        despite_terms: bool = False,
+    ) -> int:
+        """One decision for a batch of sources. Approving against what a page says must be meant."""
+        wanted = tuple(dict.fromkeys(source_ids))
+        if not evidence.strip():
+            raise ValidationError("evidence", "cần ghi căn cứ")
+        if status not in (RightsStatus.APPROVED, RightsStatus.RESTRICTED):
+            raise ValidationError("status", "chỉ duyệt hoặc hạn chế")
+        if (status is RightsStatus.APPROVED) == (scope is RightsScope.NONE):
+            raise ValidationError("scope", "duyệt thì cần phạm vi, hạn chế thì không")
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            _need_sources(state, wanted)
+            if status is RightsStatus.APPROVED:
+                unchecked = [s for s in wanted if not state.checks.get(s)]
+                if unchecked:
+                    raise ConflictError(f"chưa kiểm tra điều khoản: {', '.join(unchecked)}")
+                against = [
+                    s
+                    for s in wanted
+                    if ((check := state.latest_check(s)) and refuses(check))
+                    or state.refused_elsewhere(s)
+                ]
+                if against and not despite_terms:
+                    raise ConflictError(
+                        f"trang web không cho phép hoặc đang bị hạn chế: {', '.join(against)}; "
+                        "chỉ duyệt khi có văn bản đồng ý, bằng --despite-terms"
+                    )
+            return Changes(
+                decisions=tuple(RightsDecision(s, status, scope, evidence) for s in wanted)
+            )
+
+        return self._must(self._ledger.append("rights", actor, evidence, change))
+
+    def join_owner(
+        self, source_ids: Iterable[str], group_id: str, name: str, evidence: str, actor: str
+    ) -> OwnerGroup:
+        """Record who really stands behind these shops.
+
+        When they were on both sides, the owner becomes calibration: prices already used to choose
+        a number can never judge it. Its old verification rows then stop counting.
+        """
+        wanted = tuple(dict.fromkeys(source_ids))
+        if not wanted or not group_id.strip() or not evidence.strip():
+            raise ValidationError("evidence", "cần nơi bán, mã chủ sở hữu và căn cứ")
+        made: list[OwnerGroup] = []
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            _need_sources(state, wanted)
+            existing = state.groups.get(group_id)
+            if existing and existing.status is not OwnerStatus.CONFIRMED:
+                raise ConflictError("mã này là nhóm tạm của một nơi bán, hãy chọn mã khác")
+            roles = {state.owner_of(s).role for s in wanted}
+            if existing:
+                if existing.role is Role.VERIFICATION and Role.CALIBRATION in roles:
+                    raise ConflictError("chủ này đang ở tập kiểm chứng; hãy tạo mã mới cho tất cả")
+                made.append(existing)
+                return Changes(owners=tuple((s, group_id) for s in wanted))
+            role = Role.CALIBRATION if Role.CALIBRATION in roles else Role.VERIFICATION
+            group = OwnerGroup(
+                group_id, name or group_id, OwnerStatus.CONFIRMED, role, RoleBasis.JOINED, evidence
+            )
+            made.append(group)
+            return Changes(groups=(group,), owners=tuple((s, group_id) for s in wanted))
+
+        self._ledger.append("owner", actor, evidence, change)
+        return made[0]
+
+    def sample(self, size: int, seed: int) -> list[Observation]:
+        """Rows for the owner to compare with their page. The seed makes the choice repeatable."""
+        state = self._ledger.state()
+        rows = [
+            row
+            for row in self._ledger.observations(state.event)
+            if row.id not in state.corrections
+            and row.price is not None
+            and visible(row, state)
+            and row.id not in state.reviews
+        ]
+        chosen = random.Random(seed).sample(rows, min(size, len(rows)))  # noqa: S311
+        return sorted(chosen, key=lambda row: row.id)
+
+    def review(self, observation_id: str, verdict: Verdict, note: str, actor: str) -> Settled:
+        """Holds for the same record under other identifiers too, or one of those would count."""
+        row = self._ledger.observation(observation_id)  # raises when there is none
+        done: list[Settled] = []
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            shown = visible(row, state)
+            copies, alike = twins_of(state, known, row) if shown else ((), ())
+            done.append(Settled(0, copies, alike, not shown))
+            also = f"{note} (trùng với {observation_id})".strip()
+            return Changes(
+                reviews=(
+                    Review(observation_id, verdict, actor, note),
+                    *(Review(name, verdict, actor, also) for name in copies),
+                )
+            )
+
+        event = self._must(self._ledger.append("review", actor, note or verdict.value, change))
+        return replace(done[-1], event=event)
+
+    # -- Publishing ----------------------------------------------------------------------------
+
+    def blockers(self, release_id: str) -> list[str]:
+        """What stands between a release and its publication, apart from the owner's approval."""
+        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        return self._settled(release, rows) + _standing(release, rows, self._ledger.state())
+
+    def _settled(self, release: Release, rows: Sequence[Observation]) -> list[str]:
+        """What nobody else's writing can change, so it is worked out without making them wait."""
+        rules, found, today = release.rules, list[str](), self._today()
+        if release.kind is ReleaseKind.SIMULATION:
+            found.append("đây là bản mô phỏng, giả định quyền sử dụng chưa có")
+        if rules.min_groups is None:
+            found.append("chưa chốt số chủ sở hữu tối thiểu cho mỗi giá")
+        if rules.max_age_days is None:
+            found.append("chưa chốt thời hạn của giá")
+        if not any(price.price_per_kg for price in release.prices):
+            found.append("không có giá nào")
+        if rules.as_of > today:
+            found.append("ngày tính ở tương lai")
+        found += _aged(release, rows, today)
+        if release.rule_version != RULE_VERSION:
+            found.append("được tính bằng phiên bản quy tắc khác, hãy lập bản mới")
+        elif not self.reproduces(release.id):
+            found.append("lập lại không cho cùng nội dung")
+        return found
+
+    def decide(self, release_id: str, action: ReleaseAction, note: str, actor: str) -> int:
+        """Approve, publish or revoke. The approval is for this exact content."""
+        if not note.strip():
+            raise ValidationError("note", "cần ghi lý do hoặc căn cứ")
+        release, rows = self._ledger.release(release_id), self._ledger.evidence_of(release_id)
+        settled = [] if action is ReleaseAction.REVOKE else self._settled(release, rows)
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            if action is ReleaseAction.REVOKE:
+                if release_id not in _published(state):
+                    raise ConflictError("bản giá này đang không được phát hành")
+            elif blocked := settled + _standing(release, rows, state):
+                raise ConflictError("BLOCKED: " + "; ".join(blocked))
+            decision = ReleaseDecision(release_id, action, release.content_hash, note)
+            return Changes(release_decisions=(decision,))
+
+        return self._must(self._ledger.append(action.value, actor, note, change))
+
+    def active(self) -> InForce:
+        """The latest published release that was not revoked, unless it may no longer be used.
+
+        Without the right to use one of its sources it is out of force at once. Other problems,
+        its age included, are reported and left to the owner. One that comes back after a
+        revocation must be free of all of them, because nobody looked at it again.
+        """
+        state = self._ledger.state()
+        published = _published(state)
+        if not published:
+            return InForce(None, None, ())
+        name = published[-1]
+        release, rows = self._ledger.release(name), self._ledger.evidence_of(name)
+        problems = (*_standing(release, rows, state), *_aged(release, rows, self._today()))
+        last = next(
+            d.release_id
+            for _, d in reversed(state.release_decisions)
+            if d.action is ReleaseAction.PUBLISH
+        )
+        closed = (
+            _closed_sources(release, rows, state)
+            or _other_pages(rows, state)
+            or (problems and last != name)
+        )
+        return InForce(None if closed else name, name, problems)
+
+    # -- Verification --------------------------------------------------------------------------
+
+    def lock(self, release_id: str, metrics: str, actor: str) -> VerificationLock:
+        """Fix the release, its rules and the measures before any price of the new set is seen."""
+        release = self._ledger.release(release_id)
+        try:
+            wanted = json.loads(metrics)
+        except (ValueError, RecursionError) as error:
+            raise ValidationError("metrics", "phải là JSON") from error
+        if not isinstance(wanted, dict) or not wanted:
+            raise ValidationError("metrics", "cần ít nhất một chỉ số và ngưỡng của nó")
+        if release.kind is ReleaseKind.SIMULATION:
+            raise ConflictError("bản mô phỏng dùng nguồn chưa được duyệt nên không khóa được")
+        if not self.reproduces(release_id):
+            raise ConflictError("bản giá không lập lại được nên không khóa được")
+        text = json.dumps(wanted, ensure_ascii=False, sort_keys=True)
+        try:
+            text.encode()
+        except UnicodeEncodeError as error:  # half a character, written as \ud800
+            raise ValidationError("metrics", "có ký tự hỏng") from error
+        name = f"lock-{fingerprint([release.content_hash, text])[:10]}"
+        lock = VerificationLock(
+            name, release_id, release.content_hash, release.dataset_hash, text, self._today()
+        )
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            return Changes() if name in state.locks else Changes(locks=(lock,))
+
+        self._ledger.append("lock_verification", actor, release_id, change)
+        return self._ledger.state().locks[name][1]
+
+    def open_verification(self, lock_id: str, reason: str, actor: str) -> tuple[Observation, ...]:
+        """Show the verification prices recorded since the lock, once. The opening is on record."""
+        if not reason.strip():
+            raise ValidationError("reason", "cần ghi lý do mở")
+        found = self._ledger.state().locks.get(lock_id)
+        if found is None:
+            raise NotFoundError("lock not found")
+        locked, lock = found
+        # Before others have to wait: neither the lock nor what it holds can change any more.
+        unchanged = self._ledger.release(
+            lock.release_id
+        ).content_hash == lock.content_hash and self.reproduces(lock.release_id)
+        used = {row.source_id for row in self._ledger.evidence_of(lock.release_id)}
+        shown: list[Observation] = []
+
+        def change(state: LedgerState, known: KnownObservations) -> Changes:
+            if any(opening.lock_id == lock_id for _, opening in state.openings):
+                raise ConflictError("khóa này đã mở một lần; lần kiểm chứng sau cần tập mới")
+            if leaks(state):
+                raise ConflictError("BLOCKED: có dấu hiệu một chủ ở cả hai tập")
+            if not unchanged:
+                raise ConflictError("BLOCKED: dữ liệu hoặc quy tắc đã đổi sau khi khóa")
+            previous = max((event for event, _ in state.openings), default=0)
+            rows = self._ledger.observations(state.event, after=max(locked, previous))
+            shown.extend(_openable(rows, state, lock))
+            if not shown:
+                raise ConflictError(
+                    "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa,"
+                    " từ đúng trang của một nguồn đã được duyệt"
+                )
+            # A price withdrawn since still shaped the locked release.
+            linked = linked_shops(state, state.every_page)
+            built_from = {linked[source] for source in used}
+            same = sorted({r.source_id for r in shown if linked[r.source_id] in built_from})
+            if same:
+                raise ConflictError(
+                    "BLOCKED: nơi bán kiểm chứng có liên hệ với nơi bán đã tạo ra bản giá bị khóa:"
+                    f" {', '.join(same[:5])}; hãy rút giá của các nơi bán này,"
+                    " hoặc khóa một bản giá không dùng nơi bán có liên hệ với chúng"
+                    " rồi đọc giá kiểm chứng mới"
+                )
+            return Changes(openings=(VerificationOpening(lock_id, len(shown), reason),))
+
+        self._ledger.append("open_verification", actor, reason, change)
+        return tuple(shown)
+
+    @staticmethod
+    def _must(event: int | None) -> int:
+        assert event is not None
+        return event
+
+
+def _closed_sources(release: Release, rows: Iterable[Observation], now: LedgerState) -> list[str]:
+    sources = {row.source_id for row in rows}
+    return sorted(s for s in sources if not rights_allow(s, now, release.rules))
+
+
+def _other_pages(rows: Iterable[Observation], now: LedgerState) -> list[str]:
+    """None in a release built by the present rules; one built by older rules can have some."""
+    return [row.id for row in rows if not now.own_page(row)]
+
+
+def _aged(release: Release, rows: Iterable[Observation], today: str) -> list[str]:
+    """The age counts to today, whatever day the release was built for."""
+    limit = release.rules.max_age_days
+    old = [row.id for row in rows if limit is not None and age_days(row, today) > limit]
+    if not old:
+        return []
+    return [f"có quan sát đã quá thời hạn tính đến hôm nay: {', '.join(old[:5])}"]
+
+
+def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -> list[str]:
+    """What has turned up since the release was built. Cheap: it runs while others wait."""
+    found = []
+    fixed = [row.id for row in rows if row.id in now.corrections]
+    if fixed:
+        found.append(f"có quan sát đã được đính chính sau khi lập: {', '.join(fixed[:5])}")
+    wrong = [
+        row.id
+        for row in rows
+        if row.id in now.reviews and now.reviews[row.id][-1].verdict is Verdict.MISMATCH
+    ]
+    if wrong:
+        found.append(f"có quan sát kiểm tra không khớp: {', '.join(wrong[:5])}")
+    owner_then = {e.observation_id: e.owner_group_id for e in release.evidence}
+    moved = sorted({r.source_id for r in rows if now.owner_of(r.source_id).id != owner_then[r.id]})
+    if moved:
+        found.append(f"nơi bán đã đổi chủ sở hữu, hãy lập bản mới: {', '.join(moved[:5])}")
+    closed = _closed_sources(release, rows, now)
+    if closed:
+        found.append(f"nguồn không còn được duyệt cho phạm vi này: {', '.join(closed[:5])}")
+    if foreign := _other_pages(rows, now):
+        found.append(f"có quan sát không đọc từ trang của nơi bán: {', '.join(foreign[:5])}")
+    if leaks(now):
+        found.append("có dấu hiệu một chủ ở cả hai tập: xem báo cáo chất lượng")
+    return found
+
+
+def _openable(
+    rows: Iterable[Observation], state: LedgerState, lock: VerificationLock
+) -> list[Observation]:
+    """New to everyone: hidden until now, seen on or after the day of the lock, still valid, and
+    from the site of a shop whose use was approved. A price that may not be used judges nothing."""
+    return [
+        row
+        for row in rows
+        if row.role is Role.VERIFICATION
+        and not visible(row, state)
+        and row.id not in state.corrections
+        and state.owner_of(row.source_id).role is Role.VERIFICATION
+        and row.observed_date >= lock.locked_on
+        and state.own_page(row)
+        and state.rights_of(row.source_id)[0] is RightsStatus.APPROVED
+    ]
+
+
+def _published(state: LedgerState) -> list[str]:
+    """Releases in force, the newest last."""
+    found: list[str] = []
+    for _, decision in state.release_decisions:
+        if decision.action is not ReleaseAction.APPROVE and decision.release_id in found:
+            found.remove(decision.release_id)
+        if decision.action is ReleaseAction.PUBLISH:
+            found.append(decision.release_id)
+    return found
+
+
+def _need_sources(state: LedgerState, wanted: Iterable[str]) -> None:
+    missing = [source for source in wanted if source not in state.sources]
+    if missing:
+        raise NotFoundError(f"không có nơi bán: {', '.join(missing)}")

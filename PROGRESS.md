@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-28
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái:** 6 trên 7 PR đã merge ngày 2026-12-28 (#14, #16, #18, #22, #24, #23; `main` ở `f20457b`, CI PASS). Còn PR [#26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26), bộ giá V2 ứng viên, chờ PO. Prototype đã đóng băng (D-47).
+**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá ([Issue #27](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/27)) ở nhánh `feature/27-price-ledger`, chờ PO; app chưa dùng nó (D-79). Prototype đã đóng băng (D-47).
 
 ## Tổng quan
 
@@ -17,7 +17,7 @@ Cập nhật: 2026-12-28
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Đã merge: backend, accuracy và giao diện web. Bộ giá V2 (Issue #25) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+| 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá (Issue #27) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
 
 ## Checkpoint Phase 3
 
@@ -37,6 +37,7 @@ Cập nhật: 2026-12-28
 | Nhập, sửa và xóa giá chế biến sẵn; sửa giá không làm mất nguồn | Xong, có test |
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
 | Bộ giá V2 và tập kiểm chứng mới (D-65, D-69 đến D-72), Issue #25 | Ứng viên v2.1. WAPE 37,1% (V1) và 31,9% (V2) trên 12 giá, **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |
+| Sổ quan sát giá chỉ cho thêm, tách khỏi app (D-73 đến D-79), Issue #27 | Xong, có test: nhập, truy vết, quyền sử dụng, bản giá, khóa tập kiểm chứng, sao lưu. **0 trên 36 nguồn được duyệt nên chưa giá nào dùng được.** [Hướng dẫn](docs/accuracy/PRICE_LEDGER.md), [thiết kế và benchmark](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
 | Kiểm chứng accuracy độc lập, bộ giá có nguồn, protocol thực địa (D-64) | Xong. Giá mẫu lệch cao khoảng 17%; giá trị thật NOT MEASURABLE. [Báo cáo](docs/accuracy/ACCURACY_REPORT.md) |
 | Nhật ký bữa ăn thật: hai biểu mẫu CSV, kiểm tra và tính số liệu | Xong, có test. **Chưa có dữ liệu thật nào** |
 | Ảnh món trong sản phẩm | 10 trên 28 món. Đã bỏ ảnh sai món; món còn lại hiện đĩa trống |
@@ -55,6 +56,12 @@ Cập nhật: 2026-12-28
 **Lần chạy FAIL:** CI đầu tiên trên `03b3c65` FAIL cả 5 job. Phần lớn là định dạng, kiểu dữ liệu và một test sai kỳ vọng; có một lỗi thật là nhiều tiến trình cùng tạo database thì báo bận. Đã sửa ở `851dffd`. Job lint trên `3d56583` cũng FAIL vì định dạng, đã sửa ở `99e485b`.
 
 **Review độc lập (của AI, không thay việc duyệt của PO):** lõi qua bốn vòng ở PR #16. Backend có hai review trên `851dffd`: một lỗi nặng, năm lỗi vừa. Lỗi nặng: với Giá trị cao nhất, vé đang lỗ có thể được kết luận "nghiêng về đáng" khi có món phần rất lớn; đã sửa. Không tìm thấy cách nào để món đã biết có chất gây dị ứng được gợi ý. Review lại bản sửa trên `99e485b` không thấy kết luận sai, có thêm một lỗi vừa về khóa database, đã sửa ở `efc5388`. Bản sửa này đã được review lại: mã đúng, phép thử khóa quá yếu nên đã viết lại. Khóa giữa các luồng khi tạo file (`_OPENING`) chưa có phép thử riêng.
+
+**Sổ giá (Issue #27):** 415 test backend PASS trên máy (123 của sổ giá, gồm sao lưu và khôi phục thật trên dữ liệu thử), cùng lint và kiểu dữ liệu; kết quả CI ở PR. Benchmark 1.000 món, 100 nhà hàng, 10.000 và 100.000 quan sát giả lập đã chạy trên `0c3cc51`; sau bản sửa quyền theo trang web chỉ chạy lại cỡ 10.000 (ở `9ca9dab`), không chậm đi đáng kể. Lần chạy FAIL khi phát triển: 5 rồi 1 test ở đợt sửa đầu, 2 test khi đổi quy tắc rò rỉ (đã viết lại test theo quy tắc mới), 1 test mới viết sai giả định.
+
+**Review độc lập của sổ giá (AI, không thay việc duyệt của PO):** ba reviewer về kiến trúc, nguồn gốc dữ liệu và bảo mật, nhiều vòng tới `d93703d`. Các lỗi nặng tìm được đều đã sửa và có test; nặng nhất là một chủ sở hữu có thể lọt vào cả tập hiệu chỉnh lẫn tập kiểm chứng. Vòng cuối không còn lỗi nặng; bốn điểm nhỏ đã sửa hoặc ghi ở mục Giới hạn của [thiết kế](docs/accuracy/PRICE_LEDGER_DESIGN.md).
+
+**CTO review PR #28 tại `0c3cc51`: BLOCKED.** Các vòng review trên đã bỏ sót một lỗi nặng: giá đọc ở trang bị cấm vẫn vào được bản phát hành nếu dòng đó khai một nơi bán đã được duyệt (trái D-75). Đã tái hiện bằng test (FAIL trên mã cũ) và sửa: quyền chỉ có hiệu lực trên đúng trang web của nguồn. Một reviewer AI mới tìm thêm ba lỗi nặng trong bản sửa đầu `9ca9dab` (duyệt cũ sống lại, cách viết tên miền lạ, văn bản đồng ý lan sang mã khác); đã sửa ở `47d6dac` và review lại: không còn lỗi nặng.
 
 **NOT VERIFIED:** Windows, nhiều người dùng cùng lúc (load test), khả năng bắt lỗi của bộ test (mutation testing), cài đặt trên máy khác. PO báo website đã chạy trên máy Mac của PO (2026-12-28).
 
@@ -98,7 +105,7 @@ Cập nhật: 2026-12-28
 
 ## Việc tiếp theo
 
-1. PO review và merge PR #26, base `main`.
+1. PO review và merge PR của sổ giá, base `main`. Sau đó chốt P-41, P-42, P-43 và duyệt lô nguồn đầu tiên.
 2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.
