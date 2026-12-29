@@ -21,8 +21,8 @@ Cột phải là mức trần của dữ liệu đang có, không phải dự b�
 Tái lập (bỏ `--ledger` thì dùng sổ của máy):
 
 ```bash
-sogia report
-sogia draft --simulate silent not_found unreadable --assume-owners
+sogia report --as-of 2026-12-29
+sogia draft --as-of 2026-12-29 --simulate silent not_found unreadable --assume-owners
 ```
 
 ## 2. Nguyên liệu nào cần giá đúng trước
@@ -41,17 +41,19 @@ sogia draft --simulate silent not_found unreadable --assume-owners
 | 3 | Cá hồi | 1 / 54 | 30% | 3 | Đồng ý, xác minh chủ |
 | 3 | Ngao, nghêu | 1 / 108 | 30% | 2 (sần), 1 (trắng) | Thêm nơi bán, và **loại ngao nhà hàng dùng** |
 
-16 món còn lại không làm đổi kết luận ở mức ±30%, nên chưa cần công sức. Ghẹ hấp sẵn (SEA04) và cua hấp sẵn (SEA06) chỉ có một nơi bán; chúng cần giá riêng nếu nhà hàng dùng loại này.
+Ở món ngao và nghêu, chỉ nghêu làm đổi kết luận. 15 món có giá còn lại không làm đổi kết luận ở mức ±30%, nên chưa cần công sức. Ghẹ hấp sẵn (SEA04) và cua hấp sẵn (SEA06) chỉ có một nơi bán; chúng cần giá riêng nếu nhà hàng dùng loại này.
 
 ## 3. Nguồn cần xác minh trước
 
 | Đợt | Nguồn | Mở được quy cách nào, nếu cả đợt đồng ý và là các chủ khác nhau |
 | :--- | :--- | :--- |
 | 1 | `daohaisan`, `haisanhoanggia`, `haisan24h`, `camudo` | SEA01, SEA03, SEA05, SEA07L: 4 trong 5 món đầu bảng |
-| 2 | `kingfoodmart`, `homefarm`, `winmart`, `haisanbiendong` | MEA01, FIS01 |
+| 2 | `kingfoodmart`, `homefarm`, `winmart` | MEA01 |
+| 2 | `haisanbiendong`, cùng `homefarm` và `daohaisan` (đợt 1) | FIS01 |
+| Dự phòng | `24hseamart` | Nơi bán thứ tư của SEA01 |
 | 3 | Thêm nơi bán mới cho hàu, ốc hương, ngao | Chưa có tên; chọn khi hai đợt đầu có kết quả |
 
-Đợt 1 không có dự phòng cho SEA03, SEA05 và SEA07L: mỗi quy cách có đúng ba nơi bán, một nơi từ chối hoặc hai nơi cùng chủ là mất giá đó.
+Đợt 1 không có dự phòng: mỗi quy cách có đúng ba nơi bán (giá SEA01 của `camudo` là khuyến mãi nên không tính), một nơi từ chối hoặc hai nơi cùng chủ là mất giá đó.
 
 Mỗi nguồn cần hai thứ:
 
@@ -83,15 +85,16 @@ Repo là công khai nên các dòng sau ai cũng đọc được. **Chưa xóa g
 | `docs/sprint/data/food_reference.csv` | 30 / 30 | Tài liệu lịch sử, nguồn của V1 |
 | `docs/accuracy/data/portion_evidence.csv` | 8 / 17 | Khẩu phần, không phải giá |
 | `docs/sprint/data/demo_scenarios.json` | 8 giá | Tài liệu lịch sử |
-| `backend/src/smart_buffet/data/demo_catalog.json` (V1 trong app) | 8 giá ghi tên trang, 12 giá là trung vị của `food_reference.csv` | App |
-| `prototypes/shared/data.js` | 2 chỗ | Prototype đã đóng băng |
+| `docs/research/05_DATA_STRATEGY.md`, `docs/sprint/04_FOOD_DATA_RESEARCH.md` | Bảng giá và các giá nêu trong bài | Tài liệu lịch sử |
+| `backend/src/smart_buffet/data/demo_catalog.json` (V1 trong app) | 8 giá ghi tên trang, 2 giá hấp sẵn "từ một cửa hàng", 12 giá là trung vị của `food_reference.csv` | App |
+| `prototypes/shared/data.js` | 8 giá ghi tên trang, 2 giá hấp sẵn, các giá trung vị | Prototype đã đóng băng |
 
-`price_reference_v2.csv` là số tổng hợp từ file đầu. Dữ liệu của 4 nguồn cấm không còn dòng giá nào ở bản hiện hành (D-72). Lịch sử Git vẫn giữ mọi bản cũ.
+`price_reference_v2.csv` là số tổng hợp từ file đầu. Dữ liệu của 4 nguồn cấm không còn dòng giá nào ở bản hiện hành (D-72). Bảng liệt kê các chỗ tìm được bằng cách dò tên trang và đối chiếu số; khi làm phương án B cần dò lại. Lịch sử Git vẫn giữ mọi bản cũ.
 
 | Phương án | Được | Mất |
 | :--- | :--- | :--- |
 | A. Giữ nguyên, ghi rõ tình trạng | Ai cũng tái lập được benchmark | Tiếp tục phân phối dữ liệu chưa có quyền, trái tinh thần D-82 |
-| **B. Chuyển dòng thô về máy, repo chỉ giữ danh sách nguồn, quy tắc và kết quả tổng hợp** | Bản hiện hành sạch; PO vẫn tái lập được trên máy | Người ngoài không tái lập được; test đọc các file này phải dùng dữ liệu giả lập; lịch sử Git vẫn còn |
+| **B. Chuyển dòng thô về máy, repo chỉ giữ danh sách nguồn, quy tắc và kết quả tổng hợp** | Bản hiện hành không còn dòng thô; PO vẫn tái lập được trên máy | Người ngoài không tái lập được; test đọc các file này phải dùng dữ liệu giả lập; lịch sử Git vẫn còn |
 | C. Như B, và viết lại lịch sử Git | Sạch hơn | Trái D-72 và quy tắc không rewrite history; bản đã bị sao chép thì không thu lại được |
 | D. Xin phép trước, nguồn nào từ chối hoặc im lặng thì làm như B | Giữ được phần được phép | Dữ liệu vẫn công khai trong lúc chờ |
 
