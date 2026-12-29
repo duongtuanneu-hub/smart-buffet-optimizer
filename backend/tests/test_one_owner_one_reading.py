@@ -9,7 +9,9 @@ from unittest import mock
 from smart_buffet.application import price_releases
 from smart_buffet.application.ledger_quality import leaks, quality_report
 from smart_buffet.application.price_import import PriceImporter
-from smart_buffet.domain.errors import ConflictError
+from smart_buffet.domain import identity
+from smart_buffet.domain.errors import ConflictError, ValidationError
+from smart_buffet.domain.identity import Readings, tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
     UNKNOWN,
@@ -130,6 +132,69 @@ class OneCompanyTests(PolicyCase):
             self.own("shop-c", "o3", "Company Z", CODE)
         state = self.ledger.state()
         self.assertEqual({"o1"}, {state.company_of(shop).id for shop in SHOPS})
+
+    def linked_by_a_record_nobody_uses(self) -> None:
+        self.add(
+            *(seen(s, s, p) for s, p in zip(SHOPS, (300_000, 400_000, 700_000), strict=True)),
+            shops=(*SHOPS, "shop-d"),
+        )
+        self.approve(*SHOPS)
+        self.own("shop-d", "o3", "Company X", CODE)
+        self.own("shop-d", "dd", "Company D")
+        self.own("shop-a", "o1", "Company X")
+
+    def test_a_record_nobody_uses_still_says_who_is_one(self) -> None:
+        self.linked_by_a_record_nobody_uses()
+        with self.assertRaisesRegex(ConflictError, "o1"):
+            self.own("shop-b", "o2", "", CODE)
+        with mock.patch.object(price_releases, "_same_owner", return_value=[]):
+            self.own("shop-b", "o2", "", CODE)
+        self.own("shop-c", "cc", "Company C")
+        self.assertEqual((None, 2), (self.price(STRICT), self.groups()))
+        self.assertEqual(["o1, o2"], quality_report(self.ledger, STRICT).same_owner)
+
+    def groups(self) -> int:
+        return self.releases.compute(STRICT).prices[0].groups
+
+    def test_a_record_written_again_correctly_no_longer_does(self) -> None:
+        """The way out of a wrong code: the same company, recorded once more."""
+        self.add(*(seen(s, s) for s in SHOPS))
+        self.approve(*SHOPS)
+        self.own("shop-a", "wrong", "Company A", CODE)  # the code of company X
+        self.own("shop-a", "vague", "Company A")  # says less, so it corrects nothing
+        with self.assertRaisesRegex(ConflictError, "vague"):
+            self.own("shop-b", "bb", "Company X", CODE)
+        self.own("shop-a", "wrong")
+        self.own("shop-a", "right", "Company A", "MST 0312345602")
+        self.own("shop-b", "bb", "Company X", CODE)
+        self.own("shop-c", "cc", "Company C")
+        self.assertEqual(3, self.groups())
+        self.assertEqual([], quality_report(self.ledger, STRICT).same_owner)
+
+    def test_a_shop_does_not_leave_its_company_without_a_name(self) -> None:
+        self.add(*(seen(s, s) for s in SHOPS))
+        self.approve(*SHOPS)
+        self.releases.join_owner(SHOPS, "o1", "Company X", CODE, "PO", basis=OwnerBasis.TAX_CODE)
+        with self.assertRaisesRegex(ConflictError, "tên pháp nhân hoặc mã số thuế"):
+            self.own("shop-b", "o2")
+        self.own("shop-b", "o2", "Company B")
+        self.assertEqual(2, self.groups())
+
+    def test_numbers_as_people_write_them(self) -> None:
+        self.add(seen("a"))
+        for number in (
+            "0123 4567 8901",
+            "012345 678901",
+            "012 345678901",
+            "012/345/678/901",
+            "012_345_678_901",
+            "012 345 678 901 29/12/2026",
+        ):
+            with self.subTest(number), self.assertRaisesRegex(ValidationError, "cá nhân"):
+                self.own("shop-a", "o", "", f"CCCD {number}")
+        for text in ("MST 0123 456 787 29/12/2026", "0123\u200b456787", "ngày 29.12, 0123.456.787"):
+            with self.subTest(text):
+                self.assertEqual({"0123456787"}, set(tax_codes(text)))
 
     def test_importing_again_changes_nothing(self) -> None:
         self.reported()
@@ -292,7 +357,7 @@ class NewestReadingTests(PolicyCase):
         for changes in (
             {"product_name": " TÔM  sú "},
             {"source_url": "http://www.shop-a.example/tom/"},
-            {"source_url": "https://SHOP-A.example/tom?utm_source=x&fbclid=1#mo-ta"},
+            {"source_url": "https://SHOP-A.example/tom?UTM_source=x&fbclid=1&_pos=2#mo-ta"},
             {"size_low": 1000 / 28, "size_high": 1000 / 24, "size_unit": "g_each"},
             {"area": ""},
         ):
@@ -368,6 +433,64 @@ class NewestReadingTests(PolicyCase):
         release = self.releases.build(past, "PO")
         self.assertIn("lần đọc", " ".join(self.releases.blockers(release.id)))
 
+    def test_a_verdict_that_is_taken_back_ends_the_release(self) -> None:
+        self.read("a1", 300_000, DAY_1)
+        self.read("a2", 350_000, DAY_1)
+        self.releases.review("a2", Verdict.MISMATCH, "khác", "PO")
+        name = self.publish()
+        self.assertEqual(name, self.releases.active().release_id)
+        self.releases.review("a2", Verdict.MATCH, "nhìn lại thì đúng", "PO")
+        self.assertIsNone(self.price(STRICT))
+        self.assertIsNone(self.releases.active().release_id)
+        self.assertIn("lần đọc", " ".join(self.releases.blockers(name)))
+
+    def test_a_copy_withdrawn_for_itself_is_still_a_newer_reading(self) -> None:
+        self.read("a1", 300_000, DAY_1)
+        self.read("a2", 200_000, DAY_2)
+        self.read("a2b", 200_000, DAY_2, species=UNKNOWN)
+        self.importer.correct("a2", None, "đọc nhầm", "PO")
+        other = seen("else", "shop-a", 200_000, observed_date=DAY_2, product_name="Tôm khác")
+        self.importer.correct("a2b", other, "sản phẩm khác", "PO")
+        self.assertEqual({"else"}, self.counted())
+
+    def test_what_says_more_counts_whatever_the_identifiers(self) -> None:
+        areas = ("Hà Nội", "", "TP.HCM")
+        for names in (("a1", "a2", "a3"), ("a2", "a1", "a3"), ("a3", "a1", "a2")):
+            with self.subTest(names):
+                self.setUp()
+                for name, area in zip(names, areas, strict=True):
+                    self.read(name, 300_000, DAY_1, area=area)
+                self.assertEqual({names[0], names[2]}, self.counted())
+                self.assertEqual(4, quality_report(self.ledger, STRICT).passing)
+
+    def test_a_page_read_again_is_told_when_an_old_price_still_counts(self) -> None:
+        for changes in (
+            {"product_name": "Tôm sú mới", "promo": True},
+            {"form": "frozen"},
+            {"product_name": "Tôm sú mới", "spec_id": None},
+        ):
+            with self.subTest(changes):
+                self.setUp()
+                self.read("a1", 300_000, DAY_1)
+                self.assertNotIn("same_page", quality_report(self.ledger, STRICT).issues)
+                self.read("a2", 200_000, DAY_2, **changes)
+                self.assertEqual({"a1"}, self.counted())
+                self.assertIn("same_page", quality_report(self.ledger, STRICT).issues)
+
+    def test_thousands_of_readings_of_one_page(self) -> None:
+        """Counted in comparisons, not in seconds: each kind of reading is compared once."""
+        rows = [
+            seen(
+                f"r{n}", product_name="Tôm" if n % 2 else "", source_url="https://shop-a.example/x"
+            )
+            for n in range(4000)
+        ]
+        with mock.patch.object(identity, "_may_be_one", wraps=identity._may_be_one) as compared:
+            readings = Readings(rows, {}, lambda name: False)
+            for row in rows:
+                readings.against(row)
+        self.assertLess(compared.call_count, 10)
+
     def test_history_is_worked_out_as_it_was(self) -> None:
         self.read("a1", 300_000, DAY_1)
         before = self.releases.build(STRICT, "PO").id
@@ -407,6 +530,8 @@ class NewestReadingTests(PolicyCase):
         self.today = "2026-12-30"
         record("v2", 450_000, "2026-12-29", product_name="Cá")
         record("v3", 460_000, "2026-12-30", product_name="Cá")
+        record("wrong", 470_000, "2026-12-30", product_name="Bò")
+        self.releases.review("wrong", Verdict.MISMATCH, "khác", "PO")
         lines = {line.observation.id: line for line in self.releases.trace("S1", STRICT).lines}
         self.assertNotIn(Exclusion.DISPUTED.value, str(lines.get("disputed-1")))  # no hint
         shown = self.releases.open_verification(lock.id, "x", "PO")

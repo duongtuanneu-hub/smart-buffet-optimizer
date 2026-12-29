@@ -6,9 +6,10 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
+from itertools import pairwise
 from typing import Protocol
 
-from smart_buffet.domain.identity import clusters, owner_marks
+from smart_buffet.domain.identity import clusters, owner_marks, written_again
 from smart_buffet.domain.price_ledger import (
     Correction,
     DishIngredient,
@@ -95,17 +96,35 @@ class LedgerState:
 
     @cached_property
     def _companies(self) -> dict[str, str]:
-        """Worked out from what is on record, so it also holds for what was written before the
-        program refused such twins, for a restored copy, and for rows written past the program."""
+        """For each owner in use. Worked out from what is on record, so it also holds for what was
+        written before the program refused such twins, for a restored copy, and for rows written
+        past the program."""
         known: dict[str, list[str]] = defaultdict(list)
+        for owner in self.groups.values():
+            if owner.verified and owner.id not in self.outdated_owners:
+                for mark in owner_marks(owner):
+                    known[mark].append(owner.id)
         used = {source: self.owner_of(source) for source in self.sources}
-        for owner in {group.id: group for group in used.values() if group.verified}.values():
-            for mark in owner_marks(owner):
-                known[mark].append(owner.id)
         for source, owner in used.items():
             if owner.verified and self.sites[source]:
                 known[f"trang {self.sites[source]}"].append(owner.id)
-        return clusters({group.id for group in used.values()}, known.values())
+        company = clusters(self.groups, known.values())
+        first: dict[str, str] = {}  # of the owners in use, whatever record links them
+        for name in sorted({owner.id for owner in used.values()}):
+            first.setdefault(company[name], name)
+        return {owner.id: first[company[owner.id]] for owner in used.values()}
+
+    @cached_property
+    def outdated_owners(self) -> frozenset[str]:
+        """Records no shop is left with, of a company that was written down again since. Any other
+        record keeps saying which name and tax code belong together, in use or not."""
+        used = {owners[-1] for owners in self.owners.values()}
+        return frozenset(
+            old
+            for owners in self.owners.values()
+            for old, new in pairwise(owners)
+            if old not in used and written_again(self.groups[old], self.groups[new])
+        )
 
     @property
     def same_owner(self) -> list[list[str]]:

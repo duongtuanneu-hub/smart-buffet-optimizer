@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from smart_buffet.domain.price_ledger import (
@@ -19,15 +20,24 @@ from smart_buffet.domain.price_ledger import (
     Exclusion,
     Observation,
     OwnerGroup,
+    Role,
 )
 
 DIGIT_GAP = r"[\s.\-–]+"  # what people put between the digits of one number
 _NOT_SAID = frozenset({"", UNKNOWN.casefold(), "không rõ", "unspecified"})
-_TRACKING = re.compile(r"utm_\w+|fbclid|gclid|srsltid|_gl")
+_TRACKING = re.compile(
+    r"utm_\w+|fbclid|gclid|gbraid|wbraid|gad_source|msclkid|srsltid|_gl|_pos|_sid|_ss", re.I
+)
+
+
+def flat(text: str) -> str:
+    """In its plain form, without the characters nobody sees."""
+    plain_form = unicodedata.normalize("NFKC", text)
+    return "".join(c for c in plain_form if unicodedata.category(c) != "Cf")
 
 
 def plain(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    return " ".join(flat(text).casefold().split())
 
 
 # -- One company (D-81) ------------------------------------------------------------------------
@@ -36,15 +46,21 @@ def plain(text: str) -> str:
 def tax_codes(text: str) -> frozenset[str]:
     """Of organisations. A branch has the code of its company with three more digits, so both are
     one owner. A help against mistakes: a code written in some odd way can still be missed."""
-    flat = unicodedata.normalize("NFKC", text)
-    together = re.sub(rf"(?<=\d){DIGIT_GAP}(?=\d)", "", flat)  # 0123 456 787
-    numbers = re.findall(r"\d+", f"{flat} {together}")
-    codes = {number[:10] for number in numbers if len(number) in (10, 13)}
+    codes = set[str]()
+    for run in re.finditer(rf"\d+(?:{DIGIT_GAP}\d+)*", flat(text)):
+        parts = re.findall(r"\d+", run[0])
+        for first in range(len(parts)):  # 0123 456 787, whatever number comes before or after
+            number = ""
+            for part in parts[first : first + 13]:
+                number += part
+                if len(number) in (10, 13):
+                    codes.add(number[:10])
     return frozenset(code for code in codes if _check_digit(code) == int(code[-1]))
 
 
 def _check_digit(code: str) -> int:
-    """The last digit follows from the others, so a typing error or a telephone is told apart."""
+    """The last digit follows from the others, which tells most typing errors and telephones
+    apart: one telephone in eleven still fits."""
     weights = (31, 29, 23, 19, 17, 13, 7, 5, 3)
     return 10 - sum(w * int(d) for w, d in zip(weights, code, strict=False)) % 11
 
@@ -58,6 +74,19 @@ def marks(name: str, *texts: str) -> frozenset[str]:
 
 def owner_marks(group: OwnerGroup) -> frozenset[str]:
     return marks(group.name, group.id, group.evidence)
+
+
+def says_who(group: OwnerGroup) -> tuple[bool, bool]:
+    """Whether its record has a name, not just the identifier, and a tax code."""
+    named = plain(group.name) not in _NOT_SAID | {plain(group.id)}
+    return named, bool(tax_codes(group.evidence) | tax_codes(group.name) | tax_codes(group.id))
+
+
+def written_again(old: OwnerGroup, new: OwnerGroup) -> bool:
+    """Whether a shop that went from one record to the other had its company recorded once more,
+    with a name and a code: then a wrong name or code of the old record no longer counts. A new
+    record that says less corrects nothing."""
+    return all(says_who(new)) and bool(owner_marks(old) & owner_marks(new))
 
 
 def clusters(names: Iterable[str], links: Iterable[Sequence[str]]) -> dict[str, str]:
@@ -136,6 +165,42 @@ def _disagree(one: Observation, other: Observation) -> bool:
     return differ or (one.promo, one.price_type) != (other.promo, other.price_type)
 
 
+_Place = tuple[str, str, str]  # source, ingredient, page
+_Key = tuple[_Place, str, tuple[object, ...]]  # with the name and what the reading says
+
+
+def _key(row: Observation) -> _Key:
+    place = row.source_id, row.ingredient_id, page_of(row)
+    return place, product_name(row), (row.spec_id, *_details(row))
+
+
+def silence(row: Observation) -> int:
+    """How much this reading leaves unsaid."""
+    return sum(said is None for said in _key(row)[2])
+
+
+def _words(row: Observation) -> Observation:
+    """The same for one record under two identifiers."""
+    return replace(row, id="", role=Role.CALIBRATION, comment="")
+
+
+def _told(row: Observation) -> tuple[object, ...]:
+    """The same for two rows that `_disagree` cannot tell apart."""
+    amount = row.price_per_kg
+    return round(amount) if amount else None, row.price, row.promo, row.price_type
+
+
+@dataclass
+class _Kind:
+    """Readings that say the same about the product. Thousands of them are compared as one."""
+
+    sample: Observation
+    last: str = ""
+    told: dict[tuple[str, Role], dict[tuple[object, ...], Observation]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
+
+
 class Readings:
     """Several readings of the same products. Only the newest of a product may give a price, and
     when that one is no good, an older one does not come back."""
@@ -147,56 +212,59 @@ class Readings:
         rejected: Callable[[str], bool],
     ) -> None:
         rows = list(rows)
-        self._rejected = rejected
         # A replacement says what was really read, so it speaks for the row it replaces and for
         # the copies withdrawn with that row. A row only withdrawn was still a newer reading.
-        replaced = {
-            row.duplicate_key
-            for row in rows
-            if (made := corrections.get(row.id)) and made.replacement_id
-        }
-        self._pages = defaultdict[tuple[str, str, str], dict[str, list[Observation]]](
-            lambda: defaultdict(list)
-        )
+        gone = [row for row in rows if row.id in corrections]
+        replaced = {_words(row) for row in gone if corrections[row.id].replacement_id}
+        skipped = {row.id for row in gone if _words(row) in replaced}
+        self._kinds: dict[_Key, _Kind] = {}
+        self._pages = defaultdict[_Place, dict[str, list[_Key]]](lambda: defaultdict(list))
+        self._last = dict[_Place, str]()
+        self._near = dict[_Key, list[_Key]]()
         for row in rows:
-            if row.id not in corrections or row.duplicate_key not in replaced:
-                self._pages[self._place(row)][product_name(row)].append(row)
+            if row.id in skipped:
+                continue
+            key = _key(row)
+            place, name, _ = key
+            if key not in self._kinds:
+                self._kinds[key] = _Kind(row)
+                self._pages[place][name].append(key)
+            kind = self._kinds[key]
+            kind.last = max(kind.last, row.observed_date)
+            self._last[place] = max(self._last.get(place, ""), row.observed_date)
+            if row.price is not None and not rejected(row.id):
+                kind.told[row.observed_date, row.role][_told(row)] = row
 
     @staticmethod
-    def _place(row: Observation) -> tuple[str, str, str]:
-        return row.source_id, row.ingredient_id, page_of(row)
+    def kind(row: Observation) -> _Key:
+        return _key(row)
 
-    def _others(self, row: Observation) -> list[Observation]:
-        """Without a name it could be any product of the page, and is held against all of them."""
-        page, name = self._pages.get(self._place(row), {}), product_name(row)
-        names = {name, ""} if name else page.keys()
-        return [
-            other
-            for near in names
-            for other in page.get(near, ())
-            if other.id != row.id and _may_be_one(row, other)
-        ]
+    def near(self, row: Observation) -> list[_Key]:
+        """The kinds of reading that can be of the same product, its own among them. Without a
+        name it could be any product of the page, and is held against all of them."""
+        key = _key(row)
+        if key not in self._near:
+            place, name, _ = key
+            page = self._pages.get(place, {})
+            self._near[key] = [
+                other
+                for near in ({name, ""} if name else page.keys())
+                for other in page.get(near, ())
+                if other == key or _may_be_one(row, self._kinds[other].sample)
+            ]
+        return self._near[key]
 
     def against(self, row: Observation) -> Exclusion | None:
         """Why this reading gives no price, whatever it says itself."""
         if not product_name(row):
             return Exclusion.UNNAMED
-        others = self._others(row)
-        if any(other.observed_date > row.observed_date for other in others):
+        kinds = [self._kinds[key] for key in self.near(row)]
+        if any(kind.last > row.observed_date for kind in kinds):
             return Exclusion.OUTDATED
-        if any(
-            other.observed_date == row.observed_date
-            and other.role is row.role  # a hidden price is not hinted at
-            and not self._rejected(other.id)
-            and _disagree(row, other)
-            for other in others
-        ):
-            return Exclusion.DISPUTED
-        return None
+        today = row.observed_date, row.role  # a hidden price is not hinted at
+        told = (other for kind in kinds for other in kind.told.get(today, {}).values())
+        return Exclusion.DISPUTED if any(_disagree(row, other) for other in told) else None
 
-    def repeats(self, row: Observation, counted: Collection[str]) -> bool:
-        """Whether another reading of this product on this day counts already."""
-        return any(
-            other.id in counted and other.observed_date == row.observed_date
-            for other in self._others(row)
-        )
+    def page_read_on(self, row: Observation) -> str:
+        """The last day anything was read on the page of this row."""
+        return self._last.get(_key(row)[0], "")

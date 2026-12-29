@@ -8,11 +8,11 @@ from __future__ import annotations
 import json
 import random
 import re
-import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from itertools import chain
 
 from smart_buffet.application.ledger_ports import (
     Changes,
@@ -21,19 +21,19 @@ from smart_buffet.application.ledger_ports import (
     PriceLedgerRepository,
 )
 from smart_buffet.application.ledger_quality import (
-    Counted,
     by_ingredient,
     counting_owner,
     judged,
     leaks,
     linked_shops,
+    once,
     readings_of,
     rights_allow,
     visible,
 )
 from smart_buffet.application.price_import import Settled, twins_of
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
-from smart_buffet.domain.identity import DIGIT_GAP, marks, owner_marks, tax_codes
+from smart_buffet.domain.identity import flat, marks, owner_marks, says_who, tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
     POLICY,
@@ -263,8 +263,8 @@ class PriceReleases:
         eve = (date.fromisoformat(lock.locked_on) - timedelta(days=1)).isoformat()
         every = self._ledger.observations(state.event, after=after, or_seen_after=eve)
         readings = readings_of(every, state)
-        counted = Counted(readings)
-        return [row for row in rows if not readings.against(row) and counted.add(row)]
+        chosen = once((row for row in rows if not readings.against(row)), readings)
+        return [row for row in rows if row.id in chosen]
 
     # -- The owner's decisions -----------------------------------------------------------------
 
@@ -372,7 +372,17 @@ class PriceReleases:
                 raise ConflictError("mã này là nhóm tạm của một nơi bán, hãy chọn mã khác")
             if existing and not existing.verified:
                 raise ConflictError("chủ này được ghi khi chưa cần căn cứ, hãy tạo mã mới")
-            same = _same_owner(state, group_id, name, evidence, wanted)
+            roles = {state.owner_of(s).role for s in wanted}
+            group = existing or OwnerGroup(
+                group_id,
+                name or group_id,
+                OwnerStatus.CONFIRMED,
+                Role.CALIBRATION if Role.CALIBRATION in roles else Role.VERIFICATION,
+                RoleBasis.JOINED,
+                evidence,
+                basis,
+            )
+            same = _same_owner(state, group, wanted)
             if same:
                 raise ConflictError(
                     f"trùng tên pháp nhân, mã số thuế hoặc trang web với chủ {', '.join(same)}; "
@@ -385,24 +395,17 @@ class PriceReleases:
                     f"chủ {group_id} được ghi với tên hoặc mã số thuế khác; hãy tạo mã mới cho"
                     " tất cả nơi bán của chủ này, với căn cứ ghi đủ"
                 )
-            roles = {state.owner_of(s).role for s in wanted}
-            if existing:
-                if existing.role is Role.VERIFICATION and Role.CALIBRATION in roles:
-                    raise ConflictError("chủ này đang ở tập kiểm chứng; hãy tạo mã mới cho tất cả")
-                made.append(existing)
-                return Changes(owners=tuple((s, group_id) for s in wanted))
-            role = Role.CALIBRATION if Role.CALIBRATION in roles else Role.VERIFICATION
-            group = OwnerGroup(
-                group_id,
-                name or group_id,
-                OwnerStatus.CONFIRMED,
-                role,
-                RoleBasis.JOINED,
-                evidence,
-                basis,
-            )
+            if not any(says_who(group)) and (left := _splits(state, group_id, wanted)):
+                raise ConflictError(
+                    f"{', '.join(left)} đang chung chủ với nơi bán khác; tách ra thì cần tên pháp"
+                    " nhân hoặc mã số thuế của chủ mới, nếu không một chủ sẽ thành hai"
+                )
+            if group.role is Role.VERIFICATION and Role.CALIBRATION in roles:
+                raise ConflictError("chủ này đang ở tập kiểm chứng; hãy tạo mã mới cho tất cả")
             made.append(group)
-            return Changes(groups=(group,), owners=tuple((s, group_id) for s in wanted))
+            return Changes(
+                groups=() if existing else (group,), owners=tuple((s, group_id) for s in wanted)
+            )
 
         # A shop that joins an owner on record has its own basis, which only this note holds.
         self._ledger.append("owner", actor, f"{basis}: {evidence}", change)
@@ -525,10 +528,16 @@ class PriceReleases:
         later = self._ledger.observations(
             now.event, after=release.ledger_event, or_seen_after=release.rules.as_of
         )
-        newer = [row for row in later if row.source_id in sources]
+        # A row found wrong then, and right since, stands beside the others again.
+        again = (
+            self._ledger.observation(name)
+            for name, verdicts in now.reviews.items()
+            if len(verdicts) > 1 and not now.rejected(name)
+        )
+        newer = {row.id: row for row in chain(later, again) if row.source_id in sources}
         if not newer:
             return found
-        readings = readings_of([*rows, *newer], now)
+        readings = readings_of(({row.id: row for row in rows} | newer).values(), now)
         if passed := [row.id for row in rows if readings.against(row)]:
             found.append(
                 "có lần đọc mới hơn, hoặc cùng ngày mà trái nhau, của sản phẩm trong các quan sát"
@@ -711,7 +720,8 @@ def _fit_to_judge(
 
     def settled(row: Observation) -> bool:
         based = state.decisions[row.source_id][-1][1].basis is not RightsBasis.NONE
-        return based and state.owner_of(row.source_id).verified and not row.promo
+        usable = not row.promo and not state.rejected(row.id)
+        return based and state.owner_of(row.source_id).verified and usable
 
     return [
         row
@@ -738,41 +748,49 @@ def _published(state: LedgerState) -> list[str]:
     return found
 
 
-_PERSON = re.compile(rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{DIGIT_GAP}\d{{3}}){{3}})(?!\d)")
+_BETWEEN = r"[\s._/\-–]"
+_PERSON = re.compile(
+    rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_BETWEEN}+\d{{3}}){{3}})(?!\d)"
+    # However it is divided, when no other number stands beside it.
+    rf"|(?<![\d+])(?<!\d{_BETWEEN})\d(?:{_BETWEEN}*\d){{11}}(?!{_BETWEEN}*\d)"
+)
 _ADDRESS = re.compile(r"https?://\S+")
 
 
 def _refuse_personal(*texts: str) -> None:
     """Twelve digits identify a person. What is written here can never be taken out again."""
-    if any(_PERSON.search(_ADDRESS.sub("", unicodedata.normalize("NFKC", t))) for t in texts):
+    if any(_PERSON.search(_ADDRESS.sub("", flat(text))) for text in texts):
         raise ValidationError(
             "evidence",
             "có số 12 chữ số, giống số định danh cá nhân; sổ không xóa được nên bỏ số đó",
         )
 
 
-def _same_owner(
-    state: LedgerState, group_id: str, name: str, evidence: str, wanted: Sequence[str]
-) -> list[str]:
-    """Other verified owners with this name, tax code or site that still have a shop of their own.
-    An owner on record is known by all of its record: it may have lost its shops, and its company
-    be in use under another identifier since.
+def _same_owner(state: LedgerState, group: OwnerGroup, wanted: Sequence[str]) -> list[str]:
+    """Other identifiers in use that would stand for the same company, by the very rule the
+    ledger is read with, once these shops belong to this owner.
 
     Two sellers on one marketplace are taken for one too: that asks for the owner's decision."""
-    existing = state.groups.get(group_id)
-    known = owner_marks(existing) if existing else marks(name or group_id, group_id)
-    known |= marks(name, evidence)
-    sites = {state.sites[s] for s in wanted}
-    keeping = defaultdict[str, set[str]](set)
-    for source in state.sources:
-        if source not in wanted:
-            keeping[state.owner_of(source).id].add(state.sites[source])
-    sites = (sites | keeping.pop(group_id, set())) - {""}
-    return sorted(
-        g
-        for g, theirs in keeping.items()
-        if (owner := state.groups[g]).verified and (known & owner_marks(owner) or sites & theirs)
+    moved = {source: (*state.owners[source], group.id) for source in wanted}
+    after = replace(
+        state, groups={**state.groups, group.id: group}, owners={**state.owners, **moved}
     )
+    return [
+        name
+        for names in after.same_owner
+        if group.id in names
+        for name in names
+        if name != group.id
+    ]
+
+
+def _splits(state: LedgerState, group_id: str, wanted: Sequence[str]) -> list[str]:
+    """These shops, when they would make one owner more: each leaves a verified owner that keeps
+    other shops, and nobody is at the new one yet. Otherwise as many owners go as come."""
+    staying = {state.owner_of(source).id for source in state.sources if source not in wanted}
+    before = [state.owner_of(source) for source in wanted]
+    more = all(owner.verified and owner.id in staying for owner in before)
+    return list(wanted) if more and group_id not in staying else []
 
 
 def _need_sources(state: LedgerState, wanted: Iterable[str]) -> None:

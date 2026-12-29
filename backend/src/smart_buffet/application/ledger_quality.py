@@ -14,7 +14,7 @@ from math import log
 from statistics import median
 
 from smart_buffet.application.ledger_ports import LedgerState, PriceLedgerRepository
-from smart_buffet.domain.identity import Readings, clusters, owner_marks, page_of
+from smart_buffet.domain.identity import Readings, clusters, owner_marks, silence
 from smart_buffet.domain.price_ledger import (
     FORMS,
     POLICY,
@@ -236,8 +236,17 @@ def quality_report(
         if spec_id is None:  # these come first, and can be newer readings of any others
             unplaced = by_ingredient(rows)
         readings = _readings(rows, unplaced, state, rules)
-        counted, countable, listed = (Counted(readings) for _ in range(3))
-        pages = defaultdict[tuple[str, str], list[Observation]](list)
+        why = {
+            row.id: exclusions(row, state, rules, readings)
+            for row in rows
+            if row.id not in state.corrections
+        }
+        ours = {name: [r for r in found if r not in TO_SETTLE] for name, found in why.items()}
+        standing = [row for row in rows if row.id in why]
+        counted = once((row for row in standing if not why[row.id]), readings)
+        countable = once((row for row in standing if not ours[row.id]), readings)
+        usable = (row for row in standing if set(ours[row.id]) <= {Exclusion.EXPIRED})
+        listed = once(usable, readings)
         for row in rows:
             report.observations += 1
             report.by_role[row.role.value] += 1
@@ -254,32 +263,25 @@ def quality_report(
             if twin != row.id:
                 message = f"trùng với {twin}, chỉ tính một lần"
                 note(Issue(Level.WARNING, "duplicate", row.id, message))
-            reasons = exclusions(row, state, rules, readings)
-            own = [reason for reason in reasons if reason not in TO_SETTLE]
             owner = state.company_of(row.source_id).id
-            if own in ([], [Exclusion.EXPIRED]) and listed.add(row):
+            if row.id in listed:
                 due.append((row.id, days_between(row.observed_date, today)))
-            if not own and not countable.add(row):
-                own = [Exclusion.DUPLICATE]
-            if not reasons and not counted.add(row):
-                reasons = [Exclusion.DUPLICATE]
-            if reasons:
-                report.reasons[(own or reasons)[0].value] += 1
-            else:
+            if row.id in counted:
                 report.passing += 1
                 priced[spec_id or ""].add(owner)
-            if not own:
+            else:
+                twice = [Exclusion.DUPLICATE]
+                own = ours[row.id] if row.id in countable else ours[row.id] or twice
+                report.reasons[(own or why[row.id] or twice)[0].value] += 1
+            if row.id in countable:
                 report.passing_if_settled += 1
                 possible[spec_id or ""].add(owner)
-                pages[row.source_id, page_of(row)].append(row)
-        for found in pages.values():
-            if len({row.observed_date for row in found}) > 1:
-                names = ", ".join(row.id for row in found)
-                message = (
-                    f"cùng trang và quy cách, đọc khác ngày, tên hoặc chi tiết khác nhau: {names};"
-                    " tính là các sản phẩm khác nhau, nếu là một thì rút lần đọc cũ"
-                )
-                note(Issue(Level.WARNING, "same_page", found[0].id, message))
+                if readings and (day := readings.page_read_on(row)) > row.observed_date:
+                    message = (
+                        f"trang này được đọc lại ngày {day} nhưng với tên hoặc chi tiết khác, nên"
+                        " giá cũ vẫn được tính; nếu là cùng sản phẩm thì hãy rút giá cũ"
+                    )
+                    note(Issue(Level.WARNING, "same_page", row.id, message))
     for issue in set_issues(kept, state):
         note(issue)
     enough = rules.min_groups or 1
@@ -320,21 +322,23 @@ def _readings(
     return readings_of(every.values(), state)
 
 
-class Counted:
-    """Rows that count so far. A price seen twice on one day counts once."""
-
-    def __init__(self, readings: Readings | None) -> None:
-        self._readings = readings
-        self._ids, self._keys = set[str](), set[str]()
-
-    def add(self, row: Observation) -> bool:
-        """False when the row says what another one said already."""
-        key = row.duplicate_key
-        if key in self._keys or (self._readings and self._readings.repeats(row, self._ids)):
-            return False
-        self._ids.add(row.id)
-        self._keys.add(key)
-        return True
+def once(rows: Iterable[Observation], readings: Readings | None) -> set[str]:
+    """Which of these count when a price seen twice on one day counts once. Those that say more
+    about their product come first, so that the choice does not hang on their identifiers."""
+    if readings:
+        rows = sorted(rows, key=lambda row: (silence(row), row.id))
+    chosen, keys, seen = set[str](), set[str](), set[object]()
+    for row in rows:
+        day = row.observed_date
+        if row.duplicate_key in keys:
+            continue
+        if readings:
+            if any((kind, day) in seen for kind in readings.near(row)):
+                continue
+            seen.add((readings.kind(row), day))
+        chosen.add(row.id)
+        keys.add(row.duplicate_key)
+    return chosen
 
 
 def counting_owner(source_id: str, state: LedgerState, rules: ReleaseRules) -> OwnerGroup:
@@ -379,10 +383,10 @@ def judged(
     """Each row of one specification with its reasons."""
     rows = list(rows)
     readings = _readings(rows, unplaced, state, rules)
-    counted = Counted(readings)
+    why = {row.id: exclusions(row, state, rules, readings) for row in rows}
+    counted = once((row for row in rows if not why[row.id]), readings)
     for row in rows:
-        why = exclusions(row, state, rules, readings)
-        yield row, why if why or counted.add(row) else [Exclusion.DUPLICATE]
+        yield row, why[row.id] or ([] if row.id in counted else [Exclusion.DUPLICATE])
 
 
 def rights_allow(source_id: str, state: LedgerState, rules: ReleaseRules) -> bool:
@@ -417,6 +421,8 @@ def _links(state: LedgerState, pages: Mapping[str, frozenset[str]]) -> dict[str,
     twins: dict[str, list[str]] = defaultdict(list)
     for group in sorted(owned):
         found[f"chủ {group}"] = owned[group]
+        if group in state.outdated_owners:
+            continue
         for mark in owner_marks(state.groups[group]):
             twins[mark].append(group)
     for groups in twins.values():
