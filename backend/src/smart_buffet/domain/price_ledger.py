@@ -18,7 +18,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 # 2: a price counts only when read on the site of its shop.
-# 3: no promotions, only verified owners, only rights with a basis (D-80, D-81, D-82).
+# 3: no promotions, only verified owners, only rights with a basis, one company is one owner, and
+#    only the newest reading of a product (D-80 to D-83).
 RULE_VERSION = "price-rules-3"
 OLDER_RULES = "price-rules-2"  # still worked out, so that what it gave can be checked
 UNKNOWN = "UNKNOWN"
@@ -152,6 +153,9 @@ class Exclusion(StrEnum):
     OTHER_SIZE = "khác cỡ"
     FUTURE = "quan sát sau ngày tính"
     EXPIRED = "quá thời hạn đã cấu hình"
+    UNNAMED = "không ghi tên sản phẩm nên không biết là sản phẩm nào"
+    OUTDATED = "đã có lần đọc mới hơn của cùng sản phẩm"
+    DISPUTED = "các lần đọc cùng ngày của sản phẩm này trái nhau"
     DUPLICATE = "trùng một quan sát khác"
 
 
@@ -381,7 +385,8 @@ class ReleaseRules:
 
     @property
     def older(self) -> bool:
-        """Before the policy, promotions, unverified owners and rights without a basis counted."""
+        """Before the policy, promotions, unverified owners, rights without a basis and every
+        reading of a product counted."""
         return self.version == OLDER_RULES
 
     @property

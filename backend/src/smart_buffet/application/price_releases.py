@@ -12,6 +12,7 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
+from datetime import date, timedelta
 
 from smart_buffet.application.ledger_ports import (
     Changes,
@@ -20,14 +21,19 @@ from smart_buffet.application.ledger_ports import (
     PriceLedgerRepository,
 )
 from smart_buffet.application.ledger_quality import (
+    Counted,
+    by_ingredient,
+    counting_owner,
     judged,
     leaks,
     linked_shops,
+    readings_of,
     rights_allow,
     visible,
 )
 from smart_buffet.application.price_import import Settled, twins_of
 from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
+from smart_buffet.domain.identity import DIGIT_GAP, marks, owner_marks, tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
     POLICY,
@@ -119,11 +125,12 @@ class PriceReleases:
         if not state.event:
             raise ConflictError("sổ giá chưa có dữ liệu")
         prices, evidence = [], list[ReleaseEvidence]()
+        unplaced = by_ingredient(self._ledger.observations(state.event, spec_id=""))
         for spec_id in state.specs:
             rows = self._ledger.observations(state.event, spec_id=spec_id)
             counted = [
-                (row, state.owner_of(row.source_id))
-                for row, why in judged(rows, state, rules)
+                (row, counting_owner(row.source_id, state, rules))
+                for row, why in judged(rows, unplaced, state, rules)
                 if not why
             ]
             price, proof = price_of(spec_id, counted, rules)
@@ -188,13 +195,18 @@ class PriceReleases:
         if spec_id not in state.specs:
             raise NotFoundError("specification not found")
         rows = self._ledger.observations(state.event, spec_id=spec_id)
-        reasons = list(judged(rows, state, rules))
+        unplaced = by_ingredient(self._ledger.observations(state.event, spec_id=""))
+        reasons = list(judged(rows, unplaced, state, rules))
         # What may be shown depends on today, not on when the release was built.
         opened = self._opened(self._ledger.state())
         if release:
             price = next(p for p in release.prices if p.spec_id == spec_id)
         else:
-            counted = [(row, state.owner_of(row.source_id)) for row, why in reasons if not why]
+            counted = [
+                (row, counting_owner(row.source_id, state, rules))
+                for row, why in reasons
+                if not why
+            ]
             price = price_of(spec_id, counted, rules)[0]
         return Trace(
             spec_id,
@@ -204,7 +216,7 @@ class PriceReleases:
                 TraceLine(
                     row,
                     state.sources[row.source_id].name,
-                    state.owner_of(row.source_id),
+                    counting_owner(row.source_id, state, rules),
                     # The rights of the shop say nothing about a page that is not its own.
                     state.rights_of(row.source_id)[0]
                     if state.own_page(row)
@@ -233,10 +245,26 @@ class PriceReleases:
         for event, opening in state.openings:
             locked, lock = state.locks[opening.lock_id]
             rules = state.releases[lock.release_id].rules  # those of the day it was opened
-            rows = self._ledger.observations(event, after=max(previous, locked))
-            shown |= {row.id for row in _openable(rows, self._ledger.state(event), lock, rules)}
+            then = self._ledger.state(event)
+            shown |= {row.id for row in self._openable(then, max(previous, locked), lock, rules)}
             previous = event
         return frozenset(shown)
+
+    def _openable(
+        self, state: LedgerState, after: int, lock: VerificationLock, rules: ReleaseRules
+    ) -> list[Observation]:
+        """What opening this lock shows: of each product, only the newest reading."""
+        rows = _fit_to_judge(
+            self._ledger.observations(state.event, after=after), state, lock, rules
+        )
+        if rules.older or not rows:
+            return rows
+        # Also those recorded before the lock on its very day: they can say otherwise.
+        eve = (date.fromisoformat(lock.locked_on) - timedelta(days=1)).isoformat()
+        every = self._ledger.observations(state.event, after=after, or_seen_after=eve)
+        readings = readings_of(every, state)
+        counted = Counted(readings)
+        return [row for row in rows if not readings.against(row) and counted.add(row)]
 
     # -- The owner's decisions -----------------------------------------------------------------
 
@@ -350,10 +378,7 @@ class PriceReleases:
                     f"trùng tên pháp nhân, mã số thuế hoặc trang web với chủ {', '.join(same)}; "
                     "một chủ chỉ có một mã, hãy dùng mã đó"
                 )
-            if existing and (
-                tax_codes(evidence) - tax_codes(existing.evidence)
-                or (name.strip() and _plain(name) != _plain(existing.name))
-            ):
+            if existing and marks(name, evidence) - owner_marks(existing):
                 # The owner on record cannot be added to, and a note nobody compares would let the
                 # same company become a second owner later.
                 raise ConflictError(
@@ -424,7 +449,7 @@ class PriceReleases:
         release = self._ledger.release(release_id)
         rows = self._behind(release)
         state = self._ledger.state()
-        return self._settled(release, rows) + _standing(release, rows, state) + _leaking(state)
+        return self._settled(release, rows) + self._standing(release, rows, state) + _leaking(state)
 
     def _settled(self, release: Release, rows: Sequence[Observation]) -> list[str]:
         """What nobody else's writing can change, so it is worked out without making them wait."""
@@ -450,7 +475,7 @@ class PriceReleases:
             if action is ReleaseAction.REVOKE:
                 if release_id not in _published(state):
                     raise ConflictError("bản giá này đang không được phát hành")
-            elif blocked := settled + _standing(release, rows, state) + _leaking(state):
+            elif blocked := settled + self._standing(release, rows, state) + _leaking(state):
                 raise ConflictError("BLOCKED: " + "; ".join(blocked))
             decision = ReleaseDecision(release_id, action, release.content_hash, note)
             return Changes(release_decisions=(decision,))
@@ -460,9 +485,9 @@ class PriceReleases:
     def active(self) -> InForce:
         """The latest published release that was not revoked, while its prices still stand.
 
-        Anything wrong with them puts it out of force: a price too old, a source without
-        rights, shops that turned out to be one owner, a row corrected since. Its numbers no longer
-        follow from what is known, and the way back is a new release.
+        Anything wrong with them puts it out of force: a price too old or read again since, a
+        source without rights, shops that turned out to be one owner, a row corrected since. Its
+        numbers no longer follow from what is known, and the way back is a new release.
         """
         state, today = self._ledger.state(), self._today()
         published = _published(state)
@@ -474,7 +499,7 @@ class PriceReleases:
         problems = (
             *POLICY.broken_by(release.rules),
             *_early(release, today),
-            *_standing(release, rows, state),
+            *self._standing(release, rows, state),
             *_aged(release, rows, today),
         )
         due = tuple(row.id for row in rows if age_days(row, today) >= POLICY.recheck_days)
@@ -487,6 +512,29 @@ class PriceReleases:
         no price, and what happens to those changes nothing."""
         priced = set(_priced(release))
         return [row for row in self._ledger.evidence_of(release.id) if row.spec_id in priced]
+
+    def _standing(
+        self, release: Release, rows: Sequence[Observation], now: LedgerState
+    ) -> list[str]:
+        """What has turned up since the release was built. Cheap: it runs while others wait."""
+        found = _wrong_since(release, rows, now)
+        if release.rules.older:
+            return found
+        # Those it knew were judged then. One seen after its day was left out, not unknown.
+        sources = {row.source_id for row in rows}
+        later = self._ledger.observations(
+            now.event, after=release.ledger_event, or_seen_after=release.rules.as_of
+        )
+        newer = [row for row in later if row.source_id in sources]
+        if not newer:
+            return found
+        readings = readings_of([*rows, *newer], now)
+        if passed := [row.id for row in rows if readings.against(row)]:
+            found.append(
+                "có lần đọc mới hơn, hoặc cùng ngày mà trái nhau, của sản phẩm trong các quan sát"
+                f" {', '.join(passed[:5])}; hãy lập bản mới"
+            )
+        return found
 
     # -- Verification --------------------------------------------------------------------------
 
@@ -515,7 +563,7 @@ class PriceReleases:
         def change(state: LedgerState, known: KnownObservations) -> Changes:
             if name in state.locks:
                 return Changes()
-            if late := _standing(release, self._behind(release), state) + _leaking(state):
+            if late := self._standing(release, self._behind(release), state) + _leaking(state):
                 raise ConflictError("BLOCKED, không khóa được: " + "; ".join(late))
             return Changes(locks=(lock,))
 
@@ -546,13 +594,12 @@ class PriceReleases:
             if not unchanged:
                 raise ConflictError("BLOCKED: dữ liệu hoặc quy tắc đã đổi sau khi khóa")
             previous = max((event for event, _ in state.openings), default=0)
-            rows = self._ledger.observations(state.event, after=max(locked, previous))
-            shown.extend(_openable(rows, state, lock, release.rules))
+            shown.extend(self._openable(state, max(locked, previous), lock, release.rules))
             if not shown:
                 raise ConflictError(
                     "BLOCKED: chưa có quan sát kiểm chứng nào vừa đọc vừa ghi sau khi khóa,"
-                    " không phải giá khuyến mãi, từ đúng trang của một nguồn đã được duyệt"
-                    " và đã xác minh chủ"
+                    " không phải giá khuyến mãi, là lần đọc mới nhất của sản phẩm và không trái lần"
+                    " khác cùng ngày, từ đúng trang của một nguồn đã được duyệt và đã xác minh chủ"
                 )
             # A price withdrawn since still shaped the locked release.
             linked = linked_shops(state, state.every_page)
@@ -595,7 +642,7 @@ def _few_owners(release: Release, rows: Iterable[Observation], now: LedgerState)
     turned out to be one owner, or their observations were corrected or found wrong."""
     owners = defaultdict[str | None, set[str]](set)
     for row in rows:
-        owner = now.owner_of(row.source_id)
+        owner = now.company_of(row.source_id)
         if owner.verified and not now.rejected(row.id):
             owners[row.spec_id].add(owner.id)
     return [spec for spec in _priced(release) if len(owners[spec]) < POLICY.min_groups]
@@ -613,8 +660,8 @@ def _aged(release: Release, rows: Iterable[Observation], today: str) -> list[str
     return [f"có quan sát đã quá thời hạn tính đến hôm nay: {', '.join(old[:5])}"]
 
 
-def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -> list[str]:
-    """What has turned up since the release was built. Cheap: it runs while others wait."""
+def _wrong_since(release: Release, rows: Sequence[Observation], now: LedgerState) -> list[str]:
+    """What was decided about its rows, shops and owners since it was built."""
     found = []
     fixed = [row.id for row in rows if row.id in now.corrections]
     if fixed:
@@ -627,7 +674,8 @@ def _standing(release: Release, rows: Sequence[Observation], now: LedgerState) -
     if wrong:
         found.append(f"có quan sát kiểm tra không khớp: {', '.join(wrong[:5])}")
     owner_then = {e.observation_id: e.owner_group_id for e in release.evidence}
-    moved = sorted({r.source_id for r in rows if now.owner_of(r.source_id).id != owner_then[r.id]})
+    owner_now = {s: counting_owner(s, now, release.rules).id for s in {r.source_id for r in rows}}
+    moved = sorted({r.source_id for r in rows if owner_now[r.source_id] != owner_then[r.id]})
     if moved:
         found.append(f"nơi bán đã đổi chủ sở hữu, hãy lập bản mới: {', '.join(moved[:5])}")
     closed = _closed_sources(release, rows, now)
@@ -650,7 +698,7 @@ def _early(release: Release, today: str) -> list[str]:
     return ["ngày tính ở tương lai"] if release.rules.as_of > today else []
 
 
-def _openable(
+def _fit_to_judge(
     rows: Iterable[Observation], state: LedgerState, lock: VerificationLock, rules: ReleaseRules
 ) -> list[Observation]:
     """New to everyone: hidden until now, seen on or after the day of the lock, still valid, and
@@ -690,19 +738,8 @@ def _published(state: LedgerState) -> list[str]:
     return found
 
 
-_GAP = r"[\s.\-–]+"  # what people put between the digits of one number
-_PERSON = re.compile(rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{_GAP}\d{{3}}){{3}})(?!\d)")
+_PERSON = re.compile(rf"(?<!\d)(?:\d{{12}}|\d{{3}}(?:{DIGIT_GAP}\d{{3}}){{3}})(?!\d)")
 _ADDRESS = re.compile(r"https?://\S+")
-
-
-def tax_codes(text: str) -> frozenset[str]:
-    """Of organisations. A branch has the code of its company with three more digits, so both are
-    one owner. A help against mistakes: a code written in some odd way can still be missed."""
-    plain = unicodedata.normalize("NFKC", text)
-    together = re.sub(rf"(?<=\d){_GAP}(?=\d)", "", plain)  # 0123 456 787
-    numbers = re.findall(r"\d+", f"{plain} {together}")
-    codes = {number[:10] for number in numbers if len(number) in (10, 13)}
-    return frozenset(code for code in codes if _check_digit(code) == int(code[-1]))
 
 
 def _refuse_personal(*texts: str) -> None:
@@ -714,37 +751,27 @@ def _refuse_personal(*texts: str) -> None:
         )
 
 
-def _check_digit(code: str) -> int:
-    """The last digit follows from the others, so a typing error or a telephone is told apart."""
-    weights = (31, 29, 23, 19, 17, 13, 7, 5, 3)
-    return 10 - sum(w * int(d) for w, d in zip(weights, code, strict=False)) % 11
-
-
-def _plain(name: str) -> str:
-    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
-
-
 def _same_owner(
     state: LedgerState, group_id: str, name: str, evidence: str, wanted: Sequence[str]
 ) -> list[str]:
     """Other verified owners with this name, tax code or site that still have a shop of their own.
+    An owner on record is known by all of its record: it may have lost its shops, and its company
+    be in use under another identifier since.
+
     Two sellers on one marketplace are taken for one too: that asks for the owner's decision."""
-    sites = {state.sites[s] for s in wanted} - {""}
+    existing = state.groups.get(group_id)
+    known = owner_marks(existing) if existing else marks(name or group_id, group_id)
+    known |= marks(name, evidence)
+    sites = {state.sites[s] for s in wanted}
     keeping = defaultdict[str, set[str]](set)
     for source in state.sources:
         if source not in wanted:
             keeping[state.owner_of(source).id].add(state.sites[source])
-    codes = tax_codes(evidence)
+    sites = (sites | keeping.pop(group_id, set())) - {""}
     return sorted(
         g
         for g, theirs in keeping.items()
-        if g != group_id
-        and (owner := state.groups[g]).verified
-        and (
-            _plain(owner.name) == _plain(name or group_id)
-            or codes & tax_codes(owner.evidence)
-            or sites & theirs
-        )
+        if (owner := state.groups[g]).verified and (known & owner_marks(owner) or sites & theirs)
     )
 
 

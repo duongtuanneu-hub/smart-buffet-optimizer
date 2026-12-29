@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Protocol
 
+from smart_buffet.domain.identity import clusters, owner_marks
 from smart_buffet.domain.price_ledger import (
     Correction,
     DishIngredient,
@@ -86,6 +87,33 @@ class LedgerState:
 
     def owner_of(self, source_id: str) -> OwnerGroup:
         return self.groups[self.owners[source_id][-1]]
+
+    def company_of(self, source_id: str) -> OwnerGroup:
+        """The owner this shop is counted under. Verified owners with one name, tax code or site
+        are one company, whatever identifiers they were given (D-81)."""
+        return self.groups[self._companies[self.owners[source_id][-1]]]
+
+    @cached_property
+    def _companies(self) -> dict[str, str]:
+        """Worked out from what is on record, so it also holds for what was written before the
+        program refused such twins, for a restored copy, and for rows written past the program."""
+        known: dict[str, list[str]] = defaultdict(list)
+        used = {source: self.owner_of(source) for source in self.sources}
+        for owner in {group.id: group for group in used.values() if group.verified}.values():
+            for mark in owner_marks(owner):
+                known[mark].append(owner.id)
+        for source, owner in used.items():
+            if owner.verified and self.sites[source]:
+                known[f"trang {self.sites[source]}"].append(owner.id)
+        return clusters({group.id for group in used.values()}, known.values())
+
+    @property
+    def same_owner(self) -> list[list[str]]:
+        """Identifiers in use that stand for one company."""
+        found: dict[str, list[str]] = defaultdict(list)
+        for owner, company in sorted(self._companies.items()):
+            found[company].append(owner)
+        return [owners for owners in found.values() if len(owners) > 1]
 
     def latest_check(self, source_id: str) -> RightsCheck | None:
         return self.checks[source_id][-1][1] if self.checks.get(source_id) else None
@@ -202,9 +230,16 @@ class PriceLedgerRepository(Protocol):
     def state(self, as_of: int | None = None) -> LedgerState: ...
 
     def observations(
-        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+        self,
+        as_of: int | None = None,
+        *,
+        spec_id: str | None = None,
+        after: int = 0,
+        or_seen_after: str = "",
     ) -> Iterator[Observation]:
-        """In the order of specification and identifier; `after` skips older events."""
+        """In the order of specification and identifier, those of no known specification first;
+        an empty `spec_id` asks for these alone. `after` skips older events, except for prices
+        seen after the day `or_seen_after`."""
 
     def observation(self, observation_id: str) -> Observation:
         """Raises NotFoundError."""

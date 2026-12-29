@@ -21,6 +21,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import closing
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -91,7 +92,8 @@ def reference_batch(seed: int) -> ImportBatch:
 
 
 def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ...]:
-    """Prices spread around a middle for each specification; one in ten breaks a rule."""
+    """Prices spread around a middle for each specification. One in ten breaks a rule, and one in
+    five reads a product again, sometimes without telling its specification."""
     dice = random.Random(seed)
     middles = [dice.randint(40, 900) * 1000 for _ in range(SPECS)]
     today = date.fromisoformat(TODAY)
@@ -99,6 +101,14 @@ def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ..
     for n in range(first, first + count):
         spec, shop = dice.randrange(SPECS), f"shop-{dice.randrange(SHOPS):02}"
         readable = dice.random() > 0.1
+        seen_on = (today - timedelta(days=dice.randrange(14))).isoformat()
+        if rows and dice.random() < 0.2:
+            again = dice.choice(rows)
+            place = again.spec_id if dice.random() > 0.05 else None
+            rows.append(
+                replace(again, id=f"syn-{n:07}", spec_id=place, observed_date=seen_on, comment="x")
+            )
+            continue
         rows.append(
             Observation(
                 id=f"syn-{n:07}",
@@ -130,7 +140,7 @@ def observations(count: int, seed: int, first: int = 0) -> tuple[Observation, ..
                 price_type="retail",
                 source_url=f"https://{shop}.example/{n}",
                 posted_date="",
-                observed_date=(today - timedelta(days=dice.randrange(14))).isoformat(),
+                observed_date=seen_on,
                 read_method=ReadMethod.AI,
             )
         )

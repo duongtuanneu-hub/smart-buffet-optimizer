@@ -164,15 +164,29 @@ class SqlitePriceLedger:
             return _state(connection, NEWEST if as_of is None else as_of)
 
     def observations(
-        self, as_of: int | None = None, *, spec_id: str | None = None, after: int = 0
+        self,
+        as_of: int | None = None,
+        *,
+        spec_id: str | None = None,
+        after: int = 0,
+        or_seen_after: str = "",
     ) -> Iterator[Observation]:
-        chosen = "" if spec_id is None else " AND spec_id = ?"
-        values = [NEWEST if as_of is None else as_of, after]
+        clauses = ["event_id <= ?"]
+        values: list[int | str | None] = [NEWEST if as_of is None else as_of]
+        if or_seen_after:
+            clauses.append("(event_id > ? OR observed_date > ?)")
+            values += [after, or_seen_after]
+        else:
+            clauses.append("event_id > ?")
+            values.append(after)
+        if spec_id is not None:
+            clauses.append("spec_id IS ?")
+            values.append(spec_id or None)
         with self._transaction("DEFERRED") as connection:
             rows = connection.execute(
-                "SELECT * FROM price_observations WHERE event_id <= ? AND event_id > ?"
-                f"{chosen} ORDER BY spec_id, id",
-                values if spec_id is None else [*values, spec_id],
+                f"SELECT * FROM price_observations WHERE {' AND '.join(clauses)}"
+                " ORDER BY spec_id, id",
+                values,
             )
             for row in rows:
                 yield _observation(row)

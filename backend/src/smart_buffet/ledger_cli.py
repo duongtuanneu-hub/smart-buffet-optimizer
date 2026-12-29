@@ -169,6 +169,8 @@ class _Commands:
         _say(f"Nơi bán: {found.sources}; quyền sử dụng: {_counts(rights)}")
         settled = "GIẢ ĐỊNH mọi nguồn được duyệt và mỗi nơi bán là một chủ đã xác minh"
         _say(f"Chủ sở hữu đã xác minh: {found.owners_verified}/{found.owners}")
+        for names in found.same_owner:
+            _say(f"  Cùng một chủ, chỉ tính là một; hãy gộp nơi bán vào một mã mới: {names}")
         _say(f"Quan sát hiệu chỉnh dùng được: {found.passing}")
         _say(f"  {settled}: {found.passing_if_settled}")
         _say(f"Quy cách có giá, từ {rules.min_groups} chủ: {found.specs_priced}/{found.specs}")
@@ -187,7 +189,7 @@ class _Commands:
             "\nVì sao không được tính (mỗi dòng một lý do, quyền và chủ sau cùng):", found.reasons
         )
         _print_counts("\nĐiểm yếu của dữ liệu:", found.issues)
-        for code in ("other_host", "site_unknown", "conflict", "outlier", "duplicate"):
+        for code in ("other_host", "site_unknown", "conflict", "same_page", "outlier", "duplicate"):
             for issue in found.examples.get(code, []):
                 _say(f"  {issue.where}: {issue.message}")
         for leak in found.leaks:

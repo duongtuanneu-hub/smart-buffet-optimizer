@@ -13,8 +13,8 @@ from unittest import mock
 from smart_buffet.application.ledger_ports import Changes
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import PriceImporter
-from smart_buffet.application.price_releases import tax_codes
 from smart_buffet.domain.errors import ConflictError, ValidationError
+from smart_buffet.domain.identity import tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
     POLICY,
