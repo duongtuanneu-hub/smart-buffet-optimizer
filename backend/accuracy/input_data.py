@@ -29,9 +29,9 @@ from accuracy.observations import (
     read_yields,
     web_host,
 )
-from smart_buffet.domain.models import Dish, PriceReference
 from smart_buffet.engine.policy import DEFAULT_POLICY, Scenario
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.shared.models import Dish, PriceReference
 
 REFERENCE_CSV = DATA_ROOT / REFERENCE
 

@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from threading import Lock
 
-from smart_buffet.application.ports import RestaurantSummary, SummaryPage
-from smart_buffet.domain.errors import ConflictError, NotFoundError
-from smart_buffet.domain.models import Restaurant, name_key
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.ports import RestaurantSummary, SummaryPage
+from smart_buffet.shared.errors import ConflictError, NotFoundError
+from smart_buffet.shared.models import name_key
 
 
 class InMemoryRestaurants:

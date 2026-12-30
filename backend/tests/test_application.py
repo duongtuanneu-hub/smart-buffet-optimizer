@@ -2,23 +2,22 @@ import unittest
 from dataclasses import replace
 
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.application.menu_editor import DishChanges, MenuEditor
-from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
-from smart_buffet.domain.models import (
+from smart_buffet.engine.evaluation import MealAssumptions, Verdict
+from smart_buffet.engine.policy import EatingStyle
+from smart_buffet.engine.questions import GENERAL_TOPICS, Priority, QuestionTopic
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.models import Restaurant, merge_duplicates
+from smart_buffet.modules.menu.service import DishChanges, MenuEditor
+from smart_buffet.shared.errors import ConflictError, NotFoundError, ValidationError
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     Dish,
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
-    merge_duplicates,
 )
-from smart_buffet.engine.evaluation import MealAssumptions, Verdict
-from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import GENERAL_TOPICS, Priority, QuestionTopic
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
 from tests.support import CATALOG, diner
 
 CRUSTACEANS = AllergenGroup.CRUSTACEANS

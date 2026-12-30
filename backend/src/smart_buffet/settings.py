@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from smart_buffet.domain.errors import ValidationError
+from smart_buffet.shared.errors import ValidationError
 
 # Not a setting on purpose: there is no login yet, so only this computer may connect (D-56).
 HOST = "127.0.0.1"

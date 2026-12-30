@@ -1,14 +1,14 @@
 # Thiết kế hệ thống Smart Buffet Optimizer
 
-**R0 · 30/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
+**R1 · 30/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
 
-Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
+Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
 
 ## 1. Bảy điểm đã đối chiếu với mã nguồn
 
 | # | Hiện trạng | Ràng buộc khi chuyển mã |
 |---|---|---|
-| 1 | `engine/` đã tách khỏi FastAPI và SQLite. Router nhà hàng còn đọc repository trực tiếp, router CSV gọi bộ đọc. | Giữ thuật toán. Đưa điều phối sang service và giữ SQL trong lớp lưu trữ. |
+| 1 | `engine/` đã tách khỏi FastAPI và SQLite. R1 đưa đọc danh sách, chi tiết, chỉnh sửa và xem trước CSV qua service Menu. | Giữ thuật toán. Đưa điều phối sang service và giữ SQL trong lớp lưu trữ. |
 | 2 | 14 thao tác trên 12 đường dẫn. Sơ đồ ban đầu ghi `/optimize`. | Dùng đúng `/advice`, `/evaluations`, `/comparisons` và `/what-ifs`. Khi có câu trả lời, ghi thông tin món, tải lại thực đơn rồi tính lại. Xem mục 5.1. |
 | 3 | Mỗi vé chỉ áp dụng cho một tập món. Trạng thái dị ứng độc lập theo từng nhóm. | Giữ ID chuỗi, giá vé nguyên theo đồng, thuế, phụ phí, nguồn giá, `dish_ids` và 14 nhóm dị nguyên. Không rút gọn thành một cờ xác minh. |
 | 4 | Người dùng đã nhập tay, xem trước CSV và sửa/xóa món. Chưa có tài khoản quản trị hoặc đủ thao tác sửa/xóa nhà hàng và vé. | Giữ hành vi hiện có. Tách các tính năng mới khỏi PR di chuyển mã. Autocomplete chưa có trong bản gốc. |
@@ -69,7 +69,7 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 | Bước | Nguồn | Đích và trách nhiệm |
 |---|---|---|
 | R0 | Mã hiện hành | Tài liệu và kiểm thử trước khi chuyển. Không đổi mã sản phẩm hoặc migration. |
-| R1 | `api/routes/restaurants.py`, `api/routes/previews.py`, phần menu trong `api/schemas.py` | `modules/menu/{router,schema}.py`. HTTP và kiểm tra dữ liệu. |
+| R1 | `api/routes/restaurants.py`, `api/routes/previews.py`, phần menu trong `api/schemas.py` | `modules/menu/{router,schema}.py`. HTTP và kiểm tra dữ liệu. `dependencies.py` cấp service cho router, `limits.py` giữ giới hạn CSV dùng chung. |
 | R1 | `application/{menu_editor,ports,seeding}.py`, `infrastructure/{csv_menu,json_catalog,memory,sqlite}.py` | `modules/menu/{service,ports,seeding,csv_menu,json_catalog,memory,repository}.py`. Tách nghiệp vụ nhập, đọc và giao dịch. |
 | R1 | `domain/models.py`, `domain/errors.py`, tiện ích SQLite dùng chung | `modules/menu/models.py`, `shared/{models,errors,schema}.py`, `core/{sqlite,migrations}.py`. Chỉ một định nghĩa cho mỗi kiểu dùng chung. |
 | R2 | `api/routes/calculations.py`, phần tính toán của `api/{schemas,results,dependencies}.py`, `application/advisor.py`, `presentation.py` | `modules/optimizer/{router,schema,service,presentation}.py`. Service đọc qua interface menu đúng một lần cho mỗi request. |
@@ -95,6 +95,8 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 | Thực đơn | `infrastructure/migrations/0001_initial.sql` | Giữ nguyên nội dung khi chuyển sang module menu |
 | Sổ giá | `infrastructure/ledger_migrations/0001_ledger.sql` và `0002_release_policy.sql` | Giữ nguyên nội dung, thứ tự và mã nhận dạng kho |
 | Tác vụ nhập menu | `backend_core/app/modules/menu_import/migrations/0001_menu_import_jobs.sql` | R6 mới tạo, file SQLite riêng, mã nhận dạng và `user_version` riêng |
+
+Trong R1, `modules/menu/repository.py` và `infrastructure/sqlite_ledger.py` truyền tường minh gói SQL và mã nhận dạng riêng cho `core/migrations.py`. `ledger_backup.py` dùng cùng bộ nạp khi xác minh bản sao. `core/sqlite.py` dùng chung khóa mở file, thao tác WAL và chuyển lỗi SQLite.
 
 Bộ nạp kiểm tra dãy phiên bản từ 1, liên tục **trong từng kho**. Việc tách kho tác vụ tránh dùng lại số 0002 của sổ giá hoặc tạo khoảng trống ở kho thực đơn. R6 phải kiểm tra khởi tạo, chạy lại, mở nhầm kho, gián đoạn giao dịch và phục hồi. R0 không tạo file SQL.
 

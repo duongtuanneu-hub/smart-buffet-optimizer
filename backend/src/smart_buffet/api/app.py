@@ -17,15 +17,16 @@ from starlette.responses import HTMLResponse
 
 from smart_buffet import __version__
 from smart_buffet.api import errors, website
-from smart_buffet.api.dependencies import Restaurants
 from smart_buffet.api.guard import RequestGuard
-from smart_buffet.api.routes import calculations, previews, restaurants
-from smart_buffet.api.schemas import ErrorOut, HealthOut
-from smart_buffet.application.seeding import seed
-from smart_buffet.infrastructure.csv_menu import MAX_BYTES
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
-from smart_buffet.infrastructure.sqlite import SqliteRestaurants
+from smart_buffet.api.routes import calculations
+from smart_buffet.modules.menu import router as menu
+from smart_buffet.modules.menu.dependencies import Editor
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.modules.menu.limits import MAX_BYTES
+from smart_buffet.modules.menu.repository import SqliteRestaurants
+from smart_buffet.modules.menu.seeding import seed
 from smart_buffet.settings import Settings
+from smart_buffet.shared.schema import ErrorOut, HealthOut
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +60,8 @@ health_router = APIRouter(tags=["Hệ thống"])
 
 
 @health_router.get("/health", summary="Ứng dụng và database còn chạy không")
-def health(restaurants: Restaurants) -> HealthOut:
-    restaurants.summaries(limit=1)
+def health(editor: Editor) -> HealthOut:
+    editor.list_restaurants(limit=1)
     return HealthOut(status="ok", version=__version__)
 
 
@@ -102,8 +103,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestGuard, max_body_bytes=MAX_BODY_BYTES)
     for router in (
         health_router,
-        restaurants.router,
-        previews.router,
+        menu.router,
+        menu.previews_router,
         calculations.router,
     ):
         app.include_router(router, prefix="/api/v1")

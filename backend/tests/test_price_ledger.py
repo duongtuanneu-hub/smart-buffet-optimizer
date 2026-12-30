@@ -26,13 +26,6 @@ from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import ImportBatch, PriceImporter
 from smart_buffet.application.price_releases import PriceReleases
 from smart_buffet.domain import price_ledger
-from smart_buffet.domain.errors import (
-    ConflictError,
-    NotFoundError,
-    StorageBusyError,
-    StorageError,
-    ValidationError,
-)
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
     DishIngredient,
@@ -67,8 +60,15 @@ from smart_buffet.infrastructure.ledger_files import (
     RIGHTS_COLUMNS,
     read_manifest,
 )
-from smart_buffet.infrastructure.sqlite import SqliteRestaurants
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from smart_buffet.modules.menu.repository import SqliteRestaurants
+from smart_buffet.shared.errors import (
+    ConflictError,
+    NotFoundError,
+    StorageBusyError,
+    StorageError,
+    ValidationError,
+)
 from tests import MADE_UP, TRUTH
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -315,8 +315,8 @@ class SchemaTests(LedgerCase):
         self.assertIn("FAIL: 2", out.getvalue())
 
     def test_a_failed_migration_leaves_the_file_as_it_was(self) -> None:
+        from smart_buffet.core.migrations import migrate
         from smart_buffet.infrastructure import sqlite_ledger
-        from smart_buffet.infrastructure.migrations import migrate
 
         steps = sqlite_ledger.load_migrations(sqlite_ledger.MIGRATIONS)
         steps = [*steps, "CREATE TABLE extra (a);\nSELECT nothing FROM nowhere;\n"]

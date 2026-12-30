@@ -2,7 +2,7 @@
 
 React, TypeScript strict, Vite, Tailwind CSS, component theo cách của shadcn/ui trên Radix. FastAPI phục vụ bản build, nên giao diện và API chung một địa chỉ.
 
-[Hợp đồng đang chạy](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) có 14 thao tác. Khi kiểm tra refactor, xuất lại `openapi.json` từ FastAPI, chạy `npm run api:types` rồi so cả hai file với Git theo [hướng dẫn kiểm thử](../docs/TESTING.md). Luồng tác vụ trong [thiết kế đích](../docs/system-design-smart-buffet-optimizer.md) chưa có trong client.
+[Hợp đồng đang chạy](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) có 14 thao tác. R1 chuyển schema nhà hàng, vé, món và CSV sang [schema của Menu](../backend/src/smart_buffet/modules/menu/schema.py), giữ nguyên hợp đồng. Khi kiểm tra refactor, xuất lại `openapi.json` từ FastAPI, chạy `npm run api:types` rồi so cả hai file với Git theo [hướng dẫn kiểm thử](../docs/TESTING.md). Luồng tác vụ trong [thiết kế đích](../docs/system-design-smart-buffet-optimizer.md) chưa có trong client.
 
 ```bash
 npm ci

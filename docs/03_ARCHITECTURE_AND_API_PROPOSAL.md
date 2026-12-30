@@ -2,15 +2,15 @@
 
 **PO đã duyệt ngày 2026-12-25, kèm điều kiện (D-53 đến D-60).** Tên file giữ nguyên để không hỏng liên kết. Chi tiết từng trường nằm trong OpenAPI tại `/docs` khi chạy ứng dụng; tài liệu này chỉ ghi phần quan trọng. Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md).
 
-[Thiết kế hệ thống](system-design-smart-buffet-optimizer.md) mô tả kiến trúc đích và lộ trình đã duyệt theo D-87 và D-88. Bảng dưới đây ghi hợp đồng hiện hành. R0 giữ 14 thao tác trên 12 đường dẫn. Hai thao tác `menu-imports` ở mục 5.2 của thiết kế chưa được triển khai và chờ duyệt API riêng.
+[Thiết kế hệ thống](system-design-smart-buffet-optimizer.md) mô tả kiến trúc đích và lộ trình đã duyệt theo D-87 và D-88. Bảng dưới đây ghi hợp đồng hiện hành. R1 giữ 14 thao tác trên 12 đường dẫn. Hai thao tác `menu-imports` ở mục 5.2 của thiết kế chưa được triển khai và chờ duyệt API riêng.
 
 ## 1. Kiến trúc
 
-Một ứng dụng, chia lớp. Mỗi lớp chỉ biết các lớp bên trên nó trong bảng ở [backend/README.md](../backend/README.md).
+[Sơ đồ phụ thuộc](../backend/README.md#cấu-trúc) ghi rõ các lớp của từng module. Trong `modules/menu`, router nhận và trả dữ liệu theo schema. Service gọi interface `RestaurantRepository` cho cả đọc và ghi.
 
 | Việc | Cách làm | Quyết định |
 | :--- | :--- | :--- |
-| Lưu trữ | SQLite, thư viện `sqlite3` có sẵn. Chỉ `infrastructure` biết SQL, sau interface `RestaurantRepository` gồm bốn hàm | D-53 |
+| Lưu trữ | SQLite, thư viện `sqlite3` có sẵn. SQL của thực đơn nằm sau interface ở `modules/menu/repository.py`. Hai kho dùng chung mã SQLite và migration trong `core/` | D-53 |
 | Ghi dữ liệu | Đọc, sửa, ghi trong một transaction giữ khóa ghi, nên hai lần sửa cùng lúc không đè nhau | D-53 |
 | Phiên bản database | Mỗi thay đổi cấu trúc là một file SQL đánh số, chạy trọn vẹn hoặc không chạy. File đã có không bao giờ bị xóa hay làm lại | D-53 |
 | Hồ sơ người ăn | Chỉ nằm trong thân request | D-56 |

@@ -3,7 +3,10 @@
 import random
 import unittest
 
-from smart_buffet.domain.models import (
+from smart_buffet.engine.eligibility import Eligibility
+from smart_buffet.engine.evaluation import DataGap, Evaluator, MealAssumptions, Verdict
+from smart_buffet.engine.policy import EatingStyle
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     Dish,
@@ -11,9 +14,6 @@ from smart_buffet.domain.models import (
     PriceReference,
     Provenance,
 )
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import DataGap, Evaluator, MealAssumptions, Verdict
-from smart_buffet.engine.policy import EatingStyle
 from tests.support import diner, menu_of
 
 MILK = AllergenGroup.MILK

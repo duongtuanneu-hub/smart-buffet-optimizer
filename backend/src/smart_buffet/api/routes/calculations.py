@@ -10,9 +10,11 @@ from typing import Any
 from fastapi import APIRouter
 
 from smart_buffet import presentation as show
-from smart_buffet.api.dependencies import Restaurants, advisor_for
+from smart_buffet.api.dependencies import advisor_for
 from smart_buffet.api.results import AdviceOut, ComparisonOut, EvaluationsOut, WhatIfOut
-from smart_buffet.api.schemas import AdviceIn, ComparisonIn, ErrorOut, EvaluationsIn, WhatIfIn
+from smart_buffet.api.schemas import AdviceIn, ComparisonIn, EvaluationsIn, WhatIfIn
+from smart_buffet.modules.menu.dependencies import Restaurants
+from smart_buffet.shared.schema import ErrorOut
 
 router = APIRouter(tags=["Tính toán"], responses={404: {"model": ErrorOut}})
 

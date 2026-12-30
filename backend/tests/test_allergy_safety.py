@@ -8,10 +8,16 @@ from contextlib import redirect_stdout
 from itertools import combinations
 
 from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
-from smart_buffet.application.menu_editor import MenuEditor
 from smart_buffet.cli import main
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import (
+from smart_buffet.engine.eligibility import Eligibility, ExclusionReason, classify
+from smart_buffet.engine.evaluation import DataGap, Evaluator, Verdict
+from smart_buffet.engine.policy import EatingStyle
+from smart_buffet.engine.questions import Priority, QuestionTopic, questions_for
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.service import MenuEditor
+from smart_buffet.presentation import advice_text
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import (
     ALLERGEN_OF_GROUP,
     AllergenGroup,
     AllergenStatus,
@@ -21,12 +27,6 @@ from smart_buffet.domain.models import (
     PriceReference,
     Provenance,
 )
-from smart_buffet.engine.eligibility import Eligibility, ExclusionReason, classify
-from smart_buffet.engine.evaluation import DataGap, Evaluator, Verdict
-from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import Priority, QuestionTopic, questions_for
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
-from smart_buffet.presentation import advice_text
 from tests.support import CATALOG, NOT_ASKED, SAMPLE, diner, menu_of
 
 

@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import os
 import sqlite3
-import threading
-import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -18,15 +16,17 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from smart_buffet.application.ports import RestaurantSummary, SummaryPage
-from smart_buffet.domain.errors import (
+from smart_buffet.core.migrations import load_migrations, migrate
+from smart_buffet.core.sqlite import OPENING, storage_errors, use_wal
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.ports import RestaurantSummary, SummaryPage
+from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,
-    StorageBusyError,
     StorageError,
     ValidationError,
 )
-from smart_buffet.domain.models import (
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     Confidence,
@@ -34,48 +34,17 @@ from smart_buffet.domain.models import (
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
     name_key,
 )
-from smart_buffet.infrastructure.migrations import migrate
 
 BUSY_TIMEOUT_S = 5.0
-# Closing a new file drops every lock this process has on it, so threads create one at a time.
-_OPENING = threading.Lock()
-_BUSY_CODES = (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+APPLICATION_ID = 0x53424F31  # "SBO1", so that we never touch another program's database
+MIGRATIONS = "smart_buffet.infrastructure.migrations"
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-@contextmanager
-def _storage_errors() -> Iterator[None]:
-    try:
-        yield
-    except sqlite3.Error as error:
-        code = getattr(error, "sqlite_errorcode", None)
-        if code is not None and code & 0xFF in _BUSY_CODES:
-            raise StorageBusyError("the database is busy, try again") from error
-        raise StorageError("the database cannot be read or written") from error
-
-
-def _use_wal(connection: sqlite3.Connection, timeout_s: float) -> None:
-    """Readers and a writer do not block each other. The setting stays in the file.
-
-    When two processes switch at the same moment, SQLite reports "busy" at once instead of
-    honouring the connection's timeout, so the waiting is done here.
-    """
-    deadline = time.monotonic() + timeout_s
-    while True:
-        try:
-            connection.execute("PRAGMA journal_mode = WAL")
-            return
-        except sqlite3.OperationalError as error:
-            if error.sqlite_errorcode & 0xFF not in _BUSY_CODES or time.monotonic() >= deadline:
-                raise
-        time.sleep(0.02)
 
 
 class SqliteRestaurants:
@@ -88,7 +57,7 @@ class SqliteRestaurants:
     @classmethod
     def open(cls, path: Path, busy_timeout_s: float = BUSY_TIMEOUT_S) -> SqliteRestaurants:
         """Never deletes or resets an existing file."""
-        with _OPENING:
+        with OPENING:
             return cls._open(path, busy_timeout_s)
 
     @classmethod
@@ -104,9 +73,9 @@ class SqliteRestaurants:
         except OSError as error:
             raise StorageError("the database file cannot be created or opened") from error
         restaurants = cls(path, busy_timeout_s)
-        with _storage_errors(), restaurants._connection() as connection:
-            migrate(connection)
-            _use_wal(connection, busy_timeout_s)
+        with storage_errors(), restaurants._connection() as connection:
+            migrate(connection, load_migrations(MIGRATIONS), APPLICATION_ID)
+            use_wal(connection, busy_timeout_s)
         return restaurants
 
     # -- RestaurantRepository ------------------------------------------------------------------
@@ -195,7 +164,7 @@ class SqliteRestaurants:
     @contextmanager
     def _transaction(self, kind: Literal["DEFERRED", "IMMEDIATE"]) -> Iterator[sqlite3.Connection]:
         """Commits at the end. Any exception rolls everything back."""
-        with _storage_errors(), self._connection() as connection:
+        with storage_errors(), self._connection() as connection:
             connection.execute(f"BEGIN {kind}")
             try:
                 yield connection

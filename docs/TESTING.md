@@ -20,7 +20,7 @@ Lệnh `npm` cần Node 22.12 trở lên và `npm run build` trước `npm run e
 
 Ảnh chụp mọi màn hình nằm trong artifact `browser-mobile` và `browser-desktop`, giữ 7 ngày.
 
-## Mốc trước khi chuyển module (R0)
+## Kiểm tra khi chuyển module (từ R0)
 
 Dùng checkout đầy đủ với dependency backend `api,dev` và frontend đã cài. Từ gốc repo, kích hoạt môi trường Python của dự án rồi chạy các lệnh sau. Dùng Python 3.13 như job frontend để so từng byte. Python 3.11 và 3.12 dùng tên mô tả HTTP 413 và 422 cũ. Test Python kiểm tra cả mô tả chuẩn trong file và mô tả từ `HTTPStatus` của phiên bản đang chạy, sau đó so toàn bộ schema. Ghi file sinh thử ở thư mục tạm để không sửa file đã commit.
 
@@ -35,7 +35,7 @@ cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
 (cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e)
 ```
 
-- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. Khi tách module, điều chỉnh đường dẫn và kiểm tra cả vị trí cũ lẫn mới trong thời gian chuyển tiếp. Kiểm tra tĩnh không bao phủ import động.
+- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R1 kiểm tra cả `api/routes/` và `modules/menu/router.py`, giới hạn phụ thuộc của service và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
 - `backend/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
 - Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
 
@@ -49,3 +49,12 @@ Trên macOS arm64, Python 3.14.0, gọi `TicketAdvisor` với `InMemoryRestauran
 | `advise` | 47,25 ms | 48,31 ms |
 
 Đây là mốc so sánh trên cùng máy và dữ liệu ở commit `34ef37a`. Đo lại trước và sau khi di chuyển. Không suy ra độ trễ toàn hệ thống hoặc khả năng phục vụ nhiều người từ mẫu này.
+
+Đo lại hai bản liên tiếp cho R1 theo cùng cách trên, mỗi ô là p50 / p95 (ms).
+
+| Phương thức | R0 (`c6caa3e`) | R1 (Issue #35) |
+|---|---:|---:|
+| `evaluate_styles` | 26,40 / 36,37 | 26,26 / 26,32 |
+| `advise` | 46,32 / 47,32 | 46,43 / 46,61 |
+
+Trung vị chênh dưới 0,2 ms trong lần đo này. p95 dựa vào một trong 30 mẫu, chưa đủ để kết luận thay đổi hiệu năng.

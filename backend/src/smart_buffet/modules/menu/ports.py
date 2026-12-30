@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from smart_buffet.domain.models import Restaurant
+from smart_buffet.modules.menu.models import Restaurant
 
 
 @dataclass(frozen=True, slots=True)

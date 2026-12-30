@@ -12,23 +12,23 @@ from typing import Any
 
 from smart_buffet import presentation as show
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.application.menu_editor import MenuEditor
-from smart_buffet.domain.errors import SmartBuffetError, ValidationError
-from smart_buffet.domain.models import (
-    AllergenGroup,
-    AllergenStatus,
-    DinerProfile,
-    Restaurant,
-    TicketTier,
-    name_key,
-)
 from smart_buffet.engine.evaluation import MealAssumptions
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle
 from smart_buffet.engine.questions import GENERAL_TOPICS, QuestionTopic
-from smart_buffet.infrastructure.csv_menu import MAX_BYTES, parse_csv_menu
-from smart_buffet.infrastructure.json_catalog import Catalog, load_catalog, load_demo_catalog
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.json_catalog import Catalog, load_catalog, load_demo_catalog
+from smart_buffet.modules.menu.limits import MAX_BYTES
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.service import MenuEditor
 from smart_buffet.settings import HOST, Settings
+from smart_buffet.shared.errors import SmartBuffetError, ValidationError
+from smart_buffet.shared.models import (
+    AllergenGroup,
+    AllergenStatus,
+    DinerProfile,
+    TicketTier,
+    name_key,
+)
 
 DEFAULT_CAPACITY_G = 450
 LIKED_STARS = 5
@@ -243,7 +243,7 @@ def _list(catalog: Catalog) -> None:
 
 def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:
     with args.file.open("rb") as file:
-        menu = parse_csv_menu(file.read(MAX_BYTES + 1))
+        menu = MenuEditor.preview_csv(file.read(MAX_BYTES + 1))
     for error in menu.errors:
         where = f", cột {error.column}" if error.column else ""
         print(f"Bỏ qua dòng {error.line}{where}: {error.message}", file=sys.stderr)

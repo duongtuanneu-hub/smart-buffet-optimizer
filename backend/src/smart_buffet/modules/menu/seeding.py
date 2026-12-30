@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from smart_buffet.application.ports import RestaurantRepository
-from smart_buffet.domain.errors import ConflictError
-from smart_buffet.domain.models import Restaurant
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.ports import RestaurantRepository
+from smart_buffet.shared.errors import ConflictError
 
 
 def seed(repository: RestaurantRepository, restaurants: Iterable[Restaurant]) -> int:

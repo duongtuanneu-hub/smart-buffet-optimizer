@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from smart_buffet.domain.models import AllergenGroup, AllergenStatus, DinerProfile, Dish
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DinerProfile, Dish
 
 
 class Eligibility(StrEnum):

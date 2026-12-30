@@ -10,7 +10,6 @@ from collections.abc import Collection
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from smart_buffet.domain.models import Dish
 from smart_buffet.engine.eligibility import Eligibility
 from smart_buffet.engine.evaluation import (
     VERDICT_BY_PASSED,
@@ -21,6 +20,7 @@ from smart_buffet.engine.evaluation import (
     MealTables,
     Verdict,
 )
+from smart_buffet.shared.models import Dish
 
 MAX_DISHES_ASKED_ONE_BY_ONE = 3
 

@@ -4,7 +4,8 @@ import json
 import unicodedata
 from pathlib import Path
 
-from smart_buffet.domain.models import (
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     DinerProfile,
@@ -13,7 +14,6 @@ from smart_buffet.domain.models import (
     PriceReference,
     Provenance,
 )
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
 
 VECTORS_PATH = (
     Path(__file__).resolve().parents[2] / "docs/sprint/data/optimization_test_vectors.json"

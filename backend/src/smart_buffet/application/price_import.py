@@ -24,7 +24,6 @@ from smart_buffet.application.ledger_quality import (
     set_issues,
     visible,
 )
-from smart_buffet.domain.errors import ConflictError, ValidationError
 from smart_buffet.domain.price_ledger import (
     Correction,
     DishIngredient,
@@ -41,6 +40,7 @@ from smart_buffet.domain.price_ledger import (
     is_day,
     role_by_hash,
 )
+from smart_buffet.shared.errors import ConflictError, ValidationError
 
 
 @dataclass(frozen=True)

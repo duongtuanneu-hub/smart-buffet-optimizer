@@ -13,20 +13,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smart_buffet.domain.errors import (
-    ConflictError,
-    NotFoundError,
-    SmartBuffetError,
-    StorageError,
-)
+from smart_buffet.core.migrations import load_migrations
+from smart_buffet.core.sqlite import storage_errors
 from smart_buffet.infrastructure.ledger_migrations import __name__ as MIGRATIONS
-from smart_buffet.infrastructure.migrations import load_migrations
-from smart_buffet.infrastructure.sqlite import _storage_errors
 from smart_buffet.infrastructure.sqlite_ledger import (
     APPLICATION_ID,
     WAIT_S,
     SqlitePriceLedger,
     damage,
+)
+from smart_buffet.shared.errors import (
+    ConflictError,
+    NotFoundError,
+    SmartBuffetError,
+    StorageError,
 )
 
 # What SQLite says of a file it can open but not make sense of. A locked one is not broken.
@@ -72,7 +72,7 @@ def back_up(ledger: Path, folder: Path) -> BackupCheck:
     except OSError as error:
         raise StorageError("không tạo được file sao lưu") from error
     try:
-        with _storage_errors():
+        with storage_errors():
             source = sqlite3.connect(f"{ledger.resolve().as_uri()}?mode=ro", uri=True)
             copy = sqlite3.connect(partial)
             try:
@@ -144,7 +144,7 @@ def _is_damaged(ledger: Path) -> bool:
             raise StorageError("không đọc được file ở đây") from error
         if start not in (_HEADER, b""):
             raise ConflictError(f"file ở đây không phải sổ giá, nên không thay; {_BY_HAND}")
-    with _storage_errors():
+    with storage_errors():
         # Not read-only: after a crash SQLite first has to bring the side files in order.
         connection = sqlite3.connect(
             f"{ledger.resolve().as_uri()}?mode=rw", uri=True, timeout=WAIT_S
@@ -192,7 +192,7 @@ def _replace_contents(ledger: Path, backup: Path, safety_folder: Path | None) ->
     The safety copy is made after the lock is taken: nothing can be written between the two.
     """
     kept = None
-    with _storage_errors():
+    with storage_errors():
         connection = sqlite3.connect(
             f"{ledger.resolve().as_uri()}?mode=rw", uri=True, timeout=WAIT_S, isolation_level=None
         )

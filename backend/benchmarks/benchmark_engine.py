@@ -19,7 +19,9 @@ from functools import partial
 from types import FrameType
 
 from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
-from smart_buffet.domain.models import (
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     DinerProfile,
@@ -27,10 +29,8 @@ from smart_buffet.domain.models import (
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
 )
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
 
 DECLARED = AllergenGroup.SESAME  # no dish group contains it by nature
 MISSING_PRICE_SHARE = 0.03

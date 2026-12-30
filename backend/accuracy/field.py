@@ -25,7 +25,7 @@ from statistics import median
 
 from accuracy.input_data import demo_dishes
 from accuracy.observations import Problem, Row
-from smart_buffet.domain.models import Dish, name_key
+from smart_buffet.shared.models import Dish, name_key
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "docs/accuracy/field"
 PRIVATE = TEMPLATES / "private"  # in .gitignore
