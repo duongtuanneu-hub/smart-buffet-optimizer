@@ -22,7 +22,7 @@ Lệnh `npm` cần Node 22.12 trở lên và `npm run build` trước `npm run e
 
 ## Mốc trước khi chuyển module (R0)
 
-Dùng checkout đầy đủ với dependency backend `api,dev` và frontend đã cài. Từ gốc repo, kích hoạt môi trường Python của dự án rồi chạy các lệnh sau. Ghi file sinh thử ở thư mục tạm để không sửa file đã commit.
+Dùng checkout đầy đủ với dependency backend `api,dev` và frontend đã cài. Từ gốc repo, kích hoạt môi trường Python của dự án rồi chạy các lệnh sau. Dùng Python 3.13 như job frontend để so từng byte. Python 3.11 và 3.12 dùng tên mô tả HTTP 413 và 422 cũ. Test Python kiểm tra cả mô tả chuẩn trong file và mô tả từ `HTTPStatus` của phiên bản đang chạy, sau đó so toàn bộ schema. Ghi file sinh thử ở thư mục tạm để không sửa file đã commit.
 
 ```bash
 set -eu

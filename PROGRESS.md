@@ -23,6 +23,7 @@ Cập nhật: 2026-12-30
 
 - Đã cập nhật bảy điểm thiết kế theo D-87, D-88. Thêm tám test, gồm kiểm tra import, OpenAPI, kết quả nghiệp vụ và hồ sơ. Xem [cách kiểm tra và mốc độ trễ](docs/TESTING.md).
 - PASS tại máy phát triển trên Python 3.14.0. 561 test backend và 26 test frontend đạt. Demo API, kiểm chứng accuracy, kiểm tra và so bộ giá, Ruff, mypy, TypeScript, ESLint và build đạt. OpenAPI và kiểu TypeScript sinh lại khớp từng byte. Các số đo accuracy chỉ kiểm chứng phạm vi được nêu trong báo cáo.
+- Lượt CI đầu trên `5d2e8b1` báo FAIL ở Python 3.11 và 3.12. Đã tái hiện chênh lệch chỉ ở mô tả HTTP 413, 422 trên 3.12 và sửa phép so theo `HTTPStatus`. Giữ nguyên file OpenAPI, kiểu TypeScript và kiểm tra từng byte trong CI frontend.
 - Trình duyệt, cài đặt Mac sạch, các phiên bản Python khác và môi trường bỏ dữ liệu giá gốc do CI chạy trên PR. Chưa dùng kết quả của commit gốc thay cho kết quả PR.
 
 ## Checkpoint Phase 3

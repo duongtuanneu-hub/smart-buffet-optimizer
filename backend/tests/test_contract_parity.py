@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from http import HTTPStatus
 from pathlib import Path
 
 from smart_buffet.domain.models import (
@@ -56,7 +57,17 @@ class ContractParity(ApiCase):
 
     def test_frontend_uses_the_complete_live_contract(self):
         path = Path(__file__).resolve().parents[2] / "frontend/openapi.json"
-        self.assertEqual(json.loads(path.read_text("utf-8")), self.api.app.openapi())
+        expected = json.loads(path.read_text("utf-8"))
+        # FastAPI uses the host Python's HTTP reason phrases. Python 3.13 changed
+        # these two. Check both the committed wording and the runtime wording.
+        canonical = {413: "Content Too Large", 422: "Unprocessable Content"}
+        for operations in expected["paths"].values():
+            for operation in operations.values():
+                for code, description in canonical.items():
+                    response = operation["responses"][str(code)]
+                    self.assertEqual(response["description"], description)
+                    response["description"] = HTTPStatus(code).phrase
+        self.assertEqual(expected, self.api.app.openapi())
 
     def test_all_styles_preserve_the_break_even_boundary_and_tier(self):
         data = self.ok("POST", "evaluations", json=self.ticket)["evaluations"]
