@@ -15,15 +15,17 @@ import unittest
 from contextlib import closing, redirect_stderr, redirect_stdout
 from dataclasses import replace
 from pathlib import Path
+from statistics import fmean
 from unittest import mock
 
 from accuracy import price_set
 from smart_buffet import ledger_cli
-from smart_buffet.application import price_releases
+from smart_buffet.application import ledger_quality, price_releases
 from smart_buffet.application.ledger_ports import Changes, LedgerState
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import ImportBatch, PriceImporter
 from smart_buffet.application.price_releases import PriceReleases
+from smart_buffet.domain import price_ledger
 from smart_buffet.domain.errors import (
     ConflictError,
     NotFoundError,
@@ -67,9 +69,12 @@ from smart_buffet.infrastructure.ledger_files import (
 )
 from smart_buffet.infrastructure.sqlite import SqliteRestaurants
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from tests import MADE_UP, TRUTH
 
-DATA = Path(__file__).resolve().parents[2] / "docs/accuracy/data"
+REPOSITORY = Path(__file__).resolve().parents[2]
+DATA = MADE_UP / "docs/accuracy/data"
 MANIFEST = DATA / "ledger/manifest.json"
+SHOP, OTHER_SHOP = "mau-c-0", "mau-c-1"
 TODAY = "2026-12-28"
 RULES = ReleaseRules(as_of=TODAY, assumed_owners=True)  # to look at one part at a time
 READY = ReleaseRules(as_of=TODAY, min_groups=3, max_age_days=14)  # the policy itself
@@ -1677,6 +1682,20 @@ class BackupTests(LedgerCase):
         with self.assertRaises(ConflictError):
             back_up(self.path, self.folder / "repo")
 
+    def test_nor_inside_a_bare_repository(self) -> None:
+        bare = self.folder / "bare"
+        for name in ("objects", "refs"):
+            refuse_repository(bare / "x")  # not yet one
+            (bare / name).mkdir(parents=True)
+        (bare / "HEAD").write_text("ref: refs/heads/main\n", "utf-8")
+        for path in (bare / "x", bare / "deep/x"):
+            with self.assertRaises(ConflictError):
+                refuse_repository(path)
+        (bare / "HEAD").unlink()  # an old layout: a link to a branch without a commit
+        (bare / "HEAD").symlink_to("refs/heads/main")
+        with self.assertRaises(ConflictError):
+            refuse_repository(bare / "x")
+
     def test_copying_while_others_write(self) -> None:
         stop, failures = threading.Event(), []
 
@@ -1700,8 +1719,9 @@ class BackupTests(LedgerCase):
         self.assertEqual([()] * 5, [found.problems for found in checks])
 
 
-class ExistingDataTests(LedgerCase):
-    """The files of price set V2, through the general rules of the ledger."""
+class PriceSetFilesTests(LedgerCase):
+    """Files like those of price set V2, through the general rules of the ledger. The prices are
+    made up, so the right answer is known. The original 294 rows: `accuracy.private_data`."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -1709,7 +1729,7 @@ class ExistingDataTests(LedgerCase):
 
     def test_all_of_it_goes_in(self) -> None:
         self.assertEqual([], self.report.errors)
-        self.assertEqual(294, self.report.added["observations"])
+        self.assertEqual(TRUTH.observations, self.report.added["observations"])
         self.assertEqual([], self.ledger.damage())
         self.assertIsNone(self.importer.run(read_manifest(MANIFEST), "test").event)
 
@@ -1719,11 +1739,15 @@ class ExistingDataTests(LedgerCase):
         self.assertNotIn("approved", found.rights)
 
     def test_prices_read_in_a_newspaper_are_not_those_of_the_shop(self) -> None:
-        """PC041 names a shop but was read elsewhere; the shop of PC042 and PC045 has no site."""
+        """One names a shop but was read elsewhere; the shop of the others has no site."""
         state = self.ledger.state()
         rows = {row.id: row for row in self.ledger.observations() if not state.own_page(row)}
-        self.assertEqual({"PC041", "PC042", "PC045"}, set(rows))
-        self.assertEqual({"baolamdong.vn"}, {row.page_host for row in rows.values()})
+        self.assertEqual(3, len(rows))
+        self.assertEqual(TRUTH.elsewhere, set(rows))
+        self.assertEqual({"bao-mau.example.vn"}, {row.page_host for row in rows.values()})
+        self.assertEqual(
+            {"", "mau-c-bao.example.vn"}, {state.sites[r.source_id] for r in rows.values()}
+        )
         shops = sorted({row.source_id for row in rows.values()})
         self.releases.decide_rights(
             shops, RightsStatus.APPROVED, RightsScope.LOCAL, "thử", "PO", despite_terms=True
@@ -1755,9 +1779,145 @@ class ExistingDataTests(LedgerCase):
                     (row["low"], row["high"]), (str(price.low or ""), str(price.high or ""))
                 )
                 self.assertEqual(int(row["sellers"]), price.groups)
+                self.assertEqual(TRUTH.v2.get(price.spec_id), price.price_per_kg)
+                self.assertEqual(TRUTH.sellers[price.spec_id], price.groups)
                 self.assertEqual(
                     set(filter(None, row["observation_ids"].split("|"))), proof[price.spec_id]
                 )
+
+    def test_forgetting_any_rule_about_the_record_changes_a_price(self) -> None:
+        """So these files are as strict a test of the rules as the original ones. Neither can hold
+        a row of the wrong grade: `price_set` refuses such a file."""
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+        for forgotten in (
+            Exclusion.UNREAD,
+            Exclusion.NOT_RETAIL,
+            Exclusion.UNIT,
+            Exclusion.PIECE,
+            Exclusion.SEVERAL,
+            Exclusion.OTHER_KIND,
+            Exclusion.SPECIES_UNKNOWN,
+            Exclusion.OTHER_SPECIES,
+            Exclusion.FORM_UNKNOWN,
+            Exclusion.OTHER_FORM,
+            Exclusion.SIZE_UNKNOWN,
+            Exclusion.OTHER_SIZE,
+        ):
+
+            def without(
+                row: Observation,
+                spec: IngredientSpec | None,
+                rules: ReleaseRules,
+                forgotten: Exclusion = forgotten,
+            ) -> list[Exclusion]:
+                return [reason for reason in broken_rules(row, spec, rules) if reason != forgotten]
+
+            with (
+                self.subTest(forgotten.name),
+                mock.patch.object(ledger_quality, "broken_rules", without),
+            ):
+                found = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+                self.assertNotEqual(right, found)
+
+    def test_refusing_a_harmless_record_changes_what_counts(self) -> None:
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {e.observation_id for e in self.releases.compute(rules).evidence}
+        self.assertEqual({r["observation_id"] for c in TRUTH.counted.values() for r in c}, right)
+        specs = self.ledger.state().specs
+        for name, refuses in (
+            ("size", lambda r: r.size_low is not None and specs[r.spec_id].size_low is None),
+            ("quantity", lambda r: r.quantity not in (1, 500)),
+            ("stock", lambda r: r.in_stock != "yes"),
+            ("status", lambda r: r.status is not ReadStatus.READ),
+            ("form", lambda r: r.form == "unspecified"),
+            ("light pack", lambda r: r.unit == "g" and r.quantity < 250),
+            ("odd pack", lambda r: r.unit == "g" and r.quantity not in (250, 500)),
+            ("kind", lambda r: r.species == "UNKNOWN" and not specs[r.spec_id].species),
+            ("cheap", lambda r: (r.price or 0) * {"g": 1000}.get(r.unit, 1) < 50_000 * r.quantity),
+            ("small amount", lambda r: r.price < 10_000),
+            ("posted date", lambda r: r.posted_date),
+            ("piece", lambda r: r.piece_g_low),
+            ("words", lambda r: not r.price_quote.isdigit()),
+            ("large squid", lambda r: r.spec_id == "SEA07L" and r.form == "frozen"),
+            ("chilled squid", lambda r: r.spec_id == "SEA07L" and r.form == "chilled"),
+            ("cut fish", lambda r: r.spec_id == "FIS03"),
+            ("wings", lambda r: r.spec_id == "MEA06" and r.form == "unspecified"),
+            ("wings match", lambda r: r.spec_id == "MEA06" and r.status is ReadStatus.MATCH),
+            ("beef promo", lambda r: r.spec_id == "MEA03" and r.promo),
+            ("clam 1 kg", lambda r: r.spec_id == "SEA11" and r.quantity == 1),
+            ("steamed stock", lambda r: r.spec_id == "SEA06" and r.in_stock == "no"),
+            ("fish by AI", lambda r: r.spec_id == "FIS01" and r.read_method == "ai_reader"),
+            ("fish size", lambda r: r.spec_id == "FIS01" and r.size_low is None),
+            (
+                "crab size",
+                lambda r: r.spec_id == "SEA05" and r.size_low > 300 and r.size_high < 700,
+            ),
+            ("long name", lambda r: len(r.product_name) > 40),
+            ("punctuation", lambda r: set(r.product_name) & set(',()"')),
+        ):
+
+            def stricter(
+                row: Observation, spec: IngredientSpec | None, rules: ReleaseRules, refuses=refuses
+            ) -> list[Exclusion]:
+                found = broken_rules(row, spec, rules)
+                # Only a row that would count: the others may lack a price or a weight.
+                return found or ([Exclusion.UNREAD] if spec and refuses(row) else [])
+
+            with (
+                self.subTest(name),
+                mock.patch.object(ledger_quality, "broken_rules", stricter),
+            ):
+                evidence = self.releases.compute(rules).evidence
+                self.assertNotEqual(right, {e.observation_id for e in evidence})
+
+    def test_skipping_the_rules_for_some_records_changes_what_counts(self) -> None:
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {e.observation_id for e in self.releases.compute(rules).evidence}
+        about_the_goods = (
+            {Exclusion.PIECE},
+            {Exclusion.SEVERAL},
+            {Exclusion.OTHER_KIND},
+            {Exclusion.SPECIES_UNKNOWN, Exclusion.OTHER_SPECIES},
+            {Exclusion.FORM_UNKNOWN, Exclusion.OTHER_FORM},
+            {Exclusion.SIZE_UNKNOWN, Exclusion.OTHER_SIZE},
+        )
+        for name, skipped in (
+            ("status", lambda r: r.status is ReadStatus.MATCH),
+            ("stock", lambda r: r.in_stock == "unknown"),
+            ("promo", lambda r: r.promo),
+            ("method", lambda r: r.read_method == "ai_reader"),
+            ("unit", lambda r: r.unit == "g"),
+        ):
+            for forgotten in about_the_goods:
+
+                def laxer(
+                    row: Observation,
+                    spec: IngredientSpec | None,
+                    rules: ReleaseRules,
+                    skipped=skipped,
+                    forgotten=forgotten,
+                ) -> list[Exclusion]:
+                    found = broken_rules(row, spec, rules)
+                    return [r for r in found if r not in forgotten] if skipped(row) else found
+
+                with (
+                    self.subTest(name, rule=min(forgotten)),
+                    mock.patch.object(ledger_quality, "broken_rules", laxer),
+                ):
+                    evidence = self.releases.compute(rules).evidence
+                    self.assertNotEqual(right, {e.observation_id for e in evidence})
+
+    def test_other_arithmetic_gives_other_prices(self) -> None:
+        def low_edge(row: Observation, unit: str) -> float | None:
+            return row.size_low if row.size_unit == unit else None
+
+        rules = replace(RULES, assumed_findings=("not_found", "silent"), with_promo=True)
+        right = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+        for name, other in (("median", fmean), ("size_in", low_edge)):
+            with self.subTest(name), mock.patch.object(price_ledger, name, other):
+                found = {p.spec_id: p.price_per_kg for p in self.releases.compute(rules).prices}
+                self.assertNotEqual(right, found)
 
     def test_the_specifications_are_those_of_price_set_v2(self) -> None:
         specs = self.ledger.state().specs
@@ -1902,31 +2062,34 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(2, self.run_cli("report")[0])
         self.ok("init")
         self.assertIn("chưa lưu", self.ok("import", str(MANIFEST), "--dry-run"))
-        self.assertIn("294 quan sát", self.ok("import", str(MANIFEST)))
+        self.assertIn(f"{TRUTH.observations} quan sát", self.ok("import", str(MANIFEST)))
         self.assertIn("PASS", self.ok("validate"))
         self.assertIn("từ 3 chủ: 0/25", self.ok("report", "--as-of", TODAY))
         self.assertIn("không có giá nào", self.ok("draft", "--as-of", TODAY))
         as_v2 = ("--simulate", "silent", "not_found", "--assume-owners", "--with-promo")
         text = self.ok("draft", *as_v2, "--as-of", TODAY)
-        self.assertIn("550.000", text)
+        prices = {
+            line.split()[0]: line.split()[1] for line in text.splitlines() if " chủ, " in line
+        }
+        self.assertEqual(f"{TRUTH.v2['SEA01']:,}".replace(",", "."), prices["SEA01"])
         self.assertIn("mô phỏng", text.split("BLOCKED")[1])
         name = text.splitlines()[0]
-        self.assertIn("[TÍNH] PC003", self.ok("trace", "SEA01", "--release", name))
+        self.assertIn("[TÍNH] GC001", self.ok("trace", "SEA01", "--release", name))
         self.assertIn(name, self.ok("releases"))
-        self.assertIn("kingfoodmart", self.ok("sources"))
-        wanted = ("rights", "kingfoodmart", "--evidence", "x")
+        self.assertIn(SHOP, self.ok("sources"))
+        wanted = ("rights", SHOP, "--evidence", "x")
         for wrong in ((), ("--terms", "--consent")):  # one basis, and it has to be named
             with self.assertRaises(SystemExit):
                 self.run_cli(*wanted, *wrong)
         self.assertIn("không cho phép rõ ràng", self.run_cli(*wanted, "--terms")[1])
-        self.ok("rights", "kingfoodmart", "--consent", "--evidence", "thư đồng ý")
+        self.ok("rights", SHOP, "--consent", "--evidence", "thư đồng ý")
         company = ("--verified-by", "tax_code", "--evidence", "MST 0123456787, trang liên hệ")
-        self.ok("owner", "kfm", "kingfoodmart", *company)
-        self.assertIn("một chủ chỉ có một mã", self.run_cli("owner", "c", "camudo", *company)[1])
+        self.ok("owner", "chu", SHOP, *company)
+        self.assertIn("một chủ chỉ có một mã", self.run_cli("owner", "c", OTHER_SHOP, *company)[1])
         self.assertIn("xác minh bằng tax_code", self.ok("sources"))
         self.assertIn("http", self.ok("sample", "--size", "2", "--seed", "1"))
-        self.ok("review", "PC001", "match")
-        self.ok("correct", "PC001", "--reason", "thử")
+        self.ok("review", "GC001", "match")
+        self.ok("correct", "GC001", "--reason", "thử")
         self.assertIn("correction", self.ok("history"))
         self.assertEqual(2, self.run_cli("publish", name, "--note", "x")[0])
         self.assertEqual(1, self.run_cli("approve", name, "--content", "0" * 10, "--note", "x")[0])
@@ -1961,7 +2124,11 @@ class CommandLineTests(unittest.TestCase):
         self.ok("init")
         shutil.copytree(DATA, self.folder / "data")
         rows = self.folder / "data/v2/price_evidence.csv"
-        rows.write_text(rows.read_text("utf-8").replace(",598000,", ",-1,", 1), "utf-8")
+        with rows.open(encoding="utf-8", newline="") as file:
+            first = next(csv.DictReader(file))["price_vnd"]
+        # The quotation and the price are the same number here; the second is the one that is read.
+        text = rows.read_text("utf-8").replace(f",{first},{first},", f",{first},-1,", 1)
+        rows.write_text(text, "utf-8")
         code, text = self.run_cli("import", str(self.folder / "data/ledger/manifest.json"))
         self.assertEqual(1, code)
         self.assertIn("price_evidence.csv:2", text)
@@ -1971,10 +2138,11 @@ class CommandLineTests(unittest.TestCase):
         with mock.patch.dict(os.environ):
             os.environ.pop("SMART_BUFFET_LEDGER", None)
             refuse_repository(ledger_cli.default_ledger())
-        code, text = self.run_cli("--ledger", str(DATA / "ledger.sqlite3"), "init")
+        inside = REPOSITORY / "docs/accuracy/data/ledger.sqlite3"
+        code, text = self.run_cli("--ledger", str(inside), "init")
         self.assertEqual(2, code)
         self.assertIn("Git", text)
-        self.assertFalse((DATA / "ledger.sqlite3").exists())
+        self.assertFalse(inside.exists())
 
 
 if __name__ == "__main__":

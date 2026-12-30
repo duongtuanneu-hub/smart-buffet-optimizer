@@ -51,6 +51,10 @@ Ba file trong [data/](data/), UTF-8, ngăn bằng dấu phẩy. Chỉ ghi số l
 
 `fact_id`, `restaurant`, `city`, `fact_type`, `value`, `unit`, `source_url`, `source_date`, `observed_date`, `evidence_level`, `note`. Ghi chú `BÊN THỨ BA` nghĩa là số không đọc trên trang của nhà hàng. Không ghi giá vốn của nhà hàng.
 
+## private_data.json
+
+Mã SHA-256 của các file sẽ đổi khi gỡ giá thô (D-84), cách xử lý từng file, số quan sát và kết quả benchmark phải ra. Dùng bởi `accuracy.private_data`: [kế hoạch](PUBLIC_PRICE_MIGRATION_PLAN.md).
+
 ## v2/
 
 | File | Nội dung |

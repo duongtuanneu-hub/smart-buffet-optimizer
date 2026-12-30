@@ -6,6 +6,7 @@ GitHub Actions chạy tất cả với mỗi pull request có đụng tới ph�
 | :--- | :--- | :--- |
 | Backend | Quy tắc nghiệp vụ, API, SQLite, khóa database, dị ứng | `cd backend && .venv/bin/python -m unittest` |
 | Accuracy | Engine so với bộ giải vét cạn độc lập; giá so với tập kiểm | `cd backend && .venv/bin/python -m accuracy.run` |
+| Dữ liệu giá riêng | Sao lưu, khôi phục thử, tái lập số đã công bố. Test dùng dữ liệu giả lập; job `synthetic` chạy khi không có file giá gốc | [Lệnh](accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#lệnh) |
 | Tốc độ | Thời gian tính theo số món | `cd backend && .venv/bin/python -m benchmarks.benchmark_engine` |
 | Sổ giá | Tốc độ, dung lượng, đọc và ghi cùng lúc với dữ liệu giả lập | `cd backend && .venv/bin/python -m benchmarks.benchmark_ledger` |
 | Giao diện, đơn vị | Định dạng số, hủy câu trả lời cũ, component | `cd frontend && npm test` |

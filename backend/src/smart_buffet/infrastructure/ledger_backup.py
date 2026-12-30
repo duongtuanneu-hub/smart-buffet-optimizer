@@ -44,9 +44,15 @@ class BackupCheck:
 
 
 def refuse_repository(path: Path) -> None:
-    """Prices as read from shops stay on this machine (D-74), so never inside a Git folder."""
+    """Prices as read from shops stay on this machine (D-74), so never inside a Git folder. Nothing
+    in a folder tells that it is the work tree of a repository elsewhere (`--work-tree`)."""
     for folder in path.resolve().parents:
-        if (folder / ".git").exists():
+        # A bare repository has no `.git`. Its HEAD may be a link to a branch without a commit.
+        head = folder / "HEAD"
+        bare = (head.is_file() or head.is_symlink()) and all(
+            (folder / name).is_dir() for name in ("objects", "refs")
+        )
+        if bare or (folder / ".git").exists():
             raise ConflictError(
                 "sổ giá và bản sao lưu không được nằm trong thư mục Git; hãy chọn nơi khác"
             )

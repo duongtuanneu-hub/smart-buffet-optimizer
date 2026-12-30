@@ -70,6 +70,8 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-82 | 2026-12-29 | **Quyền sử dụng (P-43):** chỉ duyệt nguồn có điều khoản cho phép hoặc văn bản đồng ý rõ ràng; tách quyền nội bộ và quyền công khai thương mại; cách ly nguồn chưa rõ quyền | Bổ sung D-75. Dữ liệu đã công khai: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), xử lý theo D-84 |
 | D-83 | 2026-12-29 | **Đọc lại giá (P-44):** chỉ tính lần quan sát mới nhất của cùng sản phẩm tại cùng nguồn và quy cách. Giữ toàn bộ lịch sử. Lần mới không hợp lệ thì không quay về giá cũ. Không gộp nhầm các sản phẩm khác nhau | [Cách nhận ra cùng sản phẩm](docs/accuracy/PRICE_LEDGER_DESIGN.md) |
 | D-84 | 2026-12-29 | **Giá đã công khai từ nguồn chưa rõ quyền (P-45): chọn phương án B.** Đưa dòng thô về máy; repo chỉ giữ danh sách nguồn, quy tắc và kết quả tổng hợp. Chưa xóa hay di chuyển gì | [Kế hoạch](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md), làm ở Issue riêng |
+| D-85 | 2026-12-29 | **Duyệt kế hoạch gỡ giá thô (D-84).** Repo công khai không giữ giá tổng hợp chỉ có 1 hoặc 2 nguồn. Chưa thay đổi V1 và prototype. Không rewrite Git history. Dừng trước bước gỡ dữ liệu để CTO nghiệm thu | [Kế hoạch, lệnh, checklist](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
+| D-86 | 2026-12-29 | **Chưa công khai giá trung vị từ nguồn chưa rõ quyền, kể cả từ 3 nơi bán trở lên** (CTO, PO chuyển). Giữ metadata, số nguồn và chỉ số benchmark tổng thể. V1, prototype và dữ liệu gốc không đổi | Chặt hơn D-85. [Kế hoạch](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
 
 ## 3. Quyết định trước đó
 

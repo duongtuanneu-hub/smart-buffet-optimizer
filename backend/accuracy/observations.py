@@ -11,7 +11,9 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "docs/accuracy/data"
+from accuracy.data_files import DATA, DATA_ROOT
+
+DATA_DIR = DATA_ROOT / DATA
 PRICES_FILE, YIELDS_FILE = "price_observations.csv", "yield_observations.csv"
 
 PRICE_COLUMNS = [
