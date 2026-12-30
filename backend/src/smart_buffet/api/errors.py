@@ -11,9 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
 
-from smart_buffet.api.schemas import FIELD_NAMES
-from smart_buffet.application.menu_editor import DuplicateDishesError
-from smart_buffet.domain.errors import (
+from smart_buffet.modules.menu.service import DuplicateDishesError
+from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,
     SmartBuffetError,
@@ -21,6 +20,7 @@ from smart_buffet.domain.errors import (
     StorageError,
     ValidationError,
 )
+from smart_buffet.shared.schema import field_names
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,7 @@ def _field(location: Sequence[str | int]) -> str | None:
     for part in location[1:]:
         if isinstance(part, int):
             path += f"[{part}]"
-        elif part in FIELD_NAMES:
+        elif part in field_names():
             path += f".{part}" if path else part
         else:
             break

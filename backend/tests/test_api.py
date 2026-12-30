@@ -543,6 +543,13 @@ class Privacy(ApiCase):
         # The test client's own library logs the address it calls; the server does not.
         return "\n".join(r for r in self.records if "HTTP Request" not in r)
 
+    def test_result_fields_cannot_authorize_echoing_profile_keys(self):
+        profile = {"capacity_g": 450, "stars": {"verdict": 9}}
+        response = self.api.post("advice", json={**TICKET, "profile": profile})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"]["field"], "profile.stars")
+        self.assertNotIn("verdict", self.log())
+
     def test_errors_do_not_repeat_what_was_sent(self):
         secret = self.SECRET
         profile = {"capacity_g": 450}

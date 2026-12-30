@@ -13,8 +13,9 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import (
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import (
     MAX_NOTE_LENGTH,
     AllergenGroup,
     AllergenStatus,
@@ -24,7 +25,6 @@ from smart_buffet.domain.models import (
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
     clean_text,
 )

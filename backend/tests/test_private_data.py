@@ -15,8 +15,8 @@ from unittest import mock
 
 from accuracy import data_files, input_data, price_set, private_data, run, synthetic
 from accuracy.data_files import DATA, MADE_UP, REFERENCE, Pins, read_pins, sha256
-from smart_buffet.domain.errors import ConflictError
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from smart_buffet.shared.errors import ConflictError
 from tests import MADE_UP as FOLDER
 from tests import TRUTH
 

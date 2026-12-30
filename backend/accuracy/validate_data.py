@@ -10,7 +10,7 @@ from pathlib import Path
 
 from accuracy.data_files import origin
 from accuracy.observations import DATA_DIR, dish_ids, is_counted, read_prices, read_yields
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

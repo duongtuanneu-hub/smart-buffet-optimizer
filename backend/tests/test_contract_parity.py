@@ -6,14 +6,14 @@ from contextlib import closing
 from http import HTTPStatus
 from pathlib import Path
 
-from smart_buffet.domain.models import (
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     Dish,
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
 )
 from tests.test_api import CALCULATIONS, HEADER, ApiCase

@@ -12,16 +12,11 @@ import io
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import (
-    Dish,
-    DishGroup,
-    PriceReference,
-    Provenance,
-    merge_duplicates,
-)
+from smart_buffet.modules.menu.limits import MAX_BYTES
+from smart_buffet.modules.menu.models import merge_duplicates
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import Dish, DishGroup, PriceReference, Provenance
 
-MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
 REQUIRED = ("ten_mon", "nhom", "gia_kg", "gram_phan")
 OPTIONAL = ("ty_le_an_duoc",)

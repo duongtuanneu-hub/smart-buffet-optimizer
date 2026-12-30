@@ -6,20 +6,20 @@ from collections.abc import Iterable
 from typing import Any
 
 from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
-from smart_buffet.domain.models import (
-    AllergenGroup,
-    Confidence,
-    Dish,
-    PriceReference,
-    Provenance,
-    Restaurant,
-    TicketTier,
-)
 from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
 from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
 from smart_buffet.engine.evaluation import BreakEven, DataGap, Evaluation, Verdict
 from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Priority, Question, QuestionTopic
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.shared.models import (
+    AllergenGroup,
+    Confidence,
+    Dish,
+    PriceReference,
+    Provenance,
+    TicketTier,
+)
 
 VERDICTS = {
     Verdict.WORTH_IT: "Đáng",

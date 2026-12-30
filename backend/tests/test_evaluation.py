@@ -3,15 +3,6 @@
 import unittest
 from fractions import Fraction
 
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import (
-    AllergenGroup,
-    Dish,
-    DishGroup,
-    PriceReference,
-    Provenance,
-    TicketTier,
-)
 from smart_buffet.engine.comparison import ComparisonOutcome, compare, larger_margin
 from smart_buffet.engine.eligibility import Eligibility
 from smart_buffet.engine.evaluation import (
@@ -27,6 +18,15 @@ from smart_buffet.engine.evaluation import (
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
 from smart_buffet.engine.portions import portion_of, round_to_step
 from smart_buffet.presentation import VERDICTS
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import (
+    AllergenGroup,
+    Dish,
+    DishGroup,
+    PriceReference,
+    Provenance,
+    TicketTier,
+)
 from tests.support import (
     DECLARED,
     NOT_ASKED,

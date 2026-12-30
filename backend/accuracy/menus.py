@@ -8,7 +8,10 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from accuracy.reference import ReferenceMeal
-from smart_buffet.domain.models import (
+from smart_buffet.engine.evaluation import MealAssumptions
+from smart_buffet.engine.policy import EnginePolicy
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     DinerProfile,
@@ -17,9 +20,6 @@ from smart_buffet.domain.models import (
     PriceReference,
     Provenance,
 )
-from smart_buffet.engine.evaluation import MealAssumptions
-from smart_buffet.engine.policy import EnginePolicy
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
 
 DECLARED = AllergenGroup.SESAME  # no dish group is made of it, so the answers alone decide
 

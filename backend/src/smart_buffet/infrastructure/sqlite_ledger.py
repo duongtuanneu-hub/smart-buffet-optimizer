@@ -24,7 +24,12 @@ from smart_buffet.application.ledger_ports import (
     LedgerEvent,
     LedgerState,
 )
-from smart_buffet.domain.errors import ConflictError, NotFoundError, StorageError
+from smart_buffet.core.migrations import load_migrations, migrate
+from smart_buffet.core.sqlite import (
+    OPENING,
+    storage_errors,
+    use_wal,
+)
 from smart_buffet.domain.price_ledger import (
     LARGEST,
     OLDER_RULES,
@@ -64,12 +69,7 @@ from smart_buffet.domain.price_ledger import (
     content_hash,
     release_of,
 )
-from smart_buffet.infrastructure.migrations import load_migrations, migrate
-from smart_buffet.infrastructure.sqlite import (
-    _OPENING,
-    _storage_errors,
-    _use_wal,
-)
+from smart_buffet.shared.errors import ConflictError, NotFoundError, StorageError
 
 T = TypeVar("T")
 
@@ -90,7 +90,7 @@ class SqlitePriceLedger:
     @classmethod
     def create(cls, path: Path, busy_timeout_s: float = WAIT_S) -> SqlitePriceLedger:
         """Leaves an existing ledger as it is."""
-        with _OPENING:
+        with OPENING:
             try:
                 path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 # Only the owner may read it, and SQLite gives its side files the same permissions.
@@ -105,14 +105,14 @@ class SqlitePriceLedger:
     def open(cls, path: Path, busy_timeout_s: float = WAIT_S) -> SqlitePriceLedger:
         if not path.is_file():
             raise NotFoundError("there is no price ledger yet")
-        with _OPENING:
+        with OPENING:
             return cls._upgrade(path, busy_timeout_s)
 
     @classmethod
     def _upgrade(cls, path: Path, busy_timeout_s: float) -> SqlitePriceLedger:
         ledger = cls(path, busy_timeout_s)
         steps = load_migrations(MIGRATIONS)
-        with _storage_errors(), ledger._connection() as connection:
+        with storage_errors(), ledger._connection() as connection:
             # Migrating takes the write lock. Somebody who only wants to read should not wait for
             # an import to end, so an up-to-date ledger is left alone.
             found = [
@@ -121,7 +121,7 @@ class SqlitePriceLedger:
             ]
             if found != [APPLICATION_ID, len(steps), "wal"]:
                 migrate(connection, steps, APPLICATION_ID)
-                _use_wal(connection, busy_timeout_s)
+                use_wal(connection, busy_timeout_s)
         return ledger
 
     # -- PriceLedgerRepository -----------------------------------------------------------------
@@ -256,7 +256,7 @@ class SqlitePriceLedger:
     @contextmanager
     def _transaction(self, kind: Literal["DEFERRED", "IMMEDIATE"]) -> Iterator[sqlite3.Connection]:
         """Commits at the end. Any exception rolls everything back."""
-        with _storage_errors(), _readable(), self._connection() as connection:
+        with storage_errors(), _readable(), self._connection() as connection:
             connection.execute(f"BEGIN {kind}")
             try:
                 yield connection

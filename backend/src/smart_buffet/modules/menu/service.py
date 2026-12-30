@@ -7,9 +7,11 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from uuid import uuid4
 
-from smart_buffet.application.ports import RestaurantRepository
-from smart_buffet.domain.errors import ConflictError, ValidationError
-from smart_buffet.domain.models import (
+from smart_buffet.modules.menu.csv_menu import CsvMenu, parse_csv_menu
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.ports import RestaurantRepository, SummaryPage
+from smart_buffet.shared.errors import ConflictError, ValidationError
+from smart_buffet.shared.models import (
     ALLERGEN_OF_GROUP,
     AllergenGroup,
     AllergenStatus,
@@ -18,7 +20,6 @@ from smart_buffet.domain.models import (
     DishGroup,
     PriceReference,
     Provenance,
-    Restaurant,
     TicketTier,
     clean_text,
     name_key,
@@ -208,6 +209,16 @@ def _check_tiers(restaurant: Restaurant, tier_ids: Collection[str], field: str) 
 class MenuEditor:
     def __init__(self, restaurants: RestaurantRepository) -> None:
         self._restaurants = restaurants
+
+    def list_restaurants(self, limit: int, offset: int = 0) -> SummaryPage:
+        return self._restaurants.summaries(limit, offset)
+
+    def get_restaurant(self, restaurant_id: str) -> Restaurant:
+        return self._restaurants.get(restaurant_id)
+
+    @staticmethod
+    def preview_csv(content: bytes) -> CsvMenu:
+        return parse_csv_menu(content)
 
     def create_restaurant(self, name: str) -> Restaurant:
         restaurant = Restaurant(new_id(), name, dishes=(), tiers=())

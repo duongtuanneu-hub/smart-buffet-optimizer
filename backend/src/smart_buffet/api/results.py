@@ -9,39 +9,39 @@ from datetime import date
 
 from pydantic import Field
 
-from smart_buffet.api.schemas import ApiModel
-from smart_buffet.domain.models import Confidence, Provenance
 from smart_buffet.engine.comparison import ComparisonOutcome
 from smart_buffet.engine.eligibility import ExclusionReason
 from smart_buffet.engine.evaluation import DataGap, Verdict
 from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Priority, QuestionTopic
+from smart_buffet.shared.models import Confidence, Provenance
+from smart_buffet.shared.schema import HttpModel
 
 
-class RestaurantRef(ApiModel):
+class RestaurantRef(HttpModel):
     id: str
     name: str
     is_sample: bool = Field(description="Dữ liệu mẫu, hư cấu; giao diện phải nói rõ")
 
 
-class TierRef(ApiModel):
+class TierRef(HttpModel):
     id: str
     name: str
     list_price: int
 
 
-class GapOut(ApiModel):
+class GapOut(HttpModel):
     code: DataGap
     message: str
 
 
-class ValueRangeOut(ApiModel):
+class ValueRangeOut(HttpModel):
     low: int
     base: int
     high: int
 
 
-class GramsOut(ApiModel):
+class GramsOut(HttpModel):
     """Một mức cho mỗi kịch bản giá; `null` là không đạt trong mức ăn được xét."""
 
     low: int | None
@@ -49,14 +49,14 @@ class GramsOut(ApiModel):
     high: int | None
 
 
-class SensitivityOut(ApiModel):
+class SensitivityOut(HttpModel):
     down_percent: float | None
     verdict_after_down: Verdict | None
     up_percent: float | None
     verdict_after_up: Verdict | None
 
 
-class PriceSourceOut(ApiModel):
+class PriceSourceOut(HttpModel):
     provenance: Provenance
     label: str | None
     url: str | None
@@ -64,7 +64,7 @@ class PriceSourceOut(ApiModel):
     confidence: Confidence
 
 
-class MenuItemOut(ApiModel):
+class MenuItemOut(HttpModel):
     dish_id: str
     dish_name: str
     portions: int
@@ -74,14 +74,14 @@ class MenuItemOut(ApiModel):
     portion_basis: Provenance
 
 
-class NotUsableOut(ApiModel):
+class NotUsableOut(HttpModel):
     dish_id: str
     dish_name: str
     reason: ExclusionReason
     message: str
 
 
-class EvaluationOut(ApiModel):
+class EvaluationOut(HttpModel):
     style: EatingStyle
     verdict: Verdict
     verdict_label: str
@@ -108,7 +108,7 @@ class EvaluationOut(ApiModel):
     notes: list[str] = Field(description="Lưu ý phải hiện cùng kết quả")
 
 
-class StyleSummaryOut(ApiModel):
+class StyleSummaryOut(HttpModel):
     """Các số là `null` khi cách ăn này chưa đủ dữ liệu."""
 
     style: EatingStyle
@@ -119,20 +119,20 @@ class StyleSummaryOut(ApiModel):
     break_even_g: GramsOut | None
 
 
-class QuestionOut(ApiModel):
+class QuestionOut(HttpModel):
     topic: QuestionTopic
     priority: Priority
     dish_ids: list[str]
     text: str
 
 
-class NotChosenOut(ApiModel):
+class NotChosenOut(HttpModel):
     dish_id: str
     dish_name: str
     value_change_if_included: int | None = Field(description="`null`: một phần không vừa")
 
 
-class AdviceOut(ApiModel):
+class AdviceOut(HttpModel):
     restaurant: RestaurantRef
     tier: TierRef
     evaluation: EvaluationOut
@@ -141,7 +141,7 @@ class AdviceOut(ApiModel):
     not_chosen: list[NotChosenOut]
 
 
-class EvaluationsOut(ApiModel):
+class EvaluationsOut(HttpModel):
     restaurant: RestaurantRef
     tier: TierRef
     evaluations: list[EvaluationOut] = Field(
@@ -149,13 +149,13 @@ class EvaluationsOut(ApiModel):
     )
 
 
-class ComparisonReferenceOut(ApiModel):
+class ComparisonReferenceOut(HttpModel):
     outcome: ComparisonOutcome
     first: StyleSummaryOut
     second: StyleSummaryOut
 
 
-class ComparisonOut(ApiModel):
+class ComparisonOut(HttpModel):
     restaurant: RestaurantRef
     outcome: ComparisonOutcome
     first: EvaluationOut
@@ -165,12 +165,12 @@ class ComparisonOut(ApiModel):
     )
 
 
-class WhatIfReferenceOut(ApiModel):
+class WhatIfReferenceOut(HttpModel):
     before: StyleSummaryOut
     after: StyleSummaryOut
 
 
-class WhatIfOut(ApiModel):
+class WhatIfOut(HttpModel):
     restaurant: RestaurantRef
     before: EvaluationOut
     after: EvaluationOut

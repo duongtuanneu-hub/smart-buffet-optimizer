@@ -14,7 +14,10 @@ from typing import Any
 
 from accuracy.algorithm import MAX_EXAMPLES, TOLERANCE
 from accuracy.reference import MADE_OF, portion
-from smart_buffet.domain.models import (
+from smart_buffet.engine.eligibility import Eligibility, Menu
+from smart_buffet.engine.evaluation import Evaluator
+from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
+from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     DinerProfile,
@@ -23,9 +26,6 @@ from smart_buffet.domain.models import (
     PriceReference,
     Provenance,
 )
-from smart_buffet.engine.eligibility import Eligibility, Menu
-from smart_buffet.engine.evaluation import Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
 
 # None: the dish says nothing at all about the allergen.
 ANSWERS: tuple[AllergenStatus | None, ...] = (None, *AllergenStatus)

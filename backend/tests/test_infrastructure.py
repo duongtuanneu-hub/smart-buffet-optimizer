@@ -8,10 +8,11 @@ from importlib import resources
 from pathlib import Path
 
 from smart_buffet.cli import main
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import AllergenGroup, AllergenStatus, DishGroup, Provenance
-from smart_buffet.infrastructure.csv_menu import MAX_BYTES, MAX_ROWS, parse_csv_menu
-from smart_buffet.infrastructure.json_catalog import parse_catalog
+from smart_buffet.modules.menu.csv_menu import MAX_ROWS, parse_csv_menu
+from smart_buffet.modules.menu.json_catalog import parse_catalog
+from smart_buffet.modules.menu.limits import MAX_BYTES
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DishGroup, Provenance
 from tests.support import CATALOG
 
 HEADER = "ten_mon,nhom,gia_kg,gram_phan\n"

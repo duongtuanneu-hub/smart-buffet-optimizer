@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-30
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái:** [PR #32](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/32) đã merge vào `main` ở `34ef37a`. Chưa gỡ dữ liệu giá. [Issue #33](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/33) chuẩn bị chuyển module theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md). R0 giữ nguyên app và API.
+**Trạng thái:** [PR #34](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/34) đã merge vào `main` ở `c6caa3e`. [Issue #35](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/35) tách Menu theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md). Chưa gỡ dữ liệu giá.
 
 ## Tổng quan
 
@@ -18,6 +18,12 @@ Cập nhật: 2026-12-30
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
 | 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (PR #30) và công cụ chuẩn bị gỡ giá (PR #32) đã merge | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+
+## R1 · Menu và SQLite (Issue #35)
+
+- Tách [Menu](backend/src/smart_buffet/modules/menu/) và các kiểu dùng chung. Hai kho dùng [core](backend/src/smart_buffet/core/) cho SQLite và migration. Giữ nguyên các file SQL, thuật toán và 14 thao tác API.
+- FAIL ở lần kiểm tra đầu do import CSV của CLI, cảnh báo Ruff và lỗi kiểu. Đã sửa và kiểm tra lại. Review độc lập của AI phát hiện trường kết quả có thể làm lỗi 422 trả lại khóa do người dùng đặt. Test mới tái hiện lỗi trước khi sửa. Review lại xác nhận danh sách 70 trường khớp R0.
+- PASS trên Python 3.14.0 với đủ 561 test cũ, thêm hai test kiến trúc và một test bảo mật. Tổng cộng 564 test backend và 26 test frontend. Demo 14 bước, accuracy, kiểm tra và so bộ giá, Ruff, mypy, TypeScript, ESLint và build đều đạt. OpenAPI và kiểu TypeScript khớp từng byte. Xem [phép đo R0 và R1](docs/TESTING.md) và CI của PR cho các môi trường khác.
 
 ## R0 · Trước khi chuyển module
 
@@ -122,7 +128,7 @@ Cập nhật: 2026-12-30
 
 ## Việc tiếp theo
 
-- Nghiệm thu R0 trước khi chuyển module menu ở R1. Không đổi API hoặc bật dịch vụ trong bước này.
+- Nghiệm thu R1 trước khi chuyển optimizer ở R2. Giữ nguyên API và các file SQL đã phát hành.
 
 1. Với giá riêng, PO chạy sao lưu theo [bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước), rồi mới cho phép gỡ. Song song, xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
 2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).

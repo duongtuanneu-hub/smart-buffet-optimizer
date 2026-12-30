@@ -13,7 +13,7 @@ from unittest import mock
 from smart_buffet.application.ledger_ports import Changes
 from smart_buffet.application.ledger_quality import quality_report
 from smart_buffet.application.price_import import PriceImporter
-from smart_buffet.domain.errors import ConflictError, ValidationError
+from smart_buffet.core.migrations import migrate
 from smart_buffet.domain.identity import tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
@@ -41,8 +41,8 @@ from smart_buffet.domain.price_ledger import (
 )
 from smart_buffet.infrastructure import sqlite_ledger
 from smart_buffet.infrastructure.ledger_backup import back_up, restore, verify
-from smart_buffet.infrastructure.migrations import migrate
 from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from smart_buffet.shared.errors import ConflictError, ValidationError
 from tests.test_price_ledger import SHRIMP, TODAY, Desk, LedgerCase, batch, check, seen
 
 STRICT = ReleaseRules(as_of=TODAY, min_groups=3, max_age_days=14)

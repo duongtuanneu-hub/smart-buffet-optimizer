@@ -3,8 +3,8 @@ import io
 import unittest
 from pathlib import Path
 
-from smart_buffet.domain.errors import ValidationError
 from smart_buffet.settings import HOST, Settings
+from smart_buffet.shared.errors import ValidationError
 
 
 class FromEnvironment(unittest.TestCase):

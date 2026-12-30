@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Path, Query, Request, Response
+from fastapi import APIRouter, Path, Query, Request, Response, UploadFile
+from starlette.exceptions import HTTPException
 
-from smart_buffet.api.dependencies import Editor, Restaurants
-from smart_buffet.api.schemas import (
+from smart_buffet.modules.menu.dependencies import Editor
+from smart_buffet.modules.menu.limits import MAX_BYTES
+from smart_buffet.modules.menu.schema import (
     AllergenAnswerIn,
+    CsvPreviewOut,
     DishesIn,
     DishOut,
     DishPatch,
-    ErrorOut,
-    Id,
-    ImportedDishOut,
     ImportOut,
     RestaurantIn,
     RestaurantOut,
@@ -22,7 +22,9 @@ from smart_buffet.api.schemas import (
     TierIn,
     TierOut,
 )
-from smart_buffet.domain.models import AllergenGroup
+from smart_buffet.modules.menu.service import MenuEditor
+from smart_buffet.shared.models import AllergenGroup
+from smart_buffet.shared.schema import ErrorOut, Id
 
 router = APIRouter(prefix="/restaurants", tags=["Nhà hàng"])
 
@@ -34,11 +36,11 @@ CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorOut}}
 
 @router.get("", summary="Danh sách nhà hàng, xếp theo tên")
 def list_restaurants(
-    restaurants: Restaurants,
+    editor: Editor,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> RestaurantPageOut:
-    return RestaurantPageOut.of(restaurants.summaries(limit, offset), limit, offset)
+    return RestaurantPageOut.of(editor.list_restaurants(limit, offset), limit, offset)
 
 
 @router.post("", status_code=201, responses=CONFLICT, summary="Tạo nhà hàng")
@@ -54,8 +56,8 @@ def create_restaurant(
 
 
 @router.get("/{restaurant_id}", responses=NOT_FOUND, summary="Hạng vé và thực đơn")
-def get_restaurant(restaurant_id: RestaurantId, restaurants: Restaurants) -> RestaurantOut:
-    return RestaurantOut.of(restaurants.get(restaurant_id))
+def get_restaurant(restaurant_id: RestaurantId, editor: Editor) -> RestaurantOut:
+    return RestaurantOut.of(editor.get_restaurant(restaurant_id))
 
 
 @router.post(
@@ -80,12 +82,7 @@ def save_dishes(restaurant_id: RestaurantId, body: DishesIn, editor: Editor) -> 
     món nào bị ghi đè. Gửi lại với `on_duplicate` cho từng món.
     """
     results = editor.import_dishes(restaurant_id, [dish.entry() for dish in body.dishes])
-    return ImportOut(
-        results=[
-            ImportedDishOut(outcome=r.outcome, dish_id=r.dish_id, changed=list(r.changed))
-            for r in results
-        ]
-    )
+    return ImportOut.of(results)
 
 
 @router.patch(
@@ -133,3 +130,26 @@ def record_allergen_answer(
         asked_group=body.asked_group,
     )
     return DishOut.of(dish)
+
+
+previews_router = APIRouter(prefix="/menu-previews", tags=["Xem trước thực đơn"])
+
+# Windows with Excel sends the second one for a .csv file.
+CSV_TYPES = frozenset({"text/csv", "application/vnd.ms-excel", "application/csv", "text/plain"})
+
+
+@previews_router.post(
+    "/csv",
+    responses={413: {"model": ErrorOut}, 415: {"model": ErrorOut}},
+    summary="Đọc thử file CSV, không lưu gì",
+)
+def preview_csv(file: UploadFile) -> CsvPreviewOut:
+    """Cột: `ten_mon,nhom,gia_kg,gram_phan` và có thể thêm `ty_le_an_duoc`. Mã UTF-8, tối đa 2 MB
+    và 500 món. Dòng sai được báo riêng, không chặn dòng đúng."""
+    kind = (file.content_type or "").partition(";")[0].strip().lower()
+    if kind not in CSV_TYPES and not (file.filename or "").lower().endswith(".csv"):
+        raise HTTPException(415)
+    content = file.file.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise HTTPException(413)
+    return CsvPreviewOut.of(MenuEditor.preview_csv(content))

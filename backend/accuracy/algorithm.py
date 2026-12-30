@@ -22,11 +22,12 @@ from accuracy.reference import (
     every_combination,
 )
 from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.domain.models import DinerProfile, Restaurant, TicketTier
 from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy
-from smart_buffet.infrastructure.json_catalog import load_demo_catalog
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.shared.models import DinerProfile, TicketTier
 
 TOLERANCE = Fraction(1, 1000)  # đồng; the engine adds floats, the reference adds exact numbers
 MAX_EXAMPLES = 3

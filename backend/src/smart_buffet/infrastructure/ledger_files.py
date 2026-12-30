@@ -18,7 +18,6 @@ from typing import Any, TypeVar
 
 from smart_buffet.application.ledger_quality import Issue, Level
 from smart_buffet.application.price_import import ImportBatch
-from smart_buffet.domain.errors import ValidationError
 from smart_buffet.domain.price_ledger import (
     FORMS,
     LARGEST,
@@ -37,6 +36,7 @@ from smart_buffet.domain.price_ledger import (
     TermsFinding,
     web_host,
 )
+from smart_buffet.shared.errors import ValidationError
 
 MAX_FILE_BYTES = 200_000_000
 MAX_CELL = 2_000

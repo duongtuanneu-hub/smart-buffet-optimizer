@@ -15,14 +15,8 @@ from fractions import Fraction
 from itertools import product
 from typing import NamedTuple
 
-from smart_buffet.domain.models import (
-    AllergenGroup,
-    AllergenStatus,
-    DinerProfile,
-    Dish,
-    DishGroup,
-)
 from smart_buffet.engine.policy import EatingStyle, EnginePolicy, Scenario
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DinerProfile, Dish, DishGroup
 
 # D-58, written out again here: what a dish of each group is made of, whatever anyone answers.
 MADE_OF = {

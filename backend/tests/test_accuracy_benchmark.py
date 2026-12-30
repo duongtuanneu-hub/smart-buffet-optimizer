@@ -23,10 +23,10 @@ from accuracy import (
     verdicts,
 )
 from accuracy import reference as ref
-from smart_buffet.domain.models import AllergenGroup, AllergenStatus, Dish, DishGroup
 from smart_buffet.engine import evaluation as engine
 from smart_buffet.engine.evaluation import Evaluator
 from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, StyleRule
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, Dish, DishGroup
 from tests.support import diner, fixture_dishes, menu_of
 
 SHELLFISH = AllergenGroup.CRUSTACEANS
@@ -177,7 +177,7 @@ class AllergyFilter(unittest.TestCase):
         self.assertGreater(whole["value_counts_other_dishes"], 0)
 
     def test_an_engine_that_trusts_answers_over_ingredients_is_caught(self):
-        with mock.patch("smart_buffet.domain.models.ALLERGEN_OF_GROUP", {}):
+        with mock.patch("smart_buffet.shared.models.ALLERGEN_OF_GROUP", {}):
             result = self.small()
         self.assertGreater(result["filter"]["forbidden_dish_let_in"], 0)
         self.assertGreater(result["whole_engine"]["forbidden_dish_served"], 0)

@@ -42,7 +42,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "E501"]
 "benchmarks/**" = ["S311"]
-"src/smart_buffet/infrastructure/sqlite.py" = ["S608"]  # only constant names are formatted in
+"src/smart_buffet/modules/menu/repository.py" = ["S608"]  # only constant names are formatted in
 "src/smart_buffet/infrastructure/sqlite_ledger.py" = ["S608"]  # the same
 "src/smart_buffet/infrastructure/ledger_backup.py" = ["S608"]  # names of our own checked schema
 

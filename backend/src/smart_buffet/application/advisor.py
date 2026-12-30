@@ -7,14 +7,15 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
-from smart_buffet.application.ports import RestaurantRepository
-from smart_buffet.domain.errors import ValidationError
-from smart_buffet.domain.models import DinerProfile, Dish, Restaurant, TicketTier
 from smart_buffet.engine.comparison import Comparison, compare
 from smart_buffet.engine.eligibility import Eligibility
 from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions, MealTables
 from smart_buffet.engine.policy import EatingStyle
 from smart_buffet.engine.questions import Question, QuestionTopic, questions_for
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.ports import RestaurantRepository
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import DinerProfile, Dish, TicketTier
 
 logger = logging.getLogger(__name__)
 

@@ -10,19 +10,20 @@ from dataclasses import replace
 from pathlib import Path
 
 from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
-from smart_buffet.application.menu_editor import DishChanges, DishEntry, MenuEditor
-from smart_buffet.application.seeding import seed
-from smart_buffet.domain.errors import (
+from smart_buffet.core.migrations import load_migrations, migrate
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.menu.repository import APPLICATION_ID, MIGRATIONS, SqliteRestaurants
+from smart_buffet.modules.menu.seeding import seed
+from smart_buffet.modules.menu.service import DishChanges, DishEntry, MenuEditor
+from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,
     StorageBusyError,
     StorageError,
     ValidationError,
 )
-from smart_buffet.domain.models import AllergenGroup, AllergenStatus, DishGroup, Restaurant
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
-from smart_buffet.infrastructure.migrations import load_migrations, migrate
-from smart_buffet.infrastructure.sqlite import SqliteRestaurants
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DishGroup
 from tests.support import CATALOG, diner
 
 CRUSTACEANS = AllergenGroup.CRUSTACEANS
@@ -251,9 +252,9 @@ class Concurrency(DatabaseCase):
     def test_processes_starting_together_create_one_database(self):
         code = (
             "import sys; from pathlib import Path;"
-            "from smart_buffet.infrastructure.sqlite import SqliteRestaurants;"
-            "from smart_buffet.infrastructure.json_catalog import load_demo_catalog;"
-            "from smart_buffet.application.seeding import seed;"
+            "from smart_buffet.modules.menu.repository import SqliteRestaurants;"
+            "from smart_buffet.modules.menu.json_catalog import load_demo_catalog;"
+            "from smart_buffet.modules.menu.seeding import seed;"
             "seed(SqliteRestaurants.open(Path(sys.argv[1])), load_demo_catalog().restaurants)"
         )
         source = Path(__file__).resolve().parents[1] / "src"
@@ -284,14 +285,14 @@ class Migrating(DatabaseCase):
         before = self.contents()
         self.open()
         self.assertEqual(self.contents(), before)
-        self.assertEqual(self.sql("PRAGMA user_version"), [(len(load_migrations()),)])
+        self.assertEqual(self.sql("PRAGMA user_version"), [(len(load_migrations(MIGRATIONS)),)])
 
     def test_an_old_database_is_upgraded_with_its_data(self):
         first = "CREATE TABLE a (x TEXT);\n-- a ; in a comment\nINSERT INTO a VALUES ('old; data');"
         second = "ALTER TABLE a ADD COLUMN y TEXT DEFAULT 'new';\n"
         connection = self.connect()
-        self.assertEqual(migrate(connection, [first]), 1)
-        self.assertEqual(migrate(connection, [first, second]), 2)
+        self.assertEqual(migrate(connection, [first], APPLICATION_ID), 1)
+        self.assertEqual(migrate(connection, [first, second], APPLICATION_ID), 2)
         self.assertEqual(connection.execute("SELECT * FROM a").fetchall(), [("old; data", "new")])
 
     def test_a_failed_step_leaves_the_previous_version(self):
@@ -299,12 +300,12 @@ class Migrating(DatabaseCase):
         broken = "CREATE TABLE b (x TEXT);\nINSERT INTO nowhere VALUES (1);"
         connection = self.connect()
         with self.assertRaises(sqlite3.Error):
-            migrate(connection, [first, broken])
+            migrate(connection, [first, broken], APPLICATION_ID)
         names = connection.execute("SELECT name FROM sqlite_master").fetchall()
         self.assertEqual(names, [("a",)])
         self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (1,))
         with self.assertRaises(StorageError):
-            migrate(connection, [first, "CREATE TABLE c (x TEXT)"])
+            migrate(connection, [first, "CREATE TABLE c (x TEXT)"], APPLICATION_ID)
 
     def test_foreign_and_newer_databases_are_left_alone(self):
         self.connect().execute("CREATE TABLE theirs (x TEXT)")

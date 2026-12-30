@@ -104,18 +104,21 @@ Trước đây mỗi món chưa hỏi và mỗi món không được chọn đ�
 
 | Thư mục trong `src/smart_buffet` | Việc của nó | Được dùng |
 | :--- | :--- | :--- |
-| `domain` | Nhà hàng, vé, món, hồ sơ người ăn, validation | – |
-| `engine` | Lọc dị ứng, tối ưu, kết luận, so sánh, câu hỏi | `domain` |
-| `application` | Các việc người dùng làm: hỏi ý kiến, what-if, sửa và nhập thực đơn; khai báo nơi lưu cần có gì | `domain`, `engine` |
-| `infrastructure` | SQLite và migration, đọc JSON, CSV, nơi lưu trong bộ nhớ | `domain`, `application` |
+| `shared/models.py`, `shared/errors.py` | Vé, món, hồ sơ trong bộ nhớ và các lỗi | Thư viện chuẩn |
+| `engine` | Lọc dị ứng, tối ưu, kết luận, so sánh, câu hỏi | Kiểu và lỗi dùng chung |
+| `core` | Khóa SQLite, WAL, ánh xạ lỗi và chạy migration | Thư viện chuẩn, lỗi dùng chung |
+| `modules/menu` | Nhà hàng, vé, món, CSV và cập nhật nguyên tử | Service dùng `ports.py`. Repository dùng `core`. Router và schema dùng FastAPI, Pydantic và `shared/schema.py` |
+| `domain`, `application`, `infrastructure` | Nghiệp vụ và lưu trữ sổ giá, các file SQL của hai kho. `application/advisor.py` điều phối tính toán | Sổ giá dùng `core`. Advisor dùng interface của Menu và `engine` |
 | `presentation.py` | Câu chữ tiếng Việt và JSON của kết quả, dùng chung cho API và dòng lệnh | Các phần trên |
 | `api`, `cli.py` | FastAPI và dòng lệnh | Mọi phần trên |
 
-Luồng dữ liệu: request → `Restaurant` từ database → lọc món theo hồ sơ → tối ưu ở ba kịch bản giá → so với giá vé → kết luận và câu hỏi.
+Khi sửa thực đơn, [router](src/smart_buffet/modules/menu/router.py) nhận dữ liệu qua [schema](src/smart_buffet/modules/menu/schema.py) và gọi [service](src/smart_buffet/modules/menu/service.py). [Repository](src/smart_buffet/modules/menu/repository.py) thực hiện cập nhật trong một giao dịch. Xem trước CSV chỉ đọc nội dung gửi lên.
+
+Luồng tính vé đi từ request → `Restaurant` từ database → lọc món theo hồ sơ → tối ưu ở ba kịch bản giá → so với giá vé → kết luận và câu hỏi.
 
 - **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/engine/policy.py), ghi rõ mã P-xx.
 - **Dữ liệu mẫu** ở [demo_catalog.json](src/smart_buffet/data/demo_catalog.json). Nhà hàng và câu trả lời dị ứng là hư cấu.
-- **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/application/ports.py).
+- **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/modules/menu/ports.py).
 - **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.
 
 **Sổ giá** ([hướng dẫn](../docs/accuracy/PRICE_LEDGER.md)) là một phần riêng, có file SQLite và lệnh `price-ledger` riêng. App không đọc nó (D-79).

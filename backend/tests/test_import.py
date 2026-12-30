@@ -3,7 +3,9 @@
 import time
 import unittest
 
-from smart_buffet.application.menu_editor import (
+from smart_buffet.modules.menu.csv_menu import parse_csv_menu
+from smart_buffet.modules.menu.memory import InMemoryRestaurants
+from smart_buffet.modules.menu.service import (
     MAX_DISHES,
     DishEntry,
     DuplicateAction,
@@ -11,10 +13,8 @@ from smart_buffet.application.menu_editor import (
     ImportOutcome,
     MenuEditor,
 )
-from smart_buffet.domain.errors import ConflictError, ValidationError
-from smart_buffet.domain.models import AllergenGroup, AllergenStatus, DishGroup, Provenance
-from smart_buffet.infrastructure.csv_menu import parse_csv_menu
-from smart_buffet.infrastructure.memory import InMemoryRestaurants
+from smart_buffet.shared.errors import ConflictError, ValidationError
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DishGroup, Provenance
 from tests.support import CATALOG
 
 CRUSTACEANS = AllergenGroup.CRUSTACEANS

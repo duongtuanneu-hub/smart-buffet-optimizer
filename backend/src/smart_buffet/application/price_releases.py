@@ -32,7 +32,6 @@ from smart_buffet.application.ledger_quality import (
     visible,
 )
 from smart_buffet.application.price_import import Settled, twins_of
-from smart_buffet.domain.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.domain.identity import flat, marks, owner_marks, says_who, tax_codes
 from smart_buffet.domain.price_ledger import (
     OLDER_RULES,
@@ -67,6 +66,7 @@ from smart_buffet.domain.price_ledger import (
     refuses,
     release_of,
 )
+from smart_buffet.shared.errors import ConflictError, NotFoundError, ValidationError
 
 
 @dataclass(frozen=True)
