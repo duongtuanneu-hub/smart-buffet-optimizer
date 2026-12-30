@@ -1,9 +1,9 @@
 # PROGRESS
 
-Cập nhật: 2026-12-29
+Cập nhật: 2026-12-30
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái:** 7 trên 7 PR của đợt trước đã merge ngày 2026-12-28 (`main` ở `c223b69`). Sổ quan sát giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28), `8a68e86`). Chính sách phát hành giá (D-80 đến D-84) đã merge ([PR #30](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/30), `dbcd50e`). Chuẩn bị gỡ giá thô (D-85, [Issue #31](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/31)) ở nhánh `feature/31-private-price-data`, chờ nghiệm thu; app chưa dùng sổ giá (D-79). Prototype đã đóng băng (D-47).
+**Trạng thái:** [PR #32](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/32) đã merge vào `main` ở `34ef37a`. Chưa gỡ dữ liệu giá. [Issue #33](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/33) chuẩn bị chuyển module theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md). R0 giữ nguyên app và API.
 
 ## Tổng quan
 
@@ -17,7 +17,14 @@ Cập nhật: 2026-12-29
 | 2A. Nghiên cứu công nghệ UI/UX | Đã nghiệm thu; Issue #11 đã đóng | [PR #12](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/12), merge `42dd42f` |
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
-| 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (Issue #29) chờ PO | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+| 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (PR #30) và công cụ chuẩn bị gỡ giá (PR #32) đã merge | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+
+## R0 · Trước khi chuyển module
+
+- Đã cập nhật bảy điểm thiết kế theo D-87, D-88. Thêm tám test, gồm kiểm tra import, OpenAPI, kết quả nghiệp vụ và hồ sơ. Xem [cách kiểm tra và mốc độ trễ](docs/TESTING.md).
+- PASS tại máy phát triển trên Python 3.14.0. 561 test backend và 26 test frontend đạt. Demo API, kiểm chứng accuracy, kiểm tra và so bộ giá, Ruff, mypy, TypeScript, ESLint và build đạt. OpenAPI và kiểu TypeScript sinh lại khớp từng byte. Các số đo accuracy chỉ kiểm chứng phạm vi được nêu trong báo cáo.
+- Lượt CI đầu trên `5d2e8b1` báo FAIL ở Python 3.11 và 3.12. Đã tái hiện chênh lệch chỉ ở mô tả HTTP 413, 422 trên 3.12 và sửa phép so theo `HTTPStatus`. Giữ nguyên file OpenAPI, kiểu TypeScript và kiểm tra từng byte trong CI frontend.
+- Trình duyệt, cài đặt Mac sạch, các phiên bản Python khác và môi trường bỏ dữ liệu giá gốc do CI chạy trên PR. Chưa dùng kết quả của commit gốc thay cho kết quả PR.
 
 ## Checkpoint Phase 3
 
@@ -115,7 +122,9 @@ Cập nhật: 2026-12-29
 
 ## Việc tiếp theo
 
-1. CTO, PO nghiệm thu và merge PR của Issue #31; PO chạy sao lưu theo [bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước), rồi mới cho phép gỡ. Song song, xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
+- Nghiệm thu R0 trước khi chuyển module menu ở R1. Không đổi API hoặc bật dịch vụ trong bước này.
+
+1. Với giá riêng, PO chạy sao lưu theo [bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước), rồi mới cho phép gỡ. Song song, xin phép bốn nguồn đợt 1 ([audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4).
 2. PO duyệt hoặc sửa sáu điều kiện nghiệm thu V2 được đề xuất, chưa chốt, ở cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md). P-10, P-17 giữ tạm (D-66).
 3. PO quyết định bảo vệ `main` (R19), secret scanning (S1), license (**P-36**), **P-29**, tham số của bộ tính (**P-10**, **P-17**).
 4. Ước lượng lại, rồi PO mới chốt **P-08** và **P-30**.

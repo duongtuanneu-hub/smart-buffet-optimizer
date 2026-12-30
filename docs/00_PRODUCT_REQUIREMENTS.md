@@ -1,6 +1,6 @@
 # 00 — Product Requirements
 
-Cập nhật: 2026-12-28. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
+Cập nhật: 2026-12-30. Tài liệu này tổng hợp yêu cầu của Smart Buffet Optimizer từ [Product Vision](01_PROJECT_VISION.md), [Product Scope](planning/12_PRODUCT_SCOPE.md) và [DECISIONS](../DECISIONS.md). Nó không tạo quyết định mới. Khi có khác biệt, `DECISIONS.md` và Product Scope được ưu tiên.
 
 Cột "Trạng thái" nói về quyết định của PO, không nói đã lập trình hay chưa. Phần đã lập trình nằm ở [PROGRESS](../PROGRESS.md).
 
@@ -95,7 +95,7 @@ Các mục "Định hướng" chưa có ngưỡng đo. Ngưỡng chỉ được 
 | NFR-01 | Accuracy: con số có nguồn; thiếu dữ liệu thì nói thiếu | Confirmed phần nguồn; phần còn lại là định hướng | D-05; Vision |
 | NFR-02 | Explainability: người dùng hiểu vì sao có kết luận | Định hướng | Vision; tính năng tương ứng là FR-16 |
 | NFR-03 | UX/UI: định hướng Premium, gồm mobile-first, design system, dashboard, chart tương tác, dark và light mode, animation, PWA nếu khả thi | Định hướng Confirmed; framework đã chốt (D-61). Cách làm design system đã chốt | D-28, D-38, D-40, D-61, D-62; Vision |
-| NFR-04 | Maintainability, scalability: thêm nhà hàng, nguồn dữ liệu và tính năng mà không viết lại lõi | Định hướng | Vision |
+| NFR-04 | Tách module theo [thiết kế hệ thống](system-design-smart-buffet-optimizer.md). Giữ lõi tính độc lập với HTTP, DB và AI. Tác vụ AI dự kiến dùng hàng đợi riêng và cho duyệt trước khi lưu món. | Đã duyệt kế hoạch, bắt đầu R0 | Vision, D-87, D-88 |
 | NFR-08 | Premium Minimalism: tối giản giao diện, thao tác, nội dung; progressive disclosure; không hy sinh accessibility, tính minh bạch và an toàn dị ứng | Confirmed | D-52 |
 | NFR-05 | Resilience: chức năng lõi vẫn dùng được khi AI hoặc website không khả dụng | Định hướng | Vision; CLAUDE mục 7 |
 | NFR-06 | Production readiness: chạy ổn định, có test | Định hướng | Vision |
@@ -137,7 +137,7 @@ Quy tắc khi không đủ dữ liệu (P-17), bộ giá sử dụng (P-27) và 
 | SP-01 | Món chưa xác minh bị loại mặc định đối với người dị ứng | Confirmed | D-16 |
 | SP-02 | AI không tự suy luận món nào an toàn cho người dị ứng | Confirmed | D-30 |
 | SP-03 | Sản phẩm không khẳng định món nào an toàn cho người dị ứng | Định hướng | Vision |
-| SP-04 | Thu thập dữ liệu ít nhất có thể, nhất là thông tin dị ứng | Confirmed: không lưu hồ sơ người ăn | Vision, D-56 |
+| SP-04 | Hồ sơ người ăn chỉ tồn tại trong bộ nhớ. Không đưa vào DB, URL, log, file tạm, cache, hàng đợi hay worker. Câu trả lời của nhà hàng chỉ gắn với món. | Confirmed | Vision, D-56, D-87 |
 | SP-05 | Nội dung website, file import và đầu ra AI là dữ liệu không tin cậy, phải được validate | Định hướng | CLAUDE mục 8 |
 | SP-06 | Lấy dữ liệu website phải tôn trọng `robots.txt` và điều khoản sử dụng | Định hướng | CLAUDE mục 8; P-12 |
 | SP-07 | Không commit credential, dữ liệu cá nhân hay nội dung website thô | Định hướng | CLAUDE mục 8 |

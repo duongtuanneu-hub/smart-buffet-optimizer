@@ -2,6 +2,8 @@
 
 **PO đã duyệt ngày 2026-12-25, kèm điều kiện (D-53 đến D-60).** Tên file giữ nguyên để không hỏng liên kết. Chi tiết từng trường nằm trong OpenAPI tại `/docs` khi chạy ứng dụng; tài liệu này chỉ ghi phần quan trọng. Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md).
 
+[Thiết kế hệ thống](system-design-smart-buffet-optimizer.md) mô tả kiến trúc đích và lộ trình đã duyệt theo D-87 và D-88. Bảng dưới đây ghi hợp đồng hiện hành. R0 giữ 14 thao tác trên 12 đường dẫn. Hai thao tác `menu-imports` ở mục 5.2 của thiết kế chưa được triển khai và chờ duyệt API riêng.
+
 ## 1. Kiến trúc
 
 Một ứng dụng, chia lớp. Mỗi lớp chỉ biết các lớp bên trên nó trong bảng ở [backend/README.md](../backend/README.md).

@@ -2,7 +2,7 @@
 
 Trạng thái tức thời khi chuyển phiên hoặc chuyển AI. Quy tắc giữ và trả việc: [AGENTS.md](AGENTS.md), mục 12. Tiến độ: [PROGRESS.md](PROGRESS.md). Quyết định: [DECISIONS.md](DECISIONS.md).
 
-Cập nhật: 2026-12-29, Claude Code
+Cập nhật: 2026-12-30, Codex
 
 ## Đang giữ việc
 
@@ -12,7 +12,7 @@ Không có.
 
 ## Trạng thái
 
-`main` ở `dbcd50e`: sổ giá (PR #28) và chính sách phát hành giá D-80 đến D-84 (PR #30) đã merge. Chuẩn bị gỡ giá thô, D-85 và D-86 (Issue #31), ở nhánh `feature/31-private-price-data`, PR vào `main`, chờ nghiệm thu. **Chưa gỡ dữ liệu nào.**
+PR #32 đã merge ở `34ef37a`. Issue #33 bổ sung [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md) và kiểm thử R0. Xem [tiến độ](PROGRESS.md) và kết quả CI của PR trước khi tiếp quản. Chưa di chuyển module, đổi API, tạo migration hay gỡ giá thô.
 
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).
@@ -22,8 +22,8 @@ Không có.
 
 ## Việc tiếp theo
 
-1. CTO, PO nghiệm thu và merge PR của Issue #31, dùng **merge commit**, khi CI xanh.
-2. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
+1. Kiểm tra PR của Issue #33. Chỉ PO merge. Khi chuyển sang R1, giữ API hiện tại, tách menu trước và chạy theo [hướng dẫn](docs/TESTING.md).
+2. Công việc giá độc lập với R0. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
 3. Xin phép và xác minh chủ của bốn nguồn đợt 1: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4. Chỉ đọc giá mới sau khi có đồng ý.
 4. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
 5. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md).
@@ -31,8 +31,7 @@ Không có.
 
 ## Blocker
 
-- Máy PO không có Node và Claude Code không gọi được localhost, nên giao diện chỉ được kiểm thử tự động trên GitHub Actions (B-04).
-- Lệnh shell có tên file `.py`, kể cả dạng wildcard, bị chặn: đọc và sửa bằng công cụ file; bị chặn thì ghi BLOCKED, không đi đường khác.
+- Máy phát triển kiểm thử được Python và frontend. Dùng kết quả GitHub Actions cho E2E và cài đặt Mac sạch.
 - Ảnh cho 18 món còn thiếu. Đọc văn bản, URL và AI local: chờ P-11, P-12.
 
 ## Đối chiếu khi tiếp quản

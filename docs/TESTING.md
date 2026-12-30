@@ -11,7 +11,7 @@ GitHub Actions chạy tất cả với mỗi pull request có đụng tới ph�
 | Sổ giá | Tốc độ, dung lượng, đọc và ghi cùng lúc với dữ liệu giả lập | `cd backend && .venv/bin/python -m benchmarks.benchmark_ledger` |
 | Giao diện, đơn vị | Định dạng số, hủy câu trả lời cũ, component | `cd frontend && npm test` |
 | Trình duyệt | Luồng đầy đủ với server và database thật, axe-core, bàn phím, 320 px, font, quyền riêng tư | `cd frontend && npm run e2e` |
-| Hợp đồng API | Kiểu dữ liệu của giao diện khớp với server | Chỉ trong CI |
+| Hợp đồng API | So schema FastAPI và OpenAPI trong bộ test Python. Sinh lại kiểu TypeScript trong CI | Xem cách chạy bên dưới |
 | Cài đặt | `start.command` trên macOS không có Node | Chỉ trong CI |
 
 Lệnh `npm` cần Node 22.12 trở lên và `npm run build` trước `npm run e2e`. Máy không có Node thì đẩy nhánh lên và xem kết quả trên GitHub.
@@ -19,3 +19,33 @@ Lệnh `npm` cần Node 22.12 trở lên và `npm run build` trước `npm run e
 **Khi đổi API:** xuất lại `frontend/openapi.json` rồi chạy `npm run api:types`. Không có Node thì cứ đẩy lên: job hợp đồng sẽ lỗi và để lại artifact `lock-and-types` chứa file mới, chép vào là xong. Đổi thư viện trong `package.json` cũng làm như vậy.
 
 Ảnh chụp mọi màn hình nằm trong artifact `browser-mobile` và `browser-desktop`, giữ 7 ngày.
+
+## Mốc trước khi chuyển module (R0)
+
+Dùng checkout đầy đủ với dependency backend `api,dev` và frontend đã cài. Từ gốc repo, kích hoạt môi trường Python của dự án rồi chạy các lệnh sau. Dùng Python 3.13 như job frontend để so từng byte. Python 3.11 và 3.12 dùng tên mô tả HTTP 413 và 422 cũ. Test Python kiểm tra cả mô tả chuẩn trong file và mô tả từ `HTTPStatus` của phiên bản đang chạy, sau đó so toàn bộ schema. Ghi file sinh thử ở thư mục tạm để không sửa file đã commit.
+
+```bash
+set -eu
+out=$(mktemp -d)
+(cd backend && python -W error::ResourceWarning -m unittest)
+python -c 'import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=1, sort_keys=True))' > "$out/openapi.json"
+cmp "$out/openapi.json" frontend/openapi.json
+(cd frontend && node_modules/.bin/openapi-typescript "$out/openapi.json" --default-non-nullable=false --output "$out/schema.d.ts")
+cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
+(cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e)
+```
+
+- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. Khi tách module, điều chỉnh đường dẫn và kiểm tra cả vị trí cũ lẫn mới trong thời gian chuyển tiếp. Kiểm tra tĩnh không bao phủ import động.
+- `backend/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
+- Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
+
+### Đo thời gian tham chiếu
+
+Trên macOS arm64, Python 3.14.0, gọi `TicketAdvisor` với `InMemoryRestaurants`, không tính mạng, FastAPI hoặc I/O SQLite. Tạo một thực đơn bằng `benchmarks.benchmark_engine.synthetic_restaurant(20, 0.1, seed=15)`. Dùng `TicketRequest("r", "t", DinerProfile(450, allergens=frozenset([DECLARED])))`. Cho mỗi phương thức chạy 3 lượt làm nóng rồi đo 30 lượt bằng `perf_counter_ns`. p50 là trung vị và p95 là mẫu thứ 29 sau khi xếp tăng dần.
+
+| Phương thức | p50 | p95 |
+|---|---:|---:|
+| `evaluate_styles` | 26,21 ms | 26,84 ms |
+| `advise` | 47,25 ms | 48,31 ms |
+
+Đây là mốc so sánh trên cùng máy và dữ liệu ở commit `34ef37a`. Đo lại trước và sau khi di chuyển. Không suy ra độ trễ toàn hệ thống hoặc khả năng phục vụ nhiều người từ mẫu này.
