@@ -72,6 +72,8 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-84 | 2026-12-29 | **Giá đã công khai từ nguồn chưa rõ quyền (P-45): chọn phương án B.** Đưa dòng thô về máy; repo chỉ giữ danh sách nguồn, quy tắc và kết quả tổng hợp. Chưa xóa hay di chuyển gì | [Kế hoạch](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md), làm ở Issue riêng |
 | D-85 | 2026-12-29 | **Duyệt kế hoạch gỡ giá thô (D-84).** Repo công khai không giữ giá tổng hợp chỉ có 1 hoặc 2 nguồn. Chưa thay đổi V1 và prototype. Không rewrite Git history. Dừng trước bước gỡ dữ liệu để CTO nghiệm thu | [Kế hoạch, lệnh, checklist](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
 | D-86 | 2026-12-29 | **Chưa công khai giá trung vị từ nguồn chưa rõ quyền, kể cả từ 3 nơi bán trở lên** (CTO, PO chuyển). Giữ metadata, số nguồn và chỉ số benchmark tổng thể. V1, prototype và dữ liệu gốc không đổi | Chặt hơn D-85. [Kế hoạch](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
+| D-87 | 2026-12-30 | **Duyệt kế hoạch refactor và bắt đầu R0.** Giữ `frontend/`, hướng tới `backend_core/app/modules/`, `gateway/` và `ai_service/`. Tách tác vụ nhập menu qua Redis ở giai đoạn sau. R0 chỉ cập nhật tài liệu và kiểm thử. | [Thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md). D-53 vẫn mô tả bản đang chạy. D-55, D-56, D-58 và D-79 giữ nguyên. API mới chờ duyệt. |
+| D-88 | 2026-12-30 | **Đưa đủ bảy điểm đối chiếu vào R0.** Migration tác vụ ở R6 phải tránh trùng với `0002_release_policy.sql`. PO cho phép tách riêng lịch sử migration. | Kế hoạch dùng kho tác vụ độc lập, đánh số liên tục từ `0001` trong kho đó. Không sửa migration đã phát hành. |
 
 ## 3. Quyết định trước đó
 
