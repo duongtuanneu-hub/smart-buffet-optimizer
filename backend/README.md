@@ -108,12 +108,15 @@ Trước đây mỗi món chưa hỏi và mỗi món không được chọn đ�
 | `modules/optimizer/engine/domain` | Tham số và hồ sơ người ăn trong bộ nhớ | Thư viện chuẩn, kiểu và lỗi dùng chung |
 | `modules/optimizer/engine/use_cases` | Lọc dị ứng, tối ưu, kết luận, so sánh, xếp hạng câu hỏi | Các kiểu dùng chung và domain của engine |
 | `modules/optimizer` | Nhận yêu cầu theo schema, điều phối tính toán và trình bày kết quả cho API và CLI | Service dùng `RestaurantReader` của Menu và engine |
+| `modules/profile_qa` | Xác minh thành phần từng món, kiểm tra câu trả lời cũ và mâu thuẫn | Chỉ ghi qua `RestaurantUpdater` của Menu |
 | `core` | Khóa SQLite, WAL, ánh xạ lỗi và chạy migration | Thư viện chuẩn, lỗi dùng chung |
 | `modules/menu` | Nhà hàng, vé, món, CSV và cập nhật nguyên tử | Service dùng `ports.py`. Repository dùng `core`. Router và schema dùng FastAPI, Pydantic và `shared/schema.py` |
 | `domain`, `application`, `infrastructure` | Nghiệp vụ, lưu trữ sổ giá và các file SQL của hai kho | Sổ giá dùng `core` |
 | `api`, `cli.py` | FastAPI và dòng lệnh | Mọi phần trên |
 
 Khi sửa thực đơn, [router](src/smart_buffet/modules/menu/router.py) nhận dữ liệu qua [schema](src/smart_buffet/modules/menu/schema.py) và gọi [service](src/smart_buffet/modules/menu/service.py). [Repository](src/smart_buffet/modules/menu/repository.py) thực hiện cập nhật trong một giao dịch. Xem trước CSV chỉ đọc nội dung gửi lên.
+
+Khi xác minh thành phần, [service profile_qa](src/smart_buffet/modules/profile_qa/service.py) đối chiếu tên và nhóm của món trong giao dịch cập nhật Menu. Hàm ghi chỉ nhận định danh nhà hàng, món, nhóm dị nguyên, câu trả lời và thông tin món lúc hỏi. Sau khi ghi, giao diện gọi lại `/advice` để xếp hạng câu hỏi theo thực đơn mới. Câu hỏi chung đã trả lời chỉ được bỏ qua trong request có gửi `answered`.
 
 Khi tính vé, [service Optimizer](src/smart_buffet/modules/optimizer/service.py) đọc một `Restaurant` bất biến qua [RestaurantReader](src/smart_buffet/modules/menu/ports.py). Ba chiến lược ăn, phép so vé và kịch bản thay đổi cùng dùng bản này trong một request. Từng vé chỉ dùng các món có trong `dish_ids` của vé đó. Request sau đọc lại để thấy các chỉnh sửa mới.
 
