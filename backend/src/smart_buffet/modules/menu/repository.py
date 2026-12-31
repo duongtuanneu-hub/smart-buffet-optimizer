@@ -40,7 +40,7 @@ from smart_buffet.shared.models import (
 
 BUSY_TIMEOUT_S = 5.0
 APPLICATION_ID = 0x53424F31  # "SBO1", so that we never touch another program's database
-MIGRATIONS = "smart_buffet.infrastructure.migrations"
+MIGRATIONS = "smart_buffet.modules.menu.migrations"
 
 
 def _now() -> str:

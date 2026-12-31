@@ -20,13 +20,23 @@ from unittest import mock
 
 from accuracy import price_set
 from smart_buffet import ledger_cli
-from smart_buffet.application import ledger_quality, price_releases
-from smart_buffet.application.ledger_ports import Changes, LedgerState
-from smart_buffet.application.ledger_quality import quality_report
-from smart_buffet.application.price_import import ImportBatch, PriceImporter
-from smart_buffet.application.price_releases import PriceReleases
-from smart_buffet.domain import price_ledger
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.menu.repository import SqliteRestaurants
+from smart_buffet.modules.price_ledger import ledger_backup, ledger_quality, price_releases
+from smart_buffet.modules.price_ledger import models as price_ledger
+from smart_buffet.modules.price_ledger.ledger_backup import (
+    back_up,
+    refuse_repository,
+    restore,
+    verify,
+)
+from smart_buffet.modules.price_ledger.ledger_files import (
+    OBSERVATION_COLUMNS,
+    RIGHTS_COLUMNS,
+    read_manifest,
+)
+from smart_buffet.modules.price_ledger.ledger_ports import Changes, LedgerState
+from smart_buffet.modules.price_ledger.ledger_quality import quality_report
+from smart_buffet.modules.price_ledger.models import (
     OLDER_RULES,
     DishIngredient,
     Exclusion,
@@ -53,15 +63,9 @@ from smart_buffet.domain.price_ledger import (
     content_hash,
     role_by_hash,
 )
-from smart_buffet.infrastructure import ledger_backup
-from smart_buffet.infrastructure.ledger_backup import back_up, refuse_repository, restore, verify
-from smart_buffet.infrastructure.ledger_files import (
-    OBSERVATION_COLUMNS,
-    RIGHTS_COLUMNS,
-    read_manifest,
-)
-from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
-from smart_buffet.modules.menu.repository import SqliteRestaurants
+from smart_buffet.modules.price_ledger.price_import import ImportBatch, PriceImporter
+from smart_buffet.modules.price_ledger.price_releases import PriceReleases
+from smart_buffet.modules.price_ledger.repository import SqlitePriceLedger
 from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,
@@ -316,7 +320,7 @@ class SchemaTests(LedgerCase):
 
     def test_a_failed_migration_leaves_the_file_as_it_was(self) -> None:
         from smart_buffet.core.migrations import migrate
-        from smart_buffet.infrastructure import sqlite_ledger
+        from smart_buffet.modules.price_ledger import repository as sqlite_ledger
 
         steps = sqlite_ledger.load_migrations(sqlite_ledger.MIGRATIONS)
         steps = [*steps, "CREATE TABLE extra (a);\nSELECT nothing FROM nowhere;\n"]

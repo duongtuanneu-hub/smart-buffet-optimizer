@@ -63,6 +63,7 @@ class Architecture(unittest.TestCase):
             "sqlalchemy",
             "smart_buffet.modules.optimizer.engine",
             "smart_buffet.infrastructure",
+            "smart_buffet.modules.price_ledger",
             "smart_buffet.core",
             "smart_buffet.modules.menu.repository",
             "smart_buffet.modules.menu.ports",
@@ -142,15 +143,17 @@ class Architecture(unittest.TestCase):
 
     def test_stores_share_sqlite_helpers_without_importing_each_other(self):
         menu = PACKAGE / "modules/menu/repository.py"
-        ledger = PACKAGE / "infrastructure/sqlite_ledger.py"
-        backup = PACKAGE / "infrastructure/ledger_backup.py"
+        ledger = PACKAGE / "modules/price_ledger/repository.py"
+        backup = PACKAGE / "modules/price_ledger/ledger_backup.py"
         for path in (menu, ledger, backup):
             names = {name for _, name in imports(path)}
             with self.subTest(file=path.name):
                 self.assertIn("smart_buffet.core.sqlite", names)
                 self.assertIn("smart_buffet.core.migrations", names)
                 blocked = (
-                    "smart_buffet.infrastructure" if path == menu else "smart_buffet.modules.menu"
+                    "smart_buffet.modules.price_ledger"
+                    if path == menu
+                    else "smart_buffet.modules.menu"
                 )
                 self.assertFalse(any(name.startswith(blocked) for name in names))
         for path in (PACKAGE / "core").glob("*.py"):

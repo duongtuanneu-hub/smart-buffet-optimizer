@@ -25,10 +25,9 @@ from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
-from smart_buffet.application.ledger_quality import quality_report
-from smart_buffet.application.price_import import ImportBatch, PriceImporter
-from smart_buffet.application.price_releases import PriceReleases
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger.ledger_backup import back_up, restore, verify
+from smart_buffet.modules.price_ledger.ledger_quality import quality_report
+from smart_buffet.modules.price_ledger.models import (
     DishIngredient,
     Ingredient,
     IngredientSpec,
@@ -47,8 +46,9 @@ from smart_buffet.domain.price_ledger import (
     Source,
     TermsFinding,
 )
-from smart_buffet.infrastructure.ledger_backup import back_up, restore, verify
-from smart_buffet.infrastructure.sqlite_ledger import SqlitePriceLedger
+from smart_buffet.modules.price_ledger.price_import import ImportBatch, PriceImporter
+from smart_buffet.modules.price_ledger.price_releases import PriceReleases
+from smart_buffet.modules.price_ledger.repository import SqlitePriceLedger
 
 DISHES, RESTAURANTS, INGREDIENTS, SPECS, SHOPS = 1000, 100, 200, 300, 80
 TODAY = "2026-12-28"

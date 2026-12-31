@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger.models import (
     GRAMS,
     UNKNOWN,
     Correction,

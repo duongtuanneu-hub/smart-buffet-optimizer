@@ -125,7 +125,7 @@ Khi tính vé, [service Optimizer](src/smart_buffet/modules/optimizer/service.py
 - **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/modules/optimizer/engine/domain/policy.py), ghi rõ mã P-xx.
 - **Dữ liệu mẫu** ở [demo_catalog.json](src/smart_buffet/data/demo_catalog.json). Nhà hàng và câu trả lời dị ứng là hư cấu.
 - **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/modules/menu/ports.py).
-- **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.
+- **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/modules/menu/migrations), không sửa file cũ.
 
 **Sổ giá** ([hướng dẫn](../docs/accuracy/PRICE_LEDGER.md)) là một phần riêng, có file SQLite và lệnh `price-ledger` riêng. App không đọc nó (D-79).
 

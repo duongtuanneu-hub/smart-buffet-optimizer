@@ -18,19 +18,19 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 
-from smart_buffet.application.ledger_ports import (
-    Changes,
-    KnownObservations,
-    LedgerEvent,
-    LedgerState,
-)
 from smart_buffet.core.migrations import load_migrations, migrate
 from smart_buffet.core.sqlite import (
     OPENING,
     storage_errors,
     use_wal,
 )
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger.ledger_ports import (
+    Changes,
+    KnownObservations,
+    LedgerEvent,
+    LedgerState,
+)
+from smart_buffet.modules.price_ledger.models import (
     LARGEST,
     OLDER_RULES,
     RULE_VERSION,
@@ -74,7 +74,7 @@ from smart_buffet.shared.errors import ConflictError, NotFoundError, StorageErro
 T = TypeVar("T")
 
 APPLICATION_ID = 0x53424F50  # "SBOP": neither the app nor the ledger can open the other's file
-MIGRATIONS = "smart_buffet.infrastructure.ledger_migrations"
+MIGRATIONS = "smart_buffet.modules.price_ledger.ledger_migrations"
 NEWEST = 2**62  # an event no ledger reaches
 WAIT_S = 60.0  # a large import holds the lock for many seconds, and another writer can wait
 
