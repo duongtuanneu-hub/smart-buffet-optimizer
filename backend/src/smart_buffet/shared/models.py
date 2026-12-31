@@ -1,4 +1,4 @@
-"""Tickets, dishes and diners.
+"""Tickets and dishes.
 
 Every model is immutable and validates itself, so an instance that exists is usable.
 """
@@ -19,7 +19,6 @@ from smart_buffet.shared.errors import ValidationError
 MAX_NAME_LENGTH = 200
 MAX_NOTE_LENGTH = 1000
 MAX_PRICE = 1_000_000_000  # đồng; a technical limit, far above any real price
-DEFAULT_STARS = 3
 
 
 class DishGroup(StrEnum):
@@ -123,6 +122,11 @@ def _require_number(value: object, field_name: str, *, above: float, at_most: fl
 def require_int(value: object, field_name: str, *, minimum: int, maximum: int) -> None:
     if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
         raise ValidationError(field_name, f"must be a whole number from {minimum} to {maximum}")
+
+
+def require_capacity(value: object) -> None:
+    """Input bounds for both sample diners and in-memory profiles."""
+    require_int(value, "profile.capacity_g", minimum=1, maximum=10_000)
 
 
 def exact(value: int | float) -> Fraction:
@@ -240,39 +244,3 @@ class TicketTier:
     def list_price_for(self, payable: float) -> int:
         """Highest advertised price whose payable price stays within `payable`."""
         return math.floor(exact(payable) / self._markup)
-
-
-@dataclass(frozen=True, slots=True)
-class DinerProfile:
-    """Who is eating. Lives in memory for one request; it is never stored.
-
-    Everything except the capacity is left out of `repr`, so it cannot leak into a log.
-    """
-
-    capacity_g: int
-    allergens: frozenset[AllergenGroup] = field(default=frozenset(), repr=False)
-    avoided_dish_ids: frozenset[str] = field(default=frozenset(), repr=False)
-    stars: Mapping[str, int] = field(default_factory=dict, repr=False)
-
-    def __post_init__(self) -> None:
-        require_int(self.capacity_g, "profile.capacity_g", minimum=1, maximum=10_000)
-        if isinstance(self.avoided_dish_ids, str):
-            raise ValidationError("profile.avoided_dish_ids", "must be a list of ids")
-        try:
-            allergens = frozenset(AllergenGroup(a) for a in self.allergens)
-        except ValueError:
-            # `from None`: the original error text would repeat health information.
-            raise ValidationError("profile.allergens", "has an unknown allergen group") from None
-        object.__setattr__(self, "allergens", allergens)
-        object.__setattr__(self, "avoided_dish_ids", frozenset(self.avoided_dish_ids))
-        for value in self.stars.values():
-            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 5:
-                raise ValidationError("profile.stars", "must be whole numbers from 1 to 5")
-        object.__setattr__(self, "stars", MappingProxyType(dict(self.stars)))
-
-    def stars_for(self, dish_id: str) -> int:
-        return self.stars.get(dish_id, DEFAULT_STARS)
-
-    @property
-    def mentioned_dish_ids(self) -> frozenset[str]:
-        return self.avoided_dish_ids | frozenset(self.stars)

@@ -9,13 +9,13 @@ from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
-from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
 from smart_buffet.core.migrations import load_migrations, migrate
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant
 from smart_buffet.modules.menu.repository import APPLICATION_ID, MIGRATIONS, SqliteRestaurants
 from smart_buffet.modules.menu.seeding import seed
 from smart_buffet.modules.menu.service import DishChanges, DishEntry, MenuEditor
+from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
 from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,

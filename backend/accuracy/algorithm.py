@@ -21,13 +21,22 @@ from accuracy.reference import (
     choice,
     every_combination,
 )
-from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.engine.evaluation import Evaluation, Evaluator, MealAssumptions
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy
 from smart_buffet.modules.menu.json_catalog import load_demo_catalog
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant
-from smart_buffet.shared.models import DinerProfile, TicketTier
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    EnginePolicy,
+)
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
+    Evaluation,
+    Evaluator,
+    MealAssumptions,
+)
+from smart_buffet.modules.optimizer.service import Changes, TicketAdvisor, TicketRequest
+from smart_buffet.shared.models import TicketTier
 
 TOLERANCE = Fraction(1, 1000)  # đồng; the engine adds floats, the reference adds exact numbers
 MAX_EXAMPLES = 3
@@ -249,7 +258,8 @@ def demo_cases() -> Iterable[tuple[Case, int]]:
     restaurant = catalog.restaurants[0]
     for tier in restaurant.tiers:
         for diner in catalog.sample_diners:
-            case = Case(restaurant.menu(tier), diner.profile, MealAssumptions())
+            profile = DinerProfile(diner.capacity_g, diner.allergens)
+            case = Case(restaurant.menu(tier), profile, MealAssumptions())
             yield case, tier.payable_price
 
 

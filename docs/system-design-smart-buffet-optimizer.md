@@ -1,14 +1,14 @@
 # Thiết kế hệ thống Smart Buffet Optimizer
 
-**R1 · 30/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
+**R2 · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
 
-Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
+Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
 
 ## 1. Bảy điểm đã đối chiếu với mã nguồn
 
 | # | Hiện trạng | Ràng buộc khi chuyển mã |
 |---|---|---|
-| 1 | `engine/` đã tách khỏi FastAPI và SQLite. R1 đưa đọc danh sách, chi tiết, chỉnh sửa và xem trước CSV qua service Menu. | Giữ thuật toán. Đưa điều phối sang service và giữ SQL trong lớp lưu trữ. |
+| 1 | `engine/` đã tách khỏi FastAPI và SQLite. R1 đưa thao tác thực đơn qua service Menu. R2 chuyển engine vào Optimizer và lấy thực đơn qua `RestaurantReader`. | Giữ thuật toán. Đưa điều phối sang service và giữ SQL trong lớp lưu trữ. |
 | 2 | 14 thao tác trên 12 đường dẫn. Sơ đồ ban đầu ghi `/optimize`. | Dùng đúng `/advice`, `/evaluations`, `/comparisons` và `/what-ifs`. Khi có câu trả lời, ghi thông tin món, tải lại thực đơn rồi tính lại. Xem mục 5.1. |
 | 3 | Mỗi vé chỉ áp dụng cho một tập món. Trạng thái dị ứng độc lập theo từng nhóm. | Giữ ID chuỗi, giá vé nguyên theo đồng, thuế, phụ phí, nguồn giá, `dish_ids` và 14 nhóm dị nguyên. Không rút gọn thành một cờ xác minh. |
 | 4 | Người dùng đã nhập tay, xem trước CSV và sửa/xóa món. Chưa có tài khoản quản trị hoặc đủ thao tác sửa/xóa nhà hàng và vé. | Giữ hành vi hiện có. Tách các tính năng mới khỏi PR di chuyển mã. Autocomplete chưa có trong bản gốc. |
@@ -76,7 +76,7 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 | R2 | `engine/policy.py`, `DinerProfile` và sáu file tính toán | `modules/optimizer/engine/domain/{policy,profile}.py` và `engine/use_cases/{eligibility,portions,solver,evaluation,comparison,questions}.py` trong optimizer. Giữ xếp hạng câu hỏi ở lõi. |
 | R3a | `record_allergen_answer`, `AllergenAnswerIn` | `modules/profile_qa/{router,schema,service}.py`. Ghi qua menu. Kiểm tra tên và nhóm lúc hỏi để từ chối câu trả lời đã lỗi thời. |
 | R3b | `domain/{identity,price_ledger}.py`, các file ứng dụng và hạ tầng sổ giá | `modules/price_ledger/` với models, identity, ports, quality, import, phát hành, repository, backup và migration. Giữ hai kho độc lập và thử cài wheel sạch. |
-| R4 | `api/app.py`, `settings.py`, `api/{dependencies,errors,guard,website}.py` | `backend_core/app/main.py` và `core/`. Đồng bộ `pyproject.toml`, hai CLI, `start.command`, Vite, Playwright, GitHub Actions, test, accuracy, benchmark và khóa đường dẫn trong `private_data.json`. |
+| R4 | `api/app.py`, `settings.py`, `api/{errors,guard,website}.py` | `backend_core/app/main.py` và `core/`. Đồng bộ `pyproject.toml`, hai CLI, `start.command`, Vite, Playwright, GitHub Actions, test, accuracy, benchmark và khóa đường dẫn trong `private_data.json`. |
 | R5 | Mới | `gateway/nginx.conf`, test truy cập và bảo mật proxy. |
 | R6 | Mới | `backend_core/app/modules/menu_import/{router,schema,service,repository,ports,redis_queue,dispatcher,result_consumer}.py`. Core quản lý tác vụ. |
 | R6 | Mới | `ai_service/app/{domain,application,interface_adapter,infrastructure}/`, `ai_service/tests/` và `contracts/menu_import/v1/`. Tách domain, use case, worker, bộ tải nguồn và client suy luận. |
@@ -87,6 +87,8 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 - `router.py` chỉ nhận, kiểm tra và ánh xạ HTTP. `service.py` điều phối nghiệp vụ. `repository.py` phụ trách truy cập DB của module. Các adapter tuân theo interface. Giữ SQL khỏi router, service và engine.
 - Engine và domain AI là Python thuần. Adapter phụ thuộc vào interface của use case. Core và worker kiểm tra hợp đồng phiên bản hóa bằng Pydantic tại biên, không import mã triển khai của nhau.
 - Mỗi module chỉ có một trách nhiệm. Không gộp menu, bộ tính và worker vào một lớp điều phối chung.
+
+Ở R2, `TicketAdvisor.for_ticket` lấy một `Restaurant` bất biến qua interface `RestaurantReader` của Menu. `TicketAnalysis` dùng bản đó cho toàn request, kể cả khi so vé và tính lại theo chiến lược tham chiếu. Khi có yêu cầu tiếp theo, service đọc lại thực đơn. Hồ sơ và bảng tính chỉ ở trong bộ nhớ. Xếp hạng câu hỏi thuộc `engine/use_cases/questions.py`. Việc ghi câu trả lời về món vẫn thuộc Menu cho tới R3a.
 
 ### 4.2. Migration độc lập
 
@@ -115,7 +117,7 @@ sequenceDiagram
     participant E as Engine
     UI->>API: POST /advice (vé, hồ sơ trong RAM)
     API->>S: Kiểm tra schema và chuyển yêu cầu
-    S->>DB: Đọc nhà hàng theo ID
+    S->>DB: Đọc nhà hàng một lần theo ID
     DB-->>S: Hạng vé và thực đơn
     S->>E: Tính theo món có trong vé
     E-->>S: Ba chiến lược, khoảng giá trị và câu hỏi

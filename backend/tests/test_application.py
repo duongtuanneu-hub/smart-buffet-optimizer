@@ -1,13 +1,18 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import Mock
 
-from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.engine.evaluation import MealAssumptions, Verdict
-from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import GENERAL_TOPICS, Priority, QuestionTopic
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant, merge_duplicates
 from smart_buffet.modules.menu.service import DishChanges, MenuEditor
+from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import MealAssumptions, Verdict
+from smart_buffet.modules.optimizer.engine.use_cases.questions import (
+    GENERAL_TOPICS,
+    Priority,
+    QuestionTopic,
+)
+from smart_buffet.modules.optimizer.service import Changes, TicketAdvisor, TicketRequest
 from smart_buffet.shared.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.shared.models import (
     AllergenGroup,
@@ -119,6 +124,22 @@ class Advising(unittest.TestCase):
         person = diner(avoided_dish_ids={"ghe"}, stars={"cua": 5})
         comparison = self.advisor.compare(replace(self.request, profile=person), "standard")
         self.assertNotIn("ghe", [i.dish.id for i in comparison.first.items])
+
+    def test_reference_computations_share_one_snapshot_but_later_requests_read_again(self):
+        restaurant = CATALOG.restaurants[0]
+        reader = Mock(spec=["get"])
+        reader.get.side_effect = [restaurant, replace(restaurant, name="Updated menu")]
+        advisor = TicketAdvisor(reader)
+        request = replace(self.request, style=EatingStyle.PERSONALIZED)
+        comparison, reference = advisor.compare_with_reference(request, "standard")
+        self.assertEqual(comparison.first.style, EatingStyle.PERSONALIZED)
+        self.assertEqual(reference.first.style, EatingStyle.MAX_VALUE)
+        reader.get.assert_called_once_with(request.restaurant_id)
+        next_ticket = advisor.for_ticket(request)
+        self.assertEqual(next_ticket.restaurant.name, "Updated menu")
+        _, baseline = next_ticket.what_if_with_reference(Changes(capacity_g=300))
+        self.assertEqual(baseline.after.style, EatingStyle.MAX_VALUE)
+        self.assertEqual(reader.get.call_count, 2)
 
     def test_rejected_requests(self):
         for profile in (diner(149), diner(801), diner(avoided_dish_ids={"nope"})):

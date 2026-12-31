@@ -35,9 +35,15 @@ cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
 (cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e)
 ```
 
-- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R1 kiểm tra cả `api/routes/` và `modules/menu/router.py`, giới hạn phụ thuộc của service và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
+- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R2 kiểm tra router của Menu và Optimizer, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
 - `backend/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
 - Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
+
+### Đối chiếu Optimizer với R1
+
+- `test_contract_parity.py` đếm số lần đọc Menu của cả bốn API tính vé. `test_application.py` kiểm tra chiến lược tham chiếu dùng cùng thực đơn và request tiếp theo thấy bản mới.
+- Trên cả hai bản, dùng nhà hàng mẫu `mau`, hai chiều Premium và Standard, ba chiến lược `max_value`, `balanced`, `personalized`. Dùng hồ sơ mẫu 450 g và hồ sơ 300 g loại giáp xác, chấm món `muc` 5 sao. So toàn bộ JSON của `advice`, `evaluations`, `comparisons` và `what-ifs` (đổi thành 500 g và 500.000 đồng). Tổng cộng 48 cặp kết quả.
+- Với mỗi chiến lược, so cả văn bản và JSON của CLI cho `evaluate --diner di-ung-giap-xac`, `compare --capacity 600`, `what-if --to-capacity 300 --to-price 500000`. Tổng cộng 18 cặp kết quả.
 
 ### Đo thời gian tham chiếu
 
@@ -58,3 +64,12 @@ Trên macOS arm64, Python 3.14.0, gọi `TicketAdvisor` với `InMemoryRestauran
 | `advise` | 46,32 / 47,32 | 46,43 / 46,61 |
 
 Trung vị chênh dưới 0,2 ms trong lần đo này. p95 dựa vào một trong 30 mẫu, chưa đủ để kết luận thay đổi hiệu năng.
+
+Đo lại R1 và R2 liên tiếp trên cùng máy, cùng dữ liệu và số lượt như trên. Mỗi ô là p50 / p95 (ms).
+
+| Phương thức | R1 (`2f376f5`) | R2 (Issue #37) |
+|---|---:|---:|
+| `evaluate_styles` | 26,41 / 27,03 | 26,52 / 27,06 |
+| `advise` | 46,72 / 48,55 | 46,83 / 48,39 |
+
+Chênh lệch trung vị là 0,11 ms ở cả hai phép đo. Mẫu này chỉ đo xử lý trong bộ nhớ.

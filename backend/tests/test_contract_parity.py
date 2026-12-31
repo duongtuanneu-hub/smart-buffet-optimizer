@@ -5,6 +5,7 @@ import sqlite3
 from contextlib import closing
 from http import HTTPStatus
 from pathlib import Path
+from unittest.mock import patch
 
 from smart_buffet.modules.menu.models import Restaurant
 from smart_buffet.shared.models import (
@@ -112,6 +113,16 @@ class ContractParity(ApiCase):
         self.assertEqual(trial["before"]["capacity_g"], 200)
         self.assertEqual(trial["after"]["capacity_g"], 300)
         self.assertEqual(self.ok("POST", "advice", json=self.ticket), original)
+
+    def test_each_calculation_reads_one_menu_including_reference_styles(self):
+        store = self.api.app.state.restaurants
+        for route, extra in CALCULATIONS.items():
+            if route == "comparisons":
+                extra = {"other_tier_id": "b"}
+            with self.subTest(route=route), patch.object(store, "get", wraps=store.get) as read:
+                body = {**self.ticket, "style": "personalized", **extra}
+                self.ok("POST", route, json=body)
+                read.assert_called_once_with("r")
 
     def test_preview_then_duplicate_rejects_the_whole_batch(self):
         before = self.ok("GET", "restaurants/r")

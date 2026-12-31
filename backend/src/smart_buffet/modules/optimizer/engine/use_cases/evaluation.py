@@ -6,19 +6,24 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from smart_buffet.engine.eligibility import Eligibility, Menu
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy, Scenario
-from smart_buffet.engine.portions import Portion, portion_of
-from smart_buffet.engine.solver import EPSILON, Item, Knapsack, Plan, heaviest_fill
-from smart_buffet.shared.errors import ValidationError
-from smart_buffet.shared.models import (
-    DEFAULT_STARS,
-    MAX_PRICE,
-    DinerProfile,
-    Dish,
-    DishGroup,
-    require_int,
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    EnginePolicy,
+    Scenario,
 )
+from smart_buffet.modules.optimizer.engine.domain.profile import DEFAULT_STARS, DinerProfile
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility, Menu
+from smart_buffet.modules.optimizer.engine.use_cases.portions import Portion, portion_of
+from smart_buffet.modules.optimizer.engine.use_cases.solver import (
+    EPSILON,
+    Item,
+    Knapsack,
+    Plan,
+    heaviest_fill,
+)
+from smart_buffet.shared.errors import ValidationError
+from smart_buffet.shared.models import MAX_PRICE, Dish, DishGroup, require_int
 
 
 class Verdict(StrEnum):

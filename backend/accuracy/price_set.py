@@ -35,8 +35,12 @@ from accuracy.input_data import (
     metric,
 )
 from accuracy.observations import DATA_DIR, UNITS_PER_KG, number, web_host
-from smart_buffet.engine.evaluation import Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    Scenario,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluator
 from smart_buffet.shared.models import Dish, PriceReference
 
 VERSION = "v2.1-2026-12-28"

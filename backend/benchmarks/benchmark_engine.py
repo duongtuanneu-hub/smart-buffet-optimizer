@@ -18,13 +18,13 @@ from collections.abc import Callable
 from functools import partial
 from types import FrameType
 
-from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
+from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
 from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
-    DinerProfile,
     Dish,
     DishGroup,
     PriceReference,

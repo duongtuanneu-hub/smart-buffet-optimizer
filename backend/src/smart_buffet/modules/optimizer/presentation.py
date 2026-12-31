@@ -5,13 +5,26 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from smart_buffet.application.advisor import Advice, NotChosen, WhatIf
-from smart_buffet.engine.comparison import Comparison, ComparisonOutcome
-from smart_buffet.engine.eligibility import DishStatus, Eligibility, ExclusionReason
-from smart_buffet.engine.evaluation import BreakEven, DataGap, Evaluation, Verdict
-from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import Priority, Question, QuestionTopic
 from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
+from smart_buffet.modules.optimizer.engine.use_cases.comparison import Comparison, ComparisonOutcome
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import (
+    DishStatus,
+    Eligibility,
+    ExclusionReason,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
+    BreakEven,
+    DataGap,
+    Evaluation,
+    Verdict,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.questions import (
+    Priority,
+    Question,
+    QuestionTopic,
+)
+from smart_buffet.modules.optimizer.service import Advice, NotChosen, WhatIf
 from smart_buffet.shared.models import (
     AllergenGroup,
     Confidence,

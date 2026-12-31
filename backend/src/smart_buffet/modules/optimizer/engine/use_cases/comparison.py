@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from smart_buffet.engine.evaluation import Evaluation
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluation
 
 
 class ComparisonOutcome(StrEnum):

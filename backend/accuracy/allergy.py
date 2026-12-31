@@ -14,13 +14,17 @@ from typing import Any
 
 from accuracy.algorithm import MAX_EXAMPLES, TOLERANCE
 from accuracy.reference import MADE_OF, portion
-from smart_buffet.engine.eligibility import Eligibility, Menu
-from smart_buffet.engine.evaluation import Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    Scenario,
+)
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility, Menu
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluator
 from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
-    DinerProfile,
     Dish,
     DishGroup,
     PriceReference,

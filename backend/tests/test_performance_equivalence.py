@@ -7,15 +7,23 @@
 import random
 import unittest
 
-from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import DataGap, Evaluator, MealAssumptions
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
-from smart_buffet.engine.portions import portion_of
-from smart_buffet.engine.questions import QuestionTopic, questions_for
-from smart_buffet.engine.solver import Item, Knapsack, heaviest_fill
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    Scenario,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
+    DataGap,
+    Evaluator,
+    MealAssumptions,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.portions import portion_of
+from smart_buffet.modules.optimizer.engine.use_cases.questions import QuestionTopic, questions_for
+from smart_buffet.modules.optimizer.engine.use_cases.solver import Item, Knapsack, heaviest_fill
+from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
 from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,

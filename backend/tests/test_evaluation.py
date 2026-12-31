@@ -3,9 +3,18 @@
 import unittest
 from fractions import Fraction
 
-from smart_buffet.engine.comparison import ComparisonOutcome, compare, larger_margin
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import (
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    Scenario,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.comparison import (
+    ComparisonOutcome,
+    compare,
+    larger_margin,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
     DataGap,
     Evaluator,
     MealAssumptions,
@@ -15,9 +24,8 @@ from smart_buffet.engine.evaluation import (
     first_break_even_of,
     sensitivity_of,
 )
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, Scenario
-from smart_buffet.engine.portions import portion_of, round_to_step
-from smart_buffet.presentation import VERDICTS
+from smart_buffet.modules.optimizer.engine.use_cases.portions import portion_of, round_to_step
+from smart_buffet.modules.optimizer.presentation import VERDICTS
 from smart_buffet.shared.errors import ValidationError
 from smart_buffet.shared.models import (
     AllergenGroup,

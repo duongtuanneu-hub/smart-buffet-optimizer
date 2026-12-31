@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from fractions import Fraction
 
-from smart_buffet.engine.policy import EnginePolicy, Scenario
+from smart_buffet.modules.optimizer.engine.domain.policy import EnginePolicy, Scenario
 from smart_buffet.shared.models import Dish, exact
 
 

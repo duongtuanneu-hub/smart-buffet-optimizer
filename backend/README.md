@@ -104,19 +104,22 @@ Trước đây mỗi món chưa hỏi và mỗi món không được chọn đ�
 
 | Thư mục trong `src/smart_buffet` | Việc của nó | Được dùng |
 | :--- | :--- | :--- |
-| `shared/models.py`, `shared/errors.py` | Vé, món, hồ sơ trong bộ nhớ và các lỗi | Thư viện chuẩn |
-| `engine` | Lọc dị ứng, tối ưu, kết luận, so sánh, câu hỏi | Kiểu và lỗi dùng chung |
+| `shared/models.py`, `shared/errors.py` | Vé, món, kiểm tra đầu vào và các lỗi | Thư viện chuẩn |
+| `modules/optimizer/engine/domain` | Tham số và hồ sơ người ăn trong bộ nhớ | Thư viện chuẩn, kiểu và lỗi dùng chung |
+| `modules/optimizer/engine/use_cases` | Lọc dị ứng, tối ưu, kết luận, so sánh, xếp hạng câu hỏi | Các kiểu dùng chung và domain của engine |
+| `modules/optimizer` | Nhận yêu cầu theo schema, điều phối tính toán và trình bày kết quả cho API và CLI | Service dùng `RestaurantReader` của Menu và engine |
 | `core` | Khóa SQLite, WAL, ánh xạ lỗi và chạy migration | Thư viện chuẩn, lỗi dùng chung |
 | `modules/menu` | Nhà hàng, vé, món, CSV và cập nhật nguyên tử | Service dùng `ports.py`. Repository dùng `core`. Router và schema dùng FastAPI, Pydantic và `shared/schema.py` |
-| `domain`, `application`, `infrastructure` | Nghiệp vụ và lưu trữ sổ giá, các file SQL của hai kho. `application/advisor.py` điều phối tính toán | Sổ giá dùng `core`. Advisor dùng interface của Menu và `engine` |
-| `presentation.py` | Câu chữ tiếng Việt và JSON của kết quả, dùng chung cho API và dòng lệnh | Các phần trên |
+| `domain`, `application`, `infrastructure` | Nghiệp vụ, lưu trữ sổ giá và các file SQL của hai kho | Sổ giá dùng `core` |
 | `api`, `cli.py` | FastAPI và dòng lệnh | Mọi phần trên |
 
 Khi sửa thực đơn, [router](src/smart_buffet/modules/menu/router.py) nhận dữ liệu qua [schema](src/smart_buffet/modules/menu/schema.py) và gọi [service](src/smart_buffet/modules/menu/service.py). [Repository](src/smart_buffet/modules/menu/repository.py) thực hiện cập nhật trong một giao dịch. Xem trước CSV chỉ đọc nội dung gửi lên.
 
-Luồng tính vé đi từ request → `Restaurant` từ database → lọc món theo hồ sơ → tối ưu ở ba kịch bản giá → so với giá vé → kết luận và câu hỏi.
+Khi tính vé, [service Optimizer](src/smart_buffet/modules/optimizer/service.py) đọc một `Restaurant` bất biến qua [RestaurantReader](src/smart_buffet/modules/menu/ports.py). Ba chiến lược ăn, phép so vé và kịch bản thay đổi cùng dùng bản này trong một request. Từng vé chỉ dùng các món có trong `dish_ids` của vé đó. Request sau đọc lại để thấy các chỉnh sửa mới.
 
-- **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/engine/policy.py), ghi rõ mã P-xx.
+[Engine](src/smart_buffet/modules/optimizer/engine/) dùng Python thuần. Bảng tính phục vụ cả tối ưu và xếp hạng câu hỏi trong cùng lần đánh giá. [Presentation](src/smart_buffet/modules/optimizer/presentation.py) dùng chung cho CLI và API.
+
+- **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/modules/optimizer/engine/domain/policy.py), ghi rõ mã P-xx.
 - **Dữ liệu mẫu** ở [demo_catalog.json](src/smart_buffet/data/demo_catalog.json). Nhà hàng và câu trả lời dị ứng là hư cấu.
 - **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/modules/menu/ports.py).
 - **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.

@@ -5,10 +5,10 @@ import unicodedata
 from pathlib import Path
 
 from smart_buffet.modules.menu.json_catalog import load_demo_catalog
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
 from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
-    DinerProfile,
     Dish,
     DishGroup,
     PriceReference,

@@ -19,7 +19,7 @@ from accuracy import algorithm, allergy, input_data, sensitivity, verdicts
 from accuracy.data_files import origin
 from accuracy.observations import DATA_DIR
 from smart_buffet import __version__
-from smart_buffet.engine.policy import DEFAULT_POLICY, EnginePolicy
+from smart_buffet.modules.optimizer.engine.domain.policy import DEFAULT_POLICY, EnginePolicy
 
 DEFAULT_SEED = 20
 # (random menus, menus for invariants, largest menu, menus for verdicts)

@@ -7,6 +7,8 @@ from importlib.util import resolve_name
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "smart_buffet"
+OPTIMIZER = PACKAGE / "modules/optimizer"
+ENGINE = OPTIMIZER / "engine"
 
 
 def imports(path):
@@ -18,16 +20,10 @@ def imports(path):
                 yield node.lineno, alias.name
         elif isinstance(node, ast.ImportFrom):
             origin = resolve_name("." * node.level + (node.module or ""), package)
-            if origin in {
-                "smart_buffet",
-                "smart_buffet.domain",
-                "smart_buffet.engine",
-                "smart_buffet.modules",
-                "smart_buffet.modules.menu",
-                "smart_buffet.core",
-                "smart_buffet.shared",
-                "smart_buffet.infrastructure",
-            }:
+            if (
+                origin.startswith("smart_buffet")
+                and (PACKAGE.parent.joinpath(*origin.split(".")) / "__init__.py").is_file()
+            ):
                 for alias in node.names:
                     yield node.lineno, origin + "." + alias.name
             else:
@@ -36,12 +32,13 @@ def imports(path):
 
 class Architecture(unittest.TestCase):
     def test_engine_depends_only_on_pure_modules(self):
-        engine = set((PACKAGE / "engine").rglob("*.py"))
-        self.assertTrue(
-            engine - {PACKAGE / "engine/__init__.py"}, "Update the engine root when moving it"
-        )
+        engine = set(ENGINE.rglob("*.py"))
+        required = {"eligibility", "portions", "solver", "evaluation", "comparison", "questions"}
+        self.assertTrue({ENGINE / "use_cases" / f"{name}.py" for name in required} <= engine)
+        self.assertTrue({ENGINE / "domain/policy.py", ENGINE / "domain/profile.py"} <= engine)
         shared = {PACKAGE / "shared" / name for name in ("models.py", "errors.py")}
-        sources = engine | shared | {PACKAGE / "__init__.py", PACKAGE / "shared/__init__.py"}
+        packages = [PACKAGE, PACKAGE / "shared", PACKAGE / "modules", OPTIMIZER]
+        sources = engine | shared | {root / "__init__.py" for root in packages}
         allowed = {
             ".".join(path.relative_to(PACKAGE.parent).with_suffix("").parts) for path in sources
         }
@@ -54,18 +51,13 @@ class Architecture(unittest.TestCase):
                     self.assertIn(name, allowed, f"Unexpected dependency: {name}")
 
     def test_routes_do_not_import_database_drivers_or_optimizer(self):
-        routes = list((PACKAGE / "api/routes").rglob("*.py"))
-        self.assertTrue(
-            any(p.name != "__init__.py" for p in routes), "Update the router roots when moving them"
-        )
-        menu_router = PACKAGE / "modules/menu/router.py"
-        self.assertTrue(menu_router.is_file())
-        routes.append(menu_router)
+        routes = [OPTIMIZER / "router.py", PACKAGE / "modules/menu/router.py"]
+        routes.extend((PACKAGE / "api/routes").rglob("*.py"))
         blocked = (
             "sqlite3",
             "_sqlite3",
             "sqlalchemy",
-            "smart_buffet.engine",
+            "smart_buffet.modules.optimizer.engine",
             "smart_buffet.infrastructure",
             "smart_buffet.core",
             "smart_buffet.modules.menu.repository",
@@ -80,6 +72,29 @@ class Architecture(unittest.TestCase):
                     self.assertFalse(
                         any(name == m or name.startswith(m + ".") for m in blocked), name
                     )
+
+    def test_optimizer_uses_the_menu_interface_and_never_calls_profile_qa(self):
+        for path in OPTIMIZER.rglob("*.py"):
+            for line, name in imports(path):
+                with self.subTest(file=path.name, line=line):
+                    self.assertFalse(name.startswith("smart_buffet.modules.profile_qa"), name)
+                    if path.name == "service.py":
+                        if name.split(".")[0] in sys.stdlib_module_names:
+                            self.assertNotIn(name.split(".")[0], {"sqlite3", "_sqlite3"})
+                        elif not name.startswith("smart_buffet.modules.optimizer.engine."):
+                            self.assertIn(
+                                name,
+                                {
+                                    "smart_buffet.modules.menu.ports",
+                                    "smart_buffet.modules.menu.models",
+                                    "smart_buffet.shared.models",
+                                    "smart_buffet.shared.errors",
+                                },
+                            )
+        for path in (PACKAGE / "modules/menu").rglob("*.py"):
+            for line, name in imports(path):
+                with self.subTest(file=path.name, line=line):
+                    self.assertFalse(name.startswith("smart_buffet.modules.optimizer"), name)
 
     def test_menu_service_and_domain_use_only_pure_dependencies(self):
         menu = PACKAGE / "modules/menu"

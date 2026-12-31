@@ -18,13 +18,13 @@ from starlette.responses import HTMLResponse
 from smart_buffet import __version__
 from smart_buffet.api import errors, website
 from smart_buffet.api.guard import RequestGuard
-from smart_buffet.api.routes import calculations
 from smart_buffet.modules.menu import router as menu
 from smart_buffet.modules.menu.dependencies import Editor
 from smart_buffet.modules.menu.json_catalog import load_demo_catalog
 from smart_buffet.modules.menu.limits import MAX_BYTES
 from smart_buffet.modules.menu.repository import SqliteRestaurants
 from smart_buffet.modules.menu.seeding import seed
+from smart_buffet.modules.optimizer import router as optimizer
 from smart_buffet.settings import Settings
 from smart_buffet.shared.schema import ErrorOut, HealthOut
 
@@ -105,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         health_router,
         menu.router,
         menu.previews_router,
-        calculations.router,
+        optimizer.router,
     ):
         app.include_router(router, prefix="/api/v1")
     website.install(app)
