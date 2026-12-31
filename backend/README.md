@@ -111,7 +111,7 @@ Trước đây mỗi món chưa hỏi và mỗi món không được chọn đ�
 | `modules/profile_qa` | Xác minh thành phần từng món, kiểm tra câu trả lời cũ và mâu thuẫn | Chỉ ghi qua `RestaurantUpdater` của Menu |
 | `core` | Khóa SQLite, WAL, ánh xạ lỗi và chạy migration | Thư viện chuẩn, lỗi dùng chung |
 | `modules/menu` | Nhà hàng, vé, món, CSV và cập nhật nguyên tử | Service dùng `ports.py`. Repository dùng `core`. Router và schema dùng FastAPI, Pydantic và `shared/schema.py` |
-| `domain`, `application`, `infrastructure` | Nghiệp vụ, lưu trữ sổ giá và các file SQL của hai kho | Sổ giá dùng `core` |
+| `modules/price_ledger` | Nhập, kiểm tra, phát hành và sao lưu sổ giá | Repository và backup dùng `core` |
 | `api`, `cli.py` | FastAPI và dòng lệnh | Mọi phần trên |
 
 Khi sửa thực đơn, [router](src/smart_buffet/modules/menu/router.py) nhận dữ liệu qua [schema](src/smart_buffet/modules/menu/schema.py) và gọi [service](src/smart_buffet/modules/menu/service.py). [Repository](src/smart_buffet/modules/menu/repository.py) thực hiện cập nhật trong một giao dịch. Xem trước CSV chỉ đọc nội dung gửi lên.
@@ -125,7 +125,7 @@ Khi tính vé, [service Optimizer](src/smart_buffet/modules/optimizer/service.py
 - **Tham số còn tạm** (D-60) nằm hết ở [policy.py](src/smart_buffet/modules/optimizer/engine/domain/policy.py), ghi rõ mã P-xx.
 - **Dữ liệu mẫu** ở [demo_catalog.json](src/smart_buffet/data/demo_catalog.json). Nhà hàng và câu trả lời dị ứng là hư cấu.
 - **Đổi sang PostgreSQL:** viết một class khác có bốn hàm của `RestaurantRepository` ở [ports.py](src/smart_buffet/modules/menu/ports.py).
-- **Thêm migration:** tạo file số tiếp theo trong [migrations](src/smart_buffet/infrastructure/migrations), không sửa file cũ.
+- **Thêm migration** theo số tiếp theo của từng kho trong [menu](src/smart_buffet/modules/menu/migrations) hoặc [sổ giá](src/smart_buffet/modules/price_ledger/ledger_migrations). Giữ nguyên các file đã phát hành.
 
 **Sổ giá** ([hướng dẫn](../docs/accuracy/PRICE_LEDGER.md)) là một phần riêng, có file SQLite và lệnh `price-ledger` riêng. App không đọc nó (D-79).
 

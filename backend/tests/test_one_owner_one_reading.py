@@ -8,12 +8,11 @@ from dataclasses import replace
 from random import Random
 from unittest import mock
 
-from smart_buffet.application import price_releases
-from smart_buffet.application.ledger_quality import leaks, quality_report
-from smart_buffet.application.price_import import PriceImporter
-from smart_buffet.domain import identity
-from smart_buffet.domain.identity import Readings, tax_codes
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger import identity, price_releases
+from smart_buffet.modules.price_ledger.identity import Readings, tax_codes
+from smart_buffet.modules.price_ledger.ledger_backup import back_up, restore
+from smart_buffet.modules.price_ledger.ledger_quality import leaks, quality_report
+from smart_buffet.modules.price_ledger.models import (
     OLDER_RULES,
     UNKNOWN,
     Exclusion,
@@ -26,7 +25,7 @@ from smart_buffet.domain.price_ledger import (
     Verdict,
     role_by_hash,
 )
-from smart_buffet.infrastructure.ledger_backup import back_up, restore
+from smart_buffet.modules.price_ledger.price_import import PriceImporter
 from smart_buffet.shared.errors import ConflictError, ValidationError
 from tests.test_price_ledger import SHRIMP, TODAY, batch, check, seen
 from tests.test_release_policy import SHOPS, STRICT, PolicyCase

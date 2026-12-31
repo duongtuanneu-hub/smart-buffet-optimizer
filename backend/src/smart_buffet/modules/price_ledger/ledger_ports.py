@@ -9,8 +9,13 @@ from functools import cached_property
 from itertools import pairwise
 from typing import Protocol
 
-from smart_buffet.domain.identity import clusters, owner_marks, says_who, written_again
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger.identity import (
+    clusters,
+    owner_marks,
+    says_who,
+    written_again,
+)
+from smart_buffet.modules.price_ledger.models import (
     Correction,
     DishIngredient,
     Ingredient,

@@ -1,8 +1,8 @@
 # Thiết kế hệ thống Smart Buffet Optimizer
 
-**R3a · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
+**R3b · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
 
-Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). R3a tách xác minh thành phần trên mốc R2 đã merge (`43e112e`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
+Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). R3a tách xác minh thành phần trên mốc R2 đã merge (`43e112e`). R3b chuyển sổ giá và hai bộ migration trên mốc R3a đã merge (`dd57e58`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
 
 ## 1. Bảy điểm đã đối chiếu với mã nguồn
 
@@ -96,11 +96,11 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 
 | Kho | Lịch sử | Trạng thái |
 |---|---|---|
-| Thực đơn | `infrastructure/migrations/0001_initial.sql` | Giữ nguyên nội dung khi chuyển sang module menu |
-| Sổ giá | `infrastructure/ledger_migrations/0001_ledger.sql` và `0002_release_policy.sql` | Giữ nguyên nội dung, thứ tự và mã nhận dạng kho |
+| Thực đơn | `modules/menu/migrations/0001_initial.sql` | Giữ nguyên nội dung khi chuyển sang module menu |
+| Sổ giá | `modules/price_ledger/ledger_migrations/0001_ledger.sql` và `0002_release_policy.sql` | Giữ nguyên nội dung, thứ tự và mã nhận dạng kho |
 | Tác vụ nhập menu | `backend_core/app/modules/menu_import/migrations/0001_menu_import_jobs.sql` | R6 mới tạo, file SQLite riêng, mã nhận dạng và `user_version` riêng |
 
-Trong R1, `modules/menu/repository.py` và `infrastructure/sqlite_ledger.py` truyền tường minh gói SQL và mã nhận dạng riêng cho `core/migrations.py`. `ledger_backup.py` dùng cùng bộ nạp khi xác minh bản sao. `core/sqlite.py` dùng chung khóa mở file, thao tác WAL và chuyển lỗi SQLite.
+Từ R3b, `modules/menu/repository.py` và `modules/price_ledger/repository.py` truyền tường minh gói SQL và mã nhận dạng riêng cho `core/migrations.py`. `ledger_backup.py` dùng cùng bộ nạp khi xác minh bản sao. `core/sqlite.py` dùng chung khóa mở file, thao tác WAL và chuyển lỗi SQLite.
 
 Bộ nạp kiểm tra dãy phiên bản từ 1, liên tục **trong từng kho**. Việc tách kho tác vụ tránh dùng lại số 0002 của sổ giá hoặc tạo khoảng trống ở kho thực đơn. R6 phải kiểm tra khởi tạo, chạy lại, mở nhầm kho, gián đoạn giao dịch và phục hồi. R0 không tạo file SQL.
 

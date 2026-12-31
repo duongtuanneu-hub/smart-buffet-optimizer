@@ -10,13 +10,13 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from smart_buffet.application.ledger_ports import (
+from smart_buffet.modules.price_ledger.ledger_ports import (
     Changes,
     KnownObservations,
     LedgerState,
     PriceLedgerRepository,
 )
-from smart_buffet.application.ledger_quality import (
+from smart_buffet.modules.price_ledger.ledger_quality import (
     Issue,
     Level,
     record_issues,
@@ -24,7 +24,7 @@ from smart_buffet.application.ledger_quality import (
     set_issues,
     visible,
 )
-from smart_buffet.domain.price_ledger import (
+from smart_buffet.modules.price_ledger.models import (
     Correction,
     DishIngredient,
     Ingredient,

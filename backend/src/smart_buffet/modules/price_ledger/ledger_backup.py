@@ -15,8 +15,8 @@ from pathlib import Path
 
 from smart_buffet.core.migrations import load_migrations
 from smart_buffet.core.sqlite import storage_errors
-from smart_buffet.infrastructure.ledger_migrations import __name__ as MIGRATIONS
-from smart_buffet.infrastructure.sqlite_ledger import (
+from smart_buffet.modules.price_ledger.ledger_migrations import __name__ as MIGRATIONS
+from smart_buffet.modules.price_ledger.repository import (
     APPLICATION_ID,
     WAIT_S,
     SqlitePriceLedger,

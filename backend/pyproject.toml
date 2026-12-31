@@ -24,7 +24,7 @@ version = { attr = "smart_buffet.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-smart_buffet = ["data/*.json", "infrastructure/migrations/*.sql", "infrastructure/ledger_migrations/*.sql", "py.typed", "web/**/*"]
+smart_buffet = ["data/*.json", "modules/menu/migrations/*.sql", "modules/price_ledger/ledger_migrations/*.sql", "py.typed", "web/**/*"]
 
 [tool.ruff]
 line-length = 100
@@ -43,8 +43,8 @@ ignore = [
 "tests/**" = ["S", "E501"]
 "benchmarks/**" = ["S311"]
 "src/smart_buffet/modules/menu/repository.py" = ["S608"]  # only constant names are formatted in
-"src/smart_buffet/infrastructure/sqlite_ledger.py" = ["S608"]  # the same
-"src/smart_buffet/infrastructure/ledger_backup.py" = ["S608"]  # names of our own checked schema
+"src/smart_buffet/modules/price_ledger/repository.py" = ["S608"]  # the same
+"src/smart_buffet/modules/price_ledger/ledger_backup.py" = ["S608"]  # names of our own checked schema
 
 [tool.mypy]
 python_version = "3.11"
