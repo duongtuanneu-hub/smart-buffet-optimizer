@@ -12,7 +12,7 @@ Không có.
 
 ## Trạng thái
 
-R2 đã merge qua PR #38 ở `43e112e`. R3a (Issue #39) tách `modules/profile_qa`, sửa xử lý `answered` và kiểm tra quyền riêng tư. Xem [tiến độ](PROGRESS.md) và CI trên PR. Chưa chuyển sổ giá.
+R3a đã merge qua PR #40 ở `dd57e58`. R3b (Issue #41) chuyển sổ giá và hai bộ migration. Cài wheel sạch, kiểm tra ba file SQL, nâng cấp và khôi phục DB giả đều PASS. Xem [tiến độ](PROGRESS.md) và CI trên PR.
 
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).
@@ -23,8 +23,8 @@ R2 đã merge qua PR #38 ở `43e112e`. R3a (Issue #39) tách `modules/profile_q
 
 ## Việc tiếp theo
 
-1. Kiểm tra PR của Issue #39. Chỉ PO merge. Sau khi PO duyệt R3b, tách sổ giá và di chuyển các file SQL theo [thiết kế](docs/system-design-smart-buffet-optimizer.md) và [kiểm thử](docs/TESTING.md).
-2. Công việc dữ liệu giá độc lập với R3a. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
+1. PO kiểm tra và merge PR của Issue #41 trước khi duyệt R4 theo [thiết kế](docs/system-design-smart-buffet-optimizer.md).
+2. Công việc dữ liệu giá độc lập với R3b. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
 3. Xin phép và xác minh chủ của bốn nguồn đợt 1: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4. Chỉ đọc giá mới sau khi có đồng ý.
 4. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
 5. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md).

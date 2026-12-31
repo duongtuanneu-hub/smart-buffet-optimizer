@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", "backend/requirements.lock", "start.command", ".github/workflows/frontend.yml"]
   push:
-    branches: [main, "feature/41-price-ledger"]
+    branches: [main]
     paths: ["frontend/**", "backend/src/**", "start.command", ".github/workflows/frontend.yml"]
 
 permissions:
