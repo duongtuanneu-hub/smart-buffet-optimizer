@@ -2,7 +2,7 @@ import itertools
 import random
 import unittest
 
-from smart_buffet.engine.solver import Item, solve
+from smart_buffet.modules.optimizer.engine.use_cases.solver import Item, solve
 from tests.support import VECTORS
 
 

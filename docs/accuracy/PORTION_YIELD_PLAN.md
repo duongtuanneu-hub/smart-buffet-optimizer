@@ -4,7 +4,7 @@ Ngày 2026-12-28, do AI thu thập, PO chưa duyệt. Số liệu ở [yield_obs
 
 ## Hai đầu vào tác động khác nhau
 
-Theo công thức trong `engine/portions`: giá trị = giá × khối lượng mua, còn sức ăn bị trừ = khối lượng mua × tỷ lệ ăn được.
+Theo công thức trong `modules/optimizer/engine/use_cases/portions.py`: giá trị = giá × khối lượng mua, còn sức ăn bị trừ = khối lượng mua × tỷ lệ ăn được.
 
 - **Tỷ lệ ăn được** quyết định giá trị trên mỗi gram sức ăn (giá / tỷ lệ). Tỷ lệ thật thấp hơn thì món đó lợi hơn app đang tính, và ngược lại.
 - **Khối lượng một phần** nhân đều vào cả hai vế. Khi sức ăn là giới hạn, nó gần như triệt tiêu. Nó quan trọng khi số phần bị giới hạn. Đây là suy ra từ công thức, chưa chạy thử solver.

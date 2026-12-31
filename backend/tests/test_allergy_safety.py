@@ -7,21 +7,29 @@ import unittest
 from contextlib import redirect_stdout
 from itertools import combinations
 
-from smart_buffet.application.advisor import TicketAdvisor, TicketRequest
 from smart_buffet.cli import main
-from smart_buffet.engine.eligibility import Eligibility, ExclusionReason, classify
-from smart_buffet.engine.evaluation import DataGap, Evaluator, Verdict
-from smart_buffet.engine.policy import EatingStyle
-from smart_buffet.engine.questions import Priority, QuestionTopic, questions_for
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.service import MenuEditor
-from smart_buffet.presentation import advice_text
+from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import (
+    Eligibility,
+    ExclusionReason,
+    classify,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import DataGap, Evaluator, Verdict
+from smart_buffet.modules.optimizer.engine.use_cases.questions import (
+    Priority,
+    QuestionTopic,
+    questions_for,
+)
+from smart_buffet.modules.optimizer.presentation import advice_text
+from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
 from smart_buffet.shared.errors import ValidationError
 from smart_buffet.shared.models import (
     ALLERGEN_OF_GROUP,
     AllergenGroup,
     AllergenStatus,
-    DinerProfile,
     Dish,
     DishGroup,
     PriceReference,
@@ -246,6 +254,7 @@ class EachUnverifiedDish(unittest.TestCase):
 class Privacy(unittest.TestCase):
     def test_profile_repr_and_errors_hide_health_data(self):
         person = DinerProfile(450, frozenset({AllergenGroup.PEANUTS}), frozenset({"ghe"}))
+        self.assertNotIn("450", repr(person))
         self.assertNotIn("peanuts", repr(person))
         self.assertNotIn("ghe", repr(person))
         evaluation = Evaluator().evaluate(*menu_of("premium"), person)

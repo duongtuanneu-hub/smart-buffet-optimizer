@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from importlib import resources
 from pathlib import Path
@@ -20,13 +20,13 @@ from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
     Confidence,
-    DinerProfile,
     Dish,
     DishGroup,
     PriceReference,
     Provenance,
     TicketTier,
     clean_text,
+    require_capacity,
 )
 
 FORMAT_VERSION = 1
@@ -37,7 +37,11 @@ MAX_BYTES = 10 * 1024 * 1024
 class SampleDiner:
     id: str
     name: str
-    profile: DinerProfile
+    capacity_g: int = field(repr=False)
+    allergens: frozenset[AllergenGroup] = field(repr=False)
+
+    def __post_init__(self) -> None:
+        require_capacity(self.capacity_g)
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,5 +243,6 @@ def _diner(raw: Any) -> SampleDiner:
     return SampleDiner(
         id=clean_text(data["id"], "sample_diner.id"),
         name=clean_text(data["name"], "sample_diner.name"),
-        profile=DinerProfile(data["capacity_g"], allergens),
+        capacity_g=data["capacity_g"],
+        allergens=allergens,
     )

@@ -9,9 +9,13 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from accuracy.algorithm import demo_cases
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import Evaluation, Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    EnginePolicy,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluation, Evaluator
 from smart_buffet.shared.models import Dish
 
 CHANGES_PERCENT = (-30, -20, -10, 10, 20, 30)

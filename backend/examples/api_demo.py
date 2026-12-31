@@ -16,7 +16,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from smart_buffet.api.app import create_app
-from smart_buffet.presentation import exact_money, money
+from smart_buffet.modules.optimizer.presentation import exact_money, money
 from smart_buffet.settings import Settings
 
 MENU = """ten_mon,nhom,gia_kg,gram_phan,ty_le_an_duoc

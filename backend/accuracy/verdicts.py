@@ -14,8 +14,12 @@ from typing import Any
 from accuracy.algorithm import MAX_EXAMPLES
 from accuracy.menus import random_case, valued_demo_dishes
 from accuracy.reference import INSUFFICIENT, ReferenceMeal
-from smart_buffet.engine.evaluation import Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, EnginePolicy
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    EnginePolicy,
+)
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluator
 
 FAVOURABLE = ("worth_it", "leaning_worth_it")
 MAX_UNCLEAR_FOR_ALL_SUBSETS = 5

@@ -23,9 +23,13 @@ from accuracy import (
     verdicts,
 )
 from accuracy import reference as ref
-from smart_buffet.engine import evaluation as engine
-from smart_buffet.engine.evaluation import Evaluator
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle, StyleRule
+from smart_buffet.modules.optimizer.engine.domain.policy import (
+    DEFAULT_POLICY,
+    EatingStyle,
+    StyleRule,
+)
+from smart_buffet.modules.optimizer.engine.use_cases import evaluation as engine
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import Evaluator
 from smart_buffet.shared.models import AllergenGroup, AllergenStatus, Dish, DishGroup
 from tests.support import diner, fixture_dishes, menu_of
 

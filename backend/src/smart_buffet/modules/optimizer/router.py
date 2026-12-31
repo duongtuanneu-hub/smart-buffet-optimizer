@@ -9,11 +9,19 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from smart_buffet import presentation as show
-from smart_buffet.api.dependencies import advisor_for
-from smart_buffet.api.results import AdviceOut, ComparisonOut, EvaluationsOut, WhatIfOut
-from smart_buffet.api.schemas import AdviceIn, ComparisonIn, EvaluationsIn, WhatIfIn
 from smart_buffet.modules.menu.dependencies import Restaurants
+from smart_buffet.modules.optimizer import presentation as show
+from smart_buffet.modules.optimizer.schema import (
+    AdviceIn,
+    AdviceOut,
+    ComparisonIn,
+    ComparisonOut,
+    EvaluationsIn,
+    EvaluationsOut,
+    WhatIfIn,
+    WhatIfOut,
+)
+from smart_buffet.modules.optimizer.service import TicketAdvisor
 from smart_buffet.shared.schema import ErrorOut
 
 router = APIRouter(tags=["Tính toán"], responses={404: {"model": ErrorOut}})
@@ -26,8 +34,7 @@ def advice(body: AdviceIn, restaurants: Restaurants) -> dict[str, Any]:
     "Chưa đủ dữ liệu" và "Không đáng" là kết quả bình thường. Khi còn món chưa hỏi dị ứng, đã thử
     từng món và tất cả cùng lúc, không thử mọi nhóm món.
     """
-    _, advisor = advisor_for(restaurants, body.restaurant_id)
-    return show.advice_json(advisor.advise(body.ticket()))
+    return show.advice_json(TicketAdvisor(restaurants).advise(body.ticket()))
 
 
 @router.post(
@@ -35,20 +42,19 @@ def advice(body: AdviceIn, restaurants: Restaurants) -> dict[str, Any]:
 )
 def evaluations(body: EvaluationsIn, restaurants: Restaurants) -> dict[str, Any]:
     """Như `/advice` nhưng không có câu hỏi và giải thích, nên nhanh hơn."""
-    restaurant, advisor = advisor_for(restaurants, body.restaurant_id)
-    results = advisor.evaluate_styles(body.ticket())
-    return show.evaluations_json(restaurant, restaurant.tier(body.tier_id), results)
+    analysis = TicketAdvisor(restaurants).for_ticket(body.ticket())
+    return show.evaluations_json(analysis.restaurant, analysis.tier, analysis.evaluate_styles())
 
 
 @router.post("/comparisons", response_model=ComparisonOut, summary="So hai hạng vé")
 def comparisons(body: ComparisonIn, restaurants: Restaurants) -> dict[str, Any]:
-    restaurant, advisor = advisor_for(restaurants, body.restaurant_id)
-    result, reference = advisor.compare_with_reference(body.ticket(), body.other_tier_id)
-    return show.comparison_json(result, restaurant, reference)
+    analysis = TicketAdvisor(restaurants).for_ticket(body.ticket())
+    result, reference = analysis.compare_with_reference(body.other_tier_id)
+    return show.comparison_json(result, analysis.restaurant, reference)
 
 
 @router.post("/what-ifs", response_model=WhatIfOut, summary="Thử thay đổi, không lưu gì")
 def what_ifs(body: WhatIfIn, restaurants: Restaurants) -> dict[str, Any]:
-    restaurant, advisor = advisor_for(restaurants, body.restaurant_id)
-    result, reference = advisor.what_if_with_reference(body.ticket(), body.changes.changes())
-    return show.what_if_json(result, restaurant, reference)
+    analysis = TicketAdvisor(restaurants).for_ticket(body.ticket())
+    result, reference = analysis.what_if_with_reference(body.changes.changes())
+    return show.what_if_json(result, analysis.restaurant, reference)

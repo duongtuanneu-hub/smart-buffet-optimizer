@@ -24,15 +24,19 @@ class SummaryPage:
     total: int
 
 
-class RestaurantRepository(Protocol):
+class RestaurantReader(Protocol):
+    """Read one immutable restaurant, including every tier and its dishes."""
+
+    def get(self, restaurant_id: str) -> Restaurant:
+        """Raises NotFoundError."""
+        ...
+
+
+class RestaurantRepository(RestaurantReader, Protocol):
     """Storage of restaurants. Diner profiles never go through here."""
 
     def summaries(self, limit: int, offset: int = 0) -> SummaryPage:
         """One page, ordered by name, without loading the menus."""
-        ...
-
-    def get(self, restaurant_id: str) -> Restaurant:
-        """Raises NotFoundError."""
         ...
 
     def add(self, restaurant: Restaurant) -> None:

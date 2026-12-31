@@ -10,8 +10,8 @@ from collections.abc import Collection
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import (
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
     VERDICT_BY_PASSED,
     DataGap,
     Evaluation,

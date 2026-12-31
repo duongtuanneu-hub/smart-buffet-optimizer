@@ -10,25 +10,20 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from smart_buffet import presentation as show
-from smart_buffet.application.advisor import Changes, TicketAdvisor, TicketRequest
-from smart_buffet.engine.evaluation import MealAssumptions
-from smart_buffet.engine.policy import DEFAULT_POLICY, EatingStyle
-from smart_buffet.engine.questions import GENERAL_TOPICS, QuestionTopic
 from smart_buffet.modules.menu.json_catalog import Catalog, load_catalog, load_demo_catalog
 from smart_buffet.modules.menu.limits import MAX_BYTES
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
 from smart_buffet.modules.menu.models import Restaurant
 from smart_buffet.modules.menu.service import MenuEditor
+from smart_buffet.modules.optimizer import presentation as show
+from smart_buffet.modules.optimizer.engine.domain.policy import DEFAULT_POLICY, EatingStyle
+from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import MealAssumptions
+from smart_buffet.modules.optimizer.engine.use_cases.questions import GENERAL_TOPICS, QuestionTopic
+from smart_buffet.modules.optimizer.service import Changes, TicketAdvisor, TicketRequest
 from smart_buffet.settings import HOST, Settings
 from smart_buffet.shared.errors import SmartBuffetError, ValidationError
-from smart_buffet.shared.models import (
-    AllergenGroup,
-    AllergenStatus,
-    DinerProfile,
-    TicketTier,
-    name_key,
-)
+from smart_buffet.shared.models import AllergenGroup, AllergenStatus, TicketTier, name_key
 
 DEFAULT_CAPACITY_G = 450
 LIKED_STARS = 5
@@ -195,7 +190,7 @@ def _warn_about_unused_stars(args: argparse.Namespace) -> None:
 def _profile(args: argparse.Namespace, catalog: Catalog, restaurant: Restaurant) -> DinerProfile:
     capacity, allergens = DEFAULT_CAPACITY_G, set(args.allergen)
     if args.diner:
-        sample = next((d.profile for d in catalog.sample_diners if d.id == args.diner), None)
+        sample = next((d for d in catalog.sample_diners if d.id == args.diner), None)
         if sample is None:
             raise ValidationError("diner", "is not in the catalogue")
         capacity = sample.capacity_g
@@ -238,7 +233,7 @@ def _list(catalog: Catalog) -> None:
         print("  món: " + ", ".join(f"{d.id} ({d.name})" for d in restaurant.dishes))
     print("\nNgười ăn mẫu")
     for diner in catalog.sample_diners:
-        print(f"  {diner.id}: {diner.name}, {diner.profile.capacity_g} g")
+        print(f"  {diner.id}: {diner.name}, {diner.capacity_g} g")
 
 
 def _evaluate_csv(args: argparse.Namespace, catalog: Catalog) -> None:

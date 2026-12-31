@@ -3,9 +3,14 @@
 import random
 import unittest
 
-from smart_buffet.engine.eligibility import Eligibility
-from smart_buffet.engine.evaluation import DataGap, Evaluator, MealAssumptions, Verdict
-from smart_buffet.engine.policy import EatingStyle
+from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
+from smart_buffet.modules.optimizer.engine.use_cases.eligibility import Eligibility
+from smart_buffet.modules.optimizer.engine.use_cases.evaluation import (
+    DataGap,
+    Evaluator,
+    MealAssumptions,
+    Verdict,
+)
 from smart_buffet.shared.models import (
     AllergenGroup,
     AllergenStatus,
