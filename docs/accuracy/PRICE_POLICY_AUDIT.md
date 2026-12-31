@@ -87,7 +87,7 @@ Repo là công khai nên các dòng sau ai cũng đọc được. **Chưa xóa g
 | `docs/accuracy/data/portion_evidence.csv` | 8 / 17 | Khẩu phần, không phải giá |
 | `docs/sprint/data/demo_scenarios.json` | 8 giá | Tài liệu lịch sử |
 | `docs/research/05_DATA_STRATEGY.md`, `docs/sprint/04_FOOD_DATA_RESEARCH.md` | Bảng giá và các giá nêu trong bài | Tài liệu lịch sử |
-| `backend/src/smart_buffet/data/demo_catalog.json` (V1 trong app) | 8 giá ghi tên trang, 2 giá hấp sẵn "từ một cửa hàng", 12 giá là trung vị của `food_reference.csv` | App |
+| `backend_core/app/data/demo_catalog.json` (V1 trong app) | 8 giá ghi tên trang, 2 giá hấp sẵn "từ một cửa hàng", 12 giá là trung vị của `food_reference.csv` | App |
 | `prototypes/shared/data.js` | 8 giá ghi tên trang, 2 giá hấp sẵn, các giá trung vị | Prototype đã đóng băng |
 
 `price_reference_v2.csv` là số tổng hợp từ file đầu. Dữ liệu của 4 nguồn cấm không còn dòng giá nào ở bản hiện hành (D-72). Bảng liệt kê các chỗ tìm được bằng cách dò tên trang và đối chiếu số; khi làm phương án B cần dò lại. Lịch sử Git vẫn giữ mọi bản cũ.

@@ -6,7 +6,7 @@
 
 ## 1. Kiến trúc
 
-[Sơ đồ phụ thuộc](../backend/README.md#cấu-trúc) ghi rõ các lớp của từng module. Trong `modules/menu`, router nhận và trả dữ liệu theo schema. Service gọi interface `RestaurantRepository` cho cả đọc và ghi. Optimizer chỉ dùng phần đọc `RestaurantReader.get`. Cả hai vé và kết quả tham chiếu được tính trên cùng một lần đọc.
+[Sơ đồ phụ thuộc](../backend_core/README.md#cấu-trúc) ghi rõ các lớp của từng module. Trong `modules/menu`, router nhận và trả dữ liệu theo schema. Service gọi interface `RestaurantRepository` cho cả đọc và ghi. Optimizer chỉ dùng phần đọc `RestaurantReader.get`. Cả hai vé và kết quả tham chiếu được tính trên cùng một lần đọc.
 
 | Việc | Cách làm | Quyết định |
 | :--- | :--- | :--- |
@@ -97,7 +97,7 @@ Khi nhập món với `update`, `null` hay bỏ trống đều là giữ giá tr
 
 Câu trả lời về dị ứng được ghi bằng `PUT .../allergens/{group}`, sau đó gọi lại `/advice` để có thứ tự câu hỏi mới (D-51).
 
-Response giống hệt kết quả của `python3 -m smart_buffet evaluate --json`. Các trường chính:
+Response giống hệt kết quả của `python3 -m app evaluate --json`. Các trường chính:
 
 | Trường | Ý nghĩa |
 | :--- | :--- |

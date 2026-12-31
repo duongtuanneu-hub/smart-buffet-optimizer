@@ -4,11 +4,11 @@ GitHub Actions chạy tất cả với mỗi pull request có đụng tới ph�
 
 | Lớp | Kiểm gì | Chạy ở máy |
 | :--- | :--- | :--- |
-| Backend | Quy tắc nghiệp vụ, API, SQLite, khóa database, dị ứng | `cd backend && .venv/bin/python -m unittest` |
-| Accuracy | Engine so với bộ giải vét cạn độc lập; giá so với tập kiểm | `cd backend && .venv/bin/python -m accuracy.run` |
+| Backend | Quy tắc nghiệp vụ, API, SQLite, khóa database, dị ứng | `cd backend_core && .venv/bin/python -m unittest` |
+| Accuracy | Engine so với bộ giải vét cạn độc lập; giá so với tập kiểm | `cd backend_core && .venv/bin/python -m accuracy.run` |
 | Dữ liệu giá riêng | Sao lưu, khôi phục thử, tái lập số đã công bố. Test dùng dữ liệu giả lập; job `synthetic` chạy khi không có file giá gốc | [Lệnh](accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#lệnh) |
-| Tốc độ | Thời gian tính theo số món | `cd backend && .venv/bin/python -m benchmarks.benchmark_engine` |
-| Sổ giá | Tốc độ, dung lượng, đọc và ghi cùng lúc với dữ liệu giả lập | `cd backend && .venv/bin/python -m benchmarks.benchmark_ledger` |
+| Tốc độ | Thời gian tính theo số món | `cd backend_core && .venv/bin/python -m benchmarks.benchmark_engine` |
+| Sổ giá | Tốc độ, dung lượng, đọc và ghi cùng lúc với dữ liệu giả lập | `cd backend_core && .venv/bin/python -m benchmarks.benchmark_ledger` |
 | Giao diện, đơn vị | Định dạng số, hủy câu trả lời cũ, component | `cd frontend && npm test` |
 | Trình duyệt | Luồng đầy đủ với server và database thật, axe-core, bàn phím, 320 px, font, quyền riêng tư | `cd frontend && npm run e2e` |
 | Hợp đồng API | So schema FastAPI và OpenAPI trong bộ test Python. Sinh lại kiểu TypeScript trong CI | Xem cách chạy bên dưới |
@@ -27,21 +27,21 @@ Dùng checkout đầy đủ với dependency backend `api,dev` và frontend đã
 ```bash
 set -eu
 out=$(mktemp -d)
-(cd backend && python -W error::ResourceWarning -m unittest)
-python -c 'import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=1, sort_keys=True))' > "$out/openapi.json"
+(cd backend_core && python -W error::ResourceWarning -m unittest)
+python -c 'import json; from app.main import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=1, sort_keys=True))' > "$out/openapi.json"
 cmp "$out/openapi.json" frontend/openapi.json
 (cd frontend && node_modules/.bin/openapi-typescript "$out/openapi.json" --default-non-nullable=false --output "$out/schema.d.ts")
 cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
 (cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e)
 ```
 
-- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R3a kiểm tra router của Menu, Optimizer và profile_qa, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
-- `backend/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
+- `backend_core/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R3a kiểm tra router của Menu, Optimizer và profile_qa, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Từ R4, mỗi file trong `core` có danh sách phụ thuộc cố định và router chỉ được dùng `core.dependencies`. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend_core/`. Kiểm tra tĩnh không bao phủ import động.
+- `backend_core/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
 - Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
 
 ### Xác minh thành phần và quyền riêng tư (R3a)
 
-Từ `backend/`, chạy `python -m unittest tests.test_profile_qa tests.test_architecture tests.test_contract_parity` để kiểm tra nhanh. Chạy lại toàn bộ theo hướng dẫn trên trước khi nghiệm thu.
+Từ `backend_core/`, chạy `python -m unittest tests.test_profile_qa tests.test_architecture tests.test_contract_parity` để kiểm tra nhanh. Chạy lại toàn bộ theo hướng dẫn trên trước khi nghiệm thu.
 
 - Kiểm tra từ chối câu trả lời cho món đã đổi tên hoặc nhóm, giữ nguyên cảnh báo đã biết và tính lại câu hỏi ưu tiên sau mỗi lần ghi.
 - Với dữ liệu giả, so nội dung SQLite trước và sau, kiểm tra tham số đọc kho, URL, `no-store`, phản hồi lỗi và log. Thử ngoại lệ có thông tin nhạy cảm giả lập, lỗi sau khi chèn và thời gian chờ khi một kết nối khác đang giữ khóa ghi.

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Installs, builds, starts and opens Smart Buffet Optimizer on a Mac.
-# Everything goes into this folder (backend/.venv, frontend/node_modules). Nothing global, no sudo.
+# Everything goes into this folder (backend_core/.venv, frontend/node_modules). Nothing global, no sudo.
 # Installing and building happen again only when something they depend on has changed.
 set -euo pipefail
 cd "$(dirname "$0")"
-VENV="$PWD/backend/.venv"
+VENV="$PWD/backend_core/.venv"
 PORT="${SMART_BUFFET_PORT:-8000}"
 
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
@@ -20,22 +20,22 @@ fi
 digest() { find "$@" -type f -print0 | sort -z | xargs -0 shasum | shasum; }
 
 echo "1/3 Cài backend…"
-# The programs in .venv hold the path of this folder, so a moved or copied folder starts over.
-if [ -f "$VENV/.sbo-backend" ] && [[ "$(cat "$VENV/.sbo-backend")" != "$PWD Python "* ]]; then
+# The programs in .venv hold its path, so a moved or copied one starts over.
+if [ -f "$VENV/.sbo-backend" ] && [[ "$(cat "$VENV/.sbo-backend")" != "$VENV Python "* ]]; then
   python3 -m venv --clear "$VENV"
 fi
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-# The install remembers this folder and this Python.
-NEEDS="$PWD $("$VENV/bin/python" -V) $(digest backend/pyproject.toml backend/requirements.lock)"
+# The install remembers its place and this Python.
+NEEDS="$VENV $("$VENV/bin/python" -V) $(digest backend_core/pyproject.toml backend_core/requirements.lock)"
 if [ "$NEEDS" != "$(cat "$VENV/.sbo-backend" 2>/dev/null)" ]; then
-  (cd backend && "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
+  (cd backend_core && "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
     -c requirements.lock -e ".[api]")
   echo "$NEEDS" > "$VENV/.sbo-backend"
 fi
 
 echo "2/3 Build giao diện…"
 NEEDS="$PWD $(digest frontend/src frontend/index.html frontend/*.json frontend/vite.config.ts)"
-if [ "$NEEDS" != "$(cat "$VENV/.sbo-web" 2>/dev/null)" ] || [ ! -f backend/src/smart_buffet/web/index.html ]; then
+if [ "$NEEDS" != "$(cat "$VENV/.sbo-web" 2>/dev/null)" ] || [ ! -f backend_core/app/web/index.html ]; then
   # A Mac without Node gets a private copy inside .venv, from PyPI like the other packages.
   if ! node -e 'const [a, b] = process.versions.node.split("."); process.exit(a > 22 || (a == 22 && b >= 12) ? 0 : 1)' 2>/dev/null; then
     "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check "nodejs-wheel>=24,<25"
@@ -57,4 +57,4 @@ if [ -z "${SBO_NO_BROWSER:-}" ]; then
     done
   ) &
 fi
-exec "$VENV/bin/python" -m smart_buffet serve
+exec "$VENV/bin/python" -m app serve

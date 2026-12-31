@@ -15,8 +15,7 @@
 | [FIELD_PROTOCOL.md](FIELD_PROTOCOL.md) | Cách thu dữ liệu thật, bằng hai file CSV |
 
 ```bash
-cd backend
-export PYTHONPATH=src                       # không cần nếu đã cài gói
+cd backend_core
 python3 -m accuracy.validate_data           # kiểm tra file dữ liệu
 python3 -m accuracy.run                     # khoảng nửa phút
 python3 -m accuracy.run --thorough --seed 7 # khoảng ba phút, là số trong báo cáo
@@ -26,6 +25,8 @@ python3 -m accuracy.field check             # nhật ký bữa ăn thật, xem F
 ```
 
 Các lệnh đọc dữ liệu trong repo, hoặc trong thư mục ghi ở `SMART_BUFFET_ACCURACY_DATA` nếu có. Dòng đầu của báo cáo cho biết đó là dữ liệu gốc hay giả lập.
+
+Báo cáo V2 được ghim bằng SHA-256 nên giữ nguyên lệnh cũ `cd backend && PYTHONPATH=src …`. Từ R4, dùng các lệnh ở trên.
 
 Cùng seed cho cùng kết quả. `accuracy.run` trả mã lỗi 1 khi engine lệch với đáp án đối chiếu; dữ liệu đầu vào kém thì chỉ báo, không trả lỗi.
 

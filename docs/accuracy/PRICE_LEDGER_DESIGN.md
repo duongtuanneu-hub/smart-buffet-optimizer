@@ -109,11 +109,11 @@ Tập kiểm chứng theo cùng quy tắc khi mở. Quy tắc cũ `price-rules-2
 
 | Phần | File |
 | :--- | :--- |
-| Quy tắc, không có database | [modules/price_ledger/models.py](../../backend/src/smart_buffet/modules/price_ledger/models.py); khi nào là cùng chủ, cùng sản phẩm: [modules/price_ledger/identity.py](../../backend/src/smart_buffet/modules/price_ledger/identity.py) |
-| Nơi lưu cần làm được gì (D-53) | [modules/price_ledger/ledger_ports.py](../../backend/src/smart_buffet/modules/price_ledger/ledger_ports.py) |
-| Nhập, chất lượng, bản giá và kiểm chứng | `price_import`, `ledger_quality`, `price_releases` trong [modules/price_ledger](../../backend/src/smart_buffet/modules/price_ledger) |
-| SQLite, đọc CSV, sao lưu | `repository`, `ledger_files`, `ledger_backup` trong [modules/price_ledger](../../backend/src/smart_buffet/modules/price_ledger) |
-| Cấu trúc bảng | [0001_ledger.sql](../../backend/src/smart_buffet/modules/price_ledger/ledger_migrations/0001_ledger.sql). [0002_release_policy.sql](../../backend/src/smart_buffet/modules/price_ledger/ledger_migrations/0002_release_policy.sql) thêm căn cứ của quyền và của chủ. File đã merge thì không sửa, đổi cấu trúc là thêm file mới |
+| Quy tắc, không có database | [modules/price_ledger/models.py](../../backend_core/app/modules/price_ledger/models.py); khi nào là cùng chủ, cùng sản phẩm: [modules/price_ledger/identity.py](../../backend_core/app/modules/price_ledger/identity.py) |
+| Nơi lưu cần làm được gì (D-53) | [modules/price_ledger/ledger_ports.py](../../backend_core/app/modules/price_ledger/ledger_ports.py) |
+| Nhập, chất lượng, bản giá và kiểm chứng | `price_import`, `ledger_quality`, `price_releases` trong [modules/price_ledger](../../backend_core/app/modules/price_ledger) |
+| SQLite, đọc CSV, sao lưu | `repository`, `ledger_files`, `ledger_backup` trong [modules/price_ledger](../../backend_core/app/modules/price_ledger) |
+| Cấu trúc bảng | [0001_ledger.sql](../../backend_core/app/modules/price_ledger/ledger_migrations/0001_ledger.sql). [0002_release_policy.sql](../../backend_core/app/modules/price_ledger/ledger_migrations/0002_release_policy.sql) thêm căn cứ của quyền và của chủ. File đã merge thì không sửa, đổi cấu trúc là thêm file mới |
 
 ## Dữ liệu hiện có trong sổ
 

@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-24. Hướng dẫn chuẩn bị môi trường phát triển Smart Buffet Optimizer.
 
-Mã nguồn nằm ở `backend/`, cần Python 3.11 trở lên và chưa dùng thư viện ngoài nào. Lệnh cài, chạy và kiểm thử: [backend/README.md](../backend/README.md).
+Mã nguồn nằm ở `backend_core/`, cần Python 3.11 trở lên và chưa dùng thư viện ngoài nào. Lệnh cài, chạy và kiểm thử: [backend_core/README.md](../backend_core/README.md).
 
 | Nhãn | Nghĩa là |
 | :--- | :--- |
@@ -54,7 +54,7 @@ Lệnh cuối in ra `True` nếu môi trường ảo hoạt động. Phép thử
 
 ## 4. Công cụ và thư viện dự kiến
 
-Web API, upload CSV và test đã dùng trong `backend/` (D-53, D-54), phiên bản ghim ở `backend/requirements.lock`. Các dòng còn lại là ứng viên từ nghiên cứu, **chưa được PO chốt**.
+Web API, upload CSV và test đã dùng trong `backend_core/` (D-53, D-54), phiên bản ghim ở `backend_core/requirements.lock`. Các dòng còn lại là ứng viên từ nghiên cứu, **chưa được PO chốt**.
 
 | Nhóm | Ứng viên | Ghi chú |
 | :--- | :--- | :--- |

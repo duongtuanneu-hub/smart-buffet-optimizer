@@ -64,7 +64,7 @@ flowchart TB
 
 ## 4. Tổ chức mã nguồn và thứ tự chuyển
 
-Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển gốc sang `backend_core/app/`. Từng PR phải cập nhật import, tài nguyên đóng gói, CLI và kiểm thử liên quan ngay khi di chuyển. Giữ `frontend/`.
+R1–R3 đặt module dưới `backend/src/smart_buffet/`. R4 đã chuyển gốc sang `backend_core/app/`. Từng PR phải cập nhật import, tài nguyên đóng gói, CLI và kiểm thử liên quan ngay khi di chuyển. Giữ `frontend/`.
 
 | Bước | Nguồn | Đích và trách nhiệm |
 |---|---|---|
@@ -76,7 +76,7 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 | R2 | `engine/policy.py`, `DinerProfile` và sáu file tính toán | `modules/optimizer/engine/domain/{policy,profile}.py` và `engine/use_cases/{eligibility,portions,solver,evaluation,comparison,questions}.py` trong optimizer. Giữ xếp hạng câu hỏi ở lõi. |
 | R3a | `record_allergen_answer`, `AllergenAnswerIn` | `modules/profile_qa/{router,schema,service}.py`. Ghi qua menu. Kiểm tra tên và nhóm lúc hỏi để từ chối câu trả lời đã lỗi thời. |
 | R3b | `domain/{identity,price_ledger}.py`, các file ứng dụng và hạ tầng sổ giá | `modules/price_ledger/` với models, identity, ports, quality, import, phát hành, repository, backup và migration. Giữ hai kho độc lập và thử cài wheel sạch. |
-| R4 | `api/app.py`, `settings.py`, `api/{errors,guard,website}.py` | `backend_core/app/main.py` và `core/`. Đồng bộ `pyproject.toml`, hai CLI, `start.command`, Vite, Playwright, GitHub Actions, test, accuracy, benchmark và khóa đường dẫn trong `private_data.json`. |
+| R4 | `api/app.py`, `settings.py`, `api/{errors,guard,website}.py`, `modules/menu/dependencies.py` | `backend_core/app/main.py` và `core/{settings,dependencies,guard,website,http_errors}.py`. Package `smart_buffet` chỉ còn chuyển tiếp hai lệnh cũ. Đồng bộ `pyproject.toml`, hai CLI, `start.command`, Vite, Playwright, GitHub Actions, test, accuracy, benchmark và khóa đường dẫn trong `private_data.json`. |
 | R5 | Mới | `gateway/nginx.conf`, test truy cập và bảo mật proxy. |
 | R6 | Mới | `backend_core/app/modules/menu_import/{router,schema,service,repository,ports,redis_queue,dispatcher,result_consumer}.py`. Core quản lý tác vụ. |
 | R6 | Mới | `ai_service/app/{domain,application,interface_adapter,infrastructure}/`, `ai_service/tests/` và `contracts/menu_import/v1/`. Tách domain, use case, worker, bộ tải nguồn và client suy luận. |
@@ -88,7 +88,7 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 - Engine và domain AI là Python thuần. Adapter phụ thuộc vào interface của use case. Core và worker kiểm tra hợp đồng phiên bản hóa bằng Pydantic tại biên, không import mã triển khai của nhau.
 - Mỗi module chỉ có một trách nhiệm. Không gộp menu, bộ tính và worker vào một lớp điều phối chung.
 
-Ở R2, `TicketAdvisor.for_ticket` lấy một `Restaurant` bất biến qua interface `RestaurantReader` của Menu. `TicketAnalysis` dùng bản đó cho toàn request, kể cả khi so vé và tính lại theo chiến lược tham chiếu. Khi có yêu cầu tiếp theo, service đọc lại thực đơn. Hồ sơ và bảng tính chỉ ở trong bộ nhớ. Xếp hạng câu hỏi thuộc `engine/use_cases/questions.py`. Từ R3a, [profile_qa](../backend/src/smart_buffet/modules/profile_qa/) chỉ ghi qua `RestaurantUpdater.update` của Menu. Service kiểm tra thông tin món lúc hỏi, từ chối câu trả lời mâu thuẫn và ghi trong cùng một giao dịch. Module này không nhận hồ sơ và không gọi Optimizer. Sau khi lưu, giao diện gọi lại Optimizer bằng hồ sơ trong RAM.
+Ở R2, `TicketAdvisor.for_ticket` lấy một `Restaurant` bất biến qua interface `RestaurantReader` của Menu. `TicketAnalysis` dùng bản đó cho toàn request, kể cả khi so vé và tính lại theo chiến lược tham chiếu. Khi có yêu cầu tiếp theo, service đọc lại thực đơn. Hồ sơ và bảng tính chỉ ở trong bộ nhớ. Xếp hạng câu hỏi thuộc `engine/use_cases/questions.py`. Từ R3a, [profile_qa](../backend_core/app/modules/profile_qa/) chỉ ghi qua `RestaurantUpdater.update` của Menu. Service kiểm tra thông tin món lúc hỏi, từ chối câu trả lời mâu thuẫn và ghi trong cùng một giao dịch. Module này không nhận hồ sơ và không gọi Optimizer. Sau khi lưu, giao diện gọi lại Optimizer bằng hồ sơ trong RAM.
 
 `AdviceIn.ticket()` chuyển các chủ đề chung trong `answered` thành tập bất biến của riêng request. Bộ xếp hạng bỏ qua đúng các chủ đề đó. Câu trả lời về dị nguyên là thông tin của nhà hàng theo từng món, đi qua API ghi riêng.
 

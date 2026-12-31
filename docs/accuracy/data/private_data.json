@@ -51,7 +51,7 @@
     "docs/accuracy/PRICE_V2_PROTOCOL.md"
   ],
   "stays": {
-    "backend/src/smart_buffet/data/demo_catalog.json": {
+    "backend_core/app/data/demo_catalog.json": {
       "why": "V1, để nguyên theo D-85",
       "lines": 0
     },
@@ -63,7 +63,7 @@
       "why": "ví dụ API chép giá V1; các số khác là giá vé",
       "lines": 6
     },
-    "backend/tests/test_accuracy_benchmark.py": {
+    "backend_core/tests/test_accuracy_benchmark.py": {
       "why": "giá bịa trong test, trang nguồn của V1",
       "lines": 7
     },
