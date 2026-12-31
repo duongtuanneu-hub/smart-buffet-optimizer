@@ -32,6 +32,13 @@ def imports(path):
                 yield node.lineno, origin
 
 
+def python_files(folder):
+    """By path inside the folder, so that a file deeper down cannot hide one of the same name."""
+    return {
+        path.relative_to(folder).with_suffix("").as_posix(): path for path in folder.rglob("*.py")
+    }
+
+
 class Architecture(unittest.TestCase):
     def test_engine_depends_only_on_pure_modules(self):
         engine = set(ENGINE.rglob("*.py"))
@@ -166,7 +173,7 @@ class Architecture(unittest.TestCase):
             "dependencies": web
             | {"app.modules.menu.ports", "app.modules.menu.service", "app.shared.schema"},
         }
-        files = {path.stem: path for path in (PACKAGE / "core").rglob("*.py")}
+        files = python_files(PACKAGE / "core")
         self.assertEqual(files.keys(), allowed.keys())
         for part, path in files.items():
             for line, name in imports(path):
@@ -185,8 +192,8 @@ class Architecture(unittest.TestCase):
                         self.assertFalse(name.startswith("app.main"), name)
 
     def test_the_former_name_only_forwards_the_two_commands(self):
-        former = PACKAGE.parent / "smart_buffet"
-        found = {path.stem: {name for _, name in imports(path)} for path in former.rglob("*.py")}
+        former = python_files(PACKAGE.parent / "smart_buffet")
+        found = {part: {name for _, name in imports(path)} for part, path in former.items()}
         expected = {
             "__init__": set(),
             "__main__": {"sys", "app.cli"},

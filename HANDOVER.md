@@ -15,7 +15,6 @@ Không có.
 R3b đã merge qua PR #42 ở `bea5c6c`. R4 (Issue #43) chuyển backend sang `backend_core/app`, không đổi nghiệp vụ, SQL hay API. Xem [tiến độ](PROGRESS.md) và CI trên PR.
 
 - Máy từng cài trước R4 còn thư mục `backend/` với `.venv`, file build và cache không được Git theo dõi. Ứng dụng không dùng nữa, PO có thể xóa. `start.command` tự tạo `backend_core/.venv`.
-- **Chưa commit:** `backend_core/tests/test_architecture.py`, bản sửa nhỏ sau review ([chi tiết](PROGRESS.md)). PO commit hoặc cho phép AI commit vào PR #44.
 - Lệnh cũ `python -m smart_buffet` và `python -m smart_buffet.ledger_cli` vẫn chạy. Mã mới chỉ import `app`.
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).
