@@ -25,7 +25,9 @@ Cập nhật: 2026-12-31
 - Trước khi đổi đường dẫn trong `private_data.json`, 24 file khớp SHA-256 và bản sao tạo bằng mã cũ đạt `benchmark`. Sau khi đổi, mã mới đọc lại đúng bản sao đó: `verify` và `benchmark` PASS, khớp 294/294 quan sát. Chỉ hai khóa trong mục `stays` đổi tên, mọi mã SHA-256 giữ nguyên.
 - PASS tại máy phát triển (Python 3.14): 582 test backend (579 cũ, 3 mới về kiến trúc), demo 14 bước, accuracy, kiểm tra và so bộ giá, Ruff, mypy. OpenAPI khớp từng byte, 14 thao tác.
 - So với `bea5c6c`: 23 lệnh CLI và 12 lệnh sổ giá cho cùng kết quả. 307 trên 308 câu trả lời API giống hệt; câu còn lại là trang `/`, khác vì chỉ một bên có bản build giao diện. DB thực đơn cũ mở được, không đổi nội dung. Sổ giá cũ và bản sao lưu cũ kiểm tra, khôi phục được. Ba file SQL và dữ liệu mẫu khớp từng byte.
-- BLOCKED tại máy phát triển: build wheel, npm, Playwright và `start.command`. Xem kết quả CI bên dưới.
+- BLOCKED tại máy phát triển: build wheel, npm, Playwright và `start.command`. Đã chạy trên CI.
+- CI của [PR #44](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/44) ở `63ccf51` PASS 11/11 ([backend](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52989318476), [frontend và macOS](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52989318483)). 582 test trên Python 3.11 đến 3.14, 26 test frontend, 33/33 Playwright trên desktop và mobile. Wheel cài vào môi trường sạch chạy được cả lệnh mới và cũ. `start.command` chạy trên macOS và sau khi di chuyển thư mục.
+- Review AI độc lập không thấy lỗi chặn. Có một lỗi nhỏ ở test kiến trúc mới: file trùng tên ở thư mục con của `core` che được nhau. Bản sửa đã PASS 582 test tại máy phát triển và bắt được lỗi khi thử trên bản sao, nhưng chưa commit vì lệnh commit bị quy tắc quyền chặn. Mã hiện tại không vi phạm luật này.
 
 ## R3b · Sổ giá và migration (Issue #41)
 
