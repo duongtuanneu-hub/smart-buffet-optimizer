@@ -1,16 +1,15 @@
-"""Restaurants, ticket tiers, dishes and allergen answers."""
+"""Restaurants, ticket tiers, dishes and menu previews."""
 
 from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Path, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Query, Request, Response, UploadFile
 from starlette.exceptions import HTTPException
 
-from smart_buffet.modules.menu.dependencies import Editor
+from smart_buffet.modules.menu.dependencies import DishId, Editor, RestaurantId
 from smart_buffet.modules.menu.limits import MAX_BYTES
 from smart_buffet.modules.menu.schema import (
-    AllergenAnswerIn,
     CsvPreviewOut,
     DishesIn,
     DishOut,
@@ -23,13 +22,10 @@ from smart_buffet.modules.menu.schema import (
     TierOut,
 )
 from smart_buffet.modules.menu.service import MenuEditor
-from smart_buffet.shared.models import AllergenGroup
-from smart_buffet.shared.schema import ErrorOut, Id
+from smart_buffet.shared.schema import ErrorOut
 
 router = APIRouter(prefix="/restaurants", tags=["Nhà hàng"])
 
-RestaurantId = Annotated[Id, Path(examples=["mau"])]
-DishId = Annotated[Id, Path(examples=["muc"])]
 NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorOut}}
 
@@ -102,34 +98,6 @@ def update_dish(
 )
 def delete_dish(restaurant_id: RestaurantId, dish_id: DishId, editor: Editor) -> None:
     editor.remove_dish(restaurant_id, dish_id)
-
-
-@router.put(
-    "/{restaurant_id}/dishes/{dish_id}/allergens/{group}",
-    responses={**NOT_FOUND, **CONFLICT},
-    summary="Ghi câu trả lời của nhà hàng về một chất gây dị ứng",
-)
-def record_allergen_answer(
-    restaurant_id: RestaurantId,
-    dish_id: DishId,
-    group: AllergenGroup,
-    body: AllergenAnswerIn,
-    editor: Editor,
-) -> DishOut:
-    """Chỉ ghi điều nhà hàng nói về món, không ghi ai hỏi.
-
-    Món đã biết là có chất đó thì không nhận câu trả lời ngược lại (409). Món đã đổi tên hoặc
-    nhóm so với `asked_name`, `asked_group` thì cũng trả 409, phải hỏi lại.
-    """
-    dish = editor.record_allergen_answer(
-        restaurant_id,
-        dish_id,
-        group,
-        body.status,
-        asked_name=body.asked_name,
-        asked_group=body.asked_group,
-    )
-    return DishOut.of(dish)
 
 
 previews_router = APIRouter(prefix="/menu-previews", tags=["Xem trước thực đơn"])

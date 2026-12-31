@@ -13,6 +13,7 @@ from smart_buffet.modules.optimizer.engine.use_cases.questions import (
     QuestionTopic,
 )
 from smart_buffet.modules.optimizer.service import Changes, TicketAdvisor, TicketRequest
+from smart_buffet.modules.profile_qa.service import record_allergen_answer
 from smart_buffet.shared.errors import ConflictError, NotFoundError, ValidationError
 from smart_buffet.shared.models import (
     AllergenGroup,
@@ -231,8 +232,8 @@ class Editing(unittest.TestCase):
         self.assertTrue(self.stored("chao-tom").classification_confirmed)
 
     def test_answers_are_per_allergen_per_dish_and_per_restaurant(self):
-        self.editor.record_allergen_answer(
-            "chua-hoi", "oc-huong", CRUSTACEANS, AllergenStatus.NOT_REPORTED
+        record_allergen_answer(
+            self.restaurants, "chua-hoi", "oc-huong", CRUSTACEANS, AllergenStatus.NOT_REPORTED
         )
         dish, other = self.stored("oc-huong", "chua-hoi"), self.stored("ca-hoi", "chua-hoi")
         self.assertIs(dish.allergen_status(CRUSTACEANS), AllergenStatus.NOT_REPORTED)
@@ -242,14 +243,21 @@ class Editing(unittest.TestCase):
     def test_a_known_allergen_cannot_be_answered_away(self):
         for answer in (AllergenStatus.NOT_REPORTED, AllergenStatus.UNANSWERED):
             with self.assertRaises(ConflictError):
-                self.editor.record_allergen_answer("mau", "ghe", CRUSTACEANS, answer)
+                record_allergen_answer(self.restaurants, "mau", "ghe", CRUSTACEANS, answer)
         with self.assertRaises(ValidationError):
-            self.editor.record_allergen_answer("mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED)
+            record_allergen_answer(
+                self.restaurants, "mau", "ghe", CRUSTACEANS, AllergenStatus.UNVERIFIED
+            )
 
     def test_a_late_answer_does_not_stick_to_a_changed_dish(self):
         def answer(**asked):
-            return self.editor.record_allergen_answer(
-                "mau", "suon-heo", CRUSTACEANS, AllergenStatus.NOT_REPORTED, **asked
+            return record_allergen_answer(
+                self.restaurants,
+                "mau",
+                "suon-heo",
+                CRUSTACEANS,
+                AllergenStatus.NOT_REPORTED,
+                **asked,
             )
 
         old = self.stored("suon-heo")
@@ -279,8 +287,8 @@ class Editing(unittest.TestCase):
         changes = DishChanges(name="Ghẹ rang me", group=DishGroup.CRUSTACEAN)
         self.editor.update_dish("mau", "suon-heo", changes)
         with self.assertRaises(ConflictError):
-            self.editor.record_allergen_answer(
-                "mau", "suon-heo", CRUSTACEANS, AllergenStatus.NOT_REPORTED
+            record_allergen_answer(
+                self.restaurants, "mau", "suon-heo", CRUSTACEANS, AllergenStatus.NOT_REPORTED
             )
 
     def test_remove(self):

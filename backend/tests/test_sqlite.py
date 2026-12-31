@@ -16,6 +16,7 @@ from smart_buffet.modules.menu.repository import APPLICATION_ID, MIGRATIONS, Sql
 from smart_buffet.modules.menu.seeding import seed
 from smart_buffet.modules.menu.service import DishChanges, DishEntry, MenuEditor
 from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
+from smart_buffet.modules.profile_qa.service import record_allergen_answer
 from smart_buffet.shared.errors import (
     ConflictError,
     NotFoundError,
@@ -98,8 +99,8 @@ class Storing(DatabaseCase):
         self.sql("UPDATE dish_allergens SET recorded_at = 'long ago'")
         dish = self.store.get("mau").dish("suon-heo")
         self.assertIs(dish.allergen_status(CRUSTACEANS), AllergenStatus.NOT_REPORTED)
-        self.editor.record_allergen_answer(
-            "mau", "suon-heo", AllergenGroup.MILK, AllergenStatus.UNANSWERED
+        record_allergen_answer(
+            self.store, "mau", "suon-heo", AllergenGroup.MILK, AllergenStatus.UNANSWERED
         )
         dates = dict(
             self.sql(
@@ -135,8 +136,8 @@ class Storing(DatabaseCase):
         with self.assertRaises(ValidationError):
             self.editor.update_dish("mau", "ghe", DishChanges(portion_g=-1))
         with self.assertRaises(ConflictError):
-            self.editor.record_allergen_answer(
-                "mau", "ghe", CRUSTACEANS, AllergenStatus.NOT_REPORTED
+            record_allergen_answer(
+                self.store, "mau", "ghe", CRUSTACEANS, AllergenStatus.NOT_REPORTED
             )
         self.assertEqual(self.contents(), before)
 

@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
 from smart_buffet.modules.menu.models import Restaurant
-from smart_buffet.modules.menu.ports import RestaurantReader
+from smart_buffet.modules.menu.ports import RestaurantReader, menu_access
 from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
 from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
 from smart_buffet.modules.optimizer.engine.use_cases.comparison import Comparison, compare
@@ -81,9 +81,9 @@ class TicketAdvisor:
 
     def for_ticket(self, request: TicketRequest) -> TicketAnalysis:
         """One read per request. All styles, comparisons and references share this menu."""
-        return TicketAnalysis(
-            self._restaurants.get(request.restaurant_id), request, self._evaluator
-        )
+        with menu_access():
+            restaurant = self._restaurants.get(request.restaurant_id)
+        return TicketAnalysis(restaurant, request, self._evaluator)
 
     def advise(self, request: TicketRequest) -> Advice:
         return self.for_ticket(request).advise()

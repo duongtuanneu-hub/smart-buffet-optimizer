@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
   push:
-    branches: [main]
+    branches: [main, "feature/39-profile-qa"]
     paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
 
 permissions:

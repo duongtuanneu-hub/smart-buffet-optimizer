@@ -21,6 +21,7 @@ from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
 from smart_buffet.modules.optimizer.engine.use_cases.evaluation import MealAssumptions
 from smart_buffet.modules.optimizer.engine.use_cases.questions import GENERAL_TOPICS, QuestionTopic
 from smart_buffet.modules.optimizer.service import Changes, TicketAdvisor, TicketRequest
+from smart_buffet.modules.profile_qa.service import record_allergen_answer
 from smart_buffet.settings import HOST, Settings
 from smart_buffet.shared.errors import SmartBuffetError, ValidationError
 from smart_buffet.shared.models import AllergenGroup, AllergenStatus, TicketTier, name_key
@@ -165,14 +166,22 @@ def _record_answers(
     args: argparse.Namespace, restaurants: InMemoryRestaurants, restaurant: Restaurant
 ) -> Restaurant:
     """What the restaurant said, for this run only."""
-    editor = MenuEditor(restaurants)
     for text in args.answer:
         question, _, answer = text.rpartition("=")
         dish, _, group = question.rpartition(":")
         if answer not in ANSWERS or group not in set(AllergenGroup):
             raise ValidationError("answer", f"must look like MÓN:CHẤT={'|'.join(ANSWERS)}")
         dish_id = _dish_ids(restaurant, [dish.strip()])[0]
-        editor.record_allergen_answer(restaurant.id, dish_id, AllergenGroup(group), ANSWERS[answer])
+        asked = restaurant.dish(dish_id)
+        record_allergen_answer(
+            restaurants,
+            restaurant.id,
+            dish_id,
+            AllergenGroup(group),
+            ANSWERS[answer],
+            asked_name=asked.name,
+            asked_group=asked.group,
+        )
     return restaurants.get(restaurant.id)
 
 

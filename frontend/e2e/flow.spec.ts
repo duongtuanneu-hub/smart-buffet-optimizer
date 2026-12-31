@@ -192,6 +192,16 @@ test("a general answer is shown and can be taken back", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Hàng hấp sẵn" })).toBeVisible();
 });
 
+test("an answer with unchanged assumptions still removes the question", async ({ page }) => {
+  await open(page, `${SAMPLE}/ket-qua`);
+  const raw = page.getByRole("button", { name: "Hàng sống" });
+  await raw.click();
+  await expect(page.getByText("Đang tính theo: hàng sống.")).toBeVisible();
+  await expect(raw).toHaveCount(0);
+  await page.getByRole("button", { name: "Bỏ câu trả lời này" }).click();
+  await expect(raw).toBeVisible();
+});
+
 test("works with the keyboard alone", async ({ page }) => {
   await open(page, "#/");
   await page.keyboard.press("Tab");
