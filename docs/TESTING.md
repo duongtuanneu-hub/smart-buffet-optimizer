@@ -35,9 +35,17 @@ cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
 (cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e)
 ```
 
-- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R2 kiểm tra router của Menu và Optimizer, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
+- `backend/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R3a kiểm tra router của Menu, Optimizer và profile_qa, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend/`. Kiểm tra tĩnh không bao phủ import động.
 - `backend/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
 - Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
+
+### Xác minh thành phần và quyền riêng tư (R3a)
+
+Từ `backend/`, chạy `python -m unittest tests.test_profile_qa tests.test_architecture tests.test_contract_parity` để kiểm tra nhanh. Chạy lại toàn bộ theo hướng dẫn trên trước khi nghiệm thu.
+
+- Kiểm tra từ chối câu trả lời cho món đã đổi tên hoặc nhóm, giữ nguyên cảnh báo đã biết và tính lại câu hỏi ưu tiên sau mỗi lần ghi.
+- Với dữ liệu giả, so nội dung SQLite trước và sau, kiểm tra tham số đọc kho, URL, `no-store`, phản hồi lỗi và log. Thử ngoại lệ có thông tin nhạy cảm giả lập, lỗi sau khi chèn và thời gian chờ khi một kết nối khác đang giữ khóa ghi.
+- Thử lọc các câu hỏi chung, bỏ câu trả lời và hỏi lại khi cần. Playwright chọn “Hàng sống” khi đây đã là giả định mặc định để phát hiện trường hợp API bỏ qua `answered`.
 
 ### Đối chiếu Optimizer với R1
 

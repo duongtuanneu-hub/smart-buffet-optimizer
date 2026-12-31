@@ -13,6 +13,7 @@ from smart_buffet.modules.menu.service import (
     ImportOutcome,
     MenuEditor,
 )
+from smart_buffet.modules.profile_qa.service import record_allergen_answer
 from smart_buffet.shared.errors import ConflictError, ValidationError
 from smart_buffet.shared.models import AllergenGroup, AllergenStatus, DishGroup, Provenance
 from tests.support import CATALOG
@@ -110,8 +111,8 @@ class Importing(unittest.TestCase):
         self.save(DishEntry(crab.name, DishGroup.DIMSUM, on_duplicate=UPDATE))
         self.assertIs(self.stored("ghe").allergen_status(CRUSTACEANS), AllergenStatus.CONTAINS)
         with self.assertRaises(ConflictError):
-            self.editor.record_allergen_answer(
-                "mau", "ghe", CRUSTACEANS, AllergenStatus.NOT_REPORTED
+            record_allergen_answer(
+                self.restaurants, "mau", "ghe", CRUSTACEANS, AllergenStatus.NOT_REPORTED
             )
 
     def test_create_needs_a_free_name(self):

@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, cast
 
-from fastapi import Depends, Request
+from fastapi import Depends, Path, Request
 
 from smart_buffet.modules.menu.ports import RestaurantRepository
 from smart_buffet.modules.menu.service import MenuEditor
+from smart_buffet.shared.schema import Id
+
+RestaurantId = Annotated[Id, Path(examples=["mau"])]
+DishId = Annotated[Id, Path(examples=["muc"])]
 
 
 def get_restaurants(request: Request) -> RestaurantRepository:

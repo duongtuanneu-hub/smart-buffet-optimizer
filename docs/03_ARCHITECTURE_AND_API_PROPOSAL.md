@@ -2,7 +2,7 @@
 
 **PO đã duyệt ngày 2026-12-25, kèm điều kiện (D-53 đến D-60).** Tên file giữ nguyên để không hỏng liên kết. Chi tiết từng trường nằm trong OpenAPI tại `/docs` khi chạy ứng dụng; tài liệu này chỉ ghi phần quan trọng. Thay cho [nháp API cũ](sprint/06_API_CANDIDATES_DRAFT.md).
 
-[Thiết kế hệ thống](system-design-smart-buffet-optimizer.md) mô tả kiến trúc đích và lộ trình đã duyệt theo D-87 và D-88. Bảng dưới đây ghi hợp đồng hiện hành. R2 giữ 14 thao tác trên 12 đường dẫn. Hai thao tác `menu-imports` ở mục 5.2 của thiết kế chưa được triển khai và chờ duyệt API riêng.
+[Thiết kế hệ thống](system-design-smart-buffet-optimizer.md) mô tả kiến trúc đích và lộ trình đã duyệt theo D-87 và D-88. Bảng dưới đây ghi hợp đồng hiện hành. R3a giữ 14 thao tác trên 12 đường dẫn. Hai thao tác `menu-imports` ở mục 5.2 của thiết kế chưa được triển khai và chờ duyệt API riêng.
 
 ## 1. Kiến trúc
 
@@ -57,7 +57,7 @@ Trùng nghĩa là cùng tên, không phân biệt hoa thường và khoảng tr�
 | `update` | Sửa món cũ. Ô bỏ trống giữ giá trị cũ; không gỡ món khỏi hạng vé nào |
 | `create` | Tạo món khác, phải có `new_name` chưa dùng |
 
-Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58). Khi ghi câu trả lời, nên gửi kèm `asked_name` và `asked_group` là tên và nhóm món lúc hỏi: món đã bị đổi thì trả 409, để câu trả lời không gán nhầm cho món mới.
+Đổi tên hoặc nhóm món thì mọi câu trả lời "không có" và "không rõ" mất hiệu lực, phải hỏi lại; "có" luôn được giữ (D-58). Giao diện và CLI gửi `asked_name` và `asked_group` của món lúc hỏi. Service kiểm tra cả hai trong cùng giao dịch với lần ghi. Nếu tên sau chuẩn hóa hoặc nhóm đã đổi, API trả 409 và không ghi. Hai trường này vẫn tùy chọn để giữ hợp đồng cũ. Server chỉ đối chiếu được trường mà client gửi.
 
 ### Giá món và giá chế biến sẵn
 
@@ -93,7 +93,7 @@ Khi nhập món với `update`, `null` hay bỏ trống đều là giữ giá tr
 - `capacity_g`: 150 đến 800. `stars`: 1 đến 5 cho từng món (D-50), món không nhắc tới là 3.
 - `style`: `max_value`, `balanced`, `personalized`; bỏ trống thì dùng `balanced` (D-49).
 - `assumptions`: có thể bỏ.
-- `answered`: câu hỏi chung đã hỏi rồi, có thể bỏ. Gồm `precooked`, `portion_limit`, `price_includes`.
+- `answered` gồm các câu hỏi chung đã trả lời trong phiên về chế biến (`precooked`), số phần (`portion_limit`) và nội dung giá vé (`price_includes`). API loại chủ đề đã gửi khỏi danh sách câu hỏi ở request hiện tại, kể cả khi giả định tính toán không đổi. Khi bỏ câu trả lời, gửi lại danh sách đã rút gọn. Không thể dùng trường này để bỏ qua xác minh dị nguyên.
 
 Câu trả lời về dị ứng được ghi bằng `PUT .../allergens/{group}`, sau đó gọi lại `/advice` để có thứ tự câu hỏi mới (D-51).
 
@@ -131,7 +131,7 @@ Response giống hệt kết quả của `python3 -m smart_buffet evaluate --jso
 | 413, 415 | File quá 2 MB, sai loại |
 | 422 | Dữ liệu sai quy tắc |
 | 500 | Lỗi không lường trước; không nói gì về nội dung đã gửi |
-| 503 | Database đang bận hoặc không đọc được |
+| 503 | Kho bận hoặc hết thời gian chờ ở bước đọc thực đơn hoặc ghi câu trả lời (`storage_busy`, `Retry-After: 1`), hoặc kho không khả dụng (`storage_unavailable`). Không trả chi tiết nội bộ của DB. |
 
 - Lỗi không bao giờ lặp lại giá trị người dùng gửi, vì đó có thể là thông tin dị ứng. Tên trường lạ cũng không được nhắc lại.
 - "Chưa đủ dữ liệu" và "Không đáng" là kết quả bình thường, trả 200.

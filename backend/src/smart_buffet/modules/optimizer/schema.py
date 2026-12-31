@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Annotated, Literal
 
@@ -99,6 +100,9 @@ class AdviceIn(EvaluationsIn):
     answered: list[
         Literal[QuestionTopic.PRECOOKED, QuestionTopic.PORTION_LIMIT, QuestionTopic.PRICE_INCLUDES]
     ] = Field(default=[], max_length=3, description="Câu hỏi chung đã hỏi rồi")
+
+    def ticket(self) -> TicketRequest:
+        return replace(super().ticket(), answered=frozenset(self.answered))
 
 
 class ComparisonIn(EvaluationsIn):

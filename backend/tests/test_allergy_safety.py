@@ -9,7 +9,6 @@ from itertools import combinations
 
 from smart_buffet.cli import main
 from smart_buffet.modules.menu.memory import InMemoryRestaurants
-from smart_buffet.modules.menu.service import MenuEditor
 from smart_buffet.modules.optimizer.engine.domain.policy import EatingStyle
 from smart_buffet.modules.optimizer.engine.domain.profile import DinerProfile
 from smart_buffet.modules.optimizer.engine.use_cases.eligibility import (
@@ -25,6 +24,7 @@ from smart_buffet.modules.optimizer.engine.use_cases.questions import (
 )
 from smart_buffet.modules.optimizer.presentation import advice_text
 from smart_buffet.modules.optimizer.service import TicketAdvisor, TicketRequest
+from smart_buffet.modules.profile_qa.service import record_allergen_answer
 from smart_buffet.shared.errors import ValidationError
 from smart_buffet.shared.models import (
     ALLERGEN_OF_GROUP,
@@ -225,7 +225,7 @@ class EachUnverifiedDish(unittest.TestCase):
 
     def test_the_order_is_recomputed_after_every_answer(self):
         restaurants = InMemoryRestaurants(CATALOG.restaurants)
-        advisor, editor = TicketAdvisor(restaurants), MenuEditor(restaurants)
+        advisor = TicketAdvisor(restaurants)
         allergen = AllergenGroup.CRUSTACEANS
         request = TicketRequest("chua-hoi", "premium", diner(450, allergen))
         asked = []
@@ -236,8 +236,8 @@ class EachUnverifiedDish(unittest.TestCase):
             dish = question.dishes[0]
             self.assertNotIn(dish.id, asked)
             asked.append(dish.id)
-            editor.record_allergen_answer(
-                "chua-hoi", dish.id, allergen, AllergenStatus.NOT_REPORTED
+            record_allergen_answer(
+                restaurants, "chua-hoi", dish.id, allergen, AllergenStatus.NOT_REPORTED
             )
         self.assertGreater(len(asked), 1)
         self.assertLess(len(asked), 20, "a verdict must not need an answer for every dish")

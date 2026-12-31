@@ -1,8 +1,8 @@
 # Thiết kế hệ thống Smart Buffet Optimizer
 
-**R2 · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
+**R3a · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
 
-Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
+Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). R3a tách xác minh thành phần trên mốc R2 đã merge (`43e112e`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
 
 ## 1. Bảy điểm đã đối chiếu với mã nguồn
 
@@ -88,7 +88,9 @@ Trong R1–R3, đặt module dưới `backend/src/smart_buffet/`. R4 chuyển g�
 - Engine và domain AI là Python thuần. Adapter phụ thuộc vào interface của use case. Core và worker kiểm tra hợp đồng phiên bản hóa bằng Pydantic tại biên, không import mã triển khai của nhau.
 - Mỗi module chỉ có một trách nhiệm. Không gộp menu, bộ tính và worker vào một lớp điều phối chung.
 
-Ở R2, `TicketAdvisor.for_ticket` lấy một `Restaurant` bất biến qua interface `RestaurantReader` của Menu. `TicketAnalysis` dùng bản đó cho toàn request, kể cả khi so vé và tính lại theo chiến lược tham chiếu. Khi có yêu cầu tiếp theo, service đọc lại thực đơn. Hồ sơ và bảng tính chỉ ở trong bộ nhớ. Xếp hạng câu hỏi thuộc `engine/use_cases/questions.py`. Việc ghi câu trả lời về món vẫn thuộc Menu cho tới R3a.
+Ở R2, `TicketAdvisor.for_ticket` lấy một `Restaurant` bất biến qua interface `RestaurantReader` của Menu. `TicketAnalysis` dùng bản đó cho toàn request, kể cả khi so vé và tính lại theo chiến lược tham chiếu. Khi có yêu cầu tiếp theo, service đọc lại thực đơn. Hồ sơ và bảng tính chỉ ở trong bộ nhớ. Xếp hạng câu hỏi thuộc `engine/use_cases/questions.py`. Từ R3a, [profile_qa](../backend/src/smart_buffet/modules/profile_qa/) chỉ ghi qua `RestaurantUpdater.update` của Menu. Service kiểm tra thông tin món lúc hỏi, từ chối câu trả lời mâu thuẫn và ghi trong cùng một giao dịch. Module này không nhận hồ sơ và không gọi Optimizer. Sau khi lưu, giao diện gọi lại Optimizer bằng hồ sơ trong RAM.
+
+`AdviceIn.ticket()` chuyển các chủ đề chung trong `answered` thành tập bất biến của riêng request. Bộ xếp hạng bỏ qua đúng các chủ đề đó. Câu trả lời về dị nguyên là thông tin của nhà hàng theo từng món, đi qua API ghi riêng.
 
 ### 4.2. Migration độc lập
 

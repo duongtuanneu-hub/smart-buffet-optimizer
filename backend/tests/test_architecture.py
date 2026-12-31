@@ -51,7 +51,11 @@ class Architecture(unittest.TestCase):
                     self.assertIn(name, allowed, f"Unexpected dependency: {name}")
 
     def test_routes_do_not_import_database_drivers_or_optimizer(self):
-        routes = [OPTIMIZER / "router.py", PACKAGE / "modules/menu/router.py"]
+        routes = [
+            OPTIMIZER / "router.py",
+            PACKAGE / "modules/menu/router.py",
+            PACKAGE / "modules/profile_qa/router.py",
+        ]
         routes.extend((PACKAGE / "api/routes").rglob("*.py"))
         blocked = (
             "sqlite3",
@@ -95,6 +99,29 @@ class Architecture(unittest.TestCase):
             for line, name in imports(path):
                 with self.subTest(file=path.name, line=line):
                     self.assertFalse(name.startswith("smart_buffet.modules.optimizer"), name)
+
+    def test_verification_cannot_access_profiles_or_storage_implementations(self):
+        qa = PACKAGE / "modules/profile_qa"
+        for path in qa.rglob("*.py"):
+            for line, name in imports(path):
+                with self.subTest(file=path.name, line=line):
+                    self.assertFalse(name.startswith("smart_buffet.modules.optimizer"), name)
+                    if path.name == "service.py":
+                        self.assertIn(
+                            name,
+                            {
+                                "__future__",
+                                "smart_buffet.modules.menu.ports",
+                                "smart_buffet.modules.menu.models",
+                                "smart_buffet.shared.models",
+                                "smart_buffet.shared.errors",
+                            },
+                        )
+        self.assertTrue((qa / "service.py").is_file())
+        for path in (PACKAGE / "modules/menu").rglob("*.py"):
+            for line, name in imports(path):
+                with self.subTest(file=path.name, line=line):
+                    self.assertFalse(name.startswith("smart_buffet.modules.profile_qa"), name)
 
     def test_menu_service_and_domain_use_only_pure_dependencies(self):
         menu = PACKAGE / "modules/menu"

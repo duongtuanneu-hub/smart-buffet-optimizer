@@ -55,7 +55,6 @@ def install(app: FastAPI) -> None:
 
 
 def _expected(request: Request, error: Exception) -> Response:
-    message = str(error)
     if isinstance(error, ValidationError):
         # The models say `tier.dish_ids`; in the request that field is just `dish_ids`.
         field = error.field
@@ -63,7 +62,7 @@ def _expected(request: Request, error: Exception) -> Response:
             field = field.removeprefix(model)
         return error_response(422, "validation_error", error.message, field)
     if isinstance(error, NotFoundError):
-        return error_response(404, "not_found", message)
+        return error_response(404, "not_found", str(error))
     if isinstance(error, DuplicateDishesError):
         conflicts = [
             {
@@ -75,14 +74,17 @@ def _expected(request: Request, error: Exception) -> Response:
             }
             for conflict in error.conflicts
         ]
-        return error_response(409, "duplicate_dishes", message, "dishes", conflicts=conflicts)
+        return error_response(409, "duplicate_dishes", str(error), "dishes", conflicts=conflicts)
     if isinstance(error, ConflictError):
-        return error_response(409, "conflict", message)
+        return error_response(409, "conflict", str(error))
+    # Repository diagnostics can contain input values. Never return or log their text.
     if isinstance(error, StorageBusyError):
-        return error_response(503, "storage_busy", message, headers={"Retry-After": "1"})
+        return error_response(
+            503, "storage_busy", "the database is busy, try again", headers={"Retry-After": "1"}
+        )
     assert isinstance(error, StorageError)
     logger.error("storage failed: %s", type(error.__cause__).__name__)
-    return error_response(503, "storage_unavailable", message)
+    return error_response(503, "storage_unavailable", "the database cannot be read or written")
 
 
 def _http(request: Request, error: Exception) -> Response:
@@ -96,7 +98,9 @@ def _invalid_request(request: Request, error: Exception) -> Response:
     assert isinstance(error, RequestValidationError)
     first = error.errors()[0]
     # Unreadable JSON has a position in the text, not a field.
-    field = None if first["type"] == "json_invalid" else _field(first["loc"])
+    # Extra keys are chosen by the sender, even if their name is valid in another model.
+    location = first["loc"][:-1] if first["type"] == "extra_forbidden" else first["loc"]
+    field = None if first["type"] == "json_invalid" else _field(location)
     return error_response(422, "validation_error", _reason(first), field)
 
 
@@ -108,6 +112,9 @@ def _field(location: Sequence[str | int]) -> str | None:
             path += f"[{part}]"
         elif part in field_names():
             path += f".{part}" if path else part
+            # Even a key named like a schema field is a user-supplied dish identifier.
+            if part == "stars":
+                break
         else:
             break
     return path or None

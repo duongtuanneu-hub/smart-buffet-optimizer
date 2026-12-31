@@ -25,6 +25,7 @@ from smart_buffet.modules.menu.limits import MAX_BYTES
 from smart_buffet.modules.menu.repository import SqliteRestaurants
 from smart_buffet.modules.menu.seeding import seed
 from smart_buffet.modules.optimizer import router as optimizer
+from smart_buffet.modules.profile_qa import router as profile_qa
 from smart_buffet.settings import Settings
 from smart_buffet.shared.schema import ErrorOut, HealthOut
 
@@ -104,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (
         health_router,
         menu.router,
+        profile_qa.router,
         menu.previews_router,
         optimizer.router,
     ):
