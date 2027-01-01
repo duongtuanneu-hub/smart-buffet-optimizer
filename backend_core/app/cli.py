@@ -122,12 +122,17 @@ def _serve() -> None:
         raise ValidationError("serve", f"needs a library that is missing: {error.name}") from None
     settings = Settings.from_env()
     logging.getLogger().setLevel(settings.log_level)
-    print(f"Mở http://{HOST}:{settings.port}/docs (Ctrl+C để dừng)")
+    where: dict[str, Any]
+    if settings.gateway_socket is not None:
+        where = {"uds": str(settings.gateway_socket)}
+        print("Core chỉ nhận kết nối từ gateway", flush=True)
+    else:
+        where = {"host": HOST, "port": settings.port}
+        print(f"Mở http://{HOST}:{settings.port}/docs (Ctrl+C để dừng)")
     # The access log would write down whatever people type into an address.
     uvicorn.run(
         create_app(settings),
-        host=HOST,
-        port=settings.port,
+        **where,
         access_log=False,
         log_config=None,
         proxy_headers=False,

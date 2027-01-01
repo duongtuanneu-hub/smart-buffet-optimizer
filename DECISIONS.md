@@ -74,6 +74,7 @@ Product Owner (PO) là người quyết định duy nhất (D-27). Nội dung g�
 | D-86 | 2026-12-29 | **Chưa công khai giá trung vị từ nguồn chưa rõ quyền, kể cả từ 3 nơi bán trở lên** (CTO, PO chuyển). Giữ metadata, số nguồn và chỉ số benchmark tổng thể. V1, prototype và dữ liệu gốc không đổi | Chặt hơn D-85. [Kế hoạch](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md) |
 | D-87 | 2026-12-30 | **Duyệt kế hoạch refactor và bắt đầu R0.** Giữ `frontend/`, hướng tới `backend_core/app/modules/`, `gateway/` và `ai_service/`. Tách tác vụ nhập menu qua Redis ở giai đoạn sau. R0 chỉ cập nhật tài liệu và kiểm thử. | [Thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md). D-53 vẫn mô tả bản đang chạy. D-55, D-56, D-58 và D-79 giữ nguyên. API mới chờ duyệt. |
 | D-88 | 2026-12-30 | **Đưa đủ bảy điểm đối chiếu vào R0.** Migration tác vụ ở R6 phải tránh trùng với `0002_release_policy.sql`. PO cho phép tách riêng lịch sử migration. | Kế hoạch dùng kho tác vụ độc lập, đánh số liên tục từ `0001` trong kho đó. Không sửa migration đã phát hành. |
+| D-89 | 2027-01-01 | **Duyệt R5: Nginx là cổng vào tùy chọn trên máy cá nhân** (PO và CTO). Chạy trực tiếp vẫn là mặc định. Khi bật, Core chỉ nghe ở Unix socket trong thư mục riêng 0700. Gateway lỗi thì dừng, không tự chuyển sang chạy trực tiếp. PO tự cài Nginx bằng Homebrew. | [Cách chạy, giới hạn](gateway/README.md). D-56 giữ nguyên: chỉ bind `127.0.0.1`. Không đổi API. |
 
 ## 3. Quyết định trước đó
 

@@ -1,8 +1,8 @@
 # Thiết kế hệ thống Smart Buffet Optimizer
 
-**R3b · 31/12/2026** · [Quyết định D-87 và D-88](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
+**R5 · 01/01/2027** · [Quyết định D-87 đến D-89](../DECISIONS.md) · [API hiện hành](03_ARCHITECTURE_AND_API_PROPOSAL.md) · [Kiểm thử](TESTING.md)
 
-Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). R3a tách xác minh thành phần trên mốc R2 đã merge (`43e112e`). R3b chuyển sổ giá và hai bộ migration trên mốc R3a đã merge (`dd57e58`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có gateway, Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
+Tài liệu định hướng cách tách mã theo từng bước. R0 đặt mốc kiểm chứng trên commit `34ef37a`. R1 tách Menu trên mốc R0 đã merge (`c6caa3e`). R2 tách Optimizer trên mốc R1 đã merge (`2f376f5`). R3a tách xác minh thành phần trên mốc R2 đã merge (`43e112e`). R3b chuyển sổ giá và hai bộ migration trên mốc R3a đã merge (`dd57e58`). R4 đổi gốc package trên mốc R3b đã merge (`bea5c6c`). R5 thêm [gateway](../gateway/README.md) tùy chọn trên mốc R4 đã merge (`878d912`). Phần đang chạy gồm React, FastAPI và SQLite trên máy cá nhân. Các sơ đồ có Redis hoặc AI mô tả đích thiết kế. Các hợp đồng mới phải được PO duyệt trước khi lập trình.
 
 ## 1. Bảy điểm đã đối chiếu với mã nguồn
 
@@ -77,7 +77,7 @@ R1–R3 đặt module dưới `backend/src/smart_buffet/`. R4 đã chuyển gố
 | R3a | `record_allergen_answer`, `AllergenAnswerIn` | `modules/profile_qa/{router,schema,service}.py`. Ghi qua menu. Kiểm tra tên và nhóm lúc hỏi để từ chối câu trả lời đã lỗi thời. |
 | R3b | `domain/{identity,price_ledger}.py`, các file ứng dụng và hạ tầng sổ giá | `modules/price_ledger/` với models, identity, ports, quality, import, phát hành, repository, backup và migration. Giữ hai kho độc lập và thử cài wheel sạch. |
 | R4 | `api/app.py`, `settings.py`, `api/{errors,guard,website}.py`, `modules/menu/dependencies.py` | `backend_core/app/main.py` và `core/{settings,dependencies,guard,website,http_errors}.py`. Package `smart_buffet` chỉ còn chuyển tiếp hai lệnh cũ. Đồng bộ `pyproject.toml`, hai CLI, `start.command`, Vite, Playwright, GitHub Actions, test, accuracy, benchmark và khóa đường dẫn trong `private_data.json`. |
-| R5 | Mới | `gateway/nginx.conf`, test truy cập và bảo mật proxy. |
+| R5 | Mới | `gateway/nginx.conf` và `gateway/tests/`. Core nhận thêm chế độ nghe ở Unix socket (`core/{settings,guard}.py`). `start.command` bật bằng `SBO_GATEWAY=1`. |
 | R6 | Mới | `backend_core/app/modules/menu_import/{router,schema,service,repository,ports,redis_queue,dispatcher,result_consumer}.py`. Core quản lý tác vụ. |
 | R6 | Mới | `ai_service/app/{domain,application,interface_adapter,infrastructure}/`, `ai_service/tests/` và `contracts/menu_import/v1/`. Tách domain, use case, worker, bộ tải nguồn và client suy luận. |
 | R7 | Màn hình menu và API client | Chọn nguồn, theo dõi, xem trước, xử lý trùng và xác nhận. Tái sử dụng luồng lưu món hiện có. |

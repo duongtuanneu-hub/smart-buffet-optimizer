@@ -1,5 +1,6 @@
 """The real application over HTTP messages, with a real SQLite file. Nothing is mocked."""
 
+import asyncio
 import importlib.util
 import json
 import logging
@@ -482,6 +483,67 @@ class Guard(ApiCase):
             self.error("GET", "restaurants", 403, "not_local", headers={header: "x"})
         self.api = self.start(client="192.168.1.20")
         self.error("GET", "restaurants", 403, "not_local")
+
+    def test_behind_the_gateway_only_its_own_socket_is_trusted(self):
+        socket = Path("/private-folder/core.sock")
+        app = create_app(Settings(database=self.database, gateway_socket=socket))
+        behind = (None, (str(socket), None))
+        port = ("127.0.0.1", 8000)
+        plain = {"host": "127.0.0.1:8000"}
+        for (client, server), headers, method, expected in (
+            (behind, plain, "GET", None),
+            (behind, {"host": "localhost:8000"}, "GET", None),
+            ((None, None), plain, "GET", "not_local"),
+            ((None, port), plain, "GET", "not_local"),
+            ((None, ("/other/core.sock", None)), plain, "GET", "not_local"),
+            ((None, (str(socket), 8000)), plain, "GET", "not_local"),
+            ((("127.0.0.1", 5), port), plain, "GET", "not_local"),
+            ((("127.0.0.1", 5), (str(socket), None)), plain, "GET", "not_local"),
+            (behind, plain | {"x-forwarded-for": "127.0.0.1"}, "GET", "not_local"),
+            (behind, plain | {"forwarded": "for=127.0.0.1"}, "GET", "not_local"),
+            (behind, {"host": "evil.example"}, "GET", "invalid_host"),
+            (behind, plain | {"origin": "https://evil.example"}, "POST", "cross_site_request"),
+            (behind, plain | {"sec-fetch-site": "cross-site"}, "POST", "cross_site_request"),
+        ):
+            with self.subTest(client=client, server=server, headers=headers):
+                status, error = self.ask(app, client, server, headers, method)
+                self.assertEqual(error, expected)
+                self.assertEqual(status == 403, expected is not None)
+
+    def test_without_the_gateway_a_missing_client_is_refused(self):
+        app = create_app(Settings(database=self.database))
+        for server in (None, ("/private-folder/core.sock", None), ("127.0.0.1", 8000)):
+            with self.subTest(server):
+                answer = self.ask(app, None, server, {"host": "127.0.0.1:8000"}, "GET")
+                self.assertEqual(answer, (403, "not_local"))
+
+    def ask(self, app, client, server, headers, method):
+        """The server's own description of a connection, which a test client cannot make up."""
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": method,
+            "scheme": "http",
+            "path": "/openapi.json",
+            "raw_path": b"/openapi.json",
+            "query_string": b"",
+            "root_path": "",
+            "headers": [(name.encode(), value.encode()) for name, value in headers.items()],
+            "client": client,
+            "server": server,
+        }
+        sent = []
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message):
+            sent.append(message)
+
+        asyncio.run(app(scope, receive, send))
+        body = json.loads(b"".join(m.get("body", b"") for m in sent[1:]))
+        return sent[0]["status"], body.get("error", {}).get("code")
 
     def test_answers_are_not_kept_or_shared(self):
         response = self.api.post("advice", json=TICKET, headers={"origin": "http://127.0.0.1:8000"})

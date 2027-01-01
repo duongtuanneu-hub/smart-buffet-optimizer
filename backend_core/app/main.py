@@ -101,7 +101,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HTMLResponse(html, headers={"Content-Security-Policy": DOCS_POLICY})
 
     http_errors.install(app)
-    app.add_middleware(RequestGuard, max_body_bytes=MAX_BODY_BYTES)
+    app.add_middleware(
+        RequestGuard, max_body_bytes=MAX_BODY_BYTES, gateway_socket=settings.gateway_socket
+    )
     for router in (
         health_router,
         menu.router,

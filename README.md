@@ -35,7 +35,7 @@ Lệnh này cài thư viện vào thư mục dự án, build giao diện, chạy
 
 ## Kiến trúc
 
-Bản hiện tại chạy trực tiếp trên máy cá nhân như sơ đồ dưới đây. [Thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md) mô tả cách chuyển từng module và các dịch vụ dự kiến. Chạy ứng dụng hiện tại không cần gateway, Redis hay worker AI.
+Bản hiện tại chạy trực tiếp trên máy cá nhân như sơ đồ dưới đây. [Thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md) mô tả cách chuyển từng module và các dịch vụ dự kiến. Chạy ứng dụng hiện tại không cần Redis hay worker AI. [Gateway Nginx](gateway/README.md) là tùy chọn.
 
 ```mermaid
 flowchart LR

@@ -10,6 +10,7 @@ import ipaddress
 import logging
 import time
 import traceback
+from pathlib import Path
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -32,10 +33,9 @@ class _BodyTooLarge(Exception):
     pass
 
 
-def denial(scope: Scope) -> tuple[str, str] | None:
+def denial(scope: Scope, gateway_socket: Path | None = None) -> tuple[str, str] | None:
     """(code, message) when the request must not be served."""
-    client = scope.get("client")
-    if not client or not _is_loopback(client[0]):
+    if not _came_the_expected_way(scope, gateway_socket):
         return "not_local", "only this computer may use the API"
     headers = Headers(scope=scope)
     if "forwarded" in headers or "x-forwarded-for" in headers:
@@ -58,6 +58,16 @@ def denial(scope: Scope) -> tuple[str, str] | None:
     return None
 
 
+def _came_the_expected_way(scope: Scope, gateway_socket: Path | None) -> bool:
+    client = scope.get("client")
+    if gateway_socket is None:
+        return client is not None and _is_loopback(client[0])
+    # Without a client alone proves nothing: the server must also name the very socket that
+    # only this user can reach. A port, even on this computer, would be a way around the gateway.
+    server = scope.get("server")
+    return client is None and server is not None and tuple(server) == (str(gateway_socket), None)
+
+
 def _is_loopback(address: str) -> bool:
     try:
         return ipaddress.ip_address(address).is_loopback
@@ -66,9 +76,12 @@ def _is_loopback(address: str) -> bool:
 
 
 class RequestGuard:
-    def __init__(self, app: ASGIApp, max_body_bytes: int) -> None:
+    def __init__(
+        self, app: ASGIApp, max_body_bytes: int, gateway_socket: Path | None = None
+    ) -> None:
         self._app = app
         self._max_body_bytes = max_body_bytes
+        self._gateway_socket = gateway_socket
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -107,7 +120,7 @@ class RequestGuard:
             if not too_large:
                 await finish(message)
 
-        refused = denial(scope)
+        refused = denial(scope, self._gateway_socket)
         if refused is not None:
             await error_response(403, *refused)(scope, receive, finish)
         elif _declared_length(scope) > self._max_body_bytes:
