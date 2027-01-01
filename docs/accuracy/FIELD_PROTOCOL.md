@@ -14,9 +14,9 @@ cp -n docs/accuracy/field/*.csv docs/accuracy/field/private/
 Điền vào bản trong `private/` bằng Excel, Numbers hoặc Google Sheets, rồi lưu hoặc xuất ra CSV UTF-8, giữ nguyên tên file. Không điền vào file mẫu: file mẫu là công khai, còn Git bỏ qua thư mục `private/`.
 
 ```bash
-cd backend
-PYTHONPATH=src .venv/bin/python -m accuracy.field check     # tìm lỗi nhập
-PYTHONPATH=src .venv/bin/python -m accuracy.field metrics   # tính số liệu
+cd backend_core
+.venv/bin/python -m accuracy.field check     # tìm lỗi nhập
+.venv/bin/python -m accuracy.field metrics   # tính số liệu
 ```
 
 Lỗi được báo kèm số dòng. Còn lỗi thì chưa tính số liệu.

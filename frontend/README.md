@@ -2,11 +2,11 @@
 
 React, TypeScript strict, Vite, Tailwind CSS, component theo cách của shadcn/ui trên Radix. FastAPI phục vụ bản build, nên giao diện và API chung một địa chỉ.
 
-[Hợp đồng đang chạy](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) có 14 thao tác. [Schema Menu](../backend/src/smart_buffet/modules/menu/schema.py), [xác minh thành phần](../backend/src/smart_buffet/modules/profile_qa/schema.py) và [schema Optimizer](../backend/src/smart_buffet/modules/optimizer/schema.py) giữ nguyên hợp đồng của giao diện. Khi kiểm tra refactor, xuất lại `openapi.json` từ FastAPI, chạy `npm run api:types` rồi so cả hai file với Git theo [hướng dẫn kiểm thử](../docs/TESTING.md). Luồng tác vụ trong [thiết kế đích](../docs/system-design-smart-buffet-optimizer.md) chưa có trong client.
+[Hợp đồng đang chạy](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) có 14 thao tác. [Schema Menu](../backend_core/app/modules/menu/schema.py), [xác minh thành phần](../backend_core/app/modules/profile_qa/schema.py) và [schema Optimizer](../backend_core/app/modules/optimizer/schema.py) giữ nguyên hợp đồng của giao diện. Khi kiểm tra refactor, xuất lại `openapi.json` từ FastAPI, chạy `npm run api:types` rồi so cả hai file với Git theo [hướng dẫn kiểm thử](../docs/TESTING.md). Luồng tác vụ trong [thiết kế đích](../docs/system-design-smart-buffet-optimizer.md) chưa có trong client.
 
 ```bash
 npm ci
-npm run build      # ghi vào ../backend/src/smart_buffet/web
+npm run build      # ghi vào ../backend_core/app/web
 npm run dev        # sửa giao diện, API vẫn phải chạy ở cổng 8000
 ```
 

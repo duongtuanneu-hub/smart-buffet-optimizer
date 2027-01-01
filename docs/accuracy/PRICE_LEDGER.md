@@ -9,8 +9,8 @@ Cách hoạt động bên trong: [PRICE_LEDGER_DESIGN.md](PRICE_LEDGER_DESIGN.md
 Mở Terminal ở thư mục dự án:
 
 ```bash
-cd backend
-alias sogia='PYTHONPATH=src .venv/bin/python -m smart_buffet.ledger_cli'
+cd backend_core
+alias sogia='.venv/bin/python -m app.ledger_cli'
 sogia init
 ```
 

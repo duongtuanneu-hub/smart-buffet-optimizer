@@ -3,7 +3,7 @@
 Cập nhật: 2026-12-31
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái** · [PR #40](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/40) đã merge ở `dd57e58`. [Issue #41](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/41) chuyển sổ giá và hai bộ migration theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md).
+**Trạng thái** · [PR #42](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/42) (R3b) đã merge ở `bea5c6c`. [Issue #43](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/43) thực hiện R4 theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md), chờ PO duyệt và merge.
 
 ## Tổng quan
 
@@ -19,9 +19,20 @@ Cập nhật: 2026-12-31
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
 | 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (PR #30) và công cụ chuẩn bị gỡ giá (PR #32) đã merge | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
 
+## R4 · Gốc package `backend_core/app` (Issue #43)
+
+- Chuyển `backend/src/smart_buffet/` sang [backend_core/app](backend_core/app/), `api/app.py` sang [main.py](backend_core/app/main.py). Cấu hình, dependency, guard, website và lỗi HTTP nằm trong [core](backend_core/app/core/). Package `smart_buffet` chỉ còn chuyển tiếp hai lệnh cũ. Không đổi nghiệp vụ, thuật toán, dữ liệu, SQL hay API.
+- Trước khi đổi đường dẫn trong `private_data.json`, 24 file khớp SHA-256 và bản sao tạo bằng mã cũ đạt `benchmark`. Sau khi đổi, mã mới đọc lại đúng bản sao đó: `verify` và `benchmark` PASS, khớp 294/294 quan sát. Chỉ hai khóa trong mục `stays` đổi tên, mọi mã SHA-256 giữ nguyên.
+- PASS tại máy phát triển (Python 3.14): 582 test backend (579 cũ, 3 mới về kiến trúc), demo 14 bước, accuracy, kiểm tra và so bộ giá, Ruff, mypy. OpenAPI khớp từng byte, 14 thao tác.
+- So với `bea5c6c`: 23 lệnh CLI và 12 lệnh sổ giá cho cùng kết quả. 307 trên 308 câu trả lời API giống hệt; câu còn lại là trang `/`, khác vì chỉ một bên có bản build giao diện. DB thực đơn cũ mở được, không đổi nội dung. Sổ giá cũ và bản sao lưu cũ kiểm tra, khôi phục được. Ba file SQL và dữ liệu mẫu khớp từng byte.
+- BLOCKED tại máy phát triển: build wheel, npm, Playwright và `start.command`. Đã chạy trên CI.
+- CI của [PR #44](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/44) ở `63ccf51` PASS 11/11 ([backend](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52989318476), [frontend và macOS](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52989318483)). 582 test trên Python 3.11 đến 3.14, 26 test frontend, 33/33 Playwright trên desktop và mobile. Wheel cài vào môi trường sạch chạy được cả lệnh mới và cũ. `start.command` chạy trên macOS và sau khi di chuyển thư mục.
+- Review AI độc lập không thấy lỗi chặn. Có một lỗi nhỏ ở test kiến trúc mới: file trùng tên ở thư mục con của `core` che được nhau. Đã sửa, PASS 582 test tại máy phát triển và bắt được lỗi khi thử trên bản sao. Mã sản phẩm không vi phạm luật này.
+- Ở `5096ec2` (chỉ đổi tài liệu), 10/11 job PASS. Job macOS FAIL hai lần vì GitHub không cấp được máy, chưa chạy bước nào. Không đổi cấu hình CI. Kết quả của commit cuối xem ở PR #44.
+
 ## R3b · Sổ giá và migration (Issue #41)
 
-- Chuyển [sổ giá](backend/src/smart_buffet/modules/price_ledger/) và [migration thực đơn](backend/src/smart_buffet/modules/menu/migrations/). Đồng bộ đường dẫn đọc SQL, backup, đóng gói, Ruff và các import. Review AI độc lập không phát hiện lỗi chặn.
+- Chuyển [sổ giá](backend_core/app/modules/price_ledger/) và [migration thực đơn](backend_core/app/modules/menu/migrations/). Đồng bộ đường dẫn đọc SQL, backup, đóng gói, Ruff và các import. Review AI độc lập không phát hiện lỗi chặn.
 - PASS khi cài wheel vào môi trường sạch. Cả ba file SQL trong wheel và bản cài khớp từng byte với `dd57e58`. Tạo DB mới và mở lại bản sao DB giả từ R3a. Giữ nguyên 277 dòng thực đơn. Sổ giá v1 nâng lên v2 khớp bản nâng cấp đối chứng trên R3a. Sổ v2 mở lại không đổi.
 - Lần kiểm tra ngoài repo đầu tiên FAIL do dùng nhầm lệnh `check`. Chạy lại từ đầu với `price-ledger validate`, `backup`, `verify-backup` và `restore` PASS. Hai sổ sau khôi phục khớp đủ 44 dòng trên 20 bảng, gồm 3 quan sát và 5 sự kiện. Không dùng DB thật.
 - PASS 579 test backend, 26 test frontend, demo, accuracy, Ruff, mypy, kiểm tra kiểu, lint và build web. OpenAPI khớp 14 thao tác trên 12 đường dẫn. So với R3a, 48 kết quả API và 18 kết quả CLI không đổi.
@@ -29,7 +40,7 @@ Cập nhật: 2026-12-31
 
 ## R3a · Xác minh thành phần (Issue #39)
 
-- Chuyển route, schema và nghiệp vụ ghi câu trả lời vào [profile_qa](backend/src/smart_buffet/modules/profile_qa/). Dùng `RestaurantUpdater` của Menu để kiểm tra thông tin món và ghi trong một giao dịch. Giao diện và CLI gửi đủ tên và nhóm món lúc hỏi.
+- Chuyển route, schema và nghiệp vụ ghi câu trả lời vào [profile_qa](backend_core/app/modules/profile_qa/). Dùng `RestaurantUpdater` của Menu để kiểm tra thông tin món và ghi trong một giao dịch. Giao diện và CLI gửi đủ tên và nhóm món lúc hỏi.
 - Test mới trên R2 cho kết quả FAIL khi API bỏ qua `answered`, phản chiếu khóa số sao trùng tên trường hợp lệ hoặc trả nguyên văn lỗi kho giả lập. R3a đã sửa các ca này và xử lý hết thời gian chờ đọc hoặc ghi bằng 503. Câu hỏi chung đã trả lời có thể bỏ chọn, không ảnh hưởng tới kiểm tra dị nguyên.
 - PASS 579 test backend (567 cũ, 12 mới), 26 unit test frontend, demo 14 bước, kiểm chứng accuracy, so bộ giá, Ruff, mypy, TypeScript, ESLint và build. Giữ nguyên 14 thao tác trên 12 đường dẫn. OpenAPI và kiểu TypeScript khớp từng byte. Cả 48 ca API không gửi `answered` và 18 ca CLI khớp R2.
 - Review AI độc lập không phát hiện hồi quy. Đã kiểm tra 409, thứ tự câu hỏi, rollback sau khi chèn, timeout do khóa thật, dữ liệu gửi đến kho và log bằng [kiểm thử R3a](docs/TESTING.md#xác-minh-thành-phần-và-quyền-riêng-tư-r3a).
@@ -38,14 +49,14 @@ Cập nhật: 2026-12-31
 ## R2 · Optimizer (Issue #37)
 
 - Trước khi cắt nhánh, xác nhận [macOS trên main](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52706396293/job/163117762028) PASS. Lượt macOS bị hủy ở #36 không có bước chạy hay log để xác định nguyên nhân. [Chạy lại riêng job đó](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/52701602228/job/163119239635) cũng PASS.
-- Chuyển API, điều phối và trình bày kết quả vào [Optimizer](backend/src/smart_buffet/modules/optimizer/). Mỗi request đọc Menu một lần. Giữ thuật toán và thứ tự xếp hạng câu hỏi. Hồ sơ chỉ nằm trong RAM.
+- Chuyển API, điều phối và trình bày kết quả vào [Optimizer](backend_core/app/modules/optimizer/). Mỗi request đọc Menu một lần. Giữ thuật toán và thứ tự xếp hạng câu hỏi. Hồ sơ chỉ nằm trong RAM.
 - FAIL khi chạy thử do ba import cũ của presentation. Đã sửa, kiểm tra lại và chạy toàn bộ. PASS 567 test backend (564 cũ và 3 mới), 26 test frontend, demo 14 bước, accuracy, so bộ giá, Ruff, mypy, TypeScript, ESLint và build. OpenAPI và kiểu TypeScript khớp từng byte.
 - PASS cả [48 cặp kết quả API và 18 cặp CLI](docs/TESTING.md#đối-chiếu-optimizer-với-r1) trên ba chiến lược. Review AI độc lập không phát hiện lỗi mới. Giữ nguyên hành vi của trường `answered` để xử lý riêng ở R3a.
 - BLOCKED với Playwright tại máy phát triển do môi trường không cho phép mở cổng của server thử nghiệm. Xem kết quả trình duyệt desktop, mobile và khởi động Mac trên CI của PR R2.
 
 ## R1 · Menu và SQLite (Issue #35)
 
-- Tách [Menu](backend/src/smart_buffet/modules/menu/) và các kiểu dùng chung. Hai kho dùng [core](backend/src/smart_buffet/core/) cho SQLite và migration. Giữ nguyên các file SQL, thuật toán và 14 thao tác API.
+- Tách [Menu](backend_core/app/modules/menu/) và các kiểu dùng chung. Hai kho dùng [core](backend_core/app/core/) cho SQLite và migration. Giữ nguyên các file SQL, thuật toán và 14 thao tác API.
 - FAIL ở lần kiểm tra đầu do import CSV của CLI, cảnh báo Ruff và lỗi kiểu. Đã sửa và kiểm tra lại. Review độc lập của AI phát hiện trường kết quả có thể làm lỗi 422 trả lại khóa do người dùng đặt. Test mới tái hiện lỗi trước khi sửa. Review lại xác nhận danh sách 70 trường khớp R0.
 - PASS trên Python 3.14.0 với đủ 561 test cũ, thêm hai test kiến trúc và một test bảo mật. Tổng cộng 564 test backend và 26 test frontend. Demo 14 bước, accuracy, kiểm tra và so bộ giá, Ruff, mypy, TypeScript, ESLint và build đều đạt. OpenAPI và kiểu TypeScript khớp từng byte. Xem [phép đo R0 và R1](docs/TESTING.md) và CI của PR cho các môi trường khác.
 
@@ -70,7 +81,7 @@ Cập nhật: 2026-12-31
 | 14 endpoint `/api/v1`, chỉ nhận kết nối từ máy này (D-55, D-56) | Xong, có test |
 | Demo 14 bước chạy tự động | Xong, chạy trong CI |
 | CI: test trên Python 3.11 đến 3.14, lint, kiểu dữ liệu, lỗ hổng thư viện | Xong |
-| Tốc độ với thực đơn lớn | Xong, số đo ở [backend/README.md](backend/README.md) |
+| Tốc độ với thực đơn lớn | Xong, số đo ở [backend_core/README.md](backend_core/README.md) |
 | Nhập, sửa và xóa giá chế biến sẵn; sửa giá không làm mất nguồn | Xong, có test |
 | Giao diện web: trang chủ, nhà hàng và vé, thực đơn và CSV, hồ sơ, kết quả, thử thay đổi, so sánh | Xong, có test trên trình duyệt với API và SQLite thật |
 | Bộ giá V2 và tập kiểm chứng mới (D-65, D-69 đến D-72), Issue #25 | Ứng viên v2.1. WAPE 37,1% (V1) và 31,9% (V2) trên 12 giá, **không đạt** mục tiêu 10%; app vẫn dùng V1. [Báo cáo](docs/accuracy/PRICE_V2_REPORT.md) |

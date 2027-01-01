@@ -124,5 +124,6 @@ selftest-report*.json
 prototypes/concept-d-culinary/art/inbox/
 
 # --- Bản build của giao diện, tạo bằng npm run build ---
+backend_core/app/web/
 backend/src/smart_buffet/web/
 frontend/shots/

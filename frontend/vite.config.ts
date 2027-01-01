@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: {
     // FastAPI serves this folder, so the page and the API share one origin.
-    outDir: "../backend/src/smart_buffet/web",
+    outDir: "../backend_core/app/web",
     emptyOutDir: true,
     assetsInlineLimit: 0, // the page policy has no data: for fonts or scripts
   },

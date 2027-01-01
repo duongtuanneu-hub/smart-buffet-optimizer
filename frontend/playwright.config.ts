@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 8123;
-const python = process.env.SBO_PYTHON ?? "../backend/.venv/bin/python";
+const python = process.env.SBO_PYTHON ?? "../backend_core/.venv/bin/python";
 
 /** The real server with a real, new SQLite file. Nothing between the browser and it is mocked. */
 export default defineConfig({
@@ -20,7 +20,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: `${python} -m smart_buffet serve`,
+    command: `${python} -m app serve`,
     url: `http://127.0.0.1:${port}/api/v1/health`,
     env: {
       SMART_BUFFET_PORT: String(port),

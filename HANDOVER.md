@@ -2,7 +2,7 @@
 
 Trạng thái tức thời khi chuyển phiên hoặc chuyển AI. Quy tắc giữ và trả việc: [AGENTS.md](AGENTS.md), mục 12. Tiến độ: [PROGRESS.md](PROGRESS.md). Quyết định: [DECISIONS.md](DECISIONS.md).
 
-Cập nhật: 2026-12-31, Codex
+Cập nhật: 2026-12-31, Claude Code
 
 ## Đang giữ việc
 
@@ -12,8 +12,10 @@ Không có.
 
 ## Trạng thái
 
-R3a đã merge qua PR #40 ở `dd57e58`. R3b (Issue #41) chuyển sổ giá và hai bộ migration. Cài wheel sạch, kiểm tra ba file SQL, nâng cấp và khôi phục DB giả đều PASS. Xem [tiến độ](PROGRESS.md) và CI trên PR.
+R3b đã merge qua PR #42 ở `bea5c6c`. R4 (Issue #43) chuyển backend sang `backend_core/app`, không đổi nghiệp vụ, SQL hay API. Xem [tiến độ](PROGRESS.md) và CI trên PR.
 
+- Máy từng cài trước R4 còn thư mục `backend/` với `.venv`, file build và cache không được Git theo dõi. Ứng dụng không dùng nữa, PO có thể xóa. `start.command` tự tạo `backend_core/.venv`.
+- Lệnh cũ `python -m smart_buffet` và `python -m smart_buffet.ledger_cli` vẫn chạy. Mã mới chỉ import `app`.
 - App vẫn dùng V1 demo và engine hiện tại (D-79). [Hướng dẫn sổ giá](docs/accuracy/PRICE_LEDGER.md), [thiết kế, benchmark, giới hạn](docs/accuracy/PRICE_LEDGER_DESIGN.md).
 - Chưa nguồn nào được duyệt, chưa chủ nào được xác minh: 0 trên 25 quy cách phát hành được. [Audit](docs/accuracy/PRICE_POLICY_AUDIT.md).
 - `0001_ledger.sql` và `0002_release_policy.sql` đã merge, không sửa.
@@ -23,8 +25,8 @@ R3a đã merge qua PR #40 ở `dd57e58`. R3b (Issue #41) chuyển sổ giá và 
 
 ## Việc tiếp theo
 
-1. PO kiểm tra và merge PR của Issue #41 trước khi duyệt R4 theo [thiết kế](docs/system-design-smart-buffet-optimizer.md).
-2. Công việc dữ liệu giá độc lập với R3b. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
+1. PO kiểm tra và merge [PR #44](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/44) (Issue #43) trước khi duyệt R5 theo [thiết kế](docs/system-design-smart-buffet-optimizer.md).
+2. Công việc dữ liệu giá độc lập với R4. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
 3. Xin phép và xác minh chủ của bốn nguồn đợt 1: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4. Chỉ đọc giá mới sau khi có đồng ý.
 4. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
 5. PO xem sáu điều kiện nghiệm thu V2 được đề xuất (chưa chốt), cuối [báo cáo V2](docs/accuracy/PRICE_V2_REPORT.md).
@@ -39,7 +41,7 @@ R3a đã merge qua PR #40 ở `dd57e58`. R3b (Issue #41) chuyển sổ giá và 
 
 ```bash
 git status --short && git branch --show-current && git log --oneline -8
-cd backend && .venv/bin/python -m unittest
+cd backend_core && .venv/bin/python -m unittest
 gh pr list
 ```
 

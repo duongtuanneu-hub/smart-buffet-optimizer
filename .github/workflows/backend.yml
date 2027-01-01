@@ -2,10 +2,10 @@ name: Backend
 
 on:
   pull_request:
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
+    paths: ["backend_core/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
+    paths: ["backend_core/**", "docs/sprint/data/**", "docs/accuracy/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: backend
+    working-directory: backend_core
 
 jobs:
   test:
@@ -68,15 +68,14 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
-      - run: PYTHONPATH=src python -m accuracy.validate_data
-      - run: PYTHONPATH=src python -m accuracy.run
-      - run: PYTHONPATH=src python -m accuracy.price_set check
-      - run: PYTHONPATH=src python -m accuracy.price_set compare
+      - run: python -m accuracy.validate_data
+      - run: python -m accuracy.run
+      - run: python -m accuracy.price_set check
+      - run: python -m accuracy.price_set compare
       # On the original prices, so only until they leave the repository (D-84). Whoever removes
       # them removes this step and the four above.
       - name: Copy the original prices, get them back and work the published figures out again
         run: |
-          export PYTHONPATH=src
           python -m accuracy.private_data backup --folder "$RUNNER_TEMP/private"
           python -m accuracy.private_data benchmark --folder "$RUNNER_TEMP/private"
           python -m accuracy.private_data audit --folder "$RUNNER_TEMP/private"
@@ -144,6 +143,11 @@ jobs:
           cd "$RUNNER_TEMP"
           installed/bin/price-ledger --ledger "$RUNNER_TEMP/ledger/l.sqlite3" init
           installed/bin/price-ledger --ledger "$RUNNER_TEMP/ledger/l.sqlite3" validate
+          installed/bin/smart-buffet list > new.txt
+          installed/bin/python -m smart_buffet list > old.txt
+          cmp new.txt old.txt
+          installed/bin/python -m smart_buffet.ledger_cli --ledger "$RUNNER_TEMP/ledger/l.sqlite3" validate
+          installed/bin/python -c "import app, smart_buffet; print(app.__file__, smart_buffet.__file__)"
         if: always()
       - run: pip-audit --skip-editable
         if: always()

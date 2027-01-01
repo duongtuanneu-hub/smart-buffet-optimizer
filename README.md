@@ -31,7 +31,7 @@ Cần Git và [Python 3.11 trở lên](https://www.python.org/downloads/). Khôn
 git clone https://github.com/duongtuanneu-hub/smart-buffet-optimizer.git && cd smart-buffet-optimizer && ./start.command
 ```
 
-Lệnh này cài thư viện vào thư mục dự án, build giao diện, chạy ứng dụng và mở http://127.0.0.1:8000. Lần sau chỉ cần `./start.command`. Chạy từng phần, biến môi trường và dòng lệnh: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md).
+Lệnh này cài thư viện vào thư mục dự án, build giao diện, chạy ứng dụng và mở http://127.0.0.1:8000. Lần sau chỉ cần `./start.command`. Chạy từng phần, biến môi trường và dòng lệnh: [backend_core/README.md](backend_core/README.md), [frontend/README.md](frontend/README.md).
 
 ## Kiến trúc
 

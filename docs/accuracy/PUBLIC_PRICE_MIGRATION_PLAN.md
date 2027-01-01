@@ -6,10 +6,9 @@ Trạng thái: **công cụ đã sẵn sàng, chưa gỡ gì.** Kế hoạch đ�
 
 ## Lệnh
 
-Chạy trong `backend/`, trên máy PO. Bản sao nằm ở `~/.smart-buffet/accuracy-data`; muốn nơi khác thì thêm `--folder <thư mục>`. `backup`, `restore` và `public` từ chối, trước khi ghi file đầu tiên, mọi đích nằm trong một repo Git, kể cả thư mục con, worktree và đường dẫn qua symlink.
+Chạy trong `backend_core/`, trên máy PO. Bản sao nằm ở `~/.smart-buffet/accuracy-data`; muốn nơi khác thì thêm `--folder <thư mục>`. `backup`, `restore` và `public` từ chối, trước khi ghi file đầu tiên, mọi đích nằm trong một repo Git, kể cả thư mục con, worktree và đường dẫn qua symlink.
 
 ```bash
-export PYTHONPATH=src
 .venv/bin/python -m accuracy.private_data backup      # chép 24 file, lập sổ riêng, sao lưu sổ, rồi tự kiểm tra
 .venv/bin/python -m accuracy.private_data verify      # kiểm tra lại bất cứ lúc nào, không đổi gì
 .venv/bin/python -m accuracy.private_data benchmark   # tính lại các số đã công bố từ bản sao

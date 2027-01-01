@@ -2,10 +2,10 @@ name: Frontend
 
 on:
   pull_request:
-    paths: ["frontend/**", "backend/src/**", "backend/pyproject.toml", "backend/requirements.lock", "start.command", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend_core/app/**", "backend_core/pyproject.toml", "backend_core/requirements.lock", "start.command", ".github/workflows/frontend.yml"]
   push:
     branches: [main]
-    paths: ["frontend/**", "backend/src/**", "start.command", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend_core/app/**", "start.command", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read
@@ -36,11 +36,11 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -c requirements.lock -e ".[api]"
-        working-directory: backend
+        working-directory: backend_core
       - run: npm ci
       - name: The client speaks the contract the server has now
         run: |
-          python -c "import json; from smart_buffet.api.app import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=1, sort_keys=True))" > openapi.json
+          python -c "import json; from app.main import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=1, sort_keys=True))" > openapi.json
           npm run api:types
           git diff --exit-code openapi.json src/api/schema.d.ts
       - run: npm run typecheck
@@ -98,7 +98,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -c requirements.lock -e ".[api]"
-        working-directory: backend
+        working-directory: backend_core
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -143,9 +143,9 @@ jobs:
           # A moved folder must install again: the first copy, and its .venv, are out of reach.
           kill %1
           cp -R . "$RUNNER_TEMP/moved"
-          mv backend/.venv backend/.venv-gone
+          mv backend_core/.venv backend_core/.venv-gone
           cd "$RUNNER_TEMP/moved"
-          rm -r backend/src/smart_buffet/web
+          rm -r backend_core/app/web
           SMART_BUFFET_PORT=8001 ./start.command > "$RUNNER_TEMP/moved.log" 2>&1 &
           for _ in $(seq 120); do
             curl --silent --fail http://127.0.0.1:8001/api/v1/health && break
