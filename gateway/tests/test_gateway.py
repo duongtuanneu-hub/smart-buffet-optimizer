@@ -374,54 +374,68 @@ class RealCore(GatewayCase):
         self.assertEqual(listening(family(self.core.pid)), set())
         self.assertEqual(self.run_folder.stat().st_mode & 0o777, 0o700)
 
+    def profiles(self):
+        """(body, expected status). Each carries the marker, and room no buffer in memory has."""
+        known = json.dumps(PROFILE)
+        # The last of two equal keys counts: a valid request whose text still has the marker.
+        twice = known.replace('"stars":', f'"stars": {{"{MARKER}": 5}}, "stars":')
+        self.assertIn(MARKER, twice)
+        avoided = PROFILE | {"profile": PROFILE["profile"] | {"avoided_dish_ids": [MARKER]}}
+        wrong = PROFILE | {"profile": PROFILE["profile"] | {"allergens": [MARKER]}}
+        texts = ((twice, 200), (json.dumps(avoided), 422), (json.dumps(wrong), 422))
+        return [(text.encode() + b" " * 300_000, status) for text, status in texts]
+
+    def assert_profile_left_no_trace(self, before, menu):
+        self.assert_no_trace(before)
+        self.assertEqual((self.home / "menu.sqlite3").read_bytes(), menu)
+        for path in (
+            *self.home.glob("*.out"),
+            *self.home.glob("*.err"),
+        ):  # what the calculation itself might print
+            for word in ("capacity", "sesame", "stars", "avoided", "allergen"):
+                self.assertNotIn(word, path.read_text("utf-8"), path.name)
+        self.assert_logs_are_clean()
+
     def test_a_profile_leaves_no_trace(self):
         self.start(real=True)
         self.ask("GET", "/api/v1/health")
         time.sleep(0.1)
-        before = self.disk()
-        menu = (self.home / "menu.sqlite3").read_bytes()
-        known = PROFILE["profile"] | {"avoided_dish_ids": [MARKER], "stars": {MARKER: 5}}
-        wrong = PROFILE["profile"] | {"allergens": [MARKER]}
-        space = b" " * 300_000  # more than any buffer in memory
+        before, menu = self.disk(), (self.home / "menu.sqlite3").read_bytes()
+        kind = [("Content-Type", "application/json")]
         for name in ("advice", "evaluations"):
-            for profile in (known, wrong):
-                body = json.dumps(PROFILE | {"profile": profile}).encode() + space
-                kind = [("Content-Type", "application/json")]
+            for body, expected in self.profiles():
                 pieces = [body[i : i + 997] for i in range(0, len(body), 997)]
                 for options in ({"body": body}, {"pieces": pieces}):
-                    with self.subTest(name, chunked="pieces" in options):
+                    with self.subTest(name, expected=expected, chunked="pieces" in options):
                         status, _, answer = self.ask(
                             "POST", f"/api/v1/{name}", headers=kind, **options
                         )
-                        self.assertIn(status, (200, 404, 422), answer)
+                        self.assertEqual(status, expected, answer)
                         self.assertNotIn(MARKER.encode(), answer)
         self.ask("GET", f"/api/v1/restaurants/{MARKER}?q={MARKER}")
-        self.assert_no_trace(before)
-        self.assertEqual((self.home / "menu.sqlite3").read_bytes(), menu)
-        self.assert_logs_are_clean()
+        self.assert_profile_left_no_trace(before, menu)
 
     def test_a_profile_sent_slowly_leaves_no_trace_while_it_is_sent(self):
         self.start(real=True)
         self.ask("GET", "/api/v1/health")
         time.sleep(0.1)
-        before = self.disk()
-        profile = PROFILE["profile"] | {"avoided_dish_ids": [MARKER]}
-        body = json.dumps(PROFILE | {"profile": profile}).encode() + b" " * 200_000
-        connection = self.connect()
-        headers = [
-            ("Host", self.host),
-            ("Content-Type", "application/json"),
-            ("Content-Length", len(body)),
-        ]
-        connection.sendall(self.head("POST", "/api/v1/evaluations", headers))
-        half = len(body) // 2
-        connection.sendall(body[:half])
-        time.sleep(1)
-        self.assert_no_trace(before)
-        connection.sendall(body[half:])
-        self.assertIn(self.read(connection)[0], (200, 404, 422))
-        self.assert_no_trace(before)
-        self.assert_logs_are_clean()
+        before, menu = self.disk(), (self.home / "menu.sqlite3").read_bytes()
+        for body, expected in self.profiles():
+            with self.subTest(expected=expected):
+                connection = self.connect()
+                headers = [
+                    ("Host", self.host),
+                    ("Content-Type", "application/json"),
+                    ("Content-Length", len(body)),
+                ]
+                connection.sendall(self.head("POST", "/api/v1/evaluations", headers))
+                half = len(body) // 2
+                connection.sendall(body[:half])
+                time.sleep(1)
+                self.assert_profile_left_no_trace(before, menu)
+                connection.sendall(body[half:])
+                self.assertEqual(self.read(connection)[0], expected)
+                self.assert_profile_left_no_trace(before, menu)
 
     def test_core_going_away_is_a_502(self):
         self.start(real=True)
@@ -480,9 +494,12 @@ class Rules(GatewayCase):
 
     def test_what_a_sender_makes_up_does_not_reach_core(self):
         self.start()
+        for name in ("Forwarded", "X-Forwarded-For"):
+            for host in (self.host, "evil.example"):  # as Core: this reason comes first
+                answer = self.ask("GET", "/x", headers=[(name, MARKER)], host=host)
+                self.assert_error(answer, 403, "not_local", "the API does not work behind a proxy")
+        self.assertEqual(self.core.heads, [])
         names = [
-            "Forwarded",
-            "X-Forwarded-For",
             "X-Forwarded-Host",
             "X-Forwarded-Proto",
             "X-Real-IP",
@@ -529,6 +546,11 @@ class Rules(GatewayCase):
         self.assert_error(self.ask("GET", "/x", headers=[("X-Long", long)]), 400, code, message)
         self.assert_error(self.ask("GET", "/x", headers=[("Host", self.host)]), 400, code, message)
         self.assert_error(self.ask("GET", "/x", host=""), 400, code, message)
+        strange = [("Transfer-Encoding", "made-up")]
+        self.assert_error(self.ask("GET", "/x", headers=strange), 501, code, message)
+        connection = self.connect()
+        connection.sendall(f"GET /x HTTP/3.0\r\nHost: {self.host}\r\n\r\n".encode())
+        self.assert_error(self.read(connection), 505, code, message)
         self.assert_error(self.ask("GET", "/_gateway/error"), 404, *HTTP_ERRORS[404])
         self.assertEqual(self.core.heads, [])
         # An error of Core is passed on as it is.
@@ -709,7 +731,11 @@ class StartCommand(unittest.TestCase):
         }
         with open(self.home / "log", "ab") as log:
             process = subprocess.Popen(
-                [str(ROOT / "start.command")], env=env | extra, stdout=log, stderr=log
+                [str(ROOT / "start.command")],
+                env=env | extra,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
             )
         self.addCleanup(self.end, process)
         return process
@@ -771,6 +797,14 @@ class StartCommand(unittest.TestCase):
         self.assertEqual(process.wait(30), 143)
         self.assert_all_gone(pids)
 
+    def test_ctrl_c_stops_both(self):
+        process = self.launch()
+        self.ready(process)
+        pids = family(process.pid)
+        os.killpg(process.pid, signal.SIGINT)  # a terminal sends it to all of them at once
+        self.assertEqual(process.wait(30), 130)
+        self.assert_all_gone(pids)
+
     def test_one_ending_ends_the_other(self):
         for text, how in (("app serve", signal.SIGKILL), ("nginx", signal.SIGTERM)):
             with self.subTest(text):
@@ -785,6 +819,7 @@ class StartCommand(unittest.TestCase):
         self.ready(first := self.launch())  # installs, so that what follows is about the gateway
         self.end(first)
         self.assert_refuses("SBO_GATEWAY", SBO_GATEWAY="yes")
+        self.assert_refuses("SMART_BUFFET_PORT", SMART_BUFFET_PORT=f"0{self.port}")
         self.assert_refuses("SMART_BUFFET_SEED_DEMO", SMART_BUFFET_SEED_DEMO="maybe")
 
         bare = os.pathsep.join([str(Path(sys.executable).parent), "/usr/bin", "/bin"])

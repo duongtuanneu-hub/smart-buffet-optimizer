@@ -17,7 +17,8 @@ Khi bật gateway, Core không nghe cổng TCP nào. Thiếu Nginx, cấu hình 
 ## Ai được gọi
 
 - Nginx kiểm tra Host, Origin và `Sec-Fetch-Site` trước. Core kiểm tra lại bằng [guard.py](../backend_core/app/core/guard.py).
-- Nginx chỉ chuyển các header Core cần: Host, Accept, Content-Type, Origin, Sec-Fetch-Site và bốn header về file tĩnh. `Forwarded`, `X-Forwarded-*`, cookie và header tự đặt bị bỏ.
+- Nginx chỉ chuyển các header Core cần: Host, Accept, Content-Type, Origin, Sec-Fetch-Site và bốn header về file tĩnh. Cookie, `X-Real-IP` và mọi header khác bị bỏ.
+- Request có `Forwarded` hoặc `X-Forwarded-For` bị từ chối (403), như khi chạy trực tiếp. Không đặt thêm proxy hay tunnel phía trước: nếu nó không khai các header này thì cả hai chế độ đều không nhận ra.
 - Kết nối qua Unix socket không có địa chỉ người gọi. Core không coi đó là bằng chứng: request chỉ được nhận khi server báo đúng socket đã cấu hình. Thư mục phải thuộc người dùng hiện tại và có quyền đúng 0700, nếu không Core không khởi động.
 
 ## Giới hạn

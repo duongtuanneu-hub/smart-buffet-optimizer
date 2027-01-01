@@ -24,6 +24,9 @@ Cập nhật: 2027-01-01
 - Thêm [gateway](gateway/README.md) tùy chọn theo D-89. Chạy trực tiếp vẫn là mặc định. Không đổi nghiệp vụ, thuật toán, dữ liệu, SQL hay API.
 - PASS tại máy phát triển (Python 3.14): 586 test backend (582 cũ, 4 mới), accuracy, kiểm tra bộ giá, Ruff, mypy. OpenAPI khớp từng byte.
 - BLOCKED tại máy phát triển: chạy Nginx, mở Unix socket, truy cập localhost, npm và Playwright. Chạy trên CI.
+- FAIL ở `f489690`: [job Nginx trên macOS](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/53071613438) lỗi 19 phép thử vì vùng đếm 64 KB quá nhỏ cho máy Apple. Đã tăng lên 256 KB. [Chạy lại ở `0a1f6f0`](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/53072462342) PASS 20 phép thử trên cả Ubuntu và macOS.
+- Playwright qua gateway đạt 33/33 trên desktop và mobile, không có 429. Cao nhất 10 request/giây cho API và 25 cho trang, so với mức 20 và 100.
+- Review AI độc lập không thấy lỗi chặn. Đã sửa tám mục, đáng kể nhất: gateway từ chối `Forwarded` và `X-Forwarded-For` thay vì chỉ bỏ đi, và phép thử dấu vết với Core thật có lượt tính thành công. Kết quả CI của bản sửa xem ở [PR #46](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/46).
 
 ## R4 · Gốc package `backend_core/app` (Issue #43)
 

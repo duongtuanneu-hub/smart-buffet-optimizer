@@ -17,8 +17,8 @@ case "$GATEWAY" in
       echo "Chế độ gateway cần Nginx. Cài bằng: brew install nginx"
       exit 1
     fi
-    if ! [[ "$PORT" =~ ^[0-9]+$ ]]; then
-      echo "SMART_BUFFET_PORT phải là số."
+    if ! [[ "$PORT" =~ ^[1-9][0-9]*$ ]]; then
+      echo "SMART_BUFFET_PORT phải là số, không bắt đầu bằng 0."
       exit 1
     fi
     ;;
@@ -67,7 +67,8 @@ if [ "$NEEDS" != "$(cat "$VENV/.sbo-web" 2>/dev/null)" ] || [ ! -f backend_core/
 fi
 
 echo "3/3 Chạy ở http://127.0.0.1:$PORT (Ctrl+C để dừng)"
-if [ -z "${SBO_NO_BROWSER:-}" ]; then
+open_when_ready() {
+  [ -z "${SBO_NO_BROWSER:-}" ] || return 0
   (
     for _ in $(seq 60); do
       if curl --silent --fail "http://127.0.0.1:$PORT/api/v1/health" >/dev/null; then
@@ -77,8 +78,9 @@ if [ -z "${SBO_NO_BROWSER:-}" ]; then
       sleep 0.5
     done
   ) &
-fi
+}
 if [ "$GATEWAY" = 0 ]; then
+  open_when_ready
   exec "$VENV/bin/python" -m app serve
 fi
 
@@ -90,7 +92,8 @@ stop() {
   status=$?
   trap - EXIT
   trap '' INT TERM HUP
-  for pid in $NGINX $CORE; do
+  # Nginx first, so that Core has nothing left to answer. Then whatever else was started here.
+  for pid in $NGINX $(jobs -p); do
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   done
@@ -123,6 +126,7 @@ fi
 
 nginx -e stderr -p "$RUN" -c "$RUN/nginx.conf" &
 NGINX=$!
+open_when_ready
 while kill -0 "$CORE" 2>/dev/null && kill -0 "$NGINX" 2>/dev/null; do sleep 1; done
 echo "Gateway hoặc Core đã dừng. Đã tắt cả hai, không chuyển sang chế độ trực tiếp."
 exit 1

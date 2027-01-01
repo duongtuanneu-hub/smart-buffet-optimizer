@@ -6,7 +6,7 @@ Cập nhật: 2027-01-01, Claude Code
 
 ## Đang giữ việc
 
-Claude Code | R5 Nginx gateway, Issue #45, nhánh `feature/45-nginx-gateway`: `gateway/`, `backend_core/`, `start.command`, `frontend/playwright.config.ts`, `.github/workflows/`, tài liệu | 2027-01-01 | QA chạy trên CI
+Không có.
 
 <!-- Khi nhận việc, thay dòng trên bằng: công cụ | phạm vi file | giờ bắt đầu | có đang chạy QA không -->
 
@@ -25,7 +25,7 @@ R4 đã merge qua PR #44 ở `878d912`. R5 (Issue #45) thêm [gateway Nginx](gat
 
 ## Việc tiếp theo
 
-1. CTO review độc lập, PO kiểm tra và merge PR của Issue #45. R6 chưa được duyệt, xem [thiết kế](docs/system-design-smart-buffet-optimizer.md).
+1. CTO review độc lập, PO kiểm tra và merge [PR #46](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/46) (Issue #45). R6 chưa được duyệt, xem [thiết kế](docs/system-design-smart-buffet-optimizer.md).
 2. Công việc dữ liệu giá độc lập với R5. PO chạy `backup`, `benchmark` và chép sang ổ khác ([bước 2 và 3](docs/accuracy/PUBLIC_PRICE_MIGRATION_PLAN.md#các-bước)). Chỉ gỡ dữ liệu khi CTO và PO cho phép.
 3. Xin phép và xác minh chủ của bốn nguồn đợt 1: [audit](docs/accuracy/PRICE_POLICY_AUDIT.md), mục 3 và 4. Chỉ đọc giá mới sau khi có đồng ý.
 4. Đo thực địa theo [FIELD_PROTOCOL](docs/accuracy/FIELD_PROTOCOL.md): khối lượng phần của tôm sú, mực, ghẹ trước.
