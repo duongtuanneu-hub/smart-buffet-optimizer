@@ -125,7 +125,7 @@ Response giống hệt kết quả của `python3 -m app evaluate --json`. Các 
 | HTTP | Khi nào |
 | :--- | :--- |
 | 400, 405 | Request không đọc được, sai method |
-| 403 | Từ máy khác, qua proxy có tự khai (`Forwarded`, `X-Forwarded-For`), tên miền lạ, hoặc yêu cầu ghi từ website khác |
+| 403 | Từ máy khác, qua proxy có tự khai (`Forwarded`, `X-Forwarded-For`), tên miền lạ, hoặc yêu cầu ghi từ website khác. Khi bật [gateway](../gateway/README.md), Nginx còn trả 429, 502 và 504 |
 | 404 | Không có nhà hàng, hạng vé hoặc món |
 | 409 | Trái với điều đã ghi: báo "không có" cho chất mà món đã biết là có, trùng tên, nhập trùng món |
 | 413, 415 | File quá 2 MB, sai loại |

@@ -1,9 +1,9 @@
 # PROGRESS
 
-Cập nhật: 2026-12-31
+Cập nhật: 2027-01-01
 
 **Giai đoạn hiện tại:** Phase 3, phát triển sản phẩm chính thức. Backend, giao diện web và bộ kiểm chứng accuracy đã chạy được và đã vào `main`.
-**Trạng thái** · [PR #42](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/42) (R3b) đã merge ở `bea5c6c`. [Issue #43](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/43) thực hiện R4 theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md), chờ PO duyệt và merge.
+**Trạng thái** · [PR #44](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/44) (R4) đã merge ở `878d912`. [Issue #45](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/45) thực hiện R5 theo [thiết kế hệ thống](docs/system-design-smart-buffet-optimizer.md), chờ PO duyệt và merge.
 
 ## Tổng quan
 
@@ -18,6 +18,15 @@ Cập nhật: 2026-12-31
 | 2B. Interactive prototypes | Kết thúc, đóng băng (D-47); QA tự động PASS; đã merge `0c505ae`, Issue #13 đã đóng | [Issue #13](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/issues/13), [prototypes](prototypes/README.md) |
 | 2. API Spec, kiến trúc, UX | Đã duyệt: kiến trúc và API (D-53 đến D-60), giao diện (D-61, D-62) | [Kiến trúc và API](docs/03_ARCHITECTURE_AND_API_PROPOSAL.md) |
 | 3. Phát triển Python | Đã merge: backend, accuracy, giao diện web và bộ giá V2 ứng viên ([PR #26](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/26)). Sổ giá đã merge ([PR #28](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/28)); chính sách phát hành giá (PR #30) và công cụ chuẩn bị gỡ giá (PR #32) đã merge | [PR #16](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/16) (lõi), [PR #18](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/18) (API, SQLite), [PR #22](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/22) (giá chế biến sẵn), [PR #24](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/24) (accuracy), [PR #23](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/23) (web) |
+
+## R5 · Nginx gateway (Issue #45)
+
+- Thêm [gateway](gateway/README.md) tùy chọn theo D-89. Chạy trực tiếp vẫn là mặc định. Không đổi nghiệp vụ, thuật toán, dữ liệu, SQL hay API.
+- PASS tại máy phát triển (Python 3.14): 586 test backend (582 cũ, 4 mới), accuracy, kiểm tra bộ giá, Ruff, mypy. OpenAPI khớp từng byte.
+- BLOCKED tại máy phát triển: chạy Nginx, mở Unix socket, truy cập localhost, npm và Playwright. Chạy trên CI.
+- FAIL ở `f489690`: [job Nginx trên macOS](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/53071613438) lỗi 19 phép thử vì vùng đếm 64 KB quá nhỏ cho máy Apple. Đã tăng lên 256 KB. [Chạy lại ở `0a1f6f0`](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/actions/runs/53072462342) PASS 20 phép thử trên cả Ubuntu và macOS.
+- Playwright qua gateway đạt 33/33 trên desktop và mobile, không có 429. Cao nhất 10 request/giây cho API và 25 cho trang, so với mức 20 và 100.
+- Review AI độc lập không thấy lỗi chặn. Đã sửa tám mục, đáng kể nhất: gateway từ chối `Forwarded` và `X-Forwarded-For` thay vì chỉ bỏ đi, và phép thử dấu vết với Core thật có lượt tính thành công. Kết quả CI của bản sửa xem ở [PR #46](https://github.com/duongtuanneu-hub/smart-buffet-optimizer/pull/46).
 
 ## R4 · Gốc package `backend_core/app` (Issue #43)
 

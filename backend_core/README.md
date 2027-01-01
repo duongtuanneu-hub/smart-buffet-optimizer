@@ -27,6 +27,7 @@ Demo 14 bước, từ tạo nhà hàng đến khởi động lại, dùng databa
 | `SMART_BUFFET_PORT` | `8000` | Cổng, từ 1024 đến 65535 |
 | `SMART_BUFFET_SEED_DEMO` | `true` | `false`: không thêm nhà hàng mẫu |
 | `SMART_BUFFET_LOG_LEVEL` | `INFO` | Mức log |
+| `SMART_BUFFET_GATEWAY_SOCKET` | không đặt | Nghe ở Unix socket này thay cho cổng. `start.command` tự đặt khi bật [gateway](../gateway/README.md) |
 
 Endpoint, ý nghĩa từng trường và mã lỗi: [tài liệu API](../docs/03_ARCHITECTURE_AND_API_PROPOSAL.md).
 

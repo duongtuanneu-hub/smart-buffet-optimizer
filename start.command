@@ -6,6 +6,27 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VENV="$PWD/backend_core/.venv"
 PORT="${SMART_BUFFET_PORT:-8000}"
+# SBO_GATEWAY=1 puts Nginx in front (gateway/README.md). A gateway that cannot run is an error:
+# this never goes on without it.
+GATEWAY="${SBO_GATEWAY:-0}"
+
+case "$GATEWAY" in
+  0) ;;
+  1)
+    if ! command -v nginx >/dev/null; then
+      echo "Chế độ gateway cần Nginx. Cài bằng: brew install nginx"
+      exit 1
+    fi
+    if ! [[ "$PORT" =~ ^[1-9][0-9]*$ ]]; then
+      echo "SMART_BUFFET_PORT phải là số, không bắt đầu bằng 0."
+      exit 1
+    fi
+    ;;
+  *)
+    echo "SBO_GATEWAY chỉ nhận 0 (chạy trực tiếp) hoặc 1 (qua Nginx)."
+    exit 1
+    ;;
+esac
 
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
   echo "Cần Python 3.11 trở lên: https://www.python.org/downloads/"
@@ -46,7 +67,8 @@ if [ "$NEEDS" != "$(cat "$VENV/.sbo-web" 2>/dev/null)" ] || [ ! -f backend_core/
 fi
 
 echo "3/3 Chạy ở http://127.0.0.1:$PORT (Ctrl+C để dừng)"
-if [ -z "${SBO_NO_BROWSER:-}" ]; then
+open_when_ready() {
+  [ -z "${SBO_NO_BROWSER:-}" ] || return 0
   (
     for _ in $(seq 60); do
       if curl --silent --fail "http://127.0.0.1:$PORT/api/v1/health" >/dev/null; then
@@ -56,5 +78,55 @@ if [ -z "${SBO_NO_BROWSER:-}" ]; then
       sleep 0.5
     done
   ) &
+}
+if [ "$GATEWAY" = 0 ]; then
+  open_when_ready
+  exec "$VENV/bin/python" -m app serve
 fi
-exec "$VENV/bin/python" -m app serve
+
+# -- Gateway: Core listens in a private folder, Nginx is the only one with a port --
+RUN=""
+CORE=""
+NGINX=""
+stop() {
+  status=$?
+  trap - EXIT
+  trap '' INT TERM HUP
+  # Nginx first, so that Core has nothing left to answer. Then whatever else was started here.
+  for pid in $NGINX $(jobs -p); do
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  [ -z "$RUN" ] || rm -rf "$RUN"
+  exit "$status"
+}
+trap stop EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+TEMPORARY="${TMPDIR:-/tmp}"
+RUN="$(mktemp -d "${TEMPORARY%/}/sbo.XXXXXX")"  # mode 0700
+if ! [[ "$RUN" =~ ^/[A-Za-z0-9/._+-]+$ ]]; then
+  echo "Thư mục tạm có ký tự không dùng được. Đặt TMPDIR sang thư mục khác."
+  exit 1
+fi
+sed -e "s|__PORT__|$PORT|g" -e "s|__RUN__|$RUN|g" gateway/nginx.conf > "$RUN/nginx.conf"
+nginx -e stderr -q -t -p "$RUN" -c "$RUN/nginx.conf"
+
+SMART_BUFFET_GATEWAY_SOCKET="$RUN/core.sock" "$VENV/bin/python" -m app serve &
+CORE=$!
+for _ in $(seq 120); do
+  if [ -S "$RUN/core.sock" ] || ! kill -0 "$CORE" 2>/dev/null; then break; fi
+  sleep 0.25
+done
+if ! [ -S "$RUN/core.sock" ] || ! kill -0 "$CORE" 2>/dev/null; then
+  echo "Core không khởi động được. Đã dừng."
+  exit 1
+fi
+
+nginx -e stderr -p "$RUN" -c "$RUN/nginx.conf" &
+NGINX=$!
+open_when_ready
+while kill -0 "$CORE" 2>/dev/null && kill -0 "$NGINX" 2>/dev/null; do sleep 1; done
+echo "Gateway hoặc Core đã dừng. Đã tắt cả hai, không chuyển sang chế độ trực tiếp."
+exit 1

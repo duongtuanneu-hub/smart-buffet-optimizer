@@ -11,6 +11,7 @@ GitHub Actions chạy tất cả với mỗi pull request có đụng tới ph�
 | Sổ giá | Tốc độ, dung lượng, đọc và ghi cùng lúc với dữ liệu giả lập | `cd backend_core && .venv/bin/python -m benchmarks.benchmark_ledger` |
 | Giao diện, đơn vị | Định dạng số, hủy câu trả lời cũ, component | `cd frontend && npm test` |
 | Trình duyệt | Luồng đầy đủ với server và database thật, axe-core, bàn phím, 320 px, font, quyền riêng tư | `cd frontend && npm run e2e` |
+| Gateway | Nginx thật: nguồn gọi, giới hạn, lỗi, dữ liệu để lại trên đĩa và log ở cả hai chiều, khởi động và dừng. Playwright chạy lại qua gateway trong CI | [Lệnh](../gateway/README.md#kiểm-thử) |
 | Hợp đồng API | So schema FastAPI và OpenAPI trong bộ test Python. Sinh lại kiểu TypeScript trong CI | Xem cách chạy bên dưới |
 | Cài đặt | `start.command` trên macOS không có Node | Chỉ trong CI |
 
@@ -37,7 +38,7 @@ cmp "$out/schema.d.ts" frontend/src/api/schema.d.ts
 
 - `backend_core/tests/test_architecture.py` kiểm tra import tĩnh ở lõi, các kiểu domain dùng chung và router. R3a kiểm tra router của Menu, Optimizer và profile_qa, giới hạn phụ thuộc của service, kiểm tra mã khởi tạo package và xác nhận Menu cùng sổ giá dùng tiện ích SQLite chung. Engine chỉ dùng thư viện chuẩn ngoài trình điều khiển SQLite, các kiểu thuần và lỗi dùng chung. Từ R4, mỗi file trong `core` có danh sách phụ thuộc cố định và router chỉ được dùng `core.dependencies`. Chạy riêng bằng `python -m unittest tests.test_architecture` trong `backend_core/`. Kiểm tra tĩnh không bao phủ import động.
 - `backend_core/tests/test_contract_parity.py` kiểm tra schema và nghiệp vụ bằng giá giả lập. Hai phần 100 g ở mức 100.000 đồng/kg vừa chạm giá vé 20.000 đồng. Thiếu xác minh mè có thể đổi kết luận của vé khác. Bộ test còn kiểm tra câu trả lời của nhà hàng, so vé, thử thay đổi và giao dịch trùng món sau xem trước CSV.
-- Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Bổ sung kiểm tra tệp tạm của proxy và hàng đợi khi có các thành phần đó.
+- Cùng bộ test theo dõi `PRAGMA data_version` từ kết nối SQLite độc lập trong các lượt tính và kiểm tra dấu vết trong log. Đây là phép thử bổ sung cho kiểm tra lỗi và nội dung DB trong `test_api.py`. Tệp tạm và log của proxy do `gateway/tests/` kiểm tra. Bổ sung kiểm tra hàng đợi khi có thành phần đó.
 
 ### Xác minh thành phần và quyền riêng tư (R3a)
 
